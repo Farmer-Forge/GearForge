@@ -218,7 +218,7 @@ ralphloop/                 the loop (section 11)
 ```
 
 - **ForgeDB files are copied, never edited.** A Verify step diffs `supabase/migrations/` and `supabase/tests/` against the ForgeDB tag and must print nothing for those files.
-- **Migration order:** ForgeDB's files keep their own names. Every GearForge migration sorts after every ForgeDB migration in the repo. GearForge migrations written before v0.2.0 arrives (the Task 1 bootstrap and Task 3's `profile_setting`) are **renamed in Task 4** to sort after the v0.2.0 files. That's safe because nothing is hosted yet. From then on the rule holds for every later ForgeDB upgrade without renames.
+- **Migration order:** ForgeDB's files keep their own names. Every GearForge migration sorts after every ForgeDB migration in the repo. GearForge's timestamps start at `20261117000000`, after v0.2.0's last file (`20261116000300`), so copying v0.2.0 in later needs no renames. A later ForgeDB upgrade may need GearForge's newest migrations renamed while nothing is hosted; after the hosted deploy, upgrades go into a new GearForge migration instead.
 - Running ForgeDB's tests here proves the copied model still behaves inside GearForge.
 
 ## 10. Seeds (local only)
