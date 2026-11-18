@@ -1,7 +1,7 @@
 -- gear.profile_setting: your own row only (spec sections 6 and 13).
 -- Pat and Sam are two people in separate households.
 begin;
-select plan(17);
+select plan(19);
 
 select tests.create_user('ps-pat@example.test') as pat \gset
 select tests.create_user('ps-sam@example.test') as sam \gset
@@ -27,6 +27,9 @@ select throws_ok($$delete from gear.profile_setting$$, '42501', null, 'a setting
 
 -- Isolation: Sam can neither see nor change Pat's row.
 select tests.authenticate_as(:'sam'::uuid);
+select is((select count(*) from gear.profile_setting), 0::bigint, 'another person reads no setting rows');
+select is((select count(*) from gear.profile_setting where profile_id = :'pat'::uuid), 0::bigint,
+  'another person cannot read a setting by its profile id');
 update gear.profile_setting set weight_unit = 'imperial' where profile_id = :'pat'::uuid;
 insert into gear.profile_setting (profile_id, weight_unit) values (:'sam'::uuid, 'imperial');
 select tests.clear_authentication();
