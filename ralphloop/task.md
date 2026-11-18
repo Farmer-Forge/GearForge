@@ -1202,7 +1202,7 @@ grant update (weight_unit) on gear.profile_setting to authenticated;
 grant all on table gear.profile_setting to service_role;
 ~~~
 
-- [ ] **Step 2: Write `supabase/tests/01000_gear_conventions.test.sql`**
+- [x] **Step 2: Write `supabase/tests/01000_gear_conventions.test.sql`**
 
 GearForge's catalog checks, like ForgeDB's `00100`: they judge this task's table now and every later `gear` table and function as soon as it exists. Tests 1 to 3 and 15 are the "nothing in `public`" check (ADR 0003).
 

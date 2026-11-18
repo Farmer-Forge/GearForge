@@ -57,3 +57,7 @@ RATIFIED: Task 2
 
 ## Task 3, call 1
 - Step 1: wrote supabase/migrations/20261117000100_create_profile_setting.sql verbatim from the plan. Checked it applies cleanly with psql (-1, then rolled back; the table does not persist in the local DB, so the gate's db reset is the real check).
+
+## Task 3, call 2
+- Step 2: wrote supabase/tests/01000_gear_conventions.test.sql verbatim from the plan (extracted from task.md). pgTAP isn't installed in $DATABASE_URL, so I ran its 15 queries against the local DB (where gear.profile_setting already exists) with throwaway is/ok stubs in a rolled-back transaction: all 15 pass. The gate's `supabase test db` is the real run.
+- Note: gear.profile_setting already exists in the local DB, so applying the migration by hand fails with "already exists".
