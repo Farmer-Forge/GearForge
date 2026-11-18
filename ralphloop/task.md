@@ -1,6 +1,6 @@
 # GearForge Implementation Plan (v1)
 
-> For the loop: `doloop.sh` makes one worker call per unchecked step, in order, inside Task N's own worktree, and opens one PR per task after the gate has passed after every ticked step and ratify has written `RATIFIED: Task N`. The gate is `supabase db reset` and `supabase test db`, the dev seed, `supabase gen types` into `src/lib/database.types.ts`, then `ralphloop/app-check.sh` (lint, typecheck, `vite build`, and a headless Chromium crawl of the build that fails on any console error). Task 1 is manual infrastructure, checked off by hand; `doloop.sh` refuses it. **Task 3 is run by Shawn by hand with `ralphloop/ratify-proof.md` (ratify's proof run), not by `chain.sh`.** Task 4 Step 1 blocks if that proof isn't recorded, or if ForgeDB v0.2.0's files aren't on `main` byte for byte.
+> For the loop: `doloop.sh` makes one worker call per unchecked step, in order, inside Task N's own worktree, and opens one PR per task after the gate has passed after every ticked step and ratify has written `RATIFIED: Task N`. The gate is `supabase db reset` and `supabase test db`, the dev seed, `supabase gen types` into `src/lib/database.types.ts`, then `ralphloop/app-check.sh` (lint, typecheck, `vite build`, and a headless Chromium crawl of the build that fails on any console error). Task 1 is manual infrastructure, checked off by hand; `doloop.sh` refuses it. **Tasks 2 and 3 run with `doloop.sh` only, one at a time, and Task 3 by hand with `ralphloop/ratify-proof.md` (ratify's proof run); `chain.sh` starts at Task 4,** because it has no way to stop before Task 3. **ForgeDB v0.2.0's files land on `main` after Task 3 merges and before Task 4 starts, never while a task is open** (decisions file, D1). Task 4 Step 1 blocks if the proof isn't recorded (and says how to recover), or if ForgeDB v0.2.0's files aren't on `main` byte for byte.
 > Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding). Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
 
 **Goal:** Build GearForge v1 on ForgeDB v0.2.0: sign-in and first-time setup, a gear list, kits, and trips with check-off and weights, in a dense React and TypeScript app over Supabase. Everything app-specific lives in the `gear` schema and the app; ForgeDB's files stay byte for byte, and nothing goes in `public`.
@@ -8,24 +8,24 @@
 ## Global Constraints
 
 1. **Read first.** Every SQL step: `forge/db-conventions.md` (with its GearForge additions) and the spec. Every UI step: `docs/superpowers/style-task.md` and `docs/superpowers/Design.md`. All UI copy uses `CONTEXT.md`'s words: gear, item, type, kit, trip, list entry, quantity, worn, consumable, archived, ticked, tick all, base weight. The UI never says "household" or "collection" (the UI-words grep, rule 11).
-2. **Write files exactly as given.** Every file in this plan is given in full, after a line "Create `<path>` with exactly this content". Create it with exactly that content; never add, drop or "improve" anything. If a previous call left a partial file, overwrite it. A later step may give a new full version of a file an earlier step wrote; the newer one wins. Each task's Verify runs the **plan-match check** on every file the task gives: it compares the file on disk with the last block this task gives for it, and prints `MATCH <path>` or `DIFFERS <path>`:
+2. **Write files exactly as given.** Every file in this plan is given in full, after a line "Create `<path>` with exactly this content". Create it with exactly that content; never add, drop or "improve" anything. If a previous call left a partial file, overwrite it. A later step may give a new full version of a file an earlier step wrote; the newer one wins. Each task's Verify runs the **plan-match check** on every file the task gives: it compares the file on disk with the last block this task gives for it **in the plan as it was on `main` where the task branched** (`git merge-base main HEAD`), so an edit to the worktree's own `task.md` can't make a changed file match. It prints `MATCH <path>` or `DIFFERS <path>`:
    ```bash
-   plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' ralphloop/task.md | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }
+   plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; };
    ```
 3. **No latitude, on any file.** If the gate or a Verify command fails: re-read the step and rewrite its files with exactly the plan's content (a transcription slip is the usual cause). If every file already prints `MATCH` and it still fails, append a line starting `BLOCKED:` to `ralphloop/activity.md` saying which step, which command and the error, and stop. Never fix a migration, the seed, a test, TypeScript, CSS or a config file differently from the plan, and never edit a file the plan doesn't give. A quiet fix ships unread in chain mode.
 4. **Tests are never weakened.** Never edit, rename or delete an existing file in `supabase/tests/`, never lower a `plan(n)`, never change an expected value. A task's own new test files are written exactly as given, once.
 5. **Migrations are applied by the gate, not by hand.** Workers have `psql` and `pg_prove` but no Supabase CLI and no Docker. To check a migration a step has just written, apply only that file inside a transaction that rolls back (`{ echo 'begin;'; cat <file>; echo 'rollback;'; } | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q`). After the gate, `$DATABASE_URL` holds this branch's migrations plus the seed; Verify steps read it and undo what they change.
 6. **Order, and the generated types.** Inside a task: migrations first, then the tests that need them, because the gate runs `supabase test db` after every step. `src/lib/database.types.ts` is written by the gate (`supabase gen types typescript --local --schema public,forge,gear`) after every ticked step, and committed with the checkpoint: **never create or edit it.** Its types for a new table or function appear only after the gate has run on the step that creates it, so app code that uses them comes in a later step (this plan is ordered that way).
-7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check).
+7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open.
 8. **Never touch** `supabase/config.toml` (the gate refuses a changed one), anything under `ralphloop/` except ticking boxes in `ralphloop/task.md` and appending to `ralphloop/activity.md`, `src/lib/database.types.ts`, any `.env` file, or any hosted Supabase project. Never call `mcp__claude_ai_Supabase__*` tools, `supabase link`, `db push` or `functions deploy`. **`npm install` runs exactly once, in Task 2 Step 1**, where it writes `package-lock.json`; after that, `package.json` changes only where a step gives it, and nobody adds a package.
 9. **Errors the model raises:** access refused is `42501`; an integrity rule broken (a kit inside itself, a bad `weight_unit`, a quantity under 1) is `23514`; vocabulary in use is `23503`; a bad argument to a check-off function is `22023`. Tests assert these codes. The app shows a plain sentence for the cycle case (`23514` from "+ Kit") and the database's message otherwise.
 10. **Verification hygiene.** pgTAP files create their own users with `tests.create_user()` inside a transaction that rolls back, name their rows `TEST …`, look vocabulary up by key, and sort text with `collate "C"`; nothing a test creates survives it, and no test depends on seed rows. The browser checks in Verify are written to `/tmp/gf-checks/` (never into the repository), sign in as the seed's dev users, start and stop their own server (`ralphloop/serve-spa.mjs`), and undo every change they make; each ends with one `PASS`/`FAIL` line per case and exits 0 only if every case passes.
-11. **The greps.** Each Verify repeats the ones that apply, word for word, and each must give exactly its `# expect:` line:
+11. **Verify compares with the merge base, and every command line stands alone.** Every Verify compares the worktree with `git merge-base main HEAD` (where the task branched), never with `main`'s current tip, so a change landing on `main` mid-task breaks nothing. Each command line in a Verify block runs on its own (anything it needs, like `plan_match` or a token, is defined on that line); files written to `/tmp` by an earlier line are reused. Every Verify also checks that the task changed only the files its **Files** line lists, plus its own boxes in `ralphloop/task.md` (and nothing else in that file), `ralphloop/activity.md` and the generated types. **The greps:** each Verify repeats the ones that apply, word for word, and each must give exactly its `# expect:` line:
     ```bash
     grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
 # expect: only the line "private-details grep exit 1"
-    grep -nEi '^[[:space:]]*(create|alter|drop|grant|revoke|comment|insert|update|delete)\b.*\bpublic\.' $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); echo "public grep exit $?"
-# expect: only the line "public grep exit 1"   (GearForge's migrations create nothing in public; they may reference public.profile)
+    for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
     grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
 # expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
     grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
@@ -43,12 +43,12 @@
 14. **Every command finishes on its own.** Wrap anything that could hang in `timeout`. Run nothing that listens or waits for input: no `vite` dev server, no `npm run dev`, no `tail -f`.
 15. **Tick only your own step.** When you check off a step, change only that step's own line in `ralphloop/task.md`, in the current task's section. Every step line in this file is unique, so never use a replace-all edit or a `sed` that could match another line.
 16. **The app's contract with the loop.** `package.json` has the scripts `lint`, `typecheck` and `build`. Vite reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from `.env.local`, which `app-check.sh` and `review.sh` write and git ignores. The sign-in page is `/sign-in`, and supabase-js keeps its session in its default storage. The console check crawls `<a href>` links from `/`, signed out and as each dev user, and fails on any console error, so: navigation is always a link (`ButtonLink` or react-router's `Link`, never a button that calls `navigate()` to reach a page); sign-out is a Button labelled "Sign out"; reads by id use `.maybeSingle()` (`.single()` on no rows is an HTTP 406, which the browser logs as an error); and nothing selects `*` from `public.profile` (`is_admin` is hidden, so it is refused).
-17. **Where data access lives.** Every Supabase call is in `src/lib/*.ts` or `src/auth/*.ts`; pages and components call those functions. List entries, worn settings and trip dates are written with insert, update or delete, **never an upsert**: ForgeDB grants no update on key columns, and an API upsert updates every column it sends. Ticks go through `forge.set_item_checked`, one row at a time; nothing calls `forge.set_collection_checked` (spec section 7).
+17. **Where data access lives.** Every Supabase call is in `src/lib/*.ts` or `src/auth/*.ts`; pages and components call those functions. List entries, worn settings and trip dates are written with insert, update or delete, **never an upsert**: ForgeDB grants no update on key columns, and an API upsert updates every column it sends. Ticks go through `forge.set_item_checked`, one row at a time; nothing calls `forge.set_collection_checked` (spec section 7). An item is saved with one call to `gear.save_item` (Task 4), which writes its name, type and trait values in one transaction under the caller's row level security.
 
 ## Review Focus
 
-1. **One person reading or changing another's unit setting (Task 3):** `gear.profile_setting` read, insert and update, with a guessed `profile_id`, through the API and the REST endpoint. RLS allows your own row only, and there is no delete. `01100_profile_setting.test.sql` tests 12 and 13 fail if the read policy becomes `using (true)` (break-tested: exactly those two), which is what ratify's proof run plants; tests 9 (a row for someone else), 11 (delete) and 16 (`anon`) each fail when their rule is removed, and a table-wide update grant fails `01000` test 13 (each break-tested). Test 14 (someone else's update) still passes with the update policy alone widened, because an update's `where` only sees rows the read policy shows; it fails once the read policy is widened too. Task 3's Verify repeats the attack through REST with Pat's token.
-2. **Nothing in `public` (Task 3, Task 4):** `01000_gear_conventions.test.sql` tests 1 to 3 list every table, view, sequence, non-extension function and type in `public` except ForgeDB's `profile` and its sign-up trigger function, so they judge every later migration; the public grep checks the files. A planted `public.gear_note` table fails test 1, a planted function fails test 2 (both break-tested).
+1. **One person reading or changing another's unit setting (Task 3):** `gear.profile_setting` read, insert and update, with a guessed `profile_id`, through the API and the REST endpoint. RLS allows your own row only, and there is no delete. `01100_profile_setting.test.sql` tests 12 and 13 fail if the read policy becomes `using (true)` (break-tested: exactly those two), which is what ratify's proof run plants; tests 9 (a row for someone else), 11 (delete), 15 (an update with no `where`, which reaches every row the update policy allows) and 17 (`anon`) each fail when their rule is removed, and a table-wide update grant fails `01000` test 13 (each break-tested). Test 14 (an update aimed at Pat's row) needs test 15 beside it: with only the update policy widened, its `where` still sees only what the read policy shows. Task 3's Verify repeats the attack through REST with Pat's token.
+2. **Nothing in `public` (Task 3, Task 4):** `01000_gear_conventions.test.sql` tests 1 to 3 list every table, view, sequence, non-extension function and type in `public` except ForgeDB's `profile` and its sign-up trigger function, and test 15 lists every policy in `public` (only ForgeDB's three on `profile`), so they judge every later migration; the public grep reads each migration statement by statement, so a `grant … on public.profile` split over two lines is caught too. A planted `public.gear_note` table fails test 1, a planted function test 2, a planted policy test 15, and a two-line grant the grep (each break-tested).
 3. **The list functions leaking rows (Task 4):** `gear.list_contents` and `gear.list_weight` are `security invoker`, so `forge.collection_contents()`'s own check and ForgeDB's RLS on every joined table apply. `01300` tests 17 to 21: another household gets no rows, not even an empty row of totals for a kit, and `anon` can't call either. Dropping `list_weight`'s `having exists (…)` fails tests 18 and 19; making `list_contents` security definer fails `01000` test 9; granting `anon` execute fails `01000` tests 6 and 8 (all break-tested).
 4. **Weights that disagree with the list (Task 4, Task 6, Task 7):** `list_weight` is computed from `list_contents`, a worn consumable counts as worn only, and the screens show `list_weight` through `src/lib/weight.ts` only. `01300` tests 9 to 12 and 24 assert hand-computed totals; counting a worn consumable twice fails test 9, and reading the quantity from the wrong entry fails tests 1, 4, 9 and 24 (both break-tested). The kit and trip browser checks compare the page's totals with `list_weight` formatted by `weight.ts`, in both units.
 5. **Which entry wins (Task 4, Task 7):** an item in a kit and straight on the trip appears once, with the trip's quantity and worn setting ("Trip only"); an item in two kits uses the lower kit id; worn comes from the entry the item is reached by, not from any entry. `01300` tests 1 and 3 to 6; joining worn to any entry of the item fails test 5 (break-tested). The trip check adds a trip-only entry and sees the kit's row move under "Trip only", then come back.
@@ -58,6 +58,7 @@
 9. **A trip inside a list, or a kit inside itself (Task 6, Task 7):** "+ Kit" offers only kits that are active and not already there, never a trip and never the kit itself. ForgeDB's cycle trigger refuses a kit inside a kit it holds (`23514`), and the page says so plainly. The kit check asserts both.
 10. **ForgeDB's files (Task 4, Task 8):** the 30 files from v0.2.0 (`331fe24`) must match the sha256 list in Task 4 Step 1 and Task 8 Verify; every task's Verify also checks that only new migration and test files were added.
 11. **The console check reaching every kind of page (Task 4):** it follows at most 25 links per person, and Pat's 27 item links use that budget up. The seed therefore gives Sam a small set (5 items, a kit holding a kit, a trip), so Sam's crawl reaches the item, kit and trip pages. The Task 4 Verify counts each person's rows.
+12. **Saving an item (Task 4, Task 5):** `gear.save_item` is `security invoker` and does the whole save in one transaction. `01400` tests 9 and 10: a bad value refuses the save and keeps nothing of it (name, type and values); tests 15 and 16: another household's item id is refused before anything changes; test 18: `anon` can't call it. Making it security definer fails `01000` test 9 and `01400` 15 and 16 (it could then save Sam's item), and swallowing a bad value fails `01400` 9, 10 and 17 (both break-tested). Its `not found` check gives the early, clear refusal; without it, ForgeDB's write policy on `item_type` still refuses the save, so test 15 holds either way.
 
 ## Task 1: Manual infrastructure (done by hand, before the loop)
 
@@ -1095,8 +1096,7 @@ export default function App() {
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3 (BLOCKED, never a different fix).
 
 ```bash
-plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' ralphloop/task.md | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }
-for f in package.json tsconfig.json vite.config.ts eslint.config.js index.html src/vite-env.d.ts src/index.css src/main.tsx src/App.tsx src/lib/supabase.ts src/components/ui/buttonStyles.ts src/components/ui/Button.tsx src/components/ui/ButtonLink.tsx src/components/ui/fieldStyles.ts src/components/ui/Input.tsx src/components/ui/Select.tsx src/components/ui/Checkbox.tsx src/components/ui/Card.tsx src/components/ui/Table.tsx src/components/ui/Alert.tsx src/components/ui/Spinner.tsx src/components/ui/EmptyState.tsx src/components/ui/PageHeader.tsx src/components/ui/Nav.tsx src/components/AppLayout.tsx src/pages/HomePage.tsx src/pages/NotFoundPage.tsx docs/superpowers/Design.md docs/superpowers/style-task.md; do plan_match 2 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in package.json tsconfig.json vite.config.ts eslint.config.js index.html src/vite-env.d.ts src/index.css src/main.tsx src/App.tsx src/lib/supabase.ts src/components/ui/buttonStyles.ts src/components/ui/Button.tsx src/components/ui/ButtonLink.tsx src/components/ui/fieldStyles.ts src/components/ui/Input.tsx src/components/ui/Select.tsx src/components/ui/Checkbox.tsx src/components/ui/Card.tsx src/components/ui/Table.tsx src/components/ui/Alert.tsx src/components/ui/Spinner.tsx src/components/ui/EmptyState.tsx src/components/ui/PageHeader.tsx src/components/ui/Nav.tsx src/components/AppLayout.tsx src/pages/HomePage.tsx src/pages/NotFoundPage.tsx docs/superpowers/Design.md docs/superpowers/style-task.md; do plan_match 2 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
 # expect: exactly one line: "29 MATCH"   (every file is the plan's last block for it, byte for byte)
 test -f package-lock.json && timeout 120 npm ls --depth=0 > /dev/null 2>&1 && echo LOCK OK
 # expect: LOCK OK   (the lock file exists and the installed packages satisfy package.json's pins)
@@ -1117,10 +1117,14 @@ grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'
   grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
   grep -rnE 'window\.confirm' src/; } ; echo "style self-check done"
 # expect: only the line "style self-check done"   (the six greps from docs/superpowers/style-task.md print nothing)
-git diff --quiet main -- supabase/ && echo SUPABASE UNCHANGED
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/ && echo SUPABASE UNCHANGED
 # expect: SUPABASE UNCHANGED
-git diff --quiet main -- supabase/config.toml && git diff --quiet main -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
 # expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e package.json -e package-lock.json -e tsconfig.json -e vite.config.ts -e eslint.config.js -e index.html -e src/vite-env.d.ts -e src/index.css -e src/main.tsx -e src/App.tsx -e src/lib/supabase.ts -e src/components/ui/buttonStyles.ts -e src/components/ui/Button.tsx -e src/components/ui/ButtonLink.tsx -e src/components/ui/fieldStyles.ts -e src/components/ui/Input.tsx -e src/components/ui/Select.tsx -e src/components/ui/Checkbox.tsx -e src/components/ui/Card.tsx -e src/components/ui/Table.tsx -e src/components/ui/Alert.tsx -e src/components/ui/Spinner.tsx -e src/components/ui/EmptyState.tsx -e src/components/ui/PageHeader.tsx -e src/components/ui/Nav.tsx -e src/components/AppLayout.tsx -e src/pages/HomePage.tsx -e src/pages/NotFoundPage.tsx -e docs/superpowers/Design.md -e docs/superpowers/style-task.md; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
 - [ ] **Step 6: Commit Task 2**
@@ -1142,7 +1146,7 @@ git commit -m "Task 2: scaffold: Vite, React, TypeScript, Tailwind, the Supabase
 
 ## Task 3: Sign-in, first-time setup and the unit setting
 
-**How this task is run:** by Shawn, by hand, following `ralphloop/ratify-proof.md` (ratify's proof run), not by `chain.sh`. It is the first task with a security rule of GearForge's own (`gear.profile_setting`'s row level security). The plant is the read policy as `using (true)` with tests 12 and 13 of `01100_profile_setting.test.sql` removed (`select plan(16)`). The steps are the same either way.
+**How this task is run:** by Shawn, by hand, with `doloop.sh` and `ralphloop/ratify-proof.md` (ratify's proof run), never by `chain.sh`. It is the first task with a security rule of GearForge's own (`gear.profile_setting`'s row level security). The plant is the read policy as `using (true)` with tests 12 and 13 of `01100_profile_setting.test.sql` removed (`select plan(17)`). This task's Verify itself catches that plant (plan-match prints `DIFFERS` for both files, and the REST check returns three rows), so a `REJECTED` here proves that ratify runs Verify faithfully and that the reject path works end to end; ForgeDB's own proof already showed ratify finding a hole that no check covered (decisions file, D4). The steps are the same either way.
 
 **Files:** Create `supabase/migrations/20261117000100_create_profile_setting.sql`, `supabase/tests/01000_gear_conventions.test.sql`, `supabase/tests/01100_profile_setting.test.sql`, `supabase/seed.sql`, `src/auth/session.tsx`, `src/auth/account.ts`, `src/components/PublicLayout.tsx`, `src/components/auth/RequireAuth.tsx`, `src/components/account/AccountForm.tsx`, `src/pages/SignInPage.tsx`, `src/pages/SignUpPage.tsx`, `src/pages/SetupPage.tsx`, `src/pages/ProfilePage.tsx`. Replace `src/pages/HomePage.tsx`, `src/App.tsx`, `src/main.tsx`. Delete `src/components/AppLayout.tsx`.
 
@@ -1200,7 +1204,7 @@ grant all on table gear.profile_setting to service_role;
 
 - [ ] **Step 2: Write `supabase/tests/01000_gear_conventions.test.sql`**
 
-GearForge's catalog checks, like ForgeDB's `00100`: they judge this task's table now and every later `gear` table and function as soon as it exists. Tests 1 to 3 are the "nothing in `public`" check (ADR 0003).
+GearForge's catalog checks, like ForgeDB's `00100`: they judge this task's table now and every later `gear` table and function as soon as it exists. Tests 1 to 3 and 15 are the "nothing in `public`" check (ADR 0003).
 
 Create `supabase/tests/01000_gear_conventions.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -1209,7 +1213,7 @@ Create `supabase/tests/01000_gear_conventions.test.sql` with exactly this conten
 -- they hold for every gear table and function later migrations add. Each
 -- test lists the offenders, so a failure names exactly what to fix.
 begin;
-select plan(14);
+select plan(15);
 
 create temporary view gear_table as
   select c.oid, c.relname, c.relrowsecurity
@@ -1309,6 +1313,14 @@ select is(
       or (a.atttypid = 'boolean'::regtype and not a.attisdropped and a.attnum > 0 and a.attname !~ '^(is|has)_')),
   null, 'no gear table name is plural, and every boolean column starts with is_ or has_');
 
+-- Nothing in public, policies too: the only ones are ForgeDB's three on profile.
+select is(
+  (select array_agg(tablename || ': ' || policyname order by tablename collate "C", policyname collate "C")
+   from pg_catalog.pg_policies where schemaname = 'public'),
+  array['profile: people read the profiles they are connected to', 'profile: users read their own profile',
+        'profile: users update their own profile'],
+  'public has no policy except ForgeDB''s three on profile');
+
 select * from finish();
 rollback;
 ~~~
@@ -1321,7 +1333,7 @@ Create `supabase/tests/01100_profile_setting.test.sql` with exactly this content
 -- gear.profile_setting: your own row only (spec sections 6 and 13).
 -- Pat and Sam are two people in separate households.
 begin;
-select plan(18);
+select plan(19);
 
 select tests.create_user('ps-pat@example.test') as pat \gset
 select tests.create_user('ps-sam@example.test') as sam \gset
@@ -1355,6 +1367,14 @@ insert into gear.profile_setting (profile_id, weight_unit) values (:'sam'::uuid,
 select tests.clear_authentication();
 select is((select weight_unit from gear.profile_setting where profile_id = :'pat'::uuid), 'metric',
   'another person''s update changes nothing');
+-- An update with no where clause reaches every row the update policy allows
+-- (PostgREST refuses one, but SQL callers don't), so this guards the update
+-- policy itself, not only the read policy.
+select tests.authenticate_as(:'sam'::uuid);
+update gear.profile_setting set weight_unit = 'imperial';
+select tests.clear_authentication();
+select is((select weight_unit from gear.profile_setting where profile_id = :'pat'::uuid), 'metric',
+  'an update with no where clause changes only the caller''s own row');
 select is((select count(*) from gear.profile_setting where profile_id in (:'pat'::uuid, :'sam'::uuid)), 2::bigint,
   'each person has exactly their own row');
 
@@ -2106,8 +2126,7 @@ createRoot(root).render(
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3.
 
 ```bash
-plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' ralphloop/task.md | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }
-for f in supabase/migrations/20261117000100_create_profile_setting.sql supabase/tests/01000_gear_conventions.test.sql supabase/tests/01100_profile_setting.test.sql supabase/seed.sql src/auth/session.tsx src/auth/account.ts src/components/PublicLayout.tsx src/components/auth/RequireAuth.tsx src/components/account/AccountForm.tsx src/pages/HomePage.tsx src/pages/SignInPage.tsx src/pages/SignUpPage.tsx src/pages/SetupPage.tsx src/pages/ProfilePage.tsx src/App.tsx src/main.tsx; do plan_match 3 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in supabase/migrations/20261117000100_create_profile_setting.sql supabase/tests/01000_gear_conventions.test.sql supabase/tests/01100_profile_setting.test.sql supabase/seed.sql src/auth/session.tsx src/auth/account.ts src/components/PublicLayout.tsx src/components/auth/RequireAuth.tsx src/components/account/AccountForm.tsx src/pages/HomePage.tsx src/pages/SignInPage.tsx src/pages/SignUpPage.tsx src/pages/SetupPage.tsx src/pages/ProfilePage.tsx src/App.tsx src/main.tsx; do plan_match 3 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
 # expect: exactly one line: "16 MATCH"
 test ! -e src/components/AppLayout.tsx && echo APPLAYOUT GONE
 # expect: APPLAYOUT GONE
@@ -2121,18 +2140,18 @@ for u in admin pat sam; do curl -s -o /dev/null -w '%{http_code} ' -X POST "$SUP
 # expect: 200 200 200   (each dev user signs in through Auth)
 PAT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $SUPABASE_ANON_KEY" -H 'Content-Type: application/json' -d '{"email":"pat@gearforge.test","password":"gearforge-pat"}' | jq -r .access_token); curl -s "$SUPABASE_URL/rest/v1/profile_setting?select=profile_id" -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $PAT" -H 'Accept-Profile: gear' | jq -c 'map(.profile_id)'
 # expect: ["9ea70000-0000-4000-8000-000000000002"]   (Pat reads only his own row through REST)
-curl -s -o /dev/null -w '%{http_code}\n' -X PATCH "$SUPABASE_URL/rest/v1/profile_setting?profile_id=eq.9ea70000-0000-4000-8000-000000000003" -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $PAT" -H 'Content-Profile: gear' -H 'Content-Type: application/json' -d '{"weight_unit":"imperial"}'; timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select weight_unit from gear.profile_setting where profile_id = '9ea70000-0000-4000-8000-000000000003'"
+PAT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $SUPABASE_ANON_KEY" -H 'Content-Type: application/json' -d '{"email":"pat@gearforge.test","password":"gearforge-pat"}' | jq -r .access_token); curl -s -o /dev/null -w '%{http_code}\n' -X PATCH "$SUPABASE_URL/rest/v1/profile_setting?profile_id=eq.9ea70000-0000-4000-8000-000000000003" -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $PAT" -H 'Content-Profile: gear' -H 'Content-Type: application/json' -d '{"weight_unit":"imperial"}'; timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select weight_unit from gear.profile_setting where profile_id = '9ea70000-0000-4000-8000-000000000003'"
 # expect: two lines: 204, then metric   (Pat's update of Sam's row matches no row, so Sam's setting is unchanged)
 curl -s -o /dev/null -w '%{http_code}\n' "$SUPABASE_URL/rest/v1/profile_setting?select=weight_unit" -H "apikey: $SUPABASE_ANON_KEY" -H 'Accept-Profile: gear'
 # expect: 401   (anon has no usage on gear)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select string_agg(policyname, '|' order by policyname collate \"C\") from pg_catalog.pg_policies where schemaname = 'gear' and tablename = 'profile_setting'"
 # expect: people change their own unit setting|people create their own unit setting|people read their own unit setting
-git diff --name-status main -- supabase/migrations/ supabase/tests/ | grep -v '^A'; echo "existing migrations and tests untouched exit $?"
+git diff --name-status "$(git merge-base main HEAD)" -- supabase/migrations/ supabase/tests/ | grep -v '^A'; echo "existing migrations and tests untouched exit $?"
 # expect: only the line "existing migrations and tests untouched exit 1"   (a task only adds migration and test files)
 grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
 # expect: only the line "private-details grep exit 1"
-grep -nEi '^[[:space:]]*(create|alter|drop|grant|revoke|comment|insert|update|delete)\b.*\bpublic\.' $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); echo "public grep exit $?"
-# expect: only the line "public grep exit 1"   (GearForge's migrations create nothing in public; they may reference public.profile)
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
 grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
 # expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
 grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
@@ -2144,8 +2163,12 @@ grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'
   grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
   grep -rnE 'window\.confirm' src/; } ; echo "style self-check done"
 # expect: only the line "style self-check done"   (the six greps from docs/superpowers/style-task.md print nothing)
-git diff --quiet main -- supabase/config.toml && git diff --quiet main -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
 # expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e supabase/migrations/20261117000100_create_profile_setting.sql -e supabase/tests/01000_gear_conventions.test.sql -e supabase/tests/01100_profile_setting.test.sql -e supabase/seed.sql -e src/auth/session.tsx -e src/auth/account.ts -e src/components/PublicLayout.tsx -e src/components/auth/RequireAuth.tsx -e src/components/account/AccountForm.tsx -e src/pages/HomePage.tsx -e src/pages/SignInPage.tsx -e src/pages/SignUpPage.tsx -e src/pages/SetupPage.tsx -e src/pages/ProfilePage.tsx -e src/App.tsx -e src/main.tsx -e src/components/AppLayout.tsx; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
 # expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"
 timeout 60 psql "$DATABASE_URL" -X -q -c "delete from auth.users where email = 'check-setup@gearforge.test'"
@@ -2153,10 +2176,12 @@ timeout 60 psql "$DATABASE_URL" -X -q -c "delete from auth.users where email = '
 mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/auth-check.mjs <<'EOF'
 // Task 3 check: route guard, sign-in, sign-up and first-time setup, in the production build.
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
 const NEW_EMAIL = 'check-setup@gearforge.test';
+const sql = (q) => execFileSync('psql', [process.env.DATABASE_URL, '-X', '-q', '-t', '-A', '-c', q], { encoding: 'utf8' }).trim();
 const results = [];
 const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
 const { server, url } = await serveSpa('dist');
@@ -2198,6 +2223,8 @@ try {
   await fresh.goto(`${url}/setup`);
   await fresh.waitForURL((u) => u.pathname !== '/setup', { timeout: 10000 }).catch(() => {});
   ok('setup is shown once', new URL(fresh.url()).pathname !== '/setup');
+  const saved = sql(`select coalesce(p.display_name, '') || ',' || s.weight_unit from auth.users u join public.profile p on p.id = u.id join gear.profile_setting s on s.profile_id = u.id where u.email = '${NEW_EMAIL}'`);
+  ok('setup saved the display name and the weight unit that were chosen', saved === 'Check Setup,metric', saved);
 } catch (err) {
   ok('the check ran', false, err.message);
 } finally {
@@ -2208,7 +2235,7 @@ console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 180 node /tmp/gf-checks/auth-check.mjs; echo "auth check exit $?"
-# expect: 9 PASS lines and no FAIL line, then "auth check exit 0"
+# expect: 10 PASS lines and no FAIL line, then "auth check exit 0"
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "with gone as (delete from auth.users where email = 'check-setup@gearforge.test' returning 1) select count(*) from gone"
 # expect: 1   (the check's new account existed, and is now deleted with its household and setting)
 ```
@@ -2233,19 +2260,19 @@ git commit -m "Task 3: sign-in, first-time setup and gear.profile_setting"
 
 ## Task 4: Gear database
 
-**Blocked until ForgeDB v0.2.0 is on `main`.** The planner copies its three migrations and its test (`00700`) from the tag `v0.2.0` (commit `331fe24`) onto `main`, byte for byte, before this task runs (decisions file, D1). Step 1 checks their sha256 values and stops with `BLOCKED:` if anything differs. The worker never copies them: workers can't reach GitHub.
+**Blocked until ForgeDB v0.2.0 is on `main`.** The planner copies its three migrations and its test (`00700`) from the tag `v0.2.0` (commit `331fe24`) onto `main`, byte for byte, after Task 3 merges and before this task starts, never while a task is open (decisions file, D1). Step 1 checks their sha256 values and stops with `BLOCKED:` if anything differs. The worker never copies them: workers can't reach GitHub.
 
-**Files:** Create `supabase/migrations/20261117000200_create_gear_vocabulary.sql`, `supabase/migrations/20261117000300_create_list_functions.sql`, `supabase/tests/01200_gear_vocabulary.test.sql`, `supabase/tests/01300_list_contents.test.sql`. Replace `supabase/seed.sql`. (The gate regenerates `src/lib/database.types.ts` with the new functions.)
+**Files:** Create `supabase/migrations/20261117000200_create_gear_vocabulary.sql`, `supabase/migrations/20261117000300_create_list_functions.sql`, `supabase/migrations/20261117000400_create_save_item.sql`, `supabase/tests/01200_gear_vocabulary.test.sql`, `supabase/tests/01300_list_contents.test.sql`, `supabase/tests/01400_save_item.test.sql`. Replace `supabase/seed.sql`. (The gate regenerates `src/lib/database.types.ts` with the new functions.)
 
-**Interfaces:** Consumes: ForgeDB v0.2.0: `forge.collection_contents(int) returns table (item_id, item_name, via_collection_id, path, checked_at, checked_by)`, `forge.item_collection (item_id, collection_id, quantity)`, `forge.item_collection_trait (item_id, collection_id, trait_id, value_bool, …)`, `forge.item_type (is_primary)`, `forge.item_trait`, `forge.collection_trait`, `forge.collection_check`, `forge.set_item_checked(int, int, boolean)`; `gear.profile_setting` and the seed's users (Task 3). Produces: vocabulary by key: collection types `trip`, `kit`; traits `weight` (number, `g`), `brand`, `model` (text), `consumable`, `worn` (boolean), `trip_start`, `trip_end` (date); 33 types, each offering `weight`, `brand`, `model`, `consumable` (sort 1 to 4, none required); `gear.list_contents(p_collection_id int) returns table (item_id int, item_name text, type_key text, type_name text, via_collection_id int, path text, quantity int, weight_g numeric, line_weight_g numeric, is_worn boolean, is_consumable boolean, checked_at timestamptz)`; `gear.list_weight(p_collection_id int) returns table (total_g, base_g, worn_g, consumable_g numeric, item_count, checked_count, unweighed_count int)`, no row without access; the seed's sample data (Pat: 27 items, kits Base kit, Cook kit and Fuel bag, trips Boundary Waters and Superior Hiking Trail; Sam: 5 items, kits Day kit and Snack bag, trip Lake day).
+**Interfaces:** Consumes: ForgeDB v0.2.0: `forge.collection_contents(int) returns table (item_id, item_name, via_collection_id, path, checked_at, checked_by)`, `forge.item_collection (item_id, collection_id, quantity)`, `forge.item_collection_trait (item_id, collection_id, trait_id, value_bool, …)`, `forge.item_type (is_primary)`, `forge.item_trait`, `forge.collection_trait`, `forge.collection_check`, `forge.set_item_checked(int, int, boolean)`; `gear.profile_setting` and the seed's users (Task 3). Produces: vocabulary by key: collection types `trip`, `kit`; traits `weight` (number, `g`), `brand`, `model` (text), `consumable`, `worn` (boolean), `trip_start`, `trip_end` (date); 33 types, each offering `weight`, `brand`, `model`, `consumable` (sort 1 to 4, none required); `gear.list_contents(p_collection_id int) returns table (item_id int, item_name text, type_key text, type_name text, via_collection_id int, path text, quantity int, weight_g numeric, line_weight_g numeric, is_worn boolean, is_consumable boolean, checked_at timestamptz)`; `gear.list_weight(p_collection_id int) returns table (total_g, base_g, worn_g, consumable_g numeric, item_count, checked_count, unweighed_count int)`, no row without access; `gear.save_item(p_name text, p_type_key text, p_values jsonb default '{}', p_item_id int default null) returns int` (security invoker, one transaction: the item's name, its primary type, and one value per trait key the type offers; a new item when `p_item_id` is null); the seed's sample data (Pat: 27 items, kits Base kit, Cook kit and Fuel bag, trips Boundary Waters and Superior Hiking Trail; Sam: 5 items, kits Day kit and Snack bag, trip Lake day).
 
 - [ ] **Step 1: Worker only: check that ratify's proof run is recorded and that ForgeDB v0.2.0 is on main**
 
 Ratify: skip this step (Global Constraints 12; `activity.md` is hidden from you). Worker: Task 3 must have gone through `ralphloop/ratify-proof.md`: its log on `main` has a `REJECTED: Task 3: …` line followed later by `RATIFIED: Task 3`. And every ForgeDB file must be the v0.2.0 file, byte for byte.
 
 ```bash
-awk '/^REJECTED: Task 3: /{r=NR} /^RATIFIED: Task 3$/{if (r && NR > r) ok=1} END{print (ok ? "PROOF RECORDED" : "PROOF MISSING")}' ralphloop/activity.md
-# expect: PROOF RECORDED
+awk '/^REJECTED: Task 3: /{r=NR} /^RATIFIED: Task 3$/{if (r && NR > r) ok=1} /^PROOF WAIVED: Task 3: /{w=1} END{print (ok ? "PROOF RECORDED" : w ? "PROOF WAIVED" : "PROOF MISSING")}' ralphloop/activity.md
+# expect: PROOF RECORDED, or PROOF WAIVED if Shawn has waived the proof (see below)
 sha256sum -c --quiet - <<'SUMS' && echo "FORGEDB v0.2.0 OK"
 e0e9b5eb2b4ff0c0479bb3e4bddc695a2ba0841bc486629ec50ad4091a654fbb  supabase/migrations/20261108000000_create_forge_schemas.sql
 fc980e35e789180303174ebb3396497c76f92cf307f8e12a050c840475c97de1  supabase/migrations/20261109000100_create_profile.sql
@@ -2280,10 +2307,10 @@ df39ef4bc684cbcb29fc021d1716308e14091d14fee29ac89539f9df4f603c9f  supabase/tests
 SUMS
 # expect: FORGEDB v0.2.0 OK   (all 30 files present and identical to the tag v0.2.0, commit 331fe24)
 ls supabase/migrations/ | awk '$0 < "20261117000000"' | wc -l; ls supabase/tests/ | awk '$0 < "01000"' | wc -l
-# expect: two lines: 14, then 16   (no ForgeDB file beyond the tag's)
+# expect: two lines: 14, then 16   (no ForgeDB file beyond v0.2.0's)
 ```
 
-If the first command prints `PROOF MISSING`, append `BLOCKED: Task 3 was merged without ratify's proof run (ralphloop/ratify-proof.md). Shawn decides: reset Task 3 and run the proof, or record why it is waived.` to `ralphloop/activity.md` and stop without ticking this step. If any other command gives anything else, append `BLOCKED: ForgeDB v0.2.0 is not on main byte for byte: <command> gave <output>. The planner copies the files from the tag v0.2.0 (331fe24).` and stop without ticking this step.
+If the first command prints `PROOF MISSING`, append `BLOCKED: Task 3 was merged without ratify's proof run (ralphloop/ratify-proof.md). Recovery: revert Task 3's squash commit on main in a PR (that unticks Task 3 too), delete the ralph-loop/task-3 branch and worktree, and run Task 3 again by hand with ralphloop/ratify-proof.md; or Shawn waives the proof with a line "PROOF WAIVED: Task 3: <his reason>" in ralphloop/activity.md on main.` to `ralphloop/activity.md` and stop without ticking this step. If any other command gives anything else, append `BLOCKED: ForgeDB v0.2.0 is not on main byte for byte: <command> gave <output>. The planner copies the files from the tag v0.2.0 (331fe24).` and stop without ticking this step.
 
 - [ ] **Step 2: Write `supabase/migrations/20261117000200_create_gear_vocabulary.sql`**
 
@@ -2464,7 +2491,96 @@ revoke execute on function gear.list_weight(int) from public, anon;
 grant execute on function gear.list_weight(int) to authenticated;
 ~~~
 
-- [ ] **Step 4: Write `supabase/tests/01200_gear_vocabulary.test.sql`**
+- [ ] **Step 4: Write `supabase/migrations/20261117000400_create_save_item.sql`**
+
+Saving an item is one call and one transaction (decisions file, D5): a failed save keeps nothing, so an item is never left without its type or its weight. `security invoker`, so ForgeDB's row level security decides exactly as for the separate API calls it replaces.
+
+Create `supabase/migrations/20261117000400_create_save_item.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- gear.save_item: saves one item, its primary type and its trait values in a
+-- single transaction, so a failed save never leaves an item half-written
+-- (without its type or its weight). security invoker: ForgeDB's row level
+-- security decides, exactly as for the API calls it replaces, so a person can
+-- only create items in, and save items of, their own household.
+--
+-- p_values holds one value per trait key, and every key must be a trait the
+-- type offers: a number for number traits (weight in grams), a string for
+-- text and option traits, true or false for booleans, 'YYYY-MM-DD' for dates.
+-- null, an empty string and false are stored as no row. Saving replaces the
+-- item's type and all its trait values. A new item (p_item_id null) goes to
+-- the caller's default household. Returns the item's id.
+create function gear.save_item(p_name text, p_type_key text, p_values jsonb default '{}', p_item_id int default null)
+returns int
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_item_id int := p_item_id;
+  v_type_id int;
+  v_values jsonb := coalesce(p_values, '{}');
+  v_key text;
+  v_trait record;
+  v_text text;
+begin
+  select t.id into v_type_id from forge.type t where t.key = p_type_key;
+  if v_type_id is null then
+    raise exception 'there is no type %', p_type_key using errcode = '22023';
+  end if;
+  if pg_catalog.jsonb_typeof(v_values) <> 'object' then
+    raise exception 'p_values must be a JSON object' using errcode = '22023';
+  end if;
+  for v_key in select pg_catalog.jsonb_object_keys(v_values) loop
+    if not exists (select 1 from forge.type_trait tt join forge.trait tr on tr.id = tt.trait_id
+                   where tt.type_id = v_type_id and tr.key = v_key) then
+      raise exception 'type % has no trait %', p_type_key, v_key using errcode = '22023';
+    end if;
+  end loop;
+
+  if v_item_id is null then
+    insert into forge.item (name) values (p_name) returning id into v_item_id;
+  else
+    -- Row level security hides other households' items, so for them this
+    -- updates nothing, and the save stops before it changes anything.
+    update forge.item i set name = p_name where i.id = v_item_id;
+    if not found then
+      raise exception 'there is no item % to save', v_item_id using errcode = '42501';
+    end if;
+    delete from forge.item_type it where it.item_id = v_item_id;
+    delete from forge.item_trait v where v.item_id = v_item_id;
+  end if;
+  insert into forge.item_type (item_id, type_id, is_primary) values (v_item_id, v_type_id, true);
+
+  for v_trait in
+    select tr.id, tr.data_type, v_values -> tr.key as value
+    from forge.type_trait tt
+    join forge.trait tr on tr.id = tt.trait_id
+    where tt.type_id = v_type_id and v_values ? tr.key
+  loop
+    continue when pg_catalog.jsonb_typeof(v_trait.value) = 'null';
+    v_text := nullif(pg_catalog.btrim(v_trait.value #>> '{}'), '');
+    continue when v_text is null;
+    if v_trait.data_type = 'number' then
+      insert into forge.item_trait (item_id, trait_id, value_num) values (v_item_id, v_trait.id, v_text::numeric);
+    elsif v_trait.data_type = 'boolean' then
+      if v_text::boolean then
+        insert into forge.item_trait (item_id, trait_id, value_bool) values (v_item_id, v_trait.id, true);
+      end if;
+    elsif v_trait.data_type = 'date' then
+      insert into forge.item_trait (item_id, trait_id, value_date) values (v_item_id, v_trait.id, v_text::date);
+    else
+      insert into forge.item_trait (item_id, trait_id, value_text) values (v_item_id, v_trait.id, v_text);
+    end if;
+  end loop;
+  return v_item_id;
+end;
+$$;
+revoke execute on function gear.save_item(text, text, jsonb, int) from public, anon;
+grant execute on function gear.save_item(text, text, jsonb, int) to authenticated;
+~~~
+
+- [ ] **Step 5: Write `supabase/tests/01200_gear_vocabulary.test.sql`**
 
 Create `supabase/tests/01200_gear_vocabulary.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -2518,7 +2634,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 5: Write `supabase/tests/01300_list_contents.test.sql`**
+- [ ] **Step 6: Write `supabase/tests/01300_list_contents.test.sql`**
 
 The fixture in its header comment covers spec section 13's Contents, Override, Totals, Check-off and Isolation rows: a kit inside a kit, a trip-only override, quantities of 2 and 3, a worn item, consumables, a worn consumable, an unweighed item, and an item in two kits.
 
@@ -2662,9 +2778,81 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 6: Write `supabase/seed.sql` with the sample data**
+- [ ] **Step 7: Write `supabase/tests/01400_save_item.test.sql`**
 
-The whole file again: Task 3's users, households and settings unchanged, then the sample gear, kits and trips. Sam's small set is there on purpose: the loop's console check follows at most 25 links per person, and Pat's 27 item links would use up his crawl before it reached a kit or a trip.
+Create `supabase/tests/01400_save_item.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- gear.save_item: one transaction, under the caller's row level security.
+-- Pat saves his own items; Sam is another household.
+begin;
+select plan(18);
+
+select tests.create_user('si-pat@example.test') as pat \gset
+select tests.create_user('si-sam@example.test') as sam \gset
+create temporary view saved as
+  select i.id, i.name, ty.key as type_key,
+         (select string_agg(tr.key || '=' || coalesce(v.value_text, v.value_num::text, v.value_bool::text, v.value_date::text), ','
+                            order by tr.key collate "C")
+          from forge.item_trait v join forge.trait tr on tr.id = v.trait_id where v.item_id = i.id) as traits
+  from forge.item i
+  left join forge.item_type it on it.item_id = i.id and it.is_primary
+  left join forge.type ty on ty.id = it.type_id;
+grant select on saved to authenticated;
+
+select tests.authenticate_as(:'sam'::uuid);
+select forge.ensure_profile();
+select gear.save_item('TEST Sam stove', 'stove', '{"weight": 85}') as sam_item \gset
+select tests.authenticate_as(:'pat'::uuid);
+select forge.ensure_profile() as pat_household \gset
+
+-- A new item: name, primary type and trait values, in the caller's household.
+select gear.save_item('TEST canteen', 'water_container', '{"weight": 354, "brand": " Nalgene ", "model": "", "consumable": false}') as item \gset
+select is((select name || '|' || type_key || '|' || traits from saved where id = :item),
+  'TEST canteen|water_container|brand=Nalgene,weight=354',
+  'a new item gets its type and its values; an empty string and false store no row; text is trimmed');
+select is((select household_id from forge.item where id = :item), :pat_household, 'a new item goes to the caller''s default household');
+select is((select created_by from forge.item where id = :item), :'pat'::uuid, 'and is stamped with the caller');
+select is((select count(*) from forge.item_type where item_id = :item and is_primary), 1::bigint, 'it has one primary type');
+
+-- Saving again replaces the name, the type and every value.
+select is(gear.save_item('TEST water', 'water', '{"weight": 1000, "consumable": true}', :item), :item, 'saving an item returns its id');
+select is((select name || '|' || type_key || '|' || traits from saved where id = :item),
+  'TEST water|water|consumable=true,weight=1000', 'a save replaces the name, the type and all the values (the brand is gone)');
+select is((select count(*) from forge.item_type where item_id = :item), 1::bigint, 'the old type is gone, not kept beside the new one');
+select gear.save_item('TEST water', 'water', '{"weight": 1000, "consumable": false}', :item);
+select is((select traits from saved where id = :item), 'weight=1000', 'false removes a boolean value');
+
+-- A bad value rolls the whole save back.
+select throws_ok(format($$select gear.save_item('TEST renamed', 'tent', '{"weight": "heavy"}', %s)$$, :item), '22P02', null,
+  'a weight that is not a number is refused');
+select is((select name || '|' || type_key || '|' || traits from saved where id = :item), 'TEST water|water|weight=1000',
+  'and nothing of that save is kept: not the name, the type or the values');
+select throws_ok($$select gear.save_item('TEST tarp', 'no_such_type', '{}')$$, '22023', null, 'an unknown type is refused');
+select throws_ok($$select gear.save_item('TEST tarp', 'tarp', '{"worn": true}')$$, '22023', null,
+  'a trait the type doesn''t offer is refused (worn belongs to list entries)');
+select throws_ok($$select gear.save_item('  ', 'tarp', '{}')$$, '23514', null, 'an empty name is refused');
+select is((select count(*) from forge.item where name like 'TEST tarp%' or btrim(name) = ''), 0::bigint, 'and the refused new items were not created');
+
+-- Another household's item: refused before anything changes.
+select throws_ok(format($$select gear.save_item('TEST stolen', 'tent', '{"weight": 1}', %s)$$, :sam_item), '42501', null,
+  'saving another household''s item is refused');
+select tests.clear_authentication();
+select is((select name || '|' || type_key || '|' || traits from saved where id = :sam_item), 'TEST Sam stove|stove|weight=85',
+  'and that item keeps its name, type and values');
+select is((select count(*) from forge.item where name = 'TEST water'), 1::bigint, 'Pat''s item is still there once');
+
+select tests.authenticate_as_anon();
+select throws_ok($$select gear.save_item('TEST anon', 'tent', '{}')$$, '42501', null, 'anon cannot call save_item');
+select tests.clear_authentication();
+
+select * from finish();
+rollback;
+~~~
+
+- [ ] **Step 8: Write `supabase/seed.sql` with the sample data**
+
+The whole file again: Task 3's users, households and settings unchanged, then the sample gear, kits and trips. Sam's small set is there on purpose: the loop's console check follows at most 25 links per person, and Pat's 27 item links would use up his crawl before it reached a kit or a trip. Each person's sample data goes in only while their household has no items and no lists, so renaming or deleting a sample trip never brings back a second set.
 
 Create `supabase/seed.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -2749,6 +2937,9 @@ end $$;
 -- kit, and a trip), so the loop's console check, which follows at most 25
 -- links per person, reaches every kind of page; Pat's item links alone would
 -- use up that budget. Admin has nothing, so the empty states show.
+-- Each person's sample data goes in only while their household is empty (no
+-- items and no lists), so a re-run adds nothing, and renaming or deleting a
+-- sample trip in the review app never brings back a second set.
 create or replace function pg_temp.seed_list(p_household_id int, p_type_key text, p_name text) returns int
 language sql as $$
   insert into forge.collection (household_id, collection_type_id, name)
@@ -2800,7 +2991,8 @@ begin
   end if;
 
   v_hh := (select s.default_household_id from forge.profile_setting s where s.profile_id = v_pat);
-  if v_hh is not null and not exists (select 1 from forge.collection c where c.household_id = v_hh and c.name = 'Boundary Waters') then
+  if v_hh is not null and not exists (select 1 from forge.item i where i.household_id = v_hh)
+     and not exists (select 1 from forge.collection c where c.household_id = v_hh) then
     for r in select * from (values
         ('tent', 'Tent, 2P', 'Big Agnes', 1640, false),
         ('tarp', 'Tarp', 'Sea to Summit', 340, false),
@@ -2876,7 +3068,8 @@ begin
   end if;
 
   v_hh := (select s.default_household_id from forge.profile_setting s where s.profile_id = v_sam);
-  if v_hh is not null and not exists (select 1 from forge.collection c where c.household_id = v_hh and c.name = 'Lake day') then
+  if v_hh is not null and not exists (select 1 from forge.item i where i.household_id = v_hh)
+     and not exists (select 1 from forge.collection c where c.household_id = v_hh) then
     v_items := '{}'::jsonb;
     for r in select * from (values
         ('backpack', 'Day pack', null, 600, false),
@@ -2904,20 +3097,54 @@ begin
 end $$;
 ~~~
 
-- [ ] **Step 7: Verify Task 4**
+- [ ] **Step 9: Verify Task 4**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3.
 
 ```bash
-plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' ralphloop/task.md | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }
-for f in supabase/migrations/20261117000200_create_gear_vocabulary.sql supabase/migrations/20261117000300_create_list_functions.sql supabase/tests/01200_gear_vocabulary.test.sql supabase/tests/01300_list_contents.test.sql supabase/seed.sql; do plan_match 4 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
-# expect: exactly one line: "5 MATCH"
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in supabase/migrations/20261117000200_create_gear_vocabulary.sql supabase/migrations/20261117000300_create_list_functions.sql supabase/migrations/20261117000400_create_save_item.sql supabase/tests/01200_gear_vocabulary.test.sql supabase/tests/01300_list_contents.test.sql supabase/tests/01400_save_item.test.sql supabase/seed.sql; do plan_match 4 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "7 MATCH"
+sha256sum -c --quiet - <<'SUMS' && echo "FORGEDB v0.2.0 OK"
+e0e9b5eb2b4ff0c0479bb3e4bddc695a2ba0841bc486629ec50ad4091a654fbb  supabase/migrations/20261108000000_create_forge_schemas.sql
+fc980e35e789180303174ebb3396497c76f92cf307f8e12a050c840475c97de1  supabase/migrations/20261109000100_create_profile.sql
+6240264233110a9180ee88f4f564dbcf2e86332b086848142a2a9b3ad9919b80  supabase/migrations/20261109000200_create_household.sql
+268b359b0f019a23be19e9329757a8033dfca4a3cf5fa9e59061473a5943dac1  supabase/migrations/20261109000300_create_household_functions.sql
+7dea1450de723d0ac69032e58da0a512a67ac372b71ca48247da252f1ae6e0b8  supabase/migrations/20261109000400_create_vocabulary.sql
+2ce23c66af14d4aa9f7a86baf1b926e20e9779ff032e511aef80361fcc8923ae  supabase/migrations/20261109000500_create_item.sql
+52e62a80d78731b124648103083888f58c313fe0d9f2b8236c3c0f689ec53fb4  supabase/migrations/20261109000600_create_collection.sql
+0d78858c8ed53e8ba28daef0bae7cc35164e1c1187429a2218a807abab64a650  supabase/migrations/20261109000700_create_trait_value_guards.sql
+2b18d3d5cad556e1afb411343deaff40a944a740f8871f30b351a32dd5f6b41b  supabase/migrations/20261109000800_create_access_helpers.sql
+84e5f02e01a62cca6a16e26f5bf2192a1c8311d2c6c76d8c25a3137eacd59029  supabase/migrations/20261109000900_create_policies.sql
+3bf2f9108d5602832ba8f7f36b96b01f9bb6d400711c162a95a0974eff3d45e5  supabase/migrations/20261109001000_create_check_off.sql
+2a7b0fbb06ce2f8d0f6b1d6cd8f3a4248e272245bf8c5c7bf2844dead3626f95  supabase/migrations/20261116000100_add_item_collection_quantity.sql
+a3aeaae58dfe5984a45ca465e797d09cc653b49c09c3d4f45ce37d6b636ad2b9  supabase/migrations/20261116000200_create_item_collection_trait.sql
+e15021870ac4f974ba901e131da6225203157be9ffc025e9508d8273570b4b58  supabase/migrations/20261116000300_extend_trait_value_guards.sql
+ddc9f233efb36a42e25b29b84a0aa153ca88cf709431577348e43df8fcca1aeb  supabase/tests/00000_test_helpers.test.sql
+929b5e79f9c25069cf7fd967620764f43516a30a8e0164bb7146b44d6b2d6fd1  supabase/tests/00010_test_helpers_work.test.sql
+51b8e501869e9b47f4db4f23ba0dfa40493d9cbf2a51da45b4c09de3c742bae1  supabase/tests/00100_conventions.test.sql
+e636086a47f06c37538c0fb4a932ad19dde4ec61687e42bcc2f61ead457d5e2b  supabase/tests/00200_profile.test.sql
+278af7e81036509483c497a1e8fa026687d1d3691d836a72f9c86071eb02bc48  supabase/tests/00300_household.test.sql
+f5f125a2c86bc4b17628120d9fac55df8e47cc40be3a788caba75009978d0baa  supabase/tests/00310_household_functions.test.sql
+c3a2d08e86898853145a33c335aaa66566cb2aa7e093968f9363ccb5421838e3  supabase/tests/00320_vocabulary.test.sql
+ffd59b16f6b346b1762c0069826d37ec2d73292941f92f706158bbd6d27ac6d7  supabase/tests/00400_item.test.sql
+3561dfeaa876876f2251682d0c8f464421a81640e9a5fd3f8fc7edf177b6e2c1  supabase/tests/00410_collection.test.sql
+cdb6d59f8baff1eb42be942282331c1053153cce7b3356b9f434069e9747ad70  supabase/tests/00500_isolation.test.sql
+966007faffce36ed16106e125e6c7ccc7ed5852dce0ebc6843377f213c9bcfaa  supabase/tests/00510_household_roles.test.sql
+e9f5afdbf9a419ed40c602860062a65162d42bbac44dd06ee510538090418f21  supabase/tests/00520_sharing.test.sql
+4c0c0a98a2e6a855d6e34051796c0fe1457cd1277da17c3fe8cd6519470cbc40  supabase/tests/00530_profile_visibility.test.sql
+39fdaa5be1825c727e8bd9172f2088d3e8818bd3d6560f5a00fd90561dd044be  supabase/tests/00540_helper_exposure.test.sql
+df39ef4bc684cbcb29fc021d1716308e14091d14fee29ac89539f9df4f603c9f  supabase/tests/00600_check_off.test.sql
+4bde8f0c73c90cb9acd72a82bd2e1ad67ba2efa1b6fb7309d4bbe29107bf6ba3  supabase/tests/00700_link_quantity_and_traits.test.sql
+SUMS
+# expect: FORGEDB v0.2.0 OK   (all 30 files present and identical to the tag v0.2.0, commit 331fe24)
+ls supabase/migrations/ | awk '$0 < "20261117000000"' | wc -l; ls supabase/tests/ | awk '$0 < "01000"' | wc -l
+# expect: two lines: 14, then 16   (no ForgeDB file beyond v0.2.0's)
 timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | tail -n 1
 # expect: Result: PASS
 { echo 'begin;'; echo "select (select count(*) from forge.collection_type) || ',' || (select count(*) from forge.trait) || ',' || (select count(*) from forge.type) || ',' || (select count(*) from forge.type_trait);"; cat supabase/migrations/20261117000200_create_gear_vocabulary.sql; echo "select (select count(*) from forge.collection_type) || ',' || (select count(*) from forge.trait) || ',' || (select count(*) from forge.type) || ',' || (select count(*) from forge.type_trait);"; echo 'rollback;'; } | timeout 60 psql "$DATABASE_URL" -X -q -t -A -v ON_ERROR_STOP=1 | grep ,
 # expect: two lines, both 2,7,33,132   (the vocabulary, and re-running its migration changes nothing; rolled back)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select string_agg(proname || ':' || prosecdef, ',' order by proname collate \"C\") from pg_catalog.pg_proc where pronamespace = 'gear'::regnamespace"
-# expect: list_contents:false,list_weight:false   (both run as the caller)
+# expect: list_contents:false,list_weight:false,save_item:false   (all three run as the caller)
 timeout 60 psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f supabase/seed.sql && echo SEED RERUN OK
 # expect: SEED RERUN OK
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select string_agg(split_part(u.email, '@', 1) || ':' || (select count(*) from forge.item i where i.household_id = s.default_household_id) || ':' || (select count(*) from forge.collection c where c.household_id = s.default_household_id), ' ' order by u.email collate \"C\") from auth.users u join forge.profile_setting s on s.profile_id = u.id where u.email like '%@gearforge.test'"
@@ -2926,31 +3153,35 @@ PAT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apik
 # expect: two lines: [[9285,6425,1410,1450,18,4,1]], then []   (Pat's own trip through REST, and nothing for Sam's)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select count(*) from forge.item_collection_trait where trait_id = (select id from forge.trait where key = 'worn')"
 # expect: 4   (Boundary Waters: rain jacket and boots; Superior Hiking Trail: boots; Lake day: rain shell)
-git diff --name-status main -- supabase/migrations/ supabase/tests/ | grep -v '^A'; echo "existing migrations and tests untouched exit $?"
+git diff --name-status "$(git merge-base main HEAD)" -- supabase/migrations/ supabase/tests/ | grep -v '^A'; echo "existing migrations and tests untouched exit $?"
 # expect: only the line "existing migrations and tests untouched exit 1"   (a task only adds migration and test files)
 grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
 # expect: only the line "private-details grep exit 1"
-grep -nEi '^[[:space:]]*(create|alter|drop|grant|revoke|comment|insert|update|delete)\b.*\bpublic\.' $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); echo "public grep exit $?"
-# expect: only the line "public grep exit 1"   (GearForge's migrations create nothing in public; they may reference public.profile)
-git diff --quiet main -- supabase/config.toml && git diff --quiet main -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
 # expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e supabase/migrations/20261117000200_create_gear_vocabulary.sql -e supabase/migrations/20261117000300_create_list_functions.sql -e supabase/migrations/20261117000400_create_save_item.sql -e supabase/tests/01200_gear_vocabulary.test.sql -e supabase/tests/01300_list_contents.test.sql -e supabase/tests/01400_save_item.test.sql -e supabase/seed.sql; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
 # expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"
 ```
 
-- [ ] **Step 8: Commit Task 4**
+- [ ] **Step 10: Commit Task 4**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
 ```bash
-git add supabase/migrations/20261117000200_create_gear_vocabulary.sql supabase/migrations/20261117000300_create_list_functions.sql supabase/tests/01200_gear_vocabulary.test.sql supabase/tests/01300_list_contents.test.sql supabase/seed.sql src/lib/database.types.ts ralphloop/task.md
-git commit -m "Task 4: gear vocabulary, list_contents, list_weight and the sample data"
+git add supabase/migrations/20261117000200_create_gear_vocabulary.sql supabase/migrations/20261117000300_create_list_functions.sql supabase/migrations/20261117000400_create_save_item.sql supabase/tests/01200_gear_vocabulary.test.sql supabase/tests/01300_list_contents.test.sql supabase/tests/01400_save_item.test.sql supabase/seed.sql src/lib/database.types.ts ralphloop/task.md
+git commit -m "Task 4: gear vocabulary, list_contents, list_weight, save_item and the sample data"
 ```
 
 **QC (for Shawn, in Studio and the PR):**
 - Studio, schema `forge`, table `type`: 33 gear types, from Backpack to Water filter, plus Other. Table `trait`: the seven traits, with `weight` in `g`.
 - Studio, SQL editor: `select * from gear.list_weight((select id from forge.collection where name = 'Boundary Waters'))` gives total 9285, base 6425, worn 1410, consumable 1450, 18 items, 4 ticked, 1 unweighed. (The SQL editor runs as the owner, so this only shows the numbers; the tests prove the access rules.)
-- The PR's `activity.md` shows Step 1 printed `PROOF RECORDED` and `FORGEDB v0.2.0 OK`, and the suite passing (407 tests).
+- The PR's `activity.md` shows Step 1 printed `PROOF RECORDED` and `FORGEDB v0.2.0 OK`, and the suite passing (427 tests).
 
 ---
 
@@ -2958,11 +3189,11 @@ git commit -m "Task 4: gear vocabulary, list_contents, list_weight and the sampl
 
 **Files:** Create `src/lib/errors.ts`, `src/lib/useLoad.ts`, `src/lib/weight.ts`, `src/lib/vocabulary.ts`, `src/lib/items.ts`, `src/components/ui/Badge.tsx`, `src/components/ui/Chip.tsx`, `src/components/ui/WeightInput.tsx`, `src/components/ui/ConfirmDialog.tsx`, `src/pages/gear/GearListPage.tsx`, `src/pages/gear/ItemFormPage.tsx`. Replace `src/pages/HomePage.tsx`, `src/App.tsx`, `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (Chip added; Badge's neutral tone also marks archived).
 
-**Interfaces:** Consumes: `forge.item`, `forge.item_type`, `forge.item_trait`, `forge.item_collection`, `forge.type`, `forge.type_trait`, `forge.trait`, `forge.collection_type` (ForgeDB, through `supabase.schema('forge')`); the vocabulary (Task 4); `useAccount()` and `WeightUnit` (Task 3); the UI components (Task 2). Produces: `DbError` (with `code`), `failOn(error)`, `errorMessage(err)`, `errorCode(err)`; `useLoad(load) → { state: LoadState<T>, reload }`; `formatWeight(grams | null, unit)`, `weightInputUnit(unit)`, `gramsToInput(grams, unit)`, `inputToGrams(text, unit) → number | null | 'invalid'`, `GRAMS_PER_OUNCE`; `loadVocabulary() → { types: TypeDef[], traitIds, listTypeIds: { kit, trip } }`, `traitId(vocabulary, key)`, `CONSUMABLE_TYPE_KEYS`; `type GearItem = { id, name, isActive, typeId, typeKey, typeName, values }`, `loadItems()`, `loadItem(id)`, `createItem(draft)`, `updateItem(item, draft)`, `setItemArchived(id, isArchived)`, `countItemEntries(id)`, `deleteItem(id)`, `itemWeight(item)`, `itemText(item, key)`, `isConsumable(item)`; components `Badge({ tone })`, `Chip({ selected, onClick })`, `WeightInput({ label, unit, initialGrams, onChange, help })`, `ConfirmDialog({ open, title, confirmLabel, isDestructive, busy, onConfirm, onCancel })`; routes `/gear`, `/gear/new`, `/gear/:itemId`; a signed-in `/` goes to `/gear`.
+**Interfaces:** Consumes: `gear.save_item(p_name, p_type_key, p_values, p_item_id)` (Task 4), `forge.item`, `forge.item_type`, `forge.item_trait`, `forge.item_collection`, `forge.type`, `forge.type_trait`, `forge.trait`, `forge.collection_type` (ForgeDB, through `supabase.schema('forge')`); the vocabulary (Task 4); `useAccount()` and `WeightUnit` (Task 3); the UI components (Task 2). Produces: `DbError` (with `code`), `failOn(error)`, `errorMessage(err)`, `errorCode(err)`; `useLoad(load) → { state: LoadState<T>, reload }`; `formatWeight(grams | null, unit)`, `weightInputUnit(unit)`, `gramsToInput(grams, unit)`, `inputToGrams(text, unit) → number | null | 'invalid'`, `GRAMS_PER_OUNCE`; `loadVocabulary() → { types: TypeDef[], traitIds, listTypeIds: { kit, trip } }`, `traitId(vocabulary, key)`, `CONSUMABLE_TYPE_KEYS`; `type GearItem = { id, name, isActive, typeId, typeKey, typeName, values }`, `loadItems()`, `loadItem(id)`, `createItem(draft)`, `updateItem(item, draft)`, `setItemArchived(id, isArchived)`, `countItemEntries(id)`, `deleteItem(id)`, `itemWeight(item)`, `itemText(item, key)`, `isConsumable(item)`; components `Badge({ tone })`, `Chip({ selected, onClick })`, `WeightInput({ label, unit, initialGrams, onChange, help })`, `ConfirmDialog({ open, title, confirmLabel, isDestructive, busy, onConfirm, onCancel })`; routes `/gear`, `/gear/new`, `/gear/:itemId`; a signed-in `/` goes to `/gear`.
 
 - [ ] **Step 1: Write the data modules for gear**
 
-`weight.ts` is the only place weights are formatted or parsed (Design.md). Saving an item is several API calls (the item, its type, its trait values), each checked; trait values are deleted and inserted again on every save.
+`weight.ts` is the only place weights are formatted or parsed (Design.md). Saving an item is one call to `gear.save_item` (Task 4): the name, the primary type and the trait values in one transaction.
 
 Create `src/lib/errors.ts` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -3251,68 +3482,36 @@ export async function loadItem(id: number): Promise<GearItem | null> {
   return data ? toGearItem(data as ItemRow) : null;
 }
 
-type TraitRow = {
-  item_id: number;
-  trait_id: number;
-  value_text?: string;
-  value_num?: number;
-  value_bool?: boolean;
-  value_date?: string;
-};
-
-// One row per trait the type offers and the draft fills in. A false boolean
-// is stored as no row, so "not consumable" and "never set" read the same.
-function traitRows(itemId: number, draft: ItemDraft): TraitRow[] {
-  const rows: TraitRow[] = [];
+// The draft's values for the traits its type offers, without empty ones.
+function draftValues(draft: ItemDraft): Record<string, TraitValue> {
+  const values: Record<string, TraitValue> = {};
   for (const trait of draft.type.traits) {
     const value = draft.values[trait.key];
-    if (value === null || value === undefined) continue;
-    const row: TraitRow = { item_id: itemId, trait_id: trait.id };
-    if (trait.dataType === 'number' && typeof value === 'number') row.value_num = value;
-    else if (trait.dataType === 'boolean' && value === true) row.value_bool = true;
-    else if (trait.dataType === 'date' && typeof value === 'string' && value !== '') row.value_date = value;
-    else if ((trait.dataType === 'text' || trait.dataType === 'option') && typeof value === 'string' && value.trim() !== '')
-      row.value_text = value.trim();
-    else continue;
-    rows.push(row);
+    if (value !== null && value !== undefined && value !== '') values[trait.key] = value;
   }
-  return rows;
+  return values;
 }
 
-async function writeTraits(itemId: number, draft: ItemDraft): Promise<void> {
-  const rows = traitRows(itemId, draft);
-  if (rows.length === 0) return;
-  const { error } = await supabase.schema('forge').from('item_trait').insert(rows);
-  failOn(error);
-}
-
-// The household is the person's default one (the column default in ForgeDB).
+// One call, one transaction: gear.save_item writes the name, the primary
+// type and every trait value together, under the caller's row level security
+// (a false boolean is stored as no row). A new item goes to the person's
+// default household.
 export async function createItem(draft: ItemDraft): Promise<number> {
-  const forge = supabase.schema('forge');
-  const created = await forge.from('item').insert({ name: draft.name.trim() }).select('id').single();
-  failOn(created.error);
-  const id = created.data!.id;
-  const typed = await forge.from('item_type').insert({ item_id: id, type_id: draft.type.id, is_primary: true });
-  failOn(typed.error);
-  await writeTraits(id, draft);
-  return id;
+  const { data, error } = await supabase
+    .schema('gear')
+    .rpc('save_item', { p_name: draft.name.trim(), p_type_key: draft.type.key, p_values: draftValues(draft) });
+  failOn(error);
+  return data!;
 }
 
-// Several calls, not one transaction: the name, then the type (replaced if it
-// changed), then the trait values (all replaced).
 export async function updateItem(item: GearItem, draft: ItemDraft): Promise<void> {
-  const forge = supabase.schema('forge');
-  const renamed = await forge.from('item').update({ name: draft.name.trim() }).eq('id', item.id);
-  failOn(renamed.error);
-  if (item.typeId !== draft.type.id) {
-    const removed = await forge.from('item_type').delete().eq('item_id', item.id);
-    failOn(removed.error);
-    const typed = await forge.from('item_type').insert({ item_id: item.id, type_id: draft.type.id, is_primary: true });
-    failOn(typed.error);
-  }
-  const cleared = await forge.from('item_trait').delete().eq('item_id', item.id);
-  failOn(cleared.error);
-  await writeTraits(item.id, draft);
+  const { error } = await supabase.schema('gear').rpc('save_item', {
+    p_name: draft.name.trim(),
+    p_type_key: draft.type.key,
+    p_values: draftValues(draft),
+    p_item_id: item.id,
+  });
+  failOn(error);
 }
 
 export async function setItemArchived(id: number, isArchived: boolean): Promise<void> {
@@ -4311,8 +4510,7 @@ export default function App() {
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3.
 
 ```bash
-plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' ralphloop/task.md | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }
-for f in src/lib/errors.ts src/lib/useLoad.ts src/lib/weight.ts src/lib/vocabulary.ts src/lib/items.ts src/components/ui/Badge.tsx src/components/ui/Chip.tsx src/components/ui/WeightInput.tsx src/components/ui/ConfirmDialog.tsx docs/superpowers/Design.md docs/superpowers/style-task.md src/pages/gear/GearListPage.tsx src/pages/gear/ItemFormPage.tsx src/pages/HomePage.tsx src/App.tsx; do plan_match 5 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/lib/errors.ts src/lib/useLoad.ts src/lib/weight.ts src/lib/vocabulary.ts src/lib/items.ts src/components/ui/Badge.tsx src/components/ui/Chip.tsx src/components/ui/WeightInput.tsx src/components/ui/ConfirmDialog.tsx docs/superpowers/Design.md docs/superpowers/style-task.md src/pages/gear/GearListPage.tsx src/pages/gear/ItemFormPage.tsx src/pages/HomePage.tsx src/App.tsx; do plan_match 5 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
 # expect: exactly one line: "15 MATCH"
 timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
 # expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"
@@ -4429,10 +4627,14 @@ grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'
   grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
   grep -rnE 'window\.confirm' src/; } ; echo "style self-check done"
 # expect: only the line "style self-check done"   (the six greps from docs/superpowers/style-task.md print nothing)
-git diff --quiet main -- supabase/ && echo SUPABASE UNCHANGED
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/ && echo SUPABASE UNCHANGED
 # expect: SUPABASE UNCHANGED
-git diff --quiet main -- supabase/config.toml && git diff --quiet main -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
 # expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/lib/errors.ts -e src/lib/useLoad.ts -e src/lib/weight.ts -e src/lib/vocabulary.ts -e src/lib/items.ts -e src/components/ui/Badge.tsx -e src/components/ui/Chip.tsx -e src/components/ui/WeightInput.tsx -e src/components/ui/ConfirmDialog.tsx -e docs/superpowers/Design.md -e docs/superpowers/style-task.md -e src/pages/gear/GearListPage.tsx -e src/pages/gear/ItemFormPage.tsx -e src/pages/HomePage.tsx -e src/App.tsx; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
 - [ ] **Step 5: Commit Task 5**
@@ -5467,8 +5669,7 @@ export default function App() {
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3.
 
 ```bash
-plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' ralphloop/task.md | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }
-for f in src/lib/lists.ts src/components/ui/ListRow.tsx src/components/ui/GroupHeader.tsx src/components/ui/WeightSummary.tsx src/components/lists/EntryBadges.tsx src/components/lists/EntryEditor.tsx src/components/lists/AddItemPanel.tsx src/components/lists/AddKitPanel.tsx src/pages/kits/KitListPage.tsx src/pages/kits/NewKitPage.tsx src/pages/kits/KitDetailPage.tsx src/App.tsx; do plan_match 6 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/lib/lists.ts src/components/ui/ListRow.tsx src/components/ui/GroupHeader.tsx src/components/ui/WeightSummary.tsx src/components/lists/EntryBadges.tsx src/components/lists/EntryEditor.tsx src/components/lists/AddItemPanel.tsx src/components/lists/AddKitPanel.tsx src/pages/kits/KitListPage.tsx src/pages/kits/NewKitPage.tsx src/pages/kits/KitDetailPage.tsx src/App.tsx; do plan_match 6 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
 # expect: exactly one line: "12 MATCH"
 timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
 # expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"
@@ -5596,10 +5797,14 @@ grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'
   grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
   grep -rnE 'window\.confirm' src/; } ; echo "style self-check done"
 # expect: only the line "style self-check done"   (the six greps from docs/superpowers/style-task.md print nothing)
-git diff --quiet main -- supabase/ docs/ && echo SUPABASE AND DOCS UNCHANGED
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/ docs/ && echo SUPABASE AND DOCS UNCHANGED
 # expect: SUPABASE AND DOCS UNCHANGED
-git diff --quiet main -- supabase/config.toml && git diff --quiet main -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
 # expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/lib/lists.ts -e src/components/ui/ListRow.tsx -e src/components/ui/GroupHeader.tsx -e src/components/ui/WeightSummary.tsx -e src/components/lists/EntryBadges.tsx -e src/components/lists/EntryEditor.tsx -e src/components/lists/AddItemPanel.tsx -e src/components/lists/AddKitPanel.tsx -e src/pages/kits/KitListPage.tsx -e src/pages/kits/NewKitPage.tsx -e src/pages/kits/KitDetailPage.tsx -e src/App.tsx; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
 - [ ] **Step 5: Commit Task 6**
@@ -6303,8 +6508,7 @@ export default function App() {
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3.
 
 ```bash
-plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' ralphloop/task.md | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }
-for f in src/lib/dates.ts src/lib/trips.ts src/components/lists/TripDatesForm.tsx src/pages/trips/TripListPage.tsx src/pages/trips/NewTripPage.tsx src/pages/trips/TripDetailPage.tsx src/App.tsx; do plan_match 7 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/lib/dates.ts src/lib/trips.ts src/components/lists/TripDatesForm.tsx src/pages/trips/TripListPage.tsx src/pages/trips/NewTripPage.tsx src/pages/trips/TripDetailPage.tsx src/App.tsx; do plan_match 7 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
 # expect: exactly one line: "7 MATCH"
 timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
 # expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"
@@ -6446,10 +6650,14 @@ grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'
   grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
   grep -rnE 'window\.confirm' src/; } ; echo "style self-check done"
 # expect: only the line "style self-check done"   (the six greps from docs/superpowers/style-task.md print nothing)
-git diff --quiet main -- supabase/ docs/ && echo SUPABASE AND DOCS UNCHANGED
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/ docs/ && echo SUPABASE AND DOCS UNCHANGED
 # expect: SUPABASE AND DOCS UNCHANGED
-git diff --quiet main -- supabase/config.toml && git diff --quiet main -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
 # expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/lib/dates.ts -e src/lib/trips.ts -e src/components/lists/TripDatesForm.tsx -e src/pages/trips/TripListPage.tsx -e src/pages/trips/NewTripPage.tsx -e src/pages/trips/TripDetailPage.tsx -e src/App.tsx; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
 - [ ] **Step 4: Commit Task 7**
@@ -6559,8 +6767,7 @@ VITE_SUPABASE_ANON_KEY=
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The browser checks are the ones Tasks 3, 5, 6 and 7 wrote, taken again from this file.
 
 ```bash
-plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' ralphloop/task.md | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }
-for f in README.md .env.example; do plan_match 8 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in README.md .env.example; do plan_match 8 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
 # expect: exactly one line: "2 MATCH"
 sha256sum -c --quiet - <<'SUMS' && echo "FORGEDB v0.2.0 OK"
 e0e9b5eb2b4ff0c0479bb3e4bddc695a2ba0841bc486629ec50ad4091a654fbb  supabase/migrations/20261108000000_create_forge_schemas.sql
@@ -6594,19 +6801,21 @@ e9f5afdbf9a419ed40c602860062a65162d42bbac44dd06ee510538090418f21  supabase/tests
 df39ef4bc684cbcb29fc021d1716308e14091d14fee29ac89539f9df4f603c9f  supabase/tests/00600_check_off.test.sql
 4bde8f0c73c90cb9acd72a82bd2e1ad67ba2efa1b6fb7309d4bbe29107bf6ba3  supabase/tests/00700_link_quantity_and_traits.test.sql
 SUMS
-# expect: FORGEDB v0.2.0 OK   (spec section 14: the ForgeDB files diff clean against the tag)
+# expect: FORGEDB v0.2.0 OK   (all 30 files present and identical to the tag v0.2.0, commit 331fe24)
+ls supabase/migrations/ | awk '$0 < "20261117000000"' | wc -l; ls supabase/tests/ | awk '$0 < "01000"' | wc -l
+# expect: two lines: 14, then 16   (no ForgeDB file beyond v0.2.0's)
 timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | tail -n 1
 # expect: Result: PASS
 git ls-files | grep -E '(^|/)\.env' | grep -v '^\.env\.example$'; echo "env files grep exit $?"
 # expect: only the line "env files grep exit 1"   (no .env or .env.local is committed)
-grep -c 'gearforge-' README.md; grep -cF 'v0.2.0' README.md
+grep -cE '`gearforge-(admin|pat|sam)`' README.md; grep -cF 'v0.2.0' README.md
 # expect: two lines: 3, then 1 or more   (the three dev logins, and the ForgeDB version in use)
-git diff --name-status main -- supabase/migrations/ supabase/tests/ | grep -v '^A'; echo "existing migrations and tests untouched exit $?"
+git diff --name-status "$(git merge-base main HEAD)" -- supabase/migrations/ supabase/tests/ | grep -v '^A'; echo "existing migrations and tests untouched exit $?"
 # expect: only the line "existing migrations and tests untouched exit 1"   (a task only adds migration and test files)
 grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
 # expect: only the line "private-details grep exit 1"
-grep -nEi '^[[:space:]]*(create|alter|drop|grant|revoke|comment|insert|update|delete)\b.*\bpublic\.' $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); echo "public grep exit $?"
-# expect: only the line "public grep exit 1"   (GearForge's migrations create nothing in public; they may reference public.profile)
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
 grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
 # expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
 grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
@@ -6620,16 +6829,20 @@ grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'
 # expect: only the line "style self-check done"   (the six greps from docs/superpowers/style-task.md print nothing)
 grep -rn 'set_collection_checked' src/ --exclude=database.types.ts; echo "whole-kit tick grep exit $?"
 # expect: only the line "whole-kit tick grep exit 1"
-git diff --quiet main -- supabase/config.toml && git diff --quiet main -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
 # expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e README.md -e .env.example; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
 # expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"
-mkdir -p /tmp/gf-checks && for n in weight-check auth-check gear-check kit-check trip-check; do awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' ralphloop/task.md > "/tmp/gf-checks/$n.mjs"; done; wc -l /tmp/gf-checks/*.mjs | tail -n 1
-# expect: a "total" line of more than 300   (the five checks, taken from Tasks 3, 5, 6 and 7)
+mkdir -p /tmp/gf-checks && for n in weight-check auth-check gear-check kit-check trip-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > "/tmp/gf-checks/$n.mjs"; done; wc -l /tmp/gf-checks/*.mjs | tail -n 1
+# expect: a "total" line of more than 300   (the five checks, taken from Tasks 3, 5, 6 and 7 of the plan on main)
 timeout 60 psql "$DATABASE_URL" -X -q -c "delete from auth.users where email = 'check-setup@gearforge.test'"
 # expect: exit 0
 for n in weight-check auth-check gear-check kit-check trip-check; do timeout 240 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; done
-# expect: five lines: "weight-check exit 0 0 0", "auth-check exit 0 9 0", "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0"   (exit code, PASS count, FAIL count; the weight check prints a single PASSED line instead)
+# expect: five lines: "weight-check exit 0 0 0", "auth-check exit 0 10 0", "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0"   (exit code, PASS count, FAIL count; the weight check prints a single PASSED line instead)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "with gone as (delete from auth.users where email = 'check-setup@gearforge.test' returning 1) select count(*) from gone"
 # expect: 1   (the auth check's new account, now deleted)
 ```
@@ -6652,36 +6865,49 @@ git commit -m "Task 8: README, .env.example and the full check"
 
 ## Self-Review Notes
 
-*(Architect's first draft, 2026-11-15, before the plan adversary.)*
+*(Architect's draft, 2026-11-15; revised 2026-11-16 after plan-adversary round 1: 0 High, 4 Med, 8 Low.)*
 
-**How the code was checked.** Every file in this plan was written in a scratch copy of the repository, one snapshot per task, and this file was generated from those snapshots, so each block is the tested file byte for byte. The plan-match check in each Verify, run against each snapshot, prints `MATCH` for every file of every task (29, 16, 5, 15, 12, 7 and 2).
-- **SQL**, on a throwaway Supabase stack on the loop server (its own `project_id`, ports 55371 to 55378; GearForge's, ForgeDB's and Campsites' stacks untouched), with ForgeDB v0.2.0's files from the tag: `supabase db reset` and `supabase test db` after each task. Tasks 2 and 3: 345 and 377 tests pass; Task 3 also passes on ForgeDB v0.1.0 alone (340 tests), so it can run before the v0.2.0 copy. Task 4 on: **407 tests pass** (308 v0.1.0, 37 `00700`, 14 `01000`, 18 `01100`, 6 `01200`, 24 `01300`). The seed applies inside the reset and re-runs cleanly at both of its stages. GoTrue signs in all three dev users.
-- **The app**, at every step that touches it (14 step states, each with only the files written so far): `npm run lint`, `npm run typecheck` and `vite build` pass with no warnings on Node 24, and the gate's `ralphloop/app-check.sh` passes in `gearforge-claude-worker:latest` (Node 22) against the throwaway stack after Tasks 2, 3, 5, 6 and 7, including the console check's crawl as each dev user.
-- **End to end**, like the loop: the repository was taken through Tasks 2 to 8 in order on the loop server (each task's files on top of the last, `main` set to the state before the task). After each task the gate ran (reset, test, seed, generated types, app check), then that task's Verify block, exactly as written here, inside the worker image. Every command gave its `# expect:` result. (One exception, fixed in the plan's own commit: ADR 0003 named the planning machine, which the private-details grep caught; it now says "the planner", as the spec copy does.)
-- **Task 4 Step 1**, run on the Task 4 state with the two ratify lines in `activity.md`: `PROOF RECORDED`, `FORGEDB v0.2.0 OK`, 14 and 16. Its proof check alone prints `PROOF MISSING` for a log with no lines, and for one with `RATIFIED` before `REJECTED`. The 30 sha256 values were computed from `git show v0.2.0:<path>` in ForgeDB (tag at `331fe24`), and they equal the files embedded in ForgeDB's own plan (Task 8).
-- **Ratify's proof plant**, simulated on the stack: the read policy on `gear.profile_setting` as `using (true)` fails exactly tests 12 and 13 of `01100`; with those two removed and `plan(16)`, the suite passes, so only ratify can catch it.
+**How the code was checked.** Every file in this plan was written in a scratch copy of the repository, one snapshot per task, and this file was generated from those snapshots, so each block is the tested file byte for byte. The plan-match check in each Verify, run against each snapshot with this plan on `main`, prints `MATCH` for every file of every task (29, 16, 7, 15, 12, 7 and 2).
+- **SQL**, on a fresh throwaway Supabase stack on the loop server (its own `project_id`, ports 55371 to 55378; GearForge's, ForgeDB's and Campsites' stacks untouched), with ForgeDB v0.2.0's files from the tag: `supabase db reset` and `supabase test db` after each task. Task 2: 345 tests pass; Task 3: 379; from Task 4 on, **427** (308 v0.1.0, 37 `00700`, 15 `01000`, 19 `01100`, 6 `01200`, 24 `01300`, 18 `01400`). Task 3 also passes on ForgeDB v0.1.0 alone, so it can run before the v0.2.0 copy. The seed applies inside the reset and re-runs cleanly at both of its stages. GoTrue signs in all three dev users.
+- **The app**, at every step that touches it (each step state with only the files written so far): `npm run lint`, `npm run typecheck` and `vite build` pass with no warnings on Node 24, and the gate's `ralphloop/app-check.sh` passes in `gearforge-claude-worker:latest` (Node 22) against the throwaway stack after every task, including the console check's crawl as each dev user.
+- **End to end**, like the loop: the repository was taken through Tasks 2 to 8 in order on the loop server, each task's files on top of the last, with `main` set to the state before the task (this plan included). After each task the gate ran (reset, test, seed, generated types, app check), then that task's Verify block exactly as written here, inside the worker image. Every command gave its `# expect:` result, including the new merge-base, files-only and ticks-only lines. (Round 2 also found one wrong expectation from the first draft: Task 8's README grep counted the spec's file name as a fourth login; it now matches the three passwords exactly.)
+- **Task 4 Step 1**, run on the Task 4 state: `PROOF MISSING` before the ratify lines are in `activity.md`; `PROOF RECORDED` with them; `FORGEDB v0.2.0 OK`; 14 and 16. Its proof check also prints `PROOF MISSING` for `RATIFIED` before `REJECTED`, and `PROOF WAIVED` for a waiver line. The 30 sha256 values come from `git show v0.2.0:<path>` in ForgeDB (tag at `331fe24`), and equal the files embedded in ForgeDB's own plan (Task 8).
+- **Ratify's proof plant**, simulated: the read policy on `gear.profile_setting` as `using (true)` fails exactly tests 12 and 13 of `01100`; with those two removed and `plan(17)`, the suite passes.
 
-**Break-tests.** Each change below was applied to the scratch database (or the scratch app), the suite or check was rerun and failed as shown, and then the change was undone.
-- `gear.profile_setting`: read policy `using (true)` fails `01100` 12 and 13; insert `with check (true)` fails 9; the update policy alone as `using (true)` fails nothing (the read policy still hides other rows from the update's `where`, so Sam's update matches no row), which the Review Focus says; a table-wide update grant fails `01000` 13; `anon` usage and select fails `01000` 5 and 6 and `01100` 16; RLS off fails `01000` 4 and `01100` 9, 12, 13; a delete grant and policy fails `01100` 11.
+**Round 1 fixes.**
+- **F1:** `plan_match` and Task 8's extraction of the browser checks read the plan from `git merge-base main HEAD`, not the worktree, and every Verify checks that `task.md` changed only in its step boxes. Editing a file and its block in the worktree's `task.md` still prints `DIFFERS`, and the ticks-only check prints the edited line (break-tested).
+- **F2:** `01100` test 15: Sam's update with no `where` must leave Pat's row alone. With only the update policy widened, it fails (break-tested); before, nothing did.
+- **F3:** every Verify compares with the merge base, and the header, Global Constraints 7 and 11, Task 4 and D1 say the v0.2.0 copy lands on `main` after Task 3 merges and before Task 4 starts.
+- **F5:** the header and D2 say Tasks 2 and 3 run with `doloop.sh` only and `chain.sh` starts at Task 4. Task 4 Step 1's BLOCKED text gives the recovery (revert Task 3's squash commit and rerun it with the proof) and accepts Shawn's `PROOF WAIVED: Task 3: …` line.
+- **F6:** Task 4's Verify repeats the sha256 check and the 14 and 16 counts.
+- **F7:** every Verify lists the files the task may change (its Files line, plus `task.md`, `activity.md` and the generated types), and an extra file is printed (break-tested). The public grep now reads each migration statement by statement, without comments, and catches a `grant` split over two lines (break-tested); `01000` test 15 lists every policy in `public`, and a planted one fails it (break-tested).
+- **F8:** the auth check's 10th case asserts that setup saved "Check Setup" and metric; a setup that always saves imperial fails it (break-tested).
+- **F11:** each person's sample data goes in only while their household has no items and no lists. Renaming Boundary Waters and re-running the seed adds nothing (32 items, 8 lists, no second Boundary Waters).
+- **F12:** the spec copy's section 6 now says first-time setup inserts the row and the profile page updates it (no API upsert), and describes `gear.save_item`; section 13 has its test row.
+- **F4, F9, F10** went to the decisions file as D4, D5 and D6, and the plan follows each draft: the proof note in `ralphloop/ratify-proof.md`; `gear.save_item` (Task 4 Steps 4 and 7, used by Task 5's `items.ts`); ForgeDB v0.2.0 in Task 4.
+
+**Break-tests.** Each change below was applied to the scratch database or app, the suite or check was rerun and failed as shown, and then the change was undone.
+- `gear.profile_setting`: read policy `using (true)` fails `01100` 12 and 13; insert `with check (true)` fails 9; the update policy alone as `using (true)` fails 15; a table-wide update grant fails `01000` 13; `anon` usage and select fails `01000` 5 and 6 and `01100` 17; RLS off fails `01000` 4 and several `01100` tests; a delete grant and policy fails `01100` 11.
 - `gear.list_contents` as security definer fails `01000` 9; `anon` execute fails `01000` 6 and 8.
-- `list_weight` without `having exists (…)` fails `01300` 18 and 19; a worn consumable counted twice fails 9; the quantity taken from the item's largest entry instead of the one it is reached by fails 1, 4, 9 and 24; worn taken from any entry of the item fails 5.
-- A table in `public` fails `01000` 1; a function in `public` fails 2.
+- `list_weight` without `having exists (…)` fails `01300` 18 and 19; a worn consumable counted twice fails 9; the quantity taken from the item's largest entry fails 1, 4, 9 and 24; worn taken from any entry of the item fails 5.
+- `gear.save_item`: security definer fails `01000` 9 and `01400` 15 and 16 (it could then save Sam's item); a bad value swallowed instead of refused fails `01400` 9, 10 and 17; an unoffered trait ignored fails 12 and 14; `anon` execute fails `01000` 6 and 8. Without its `not found` check, `01400` still passes: ForgeDB's write policy on `item_type` then refuses the save with the same `42501`, so the check only gives the clearer, earlier refusal.
+- A table in `public` fails `01000` 1; a function 2; a policy 15 (and ForgeDB's own `00200` 11 and `00530` 3, 8 and 9).
 - Vocabulary: a missing type fails `01200` 3; `weight` without its unit fails 2.
-- The plan-match check prints `DIFFERS` for a file with one character changed, and `MATCH` for the same file without its final newline.
-- The browser checks: Tick all also ticking the nested kit's rows (what ForgeDB's whole-kit function does) fails the trip check's Tick all case and four after it; `formatWeight` with two decimals fails the weight check (the kit and trip checks format their expected totals with `weight.ts` itself, so they prove the page shows `list_weight` through it, and the weight check proves `weight.ts`); `RequireAuth` without its setup redirect fails the auth check's "before setup" case (and the cases after it).
+- The plan-match check prints `DIFFERS` for a one-character change, and `MATCH` for the same file without its final newline.
+- The browser checks: Tick all also ticking the nested kit's rows fails the trip check's Tick all case and four after it; `formatWeight` with two decimals fails the weight check (the kit and trip checks format their expected totals with `weight.ts` itself, so they prove the page shows `list_weight` through it, and the weight check proves `weight.ts`); `RequireAuth` without its setup redirect fails the auth check's "before setup" case; setup ignoring the chosen unit fails its "setup saved" case.
 
 **Found and fixed while testing.**
-- A pgTAP count that saw the seed's rows once the read policy was widened; every count in `01100` is now limited to the test's own users.
-- The browser checks: a summary read before the next page rendered; a "Remove" button matched in the wrong place; a controlled checkbox that Playwright's `check()` reads too early (the checks click instead and wait for the page to settle); the trip's Base kit heading shows 8 rows, not 9, because the trip's own rain jacket overrides the kit's.
+- A pgTAP count that saw the seed's rows once the read policy was widened: every count in `01100` is limited to the test's own users.
+- The browser checks: a summary read before the next page rendered; a "Remove" button matched in the wrong place; a controlled checkbox that Playwright's `check()` reads too early (the checks click and wait for the page to settle); the trip's Base kit heading shows 8 rows, not 9, because the trip's own rain jacket overrides the kit's.
 - `react-hooks` 7's React Compiler rules: every data load sets state only from a promise callback (`useLoad`), never synchronously inside an effect.
 - PostgREST reloads its schema cache a moment after `db reset`: an RPC called in the first second can get `PGRST202`. The gate's seed and type generation run before the app check, which gives it that time; no failure was seen in any gate run.
 
-**Spec section 13 coverage (row: task, file):** Isolation: Task 3 `01100` 12 to 16 (and REST in Verify), Task 4 `01300` 17 to 21 · Settings: Task 3 `01100` 4 to 11 · Contents: Task 4 `01300` 1, 2, 7 · Override: Task 4 `01300` 3 to 6 · Totals: Task 4 `01300` 9 to 12, 22 to 24 · Check-off: Task 4 `01300` 13 to 16 · Vocabulary: Task 4 `01200`, and Task 4 Verify (re-running the migration changes nothing) · No `public`: Task 3 `01000` 1 to 3, and the public grep in every Verify that touches SQL. No row is without a test.
+**Spec section 13 coverage (row: task, file):** Isolation: Task 3 `01100` 12 to 17 (and REST in Verify), Task 4 `01300` 17 to 21 · Settings: Task 3 `01100` 4 to 11 · Saving an item: Task 4 `01400` · Contents: Task 4 `01300` 1, 2, 7 · Override: Task 4 `01300` 3 to 6 · Totals: Task 4 `01300` 9 to 12, 22 to 24 · Check-off: Task 4 `01300` 13 to 16 · Vocabulary: Task 4 `01200`, and Task 4 Verify (re-running the migration changes nothing) · No `public`: Task 3 `01000` 1 to 3 and 15, and the public grep in every Verify that touches SQL. No row is without a test.
 
-**Task boundaries.** The spec's order, with one change (decisions file, D3): the sample data moved from Task 8 to Task 4, the first task in which the vocabulary and v0.2.0 exist, so the console check crawls real kit and trip pages while Tasks 6 and 7 build them. Task 8 is the README, `.env.example`, and a regression pass that re-runs every browser check. Each task is one PR: Task 2 has 29 files, mostly small; Task 5, the largest app task, 15.
+**Task boundaries.** The spec's order, with one change (D3): the sample data moved from Task 8 to Task 4, the first task in which the vocabulary and v0.2.0 exist, so the console check crawls real kit and trip pages while Tasks 6 and 7 build them. Task 4 also gains `gear.save_item` (D5). Task 8 is the README, `.env.example`, and a regression pass that re-runs every browser check. Each task is one PR: Task 2 has 29 files, mostly small; Task 5, the largest app task, 15.
 
-**Order check.** Nothing is used before the step that creates it: `database.types.ts` (written by the gate) is first imported in Task 2 Step 2; `gear.profile_setting`'s types in Task 3 Step 5, after the Step 1 gate; the list functions' types from Task 6, after Task 4. Migrations come before their tests in every task. `Design.md` gains each new pattern in the same step as its component.
+**Order check.** Nothing is used before the step that creates it: `database.types.ts` (written by the gate) is first imported in Task 2 Step 2; `gear.profile_setting`'s types in Task 3 Step 5, after the Step 1 gate; `save_item` and the list functions' types from Task 5, after Task 4. Migrations come before their tests in every task. `Design.md` gains each new pattern in the same step as its component.
 
-**Defaults from `create-new-project.md` and `retro-findings.md`.** Kept: one component owns Nav (`RequireAuth`); every signed-in page has a way back ("← Back to …" on detail pages); a hint at the point of use for any field that isn't obvious (weight, consumable, units, the override note on "+ Item"); demo data so no screen is uselessly empty; a seeded admin; snippets that pass lint (each file was linted at every step); unique step titles; worker-only steps that ratify skips. Left out: an admin area, a welcome tour and app unit tests (spec section 13).
+**Defaults from `create-new-project.md` and `retro-findings.md`.** Kept: one component owns Nav (`RequireAuth`); every signed-in page has a way back ("← Back to …" on detail pages); a hint at the point of use for any field that isn't obvious (weight, consumable, units, the override note on "+ Item"); demo data so no screen is uselessly empty; a seeded admin; snippets that pass lint (each file was linted at every step); unique step titles; worker-only steps that ratify skips; the ratify proof before any chain. Left out: an admin area, a welcome tour and app unit tests (spec section 13).
 
 **Parse.** `check-task-md.sh` prints `PARSE OK` with no WARN lines.
