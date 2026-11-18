@@ -68,3 +68,6 @@ RATIFIED: Task 2
 ## Task 3, call 4
 - Step 4: wrote supabase/seed.sql verbatim from the plan (extracted with awk, since python3 isn't installed). Applied it twice with psql -1 against the local DB: both runs clean. The 3 dev users exist and gear.profile_setting holds imperial/imperial/metric. The second run inserted 0 rows, so it re-runs safely.
 - Note: the local DB now holds the seed users.
+
+## Task 3, call 5
+- Step 5: wrote src/auth/session.tsx and src/auth/account.ts verbatim from the plan (extracted with awk). bash ralphloop/app-check.sh passes (lint, typecheck, build, console check). Neither module is imported yet; Step 6 uses them.

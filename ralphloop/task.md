@@ -1474,7 +1474,7 @@ begin
 end $$;
 ~~~
 
-- [ ] **Step 5: Write the session and account modules**
+- [x] **Step 5: Write the session and account modules**
 
 `account.ts` uses `gear.profile_setting`, whose types the gate generated after Step 1.
 
