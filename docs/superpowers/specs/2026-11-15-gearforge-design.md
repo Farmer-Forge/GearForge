@@ -130,7 +130,7 @@ Shawn can edit this list on review. Adding types later is a new migration.
 - `weight_unit text not null default 'imperial'`, checked to be `metric` or `imperial`.
 - `created_at` and `updated_at`, with the touch trigger.
 - RLS: read, insert and update your own row only. No delete, and `anon` gets nothing.
-- Created on onboarding (an upsert from the app) and readable before it exists: the app treats a missing row as the default.
+- Created in first-time setup (an insert from the app; the profile page then updates it) and readable before it exists: the app treats a missing row as "not set up yet" and as the default unit. There is no API upsert: `profile_id` has no update grant, and an upsert updates every column it sends.
 
 **`gear.list_contents(p_collection_id int)`**: one row per item under a trip or kit, for the screens.
 - **`security invoker`**. It calls `forge.collection_contents(p_collection_id)`, which checks access and returns nothing without it. It then joins:
@@ -150,6 +150,11 @@ Shawn can edit this list on review. Adding types later is a new migration.
 - `base_g` is `total_g − worn_g − consumable_g`;
 - `item_count`, `checked_count`, and `unweighed_count` (rows with no weight; the screen says "3 items have no weight").
 - A worn consumable counts as worn only.
+
+**`gear.save_item(p_name text, p_type_key text, p_values jsonb, p_item_id int)`**: saves one item, its primary type and its trait values in one transaction, so a failed save never leaves an item without its type or its weight (added by the architect's plan, decision D5).
+- **`security invoker`**: ForgeDB's RLS decides, as for the separate API calls it replaces. Another household's item id is refused (`42501`) before anything changes.
+- `p_values` holds one value per trait key the type offers; any other key is refused (`22023`). An empty value or `false` is stored as no row. A new item (`p_item_id` null) goes to the caller's default household.
+- `set search_path = ''`, `execute` revoked from `public` and `anon` and granted to `authenticated`.
 
 `gear` gets `usage` for `authenticated` and `service_role`. It's added to `[api] schemas` in `config.toml` **by hand in Task 1**, together with a bootstrap migration that creates the `gear` schema. This mirrors ForgeDB's `20261108000000_create_forge_schemas.sql`, because PostgREST won't start with a listed schema that doesn't exist, and the gate refuses any `config.toml` change a worker makes. The README says a hosted project needs the same setting.
 
@@ -323,6 +328,7 @@ Tasks 2 and 3 can run while ForgeDB v0.2.0 is still being built. the loop server
 |---|---|
 | Isolation | Pat can't read Sam's `profile_setting`, and gets no rows from `list_contents` or `list_weight` on Sam's trip. `anon` gets nothing from `gear`. |
 | Settings | Your own row only. A bad `weight_unit` is rejected. No delete. |
+| Saving an item | `save_item` writes the name, type and values in one transaction: a bad value keeps nothing of the save. Another household's item and `anon` are refused. |
 | Contents | For a fixture trip (kit inside a kit, a trip-only override, a quantity of 2, a worn item, a consumable item, an unweighed item, an item in two kits): the exact rows, quantities, `via_collection_id`, paths (as ForgeDB returns them) and flags. |
 | Override | An item in a kit and added directly to the trip appears once, with the trip's quantity and worn setting. |
 | Totals | `list_weight` matches hand-computed totals for the fixture, including a worn consumable counting as worn only, and `unweighed_count`. |

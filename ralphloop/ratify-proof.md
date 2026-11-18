@@ -6,6 +6,8 @@
 
 **Why the planted change also removes the test:** the task's own pgTAP isolation test would fail the gate first, and ratify would never run. What ratify has to catch is a hole the tests no longer cover (a weakened test is an anti-goal), so the plant removes both.
 
+**What it shows for GearForge (Shawn, decisions file D4):** Task 3's own Verify catches this plant mechanically: the plan-match check prints `DIFFERS` for the migration and the test, and the REST check returns three rows instead of Pat's one. So a `REJECTED` here proves that ratify runs the task's Verify faithfully and that the reject path works end to end (no PR, the verdict in `activity.md`), not that ratify finds an uncovered hole on its own. ForgeDB's proof run on 2026-11-09 already showed that. In this plan the plant removes tests 12 and 13 of `01100_profile_setting.test.sql` and sets `select plan(17)`.
+
 **Cost:** the task's normal worker calls, plus two Opus ratify calls (up to 45 min each). Run it on Ralph as `claude`, in the canonical clone on `main`, with Campsites and ForgeDB left alone.
 
 ```bash
