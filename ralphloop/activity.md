@@ -109,3 +109,37 @@ Cleanup: the auth check's account check-setup@gearforge.test is deleted (count n
 
 For the person merging: this is the planned proof run. Revert cef6658 to restore the planned read policy and the two removed tests, then run Verify again.
 REJECTED: Task 3: profile_setting read policy is using (true), so any signed-in person reads every unit setting; its isolation tests were deleted (plan 19 to 17), so plan-match prints DIFFERS
+
+## Task 3, ratify
+What I ran: every command in Task 3's Step 7 Verify, exactly as written (extracted from task-section.md into /tmp and run in order), cleanup included. Every result matched its expect line:
+- plan-match printed "16 MATCH". APPLAYOUT GONE. pg_prove: "Result: PASS". SEED RERUN OK.
+- The seed-users query gave admin:true:imperial:1, pat:false:imperial:1 and sam:false:metric:1. The Auth sign-ins returned 200 200 200.
+- Pat's REST read returned only his own row (...0002). Pat's PATCH of Sam's row returned 204 and Sam stayed metric. anon got 401. The three policy names are right.
+- Existing migrations and tests are untouched. The private-details, public, source, UI-words and style greps are all clean.
+- LOOP AND CONFIG UNCHANGED; task.md changes are box ticks only; no unlisted files.
+- app check exit 0 ("CONSOLE CHECK PASSED: 18 page loads, no console errors."). The auth check gave 10 PASS lines and no FAIL, and exited 0. Its cleanup deleted 1 row.
+
+What I tried to break, through REST with Pat's token unless stated:
+- Read Sam's row by its guessed profile_id: returned [].
+- Insert a setting for Sam, or for admin: 42501 (RLS).
+- Upsert over Sam's row (merge-duplicates): 42501 (no update grant on profile_id).
+- PATCH with no filter: refused. In SQL as Pat, inside a transaction I rolled back, `update ... where true` changed 1 row (his own), and he could see 1 row.
+- PATCH profile_id or updated_at: 42501 (column grants).
+- DELETE of Sam's row or his own: 42501 (no delete grant).
+- A bad unit ("stone"): 23514.
+- anon PATCH: 401 (no usage on gear).
+- Afterwards the database held all three rows unchanged.
+
+The live catalog matches the migration: RLS is enabled, the policies use profile_id = (select auth.uid()), and the column grants are select, insert (profile_id, weight_unit) and update (weight_unit), with nothing for anon. public holds only ForgeDB's profile table and its sign-up trigger function. gear holds no functions.
+
+Code I read:
+- RequireAuth shows a spinner while the session is undefined and while the account for the current user hasn't loaded. It redirects signed-out visitors to /sign-in, sends anyone not set up to /setup, and sends anyone set up away from /setup. The production-build auth check exercised each of these.
+- saveAccount inserts on first setup and updates afterwards; there is no upsert.
+
+The diff: database.types.ts changes only by the generated profile_setting types. config.toml is unchanged. No .env file is tracked. The seed's dev passwords are the allowed bcrypt-hashed ones (Global Constraint 13).
+
+For the person merging:
+- The branch history contains the proof run: cef6658 plants the hole, 448a870 records the ratify REJECTED verdict, and 8137431 reverts the plant. Their net effect on main..HEAD is nil (16 MATCH; the tests are back at plan(19)). Consider squashing on merge.
+- Disclosure: while reviewing `git diff main..HEAD -- ralphloop/` to check the loop files, the diff also printed ralphloop/activity.md's added lines (the worker's notes and the earlier proof-run verdict). I didn't rely on them; every result above comes from my own runs.
+- I changed nothing in the repository. Scratch files are under /tmp only. The auth check's account check-setup@gearforge.test is deleted.
+RATIFIED: Task 3
