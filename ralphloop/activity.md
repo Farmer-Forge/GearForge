@@ -1,0 +1,56 @@
+
+## Task 2, call 1
+Step 1: wrote build config, index.html, css tokens, main/App; npm install ok; app-check.sh passed (CONSOLE CHECK PASSED).
+
+## Task 2, call 2
+Step 2: wrote src/lib/supabase.ts verbatim. app-check passed (lint, typecheck, build, console check).
+
+## Task 2, call 3
+Step 3: wrote 14 ui components (Nav, ButtonLink, PageHeader etc.) and updated Design.md with ButtonLink and Page header sections (Design.md was pre-existing; replaced with the plan content). Self-check greps clean; app-check passed.
+
+## Task 2, call 4
+Step 4: wrote AppLayout, HomePage, NotFoundPage, App (extracted verbatim from plan). app-check passed (5 pages, no console errors).
+
+## Task 2, call 5
+Step 5: Verify found style-task.md differed from the plan (ButtonLink/PageHeader missing from its component list; step 3 had not replaced it). Rewrote it from the plan block. All checks now pass: 29 MATCH, lock ok, app-check exit 0, all greps clean.
+
+## Task 2, call 6
+Step 6: Commit. git commit would be empty; all files (package.json, lock, tsconfig, vite.config.ts, eslint config, index.html, src, Design.md, style-task.md, task.md) appear in git log main..HEAD --stat via checkpoints. Marked done.
+
+TASK 2 COMPLETE
+
+## Task 2, ratify
+What I ran: every Step 5 Verify command, exactly as written, from the worktree root. All gave the expected results:
+- "29 MATCH": all 29 files the task gives are byte-identical to the plan's last block, taken from the merge-base task.md.
+- LOCK OK and TYPES COMMITTED.
+- app-check.sh exited 0 with "CONSOLE CHECK PASSED: 5 page loads, no console errors." It covers lint, typecheck, the production build and the headless crawl.
+- The private-details, source URL/key, UI-words and style greps were all clean.
+- SUPABASE UNCHANGED; LOOP AND CONFIG UNCHANGED.
+- task.md has tick-only changes (exit 1).
+- No unlisted files (exit 1).
+
+Diff review: 33 files changed, all on the Files line, plus task.md ticks, activity.md and the generated database.types.ts.
+- Nothing under supabase/ changed: no ForgeDB file, no migration, no test, no config.toml.
+- No .env file is tracked, and .gitignore covers .env and .env.*.
+- package-lock.json resolves all 225 packages from registry.npmjs.org, each with an integrity hash.
+- database.types.ts looks generated, not hand-written. It holds exactly the forge tables in the live database (17), public.profile, and the API-exposed forge functions; gear is empty, which matches the empty gear schema.
+- No silenced errors: supabase.ts throws when an env var is missing, and main.tsx throws when #root is missing. Neither swallows anything.
+- No extra features beyond the plan.
+
+Breaking attempts:
+- I wrote my own Playwright check (/tmp/gf-checks/qc.mjs) against the production build in dist/, served by serve-spa, at 1280px and 390px:
+  - The home page shows "GearForge" and the tagline on the gray-50 background (rgb 250,250,250), with the Nav on top.
+  - Gear, Kits, Trips and Profile each land on "Page not found." with a working "Go to the home page" link.
+  - A deep link (/trips/12) also lands on "Page not found."
+  - Nothing scrolls sideways at either width.
+  - No console errors or warnings.
+  - All 34 cases passed.
+- Data access: this task adds no database objects and no data calls, so no household-isolation surface is new. As anonymous, the REST API refuses forge.item, collection and household, and public.profile, with 42501.
+- The dev seed is not loaded yet (auth.users is empty; the seed is Task 3), so I could not run per-user checks as pat, sam or admin. Nothing in this task reads per-user data.
+
+Notes for the person merging:
+- Nav's Sign out button and display name only render when given props. AppLayout passes none, as the plan intends; Task 3 replaces AppLayout with RequireAuth.
+- There is no route guard yet, which is by design for the scaffold.
+
+I changed nothing in the repository; scratch files are under /tmp only.
+RATIFIED: Task 2

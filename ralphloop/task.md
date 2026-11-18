@@ -75,7 +75,7 @@
 
 **Interfaces:** Consumes: the loop's contract (Global Constraints 16); the design tokens in `Design.md`. Produces: npm scripts `lint`, `typecheck`, `build`; `supabase` (`createClient<Database>`, from `src/lib/supabase.ts`); `buttonClasses(variant)`; components `Button({ variant })`, `ButtonLink({ to, variant })`, `Input({ label, error, help })`, `Select({ label, options, placeholder, error, help })`, `Checkbox({ label })`, `Card`, `Table`/`THead`/`TBody`/`Tr`/`Th`/`Td` (`numeric`), `Alert({ tone })`, `Spinner`, `EmptyState({ title, description, action })`, `PageHeader({ title, back, actions })`, `Nav({ displayName, onSignOut })`; `LABEL_CLASSES`, `HELP_CLASSES`, `ERROR_CLASSES`, `fieldClasses(hasError)`; pages `HomePage`, `NotFoundPage`. Task 3 replaces `AppLayout` with `RequireAuth`.
 
-- [ ] **Step 1: Write the build configuration and the first page, and install the packages**
+- [x] **Step 1: Write the build configuration and the first page, and install the packages**
 
 Versions are pinned exactly and work on the worker image's Node 22. TypeScript stays on 6.0 because `typescript-eslint` 8 supports `<6.1`; React Router stays on 7.
 
@@ -302,7 +302,7 @@ timeout 600 bash ralphloop/app-check.sh 2>&1 | tail -n 1
 # expect: a line starting "CONSOLE CHECK PASSED:"   (lint, typecheck, build and the signed-out crawl of /)
 ```
 
-- [ ] **Step 2: Write the Supabase client**
+- [x] **Step 2: Write the Supabase client**
 
 The gate after Step 1 wrote `src/lib/database.types.ts` (Global Constraints 6), which this file imports. Don't create or edit that file; if it is missing, the gate hasn't run on Step 1: log `BLOCKED:`.
 
@@ -325,7 +325,7 @@ if (!url || !anonKey) {
 export const supabase = createClient<Database>(url, anonKey);
 ~~~
 
-- [ ] **Step 3: Write the shared UI components, and add ButtonLink and Page header to Design.md**
+- [x] **Step 3: Write the shared UI components, and add ButtonLink and Page header to Design.md**
 
 These are the only way pages draw these things (`style-task.md`). Two patterns are new and go into `Design.md` in this same step: **ButtonLink** (navigation drawn as a Button, so the console check's crawl can follow it) and **Page header**. `Table.tsx` also exports `THead`, `TBody` and `Tr`.
 
@@ -1009,7 +1009,7 @@ It renders and passes the gate, and also:
 If you keep wanting to deviate from `Design.md` for the same reason, the design system is missing something. Add it to `Design.md` properly; never deviate quietly.
 ~~~
 
-- [ ] **Step 4: Write the app shell, the home page and the routes**
+- [x] **Step 4: Write the app shell, the home page and the routes**
 
 Nav's four links (Gear, Kits, Trips, Profile) land on "Page not found" until the tasks that build those pages.
 
@@ -1091,7 +1091,7 @@ export default function App() {
 }
 ~~~
 
-- [ ] **Step 5: Verify Task 2**
+- [x] **Step 5: Verify Task 2**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3 (BLOCKED, never a different fix).
 
@@ -1127,7 +1127,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 6: Commit Task 2**
+- [x] **Step 6: Commit Task 2**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected (see the worker rules). Confirm each file appears in `git log main..HEAD --stat`.
 
