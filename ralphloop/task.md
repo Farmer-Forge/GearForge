@@ -325,7 +325,7 @@ if (!url || !anonKey) {
 export const supabase = createClient<Database>(url, anonKey);
 ~~~
 
-- [ ] **Step 3: Write the shared UI components, and add ButtonLink and Page header to Design.md**
+- [x] **Step 3: Write the shared UI components, and add ButtonLink and Page header to Design.md**
 
 These are the only way pages draw these things (`style-task.md`). Two patterns are new and go into `Design.md` in this same step: **ButtonLink** (navigation drawn as a Button, so the console check's crawl can follow it) and **Page header**. `Table.tsx` also exports `THead`, `TBody` and `Tr`.
 

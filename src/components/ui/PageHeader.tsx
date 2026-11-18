@@ -1,0 +1,21 @@
+import type { ReactNode } from 'react';
+
+type PageHeaderProps = {
+  title: string;
+  back?: ReactNode;
+  actions?: ReactNode;
+};
+
+// The top of every signed-in page (Design.md: Page header): an optional
+// "← Back to …" link, the h1, and the page's actions on the same line.
+export default function PageHeader({ title, back, actions }: PageHeaderProps) {
+  return (
+    <div>
+      {back && <div className="mb-1">{back}</div>}
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="flex-1 text-xl font-semibold text-gray-900">{title}</h1>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      </div>
+    </div>
+  );
+}

@@ -4,3 +4,6 @@ Step 1: wrote build config, index.html, css tokens, main/App; npm install ok; ap
 
 ## Task 2, call 2
 Step 2: wrote src/lib/supabase.ts verbatim. app-check passed (lint, typecheck, build, console check).
+
+## Task 2, call 3
+Step 3: wrote 14 ui components (Nav, ButtonLink, PageHeader etc.) and updated Design.md with ButtonLink and Page header sections (Design.md was pre-existing; replaced with the plan content). Self-check greps clean; app-check passed.

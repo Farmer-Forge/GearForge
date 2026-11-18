@@ -123,6 +123,10 @@ all:       disabled:opacity-50 disabled:cursor-not-allowed
 
 Use Primary for the one main action on a screen, Secondary for everything else, Danger for destructive actions (delete, remove), and Ghost for low-emphasis ones (cancel, "tick all").
 
+### Button link (`ButtonLink.tsx`)
+
+A react-router `Link` drawn exactly like a Button, with the same four variants (the classes live in `buttonStyles.ts`, shared by both). Use it whenever the action **goes to another page** ("Add item", "New kit", "← Back to kits"), and Button when it **does something** on this page. Navigation is always a real link, so every page can be reached by `<a href>` (the loop's console check follows links, never buttons).
+
 ### Input, Select and Textarea (`Input.tsx`, `Select.tsx`, `Textarea.tsx`)
 
 ```
@@ -163,7 +167,7 @@ cells:      px-2 py-1 text-left, numeric cells text-right tabular-nums
 rows:       divide-y divide-gray-200, hover:bg-gray-50
 ```
 
-`Th` and `Td` take `numeric` to right-align. The table scrolls sideways inside its own `overflow-x-auto` wrapper at phone width; the page never does.
+`Table.tsx` exports `Table`, `THead`, `TBody`, `Tr`, `Th` and `Td`. `Th` and `Td` take `numeric` to right-align. The table scrolls sideways inside its own `overflow-x-auto` wrapper at phone width; the page never does.
 
 ### List row (`ListRow.tsx`)
 
@@ -237,6 +241,18 @@ actions: mt-4 flex justify-end gap-2: [Cancel: secondary] [Confirm]
 ```
 
 Every delete confirms first and says what else is affected ("Delete Cook kit? It is used by 2 trips."). Confirm is Danger for destructive actions and Primary otherwise. Escape cancels. Never `window.confirm`.
+
+### Page header (`PageHeader.tsx`)
+
+The top of every signed-in page:
+
+```
+[back: optional "← Back to …" ButtonLink ghost, mb-1]
+flex flex-wrap items-center gap-2
+  [h1: flex-1 text-xl font-semibold text-gray-900] [actions: flex flex-wrap items-center gap-2]
+```
+
+Props: `title`, `back` and `actions`. The page's one Primary action goes in `actions`.
 
 ### Nav (`Nav.tsx`)
 
