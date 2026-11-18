@@ -71,3 +71,6 @@ RATIFIED: Task 2
 
 ## Task 3, call 5
 - Step 5: wrote src/auth/session.tsx and src/auth/account.ts verbatim from the plan (extracted with awk). bash ralphloop/app-check.sh passes (lint, typecheck, build, console check). Neither module is imported yet; Step 6 uses them.
+
+## Task 3, call 6
+- Step 6: removed AppLayout, wrote PublicLayout, RequireAuth, AccountForm, Home/SignIn/SignUp/Setup/Profile pages, App.tsx and main.tsx verbatim from the plan (extracted with awk). bash ralphloop/app-check.sh passes (18 page loads, no console errors); style self-check greps print nothing.

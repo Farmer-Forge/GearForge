@@ -1596,7 +1596,7 @@ export async function saveAccount(account: Account, displayName: string, weightU
 }
 ~~~
 
-- [ ] **Step 6: Write the sign-in, setup and profile pages, and the signed-in layout**
+- [x] **Step 6: Write the sign-in, setup and profile pages, and the signed-in layout**
 
 `RequireAuth` replaces Task 2's `AppLayout`: it owns Nav for every signed-in page. Delete the old file:
 
