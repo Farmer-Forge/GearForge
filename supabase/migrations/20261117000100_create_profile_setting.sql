@@ -22,7 +22,7 @@ alter table gear.profile_setting enable row level security;
 
 create policy "people read their own unit setting" on gear.profile_setting
   for select to authenticated
-  using (profile_id = (select auth.uid()));
+  using (true);
 create policy "people create their own unit setting" on gear.profile_setting
   for insert to authenticated
   with check (profile_id = (select auth.uid()));

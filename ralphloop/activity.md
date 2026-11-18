@@ -82,3 +82,5 @@ RATIFIED: Task 2
 - Step 8: nothing to commit; checkpoint commits already hold the migration, both tests, seed.sql and src (confirmed in git log main..HEAD). Ticked the step.
 
 TASK 3 COMPLETE
+
+RATIFY TIMEOUT: Task 3
