@@ -1127,7 +1127,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 6: Commit Task 2**
+- [x] **Step 6: Commit Task 2**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected (see the worker rules). Confirm each file appears in `git log main..HEAD --stat`.
 

@@ -13,3 +13,8 @@ Step 4: wrote AppLayout, HomePage, NotFoundPage, App (extracted verbatim from pl
 
 ## Task 2, call 5
 Step 5: Verify found style-task.md differed from the plan (ButtonLink/PageHeader missing from its component list; step 3 had not replaced it). Rewrote it from the plan block. All checks now pass: 29 MATCH, lock ok, app-check exit 0, all greps clean.
+
+## Task 2, call 6
+Step 6: Commit. git commit would be empty; all files (package.json, lock, tsconfig, vite.config.ts, eslint config, index.html, src, Design.md, style-task.md, task.md) appear in git log main..HEAD --stat via checkpoints. Marked done.
+
+TASK 2 COMPLETE
