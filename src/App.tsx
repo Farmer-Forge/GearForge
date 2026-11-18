@@ -1,8 +1,15 @@
-// The scaffold's first build. Step 4 of this task replaces it with the routes.
+import { Route, Routes } from 'react-router';
+import AppLayout from './components/AppLayout.tsx';
+import HomePage from './pages/HomePage.tsx';
+import NotFoundPage from './pages/NotFoundPage.tsx';
+
 export default function App() {
   return (
-    <main className="max-w-6xl mx-auto px-3 sm:px-4 py-4">
-      <h1 className="text-xl font-semibold text-gray-900">GearForge</h1>
-    </main>
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route path="/" element={<HomePage />} />
+      </Route>
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
   );
 }

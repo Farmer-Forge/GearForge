@@ -1009,7 +1009,7 @@ It renders and passes the gate, and also:
 If you keep wanting to deviate from `Design.md` for the same reason, the design system is missing something. Add it to `Design.md` properly; never deviate quietly.
 ~~~
 
-- [ ] **Step 4: Write the app shell, the home page and the routes**
+- [x] **Step 4: Write the app shell, the home page and the routes**
 
 Nav's four links (Gear, Kits, Trips, Profile) land on "Page not found" until the tasks that build those pages.
 
