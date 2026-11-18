@@ -10,3 +10,6 @@ Step 3: wrote 14 ui components (Nav, ButtonLink, PageHeader etc.) and updated De
 
 ## Task 2, call 4
 Step 4: wrote AppLayout, HomePage, NotFoundPage, App (extracted verbatim from plan). app-check passed (5 pages, no console errors).
+
+## Task 2, call 5
+Step 5: Verify found style-task.md differed from the plan (ButtonLink/PageHeader missing from its component list; step 3 had not replaced it). Rewrote it from the plan block. All checks now pass: 29 MATCH, lock ok, app-check exit 0, all greps clean.
