@@ -77,3 +77,8 @@ RATIFIED: Task 2
 
 ## Task 3, call 7
 - Step 7: ran every verification command from the step (extracted into /tmp/step7.sh). All matched expectations: 16 MATCH, pg_prove PASS, seed rerun OK, REST isolation, all greps clean, app check passed, auth-check 10 PASS. Test user check-setup was cleaned up.
+
+## Task 3, call 8
+- Step 8: nothing to commit; checkpoint commits already hold the migration, both tests, seed.sql and src (confirmed in git log main..HEAD). Ticked the step.
+
+TASK 3 COMPLETE
