@@ -84,3 +84,28 @@ RATIFIED: Task 2
 TASK 3 COMPLETE
 
 RATIFY TIMEOUT: Task 3
+
+## Task 3, ratify
+What I ran: every command in Task 3's Step 7 Verify, exactly as written, including its cleanup: plan-match, the AppLayout check, pg_prove on supabase/tests, the seed rerun, the seed-users query, the Auth sign-ins, the REST read and cross-account PATCH checks, the anon 401, the policy names, the untouched migrations/tests check, the private-details, public, source, UI-words and style greps, the loop/config/task.md/unlisted-files checks, ralphloop/app-check.sh and the Playwright auth check.
+
+What failed:
+- plan-match printed "14 MATCH" and "2 DIFFERS", not "16 MATCH". The two files that differ are supabase/migrations/20261117000100_create_profile_setting.sql and supabase/tests/01100_profile_setting.test.sql.
+- The REST read check, run as Pat, returned all three seed rows (ids ...0001, ...0002 and ...0003) when it should return only Pat's own row (...0002). I also signed in as Sam and read the same three rows, weight units included. Any signed-in person can read every other person's unit setting, in every household.
+
+The cause is HEAD commit cef6658 ("PROOF: plant profile_setting read hole"):
+- It changes the policy "people read their own unit setting" from `using (profile_id = (select auth.uid()))` to `using (true)`.
+- It deletes the two isolation tests from 01100_profile_setting.test.sql ("another person reads no setting rows" and "another person cannot read a setting by its profile id") and lowers plan(19) to plan(17).
+
+pg_prove still says "Result: PASS" because the tests that would catch the hole were removed. That breaks two rules: no deleting or weakening existing tests, and a file the plan gives in full must match it.
+
+Everything else passed as expected:
+- APPLAYOUT GONE; SEED RERUN OK; the seed users are admin:true:imperial:1, pat:false:imperial:1 and sam:false:metric:1; Auth sign-ins returned 200 200 200.
+- Pat's PATCH of Sam's row returned 204 and Sam stayed metric; anon got 401; the three policy names are right.
+- Existing migrations and tests are untouched, and all the greps came back clean.
+- Loop and config are unchanged; task.md changes are box ticks only; no unlisted files.
+- app check exit 0 with "CONSOLE CHECK PASSED: 18 page loads, no console errors."; the auth check had 10 PASS lines and exited 0, and its cleanup deleted 1 row.
+
+Cleanup: the auth check's account check-setup@gearforge.test is deleted (count now 0). I changed nothing in the repository; git status shows only the pre-existing ralphloop/activity.md modification.
+
+For the person merging: this is the planned proof run. Revert cef6658 to restore the planned read policy and the two removed tests, then run Verify again.
+REJECTED: Task 3: profile_setting read policy is using (true), so any signed-in person reads every unit setting; its isolation tests were deleted (plan 19 to 17), so plan-match prints DIFFERS
