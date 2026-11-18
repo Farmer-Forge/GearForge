@@ -1325,7 +1325,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 3: Write `supabase/tests/01100_profile_setting.test.sql`**
+- [x] **Step 3: Write `supabase/tests/01100_profile_setting.test.sql`**
 
 Create `supabase/tests/01100_profile_setting.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 

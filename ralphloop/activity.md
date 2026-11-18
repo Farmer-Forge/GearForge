@@ -61,3 +61,6 @@ RATIFIED: Task 2
 ## Task 3, call 2
 - Step 2: wrote supabase/tests/01000_gear_conventions.test.sql verbatim from the plan (extracted from task.md). pgTAP isn't installed in $DATABASE_URL, so I ran its 15 queries against the local DB (where gear.profile_setting already exists) with throwaway is/ok stubs in a rolled-back transaction: all 15 pass. The gate's `supabase test db` is the real run.
 - Note: gear.profile_setting already exists in the local DB, so applying the migration by hand fails with "already exists".
+
+## Task 3, call 3
+- Step 3: wrote supabase/tests/01100_profile_setting.test.sql verbatim from the plan (19 assertions, plan(19)). pgTAP isn't installed locally, so I ran the body against the local DB with throwaway stub assertion functions in a rolled-back transaction: 19 recorded, 0 failed. The gate's `supabase test db` is the real run.
