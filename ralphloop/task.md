@@ -1152,7 +1152,7 @@ git commit -m "Task 2: scaffold: Vite, React, TypeScript, Tailwind, the Supabase
 
 **Interfaces:** Consumes: `public.profile (id, display_name)`, `forge.ensure_profile() returns int`, `forge_private.touch_updated_at()`, the test helpers (ForgeDB); the UI components and `supabase` (Task 2). Produces: table `gear.profile_setting (profile_id uuid primary key → public.profile on delete cascade, weight_unit text not null default 'imperial' check in (metric, imperial), created_at, updated_at)` with policies "people read their own unit setting", "people create their own unit setting", "people change their own unit setting", grants `select`, `insert (profile_id, weight_unit)`, `update (weight_unit)` to `authenticated` and nothing to `anon`; the catalog checks in `01000_gear_conventions.test.sql`, which every later task must pass (nothing in `public`; every `gear` table with RLS, no `anon`, commented and indexed foreign keys, `created_at`, touch trigger; every `gear` function with `search_path = ''`, not security definer, no `anon` execute); the seed's users `admin@`, `pat@` and `sam@gearforge.test` (ids `9ea70000-0000-4000-8000-00000000000{1,2,3}`), each with a household and a settings row (Sam metric). App: `SessionProvider`, `useSession()` (`undefined` while loading, `null` signed out), `signIn(email, secret)`, `signUp(email, secret)`, `signOut()`; `type WeightUnit = 'metric' | 'imperial'`; `type Account = { userId, email, displayName, weightUnit, isSetUp }`; `useAccount()` (adds `refresh()`), `loadAccount(userId, email)` (runs `forge.ensure_profile()` first), `saveAccount(account, displayName, weightUnit)`; `RequireAuth` (the signed-in layout, owns Nav); routes `/`, `/sign-in`, `/sign-up`, `/setup`, `/profile`.
 
-- [ ] **Step 1: Write `supabase/migrations/20261117000100_create_profile_setting.sql`**
+- [x] **Step 1: Write `supabase/migrations/20261117000100_create_profile_setting.sql`**
 
 Don't run it by hand: the gate's `supabase db reset` and `supabase test db` after this step are the check (Global Constraints 5).
 
@@ -1202,7 +1202,7 @@ grant update (weight_unit) on gear.profile_setting to authenticated;
 grant all on table gear.profile_setting to service_role;
 ~~~
 
-- [ ] **Step 2: Write `supabase/tests/01000_gear_conventions.test.sql`**
+- [x] **Step 2: Write `supabase/tests/01000_gear_conventions.test.sql`**
 
 GearForge's catalog checks, like ForgeDB's `00100`: they judge this task's table now and every later `gear` table and function as soon as it exists. Tests 1 to 3 and 15 are the "nothing in `public`" check (ADR 0003).
 
@@ -1325,7 +1325,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 3: Write `supabase/tests/01100_profile_setting.test.sql`**
+- [x] **Step 3: Write `supabase/tests/01100_profile_setting.test.sql`**
 
 Create `supabase/tests/01100_profile_setting.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -1394,7 +1394,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 4: Write `supabase/seed.sql`**
+- [x] **Step 4: Write `supabase/seed.sql`**
 
 Local only, re-runnable, and safe at every stage of the build (each block checks its tables first). The gate applies it after every reset and once more to prove it re-runs. Task 4 gives the whole file again, with the sample data added.
 
@@ -1474,7 +1474,7 @@ begin
 end $$;
 ~~~
 
-- [ ] **Step 5: Write the session and account modules**
+- [x] **Step 5: Write the session and account modules**
 
 `account.ts` uses `gear.profile_setting`, whose types the gate generated after Step 1.
 
@@ -1596,7 +1596,7 @@ export async function saveAccount(account: Account, displayName: string, weightU
 }
 ~~~
 
-- [ ] **Step 6: Write the sign-in, setup and profile pages, and the signed-in layout**
+- [x] **Step 6: Write the sign-in, setup and profile pages, and the signed-in layout**
 
 `RequireAuth` replaces Task 2's `AppLayout`: it owns Nav for every signed-in page. Delete the old file:
 
@@ -2121,7 +2121,7 @@ createRoot(root).render(
 );
 ~~~
 
-- [ ] **Step 7: Verify Task 3**
+- [x] **Step 7: Verify Task 3**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3.
 
@@ -2240,7 +2240,7 @@ timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "with gone as (delete from auth.u
 # expect: 1   (the check's new account existed, and is now deleted with its household and setting)
 ```
 
-- [ ] **Step 8: Commit Task 3**
+- [x] **Step 8: Commit Task 3**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
