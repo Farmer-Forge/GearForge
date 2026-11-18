@@ -302,7 +302,7 @@ timeout 600 bash ralphloop/app-check.sh 2>&1 | tail -n 1
 # expect: a line starting "CONSOLE CHECK PASSED:"   (lint, typecheck, build and the signed-out crawl of /)
 ```
 
-- [ ] **Step 2: Write the Supabase client**
+- [x] **Step 2: Write the Supabase client**
 
 The gate after Step 1 wrote `src/lib/database.types.ts` (Global Constraints 6), which this file imports. Don't create or edit that file; if it is missing, the gate hasn't run on Step 1: log `BLOCKED:`.
 
