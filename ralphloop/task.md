@@ -1394,7 +1394,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 4: Write `supabase/seed.sql`**
+- [x] **Step 4: Write `supabase/seed.sql`**
 
 Local only, re-runnable, and safe at every stage of the build (each block checks its tables first). The gate applies it after every reset and once more to prove it re-runs. Task 4 gives the whole file again, with the sample data added.
 

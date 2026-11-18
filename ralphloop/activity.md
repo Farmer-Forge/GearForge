@@ -64,3 +64,7 @@ RATIFIED: Task 2
 
 ## Task 3, call 3
 - Step 3: wrote supabase/tests/01100_profile_setting.test.sql verbatim from the plan (19 assertions, plan(19)). pgTAP isn't installed locally, so I ran the body against the local DB with throwaway stub assertion functions in a rolled-back transaction: 19 recorded, 0 failed. The gate's `supabase test db` is the real run.
+
+## Task 3, call 4
+- Step 4: wrote supabase/seed.sql verbatim from the plan (extracted with awk, since python3 isn't installed). Applied it twice with psql -1 against the local DB: both runs clean. The 3 dev users exist and gear.profile_setting holds imperial/imperial/metric. The second run inserted 0 rows, so it re-runs safely.
+- Note: the local DB now holds the seed users.
