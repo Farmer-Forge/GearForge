@@ -75,7 +75,7 @@
 
 **Interfaces:** Consumes: the loop's contract (Global Constraints 16); the design tokens in `Design.md`. Produces: npm scripts `lint`, `typecheck`, `build`; `supabase` (`createClient<Database>`, from `src/lib/supabase.ts`); `buttonClasses(variant)`; components `Button({ variant })`, `ButtonLink({ to, variant })`, `Input({ label, error, help })`, `Select({ label, options, placeholder, error, help })`, `Checkbox({ label })`, `Card`, `Table`/`THead`/`TBody`/`Tr`/`Th`/`Td` (`numeric`), `Alert({ tone })`, `Spinner`, `EmptyState({ title, description, action })`, `PageHeader({ title, back, actions })`, `Nav({ displayName, onSignOut })`; `LABEL_CLASSES`, `HELP_CLASSES`, `ERROR_CLASSES`, `fieldClasses(hasError)`; pages `HomePage`, `NotFoundPage`. Task 3 replaces `AppLayout` with `RequireAuth`.
 
-- [ ] **Step 1: Write the build configuration and the first page, and install the packages**
+- [x] **Step 1: Write the build configuration and the first page, and install the packages**
 
 Versions are pinned exactly and work on the worker image's Node 22. TypeScript stays on 6.0 because `typescript-eslint` 8 supports `<6.1`; React Router stays on 7.
 

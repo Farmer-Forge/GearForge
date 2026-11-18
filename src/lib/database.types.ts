@@ -1,0 +1,856 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  forge: {
+    Tables: {
+      collection: {
+        Row: {
+          collection_type_id: number
+          created_at: string
+          created_by: string | null
+          description: string | null
+          household_id: number
+          id: number
+          is_active: boolean
+          name: string
+          parent_collection_id: number | null
+          updated_at: string
+        }
+        Insert: {
+          collection_type_id: number
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          household_id?: number
+          id?: never
+          is_active?: boolean
+          name: string
+          parent_collection_id?: number | null
+          updated_at?: string
+        }
+        Update: {
+          collection_type_id?: number
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          household_id?: number
+          id?: never
+          is_active?: boolean
+          name?: string
+          parent_collection_id?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "collection_collection_type_id_fkey"
+            columns: ["collection_type_id"]
+            isOneToOne: false
+            referencedRelation: "collection_type"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collection_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "household"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collection_parent_collection_id_fkey"
+            columns: ["parent_collection_id"]
+            isOneToOne: false
+            referencedRelation: "collection"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      collection_check: {
+        Row: {
+          checked_at: string
+          checked_by: string | null
+          collection_id: number
+          item_id: number
+        }
+        Insert: {
+          checked_at?: string
+          checked_by?: string | null
+          collection_id: number
+          item_id: number
+        }
+        Update: {
+          checked_at?: string
+          checked_by?: string | null
+          collection_id?: number
+          item_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "collection_check_collection_id_fkey"
+            columns: ["collection_id"]
+            isOneToOne: false
+            referencedRelation: "collection"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collection_check_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "item"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      collection_member: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          child_collection_id: number
+          parent_collection_id: number
+          sort_order: number
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          child_collection_id: number
+          parent_collection_id: number
+          sort_order?: number
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          child_collection_id?: number
+          parent_collection_id?: number
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "collection_member_child_collection_id_fkey"
+            columns: ["child_collection_id"]
+            isOneToOne: false
+            referencedRelation: "collection"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collection_member_parent_collection_id_fkey"
+            columns: ["parent_collection_id"]
+            isOneToOne: false
+            referencedRelation: "collection"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      collection_share: {
+        Row: {
+          collection_id: number
+          profile_id: string
+          role: string
+          shared_at: string
+          shared_by: string | null
+        }
+        Insert: {
+          collection_id: number
+          profile_id: string
+          role: string
+          shared_at?: string
+          shared_by?: string | null
+        }
+        Update: {
+          collection_id?: number
+          profile_id?: string
+          role?: string
+          shared_at?: string
+          shared_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "collection_share_collection_id_fkey"
+            columns: ["collection_id"]
+            isOneToOne: false
+            referencedRelation: "collection"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      collection_trait: {
+        Row: {
+          collection_id: number
+          created_at: string
+          trait_id: number
+          updated_at: string
+          value_bool: boolean | null
+          value_date: string | null
+          value_num: number | null
+          value_text: string | null
+        }
+        Insert: {
+          collection_id: number
+          created_at?: string
+          trait_id: number
+          updated_at?: string
+          value_bool?: boolean | null
+          value_date?: string | null
+          value_num?: number | null
+          value_text?: string | null
+        }
+        Update: {
+          collection_id?: number
+          created_at?: string
+          trait_id?: number
+          updated_at?: string
+          value_bool?: boolean | null
+          value_date?: string | null
+          value_num?: number | null
+          value_text?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "collection_trait_collection_id_fkey"
+            columns: ["collection_id"]
+            isOneToOne: false
+            referencedRelation: "collection"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collection_trait_trait_id_fkey"
+            columns: ["trait_id"]
+            isOneToOne: false
+            referencedRelation: "trait"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      collection_type: {
+        Row: {
+          created_at: string
+          id: number
+          key: string
+          name: string
+          short_name: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          key: string
+          name: string
+          short_name?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          key?: string
+          name?: string
+          short_name?: string | null
+        }
+        Relationships: []
+      }
+      household: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: number
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      household_member: {
+        Row: {
+          household_id: number
+          invited_by: string | null
+          joined_at: string
+          profile_id: string
+          role: string
+        }
+        Insert: {
+          household_id: number
+          invited_by?: string | null
+          joined_at?: string
+          profile_id: string
+          role?: string
+        }
+        Update: {
+          household_id?: number
+          invited_by?: string | null
+          joined_at?: string
+          profile_id?: string
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "household_member_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "household"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      item: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          household_id: number
+          id: number
+          is_active: boolean
+          name: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          household_id?: number
+          id?: never
+          is_active?: boolean
+          name: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          household_id?: number
+          id?: never
+          is_active?: boolean
+          name?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "item_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "household"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      item_collection: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          collection_id: number
+          item_id: number
+          sort_order: number
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          collection_id: number
+          item_id: number
+          sort_order?: number
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          collection_id?: number
+          item_id?: number
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "item_collection_collection_id_fkey"
+            columns: ["collection_id"]
+            isOneToOne: false
+            referencedRelation: "collection"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "item_collection_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "item"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      item_trait: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          item_id: number
+          trait_id: number
+          updated_at: string
+          value_bool: boolean | null
+          value_date: string | null
+          value_num: number | null
+          value_text: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          item_id: number
+          trait_id: number
+          updated_at?: string
+          value_bool?: boolean | null
+          value_date?: string | null
+          value_num?: number | null
+          value_text?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          item_id?: number
+          trait_id?: number
+          updated_at?: string
+          value_bool?: boolean | null
+          value_date?: string | null
+          value_num?: number | null
+          value_text?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "item_trait_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "item"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "item_trait_trait_id_fkey"
+            columns: ["trait_id"]
+            isOneToOne: false
+            referencedRelation: "trait"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      item_type: {
+        Row: {
+          created_at: string
+          is_primary: boolean
+          item_id: number
+          type_id: number
+        }
+        Insert: {
+          created_at?: string
+          is_primary?: boolean
+          item_id: number
+          type_id: number
+        }
+        Update: {
+          created_at?: string
+          is_primary?: boolean
+          item_id?: number
+          type_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "item_type_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "item"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "item_type_type_id_fkey"
+            columns: ["type_id"]
+            isOneToOne: false
+            referencedRelation: "type"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_setting: {
+        Row: {
+          created_at: string
+          default_household_id: number | null
+          profile_id: string
+        }
+        Insert: {
+          created_at?: string
+          default_household_id?: number | null
+          profile_id: string
+        }
+        Update: {
+          created_at?: string
+          default_household_id?: number | null
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_setting_default_household_id_fkey"
+            columns: ["default_household_id"]
+            isOneToOne: false
+            referencedRelation: "household"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trait: {
+        Row: {
+          created_at: string
+          data_type: string
+          id: number
+          key: string
+          label: string
+          unit: string | null
+        }
+        Insert: {
+          created_at?: string
+          data_type: string
+          id?: never
+          key: string
+          label: string
+          unit?: string | null
+        }
+        Update: {
+          created_at?: string
+          data_type?: string
+          id?: never
+          key?: string
+          label?: string
+          unit?: string | null
+        }
+        Relationships: []
+      }
+      trait_option: {
+        Row: {
+          created_at: string
+          sort_order: number
+          trait_id: number
+          value: string
+        }
+        Insert: {
+          created_at?: string
+          sort_order?: number
+          trait_id: number
+          value: string
+        }
+        Update: {
+          created_at?: string
+          sort_order?: number
+          trait_id?: number
+          value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trait_option_trait_id_fkey"
+            columns: ["trait_id"]
+            isOneToOne: false
+            referencedRelation: "trait"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      type: {
+        Row: {
+          created_at: string
+          id: number
+          key: string
+          name: string
+          short_name: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          key: string
+          name: string
+          short_name?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          key?: string
+          name?: string
+          short_name?: string | null
+        }
+        Relationships: []
+      }
+      type_trait: {
+        Row: {
+          created_at: string
+          is_required: boolean
+          sort_order: number
+          trait_id: number
+          type_id: number
+        }
+        Insert: {
+          created_at?: string
+          is_required?: boolean
+          sort_order?: number
+          trait_id: number
+          type_id: number
+        }
+        Update: {
+          created_at?: string
+          is_required?: boolean
+          sort_order?: number
+          trait_id?: number
+          type_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "type_trait_trait_id_fkey"
+            columns: ["trait_id"]
+            isOneToOne: false
+            referencedRelation: "trait"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "type_trait_type_id_fkey"
+            columns: ["type_id"]
+            isOneToOne: false
+            referencedRelation: "type"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      collection_contents: {
+        Args: { p_collection_id: number }
+        Returns: {
+          checked_at: string
+          checked_by: string
+          item_id: number
+          item_name: string
+          path: string
+          via_collection_id: number
+        }[]
+      }
+      create_household: { Args: { p_name: string }; Returns: number }
+      ensure_profile: { Args: never; Returns: number }
+      is_current_user_admin: { Args: never; Returns: boolean }
+      set_collection_checked: {
+        Args: {
+          p_collection_id: number
+          p_is_checked: boolean
+          p_sub_collection_id: number
+        }
+        Returns: number
+      }
+      set_item_checked: {
+        Args: {
+          p_collection_id: number
+          p_is_checked: boolean
+          p_item_id: number
+        }
+        Returns: undefined
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  gear: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      [_ in never]: never
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  public: {
+    Tables: {
+      profile: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          display_name: string | null
+          id: string
+          is_admin: boolean
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          id: string
+          is_admin?: boolean
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          is_admin?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      [_ in never]: never
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  forge: {
+    Enums: {},
+  },
+  gear: {
+    Enums: {},
+  },
+  public: {
+    Enums: {},
+  },
+} as const
+
