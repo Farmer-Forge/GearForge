@@ -2121,7 +2121,7 @@ createRoot(root).render(
 );
 ~~~
 
-- [ ] **Step 7: Verify Task 3**
+- [x] **Step 7: Verify Task 3**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3.
 

@@ -74,3 +74,6 @@ RATIFIED: Task 2
 
 ## Task 3, call 6
 - Step 6: removed AppLayout, wrote PublicLayout, RequireAuth, AccountForm, Home/SignIn/SignUp/Setup/Profile pages, App.tsx and main.tsx verbatim from the plan (extracted with awk). bash ralphloop/app-check.sh passes (18 page loads, no console errors); style self-check greps print nothing.
+
+## Task 3, call 7
+- Step 7: ran every verification command from the step (extracted into /tmp/step7.sh). All matched expectations: 16 MATCH, pg_prove PASS, seed rerun OK, REST isolation, all greps clean, app check passed, auth-check 10 PASS. Test user check-setup was cleaned up.
