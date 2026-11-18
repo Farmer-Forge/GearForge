@@ -54,3 +54,6 @@ Notes for the person merging:
 
 I changed nothing in the repository; scratch files are under /tmp only.
 RATIFIED: Task 2
+
+## Task 3, call 1
+- Step 1: wrote supabase/migrations/20261117000100_create_profile_setting.sql verbatim from the plan. Checked it applies cleanly with psql (-1, then rolled back; the table does not persist in the local DB, so the gate's db reset is the real check).

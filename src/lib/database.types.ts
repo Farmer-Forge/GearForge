@@ -665,7 +665,27 @@ export type Database = {
   }
   gear: {
     Tables: {
-      [_ in never]: never
+      profile_setting: {
+        Row: {
+          created_at: string
+          profile_id: string
+          updated_at: string
+          weight_unit: string
+        }
+        Insert: {
+          created_at?: string
+          profile_id: string
+          updated_at?: string
+          weight_unit?: string
+        }
+        Update: {
+          created_at?: string
+          profile_id?: string
+          updated_at?: string
+          weight_unit?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
