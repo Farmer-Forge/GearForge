@@ -170,3 +170,8 @@ Step 8: wrote supabase/seed.sql verbatim from the plan block. Ran it twice in on
 
 ## Task 4, call 9
 Step 9: ran every verify command; all matched expected: 7 MATCH, FORGEDB v0.2.0 OK, 14/16, pg_prove PASS, vocabulary 2,7,33,132 twice, functions all invoker, seed rerun OK, admin:0:0 pat:27:5 sam:5:3, list_weight REST results, 4 worn rows, all grep/diff checks clean, app-check exit 0 with CONSOLE CHECK PASSED (18 page loads).
+
+## Task 4, call 10
+Step 10: checkpoint commits already hold all three migrations, three tests, seed.sql and database.types.ts (confirmed via git diff main..HEAD --name-only); no new commit needed. task.md is ticked.
+
+TASK 4 COMPLETE
