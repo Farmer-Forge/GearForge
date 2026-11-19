@@ -5213,7 +5213,7 @@ export default function AddKitPanel({ kits, busy, onAdd, onCancel }: AddKitPanel
 }
 ~~~
 
-- [ ] **Step 3: Write the kit pages and their routes**
+- [x] **Step 3: Write the kit pages and their routes**
 
 A kit's own entries are edited on its page (quantity, worn, remove); a nested kit's heading links to that kit. "+ Kit" offers only active kits that aren't this kit or already in it; ForgeDB refuses a kit inside a kit it holds, and the page says so in plain words.
 
