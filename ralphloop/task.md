@@ -6847,7 +6847,7 @@ timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "with gone as (delete from auth.u
 # expect: 1   (the auth check's new account, now deleted)
 ```
 
-- [ ] **Step 3: Commit Task 8**
+- [x] **Step 3: Commit Task 8**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

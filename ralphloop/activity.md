@@ -344,3 +344,7 @@ Step 1: wrote README.md and .env.example from the plan blocks; plan_match prints
 
 ## Task 8, call 2
 Step 2: ran every command in the step; all gave the expected output (2 MATCH, ForgeDB v0.2.0 OK, 14/16, pg_prove PASS, all greps clean, app-check exit 0 with CONSOLE CHECK PASSED 52 pages, five browser checks 0/10/12/12/18 passes, 1 account cleaned). Step 3 (commit) is next.
+
+## Task 8, call 3
+Step 3: README.md, .env.example and task.md already appear in `git log main..HEAD --stat` via checkpoint commits; nothing to commit, so the step is done.
+TASK 8 COMPLETE
