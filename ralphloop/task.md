@@ -2491,7 +2491,7 @@ revoke execute on function gear.list_weight(int) from public, anon;
 grant execute on function gear.list_weight(int) to authenticated;
 ~~~
 
-- [ ] **Step 4: Write `supabase/migrations/20261117000400_create_save_item.sql`**
+- [x] **Step 4: Write `supabase/migrations/20261117000400_create_save_item.sql`**
 
 Saving an item is one call and one transaction (decisions file, D5): a failed save keeps nothing, so an item is never left without its type or its weight. `security invoker`, so ForgeDB's row level security decides exactly as for the separate API calls it replaces.
 

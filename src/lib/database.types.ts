@@ -777,6 +777,15 @@ export type Database = {
           worn_g: number
         }[]
       }
+      save_item: {
+        Args: {
+          p_item_id?: number
+          p_name: string
+          p_type_key: string
+          p_values?: Json
+        }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

@@ -152,3 +152,6 @@ Step 2: wrote 20261117000200_create_gear_vocabulary.sql (extracted verbatim from
 
 ## Task 4, call 3
 Step 3: wrote 20261117000300_create_list_functions.sql verbatim from the plan block. Applied with ON_ERROR_STOP to $DATABASE_URL (first apply). Both gear.list_contents and gear.list_weight exist, security invoker, search_path set to empty. Not re-applied: the file has no if-not-exists, so a second apply fails (create function).
+
+## Task 4, call 4
+Step 4: wrote 20261117000400_create_save_item.sql verbatim from the plan block. Applied once with ON_ERROR_STOP to $DATABASE_URL: gear.save_item exists, security invoker, search_path empty. Not re-applied (no if-not-exists).
