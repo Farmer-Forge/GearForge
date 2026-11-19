@@ -6762,7 +6762,7 @@ VITE_SUPABASE_URL=
 VITE_SUPABASE_ANON_KEY=
 ~~~
 
-- [ ] **Step 2: Verify Task 8**
+- [x] **Step 2: Verify Task 8**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The browser checks are the ones Tasks 3, 5, 6 and 7 wrote, taken again from this file.
 
