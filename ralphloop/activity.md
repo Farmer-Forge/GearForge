@@ -175,3 +175,19 @@ Step 9: ran every verify command; all matched expected: 7 MATCH, FORGEDB v0.2.0 
 Step 10: checkpoint commits already hold all three migrations, three tests, seed.sql and database.types.ts (confirmed via git diff main..HEAD --name-only); no new commit needed. task.md is ticked.
 
 TASK 4 COMPLETE
+
+## Task 4, ratify
+What I ran: every command in Task 4 Step 9 (Verify), word for word, from the worktree root (Step 1 skipped as worker-only, per Global Constraints 12). All gave exactly their expected output: 7 MATCH (the three migrations, the three tests and seed.sql match the plan at the merge base); FORGEDB v0.2.0 OK; 14 / 16 ForgeDB files; pg_prove over every test file: Result: PASS; vocabulary 2,7,33,132 both before and after re-running its migration (rolled back); list_contents/list_weight/save_item all prosecdef=false; SEED RERUN OK, and per-person counts still admin:0:0 pat:27:5 sam:5:3; Pat's Boundary Waters list_weight through REST [[9285,6425,1410,1450,18,4,1]], and [] for Sam's Lake day; 4 worn entries; existing migrations and tests untouched; private-details, public and loop/config greps clean; task.md changes only step ticks; no unlisted files; app-check.sh exit 0, "CONSOLE CHECK PASSED: 18 page loads, no console errors."
+
+What I tried to break:
+- Isolation through REST, using each person's token. I called list_weight on every collection id from 1 to 8, plus 0, -1 and 9999, as pat, sam, admin and anon. Each person gets rows only for their own household. The other household and admin get [] (no empty row of totals, even for a kit). anon gets 42501. list_contents gives the same picture: pat gets 0 rows for Sam's kit and trip, and sam gets 0 for Pat's.
+- Weights against the list: I added up Pat's 18 Boundary Waters rows from list_contents by hand. Total 9285, worn 1410 (boots and the trip-only rain jacket), consumable 1450 (the 2 fuel canisters are 360, trail mix 450, dinners 4 x 160) and base 6425 all match list_weight. Trip-only entries show an empty path and the trip's quantity and worn setting.
+- save_item, run as Pat in psql with the authenticated role and Pat's JWT claims, inside a transaction I rolled back, and also through REST. Sam's item id is refused with 42501, and Sam's item is unchanged afterwards. A trait the type doesn't offer (worn) and an unknown type are refused with 22023. A non-object p_values is refused with 22023. A non-numeric weight ("abc") is refused with 22P02, and "maybe" as a boolean is also refused. An empty or null name is refused. anon gets 42501. A good save lands in Pat's default household, trims text, and stores no row for false. Linking Pat's item into Sam's kit, or the other way round, is refused by ForgeDB's same-household trigger.
+- Break-tests of the new tests, each in a transaction I rolled back. Removing list_weight's `having exists` fails 01300 tests 18 and 19. Joining worn to any of the item's entries fails test 5. Both match review-focus.md. I confirmed afterwards that the live functions are unchanged.
+- The diff: there are no changes to ForgeDB files, config.toml, ralphloop/ (except the step ticks) or src/ (except the generated database.types.ts, which looks like generator output). No .env file is tracked, and nothing is created in public.
+
+Worth a look by the person merging, but not a defect of this task:
+- save_item accepts a negative weight, "NaN", and a JSON object as a text value. A NaN weight turns list_weight's total and base into NaN. The same values can already be written straight to forge.item_trait under ForgeDB's own grants (I checked this in a rolled-back transaction), and the spec sets no range for weight. So this task doesn't widen the hole; it is something to add later to ForgeDB's guards, or to the item form in Task 5.
+- I left the database as I found it, apart from Verify's own seed re-run, which added nothing (the counts are unchanged). All my attacks were rolled back, and there are no TEST rows left.
+
+RATIFIED: Task 4
