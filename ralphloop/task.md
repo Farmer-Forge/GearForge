@@ -4050,7 +4050,7 @@ It renders and passes the gate, and also:
 If you keep wanting to deviate from `Design.md` for the same reason, the design system is missing something. Add it to `Design.md` properly; never deviate quietly.
 ~~~
 
-- [ ] **Step 3: Write the My gear pages and their routes**
+- [x] **Step 3: Write the My gear pages and their routes**
 
 The add form asks for the type first, then shows the type's fields from `type_trait`. It pre-ticks Consumable for food, fuel and water. Weight is typed in the person's unit and saved in grams.
 

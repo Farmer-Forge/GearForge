@@ -197,3 +197,6 @@ Step 1: wrote errors.ts, useLoad.ts, weight.ts, vocabulary.ts and items.ts verba
 
 ## Task 5, call 2
 Step 2: wrote Badge, Chip, WeightInput, ConfirmDialog, Design.md and style-task.md verbatim from the plan (extracted with node). The style-task.md self-check greps all print nothing; app-check.sh passes (CONSOLE CHECK PASSED, 18 page loads). The components are not used by any page yet (Step 3).
+
+## Task 5, call 3
+Step 3: wrote GearListPage, ItemFormPage, HomePage and App.tsx verbatim from the plan (node extraction; needed mkdir src/pages/gear first). Typecheck, lint, style-task greps (arbitrary values, hand-rolled buttons/checkboxes) clean; app-check.sh passes (CONSOLE CHECK PASSED, 45 page loads, crawler now visits /gear/new and each /gear/:id).
