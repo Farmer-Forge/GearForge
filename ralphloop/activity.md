@@ -237,3 +237,6 @@ RATIFIED: Task 5
 
 ## Task 6, call 1
 Step 1: wrote src/lib/lists.ts verbatim from the plan (node extraction). Typecheck and eslint clean; app-check.sh passes (CONSOLE CHECK PASSED, 45 page loads). Not used by any page yet.
+
+## Task 6, call 2
+Step 2: wrote ListRow, GroupHeader, WeightSummary (ui/) and EntryBadges, EntryEditor, AddItemPanel, AddKitPanel (components/lists/) verbatim from the plan via node extraction. Typecheck and eslint clean; app-check.sh passes (45 page loads, no console errors). Not used by pages yet.

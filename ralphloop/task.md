@@ -4934,7 +4934,7 @@ export async function removeKit(listId: number, kitId: number): Promise<void> {
 }
 ~~~
 
-- [ ] **Step 2: Write the list components**
+- [x] **Step 2: Write the list components**
 
 `ListRow`, `GroupHeader` and `WeightSummary` are drawn exactly as `Design.md` describes them. `GroupHeader` takes its buttons as `actions`, so the kit page can put "Remove" there and the trip page "Tick all".
 
