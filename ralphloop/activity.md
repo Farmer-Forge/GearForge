@@ -203,3 +203,8 @@ Step 3: wrote GearListPage, ItemFormPage, HomePage and App.tsx verbatim from the
 
 ## Task 5, call 4
 Step 4: ran every Verify command (extracted the bash block with node and ran it). 15 MATCH, app-check exit 0 (CONSOLE CHECK PASSED, 45 page loads), weight check 17 cases, gear check 12 PASS, no CHECK rows left, all greps clean, supabase/config/ralphloop unchanged, no unlisted files.
+
+## Task 5, call 5
+Step 5: git commit said nothing to commit; all listed files (lib modules, ui components, Design.md, style-task.md, pages, App.tsx) appear in git log main..HEAD --stat via checkpoints. Step ticked.
+
+TASK 5 COMPLETE
