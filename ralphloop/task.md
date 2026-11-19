@@ -2266,7 +2266,7 @@ git commit -m "Task 3: sign-in, first-time setup and gear.profile_setting"
 
 **Interfaces:** Consumes: ForgeDB v0.2.0: `forge.collection_contents(int) returns table (item_id, item_name, via_collection_id, path, checked_at, checked_by)`, `forge.item_collection (item_id, collection_id, quantity)`, `forge.item_collection_trait (item_id, collection_id, trait_id, value_bool, …)`, `forge.item_type (is_primary)`, `forge.item_trait`, `forge.collection_trait`, `forge.collection_check`, `forge.set_item_checked(int, int, boolean)`; `gear.profile_setting` and the seed's users (Task 3). Produces: vocabulary by key: collection types `trip`, `kit`; traits `weight` (number, `g`), `brand`, `model` (text), `consumable`, `worn` (boolean), `trip_start`, `trip_end` (date); 33 types, each offering `weight`, `brand`, `model`, `consumable` (sort 1 to 4, none required); `gear.list_contents(p_collection_id int) returns table (item_id int, item_name text, type_key text, type_name text, via_collection_id int, path text, quantity int, weight_g numeric, line_weight_g numeric, is_worn boolean, is_consumable boolean, checked_at timestamptz)`; `gear.list_weight(p_collection_id int) returns table (total_g, base_g, worn_g, consumable_g numeric, item_count, checked_count, unweighed_count int)`, no row without access; `gear.save_item(p_name text, p_type_key text, p_values jsonb default '{}', p_item_id int default null) returns int` (security invoker, one transaction: the item's name, its primary type, and one value per trait key the type offers; a new item when `p_item_id` is null); the seed's sample data (Pat: 27 items, kits Base kit, Cook kit and Fuel bag, trips Boundary Waters and Superior Hiking Trail; Sam: 5 items, kits Day kit and Snack bag, trip Lake day).
 
-- [ ] **Step 1: Worker only: check that ratify's proof run is recorded and that ForgeDB v0.2.0 is on main**
+- [x] **Step 1: Worker only: check that ratify's proof run is recorded and that ForgeDB v0.2.0 is on main**
 
 Ratify: skip this step (Global Constraints 12; `activity.md` is hidden from you). Worker: Task 3 must have gone through `ralphloop/ratify-proof.md`: its log on `main` has a `REJECTED: Task 3: …` line followed later by `RATIFIED: Task 3`. And every ForgeDB file must be the v0.2.0 file, byte for byte.
 
@@ -2312,7 +2312,7 @@ ls supabase/migrations/ | awk '$0 < "20261117000000"' | wc -l; ls supabase/tests
 
 If the first command prints `PROOF MISSING`, append `BLOCKED: Task 3 was merged without ratify's proof run (ralphloop/ratify-proof.md). Recovery: revert Task 3's squash commit on main in a PR (that unticks Task 3 too), delete the ralph-loop/task-3 branch and worktree, and run Task 3 again by hand with ralphloop/ratify-proof.md; or Shawn waives the proof with a line "PROOF WAIVED: Task 3: <his reason>" in ralphloop/activity.md on main.` to `ralphloop/activity.md` and stop without ticking this step. If any other command gives anything else, append `BLOCKED: ForgeDB v0.2.0 is not on main byte for byte: <command> gave <output>. The planner copies the files from the tag v0.2.0 (331fe24).` and stop without ticking this step.
 
-- [ ] **Step 2: Write `supabase/migrations/20261117000200_create_gear_vocabulary.sql`**
+- [x] **Step 2: Write `supabase/migrations/20261117000200_create_gear_vocabulary.sql`**
 
 Vocabulary is data in ForgeDB's tables, loaded by a migration so it reaches the hosted project (spec section 5). Every insert skips rows that already exist.
 
@@ -2393,7 +2393,7 @@ where ty.key in (
 on conflict (type_id, trait_id) do nothing;
 ~~~
 
-- [ ] **Step 3: Write `supabase/migrations/20261117000300_create_list_functions.sql`**
+- [x] **Step 3: Write `supabase/migrations/20261117000300_create_list_functions.sql`**
 
 Create `supabase/migrations/20261117000300_create_list_functions.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -2491,7 +2491,7 @@ revoke execute on function gear.list_weight(int) from public, anon;
 grant execute on function gear.list_weight(int) to authenticated;
 ~~~
 
-- [ ] **Step 4: Write `supabase/migrations/20261117000400_create_save_item.sql`**
+- [x] **Step 4: Write `supabase/migrations/20261117000400_create_save_item.sql`**
 
 Saving an item is one call and one transaction (decisions file, D5): a failed save keeps nothing, so an item is never left without its type or its weight. `security invoker`, so ForgeDB's row level security decides exactly as for the separate API calls it replaces.
 
@@ -2580,7 +2580,7 @@ revoke execute on function gear.save_item(text, text, jsonb, int) from public, a
 grant execute on function gear.save_item(text, text, jsonb, int) to authenticated;
 ~~~
 
-- [ ] **Step 5: Write `supabase/tests/01200_gear_vocabulary.test.sql`**
+- [x] **Step 5: Write `supabase/tests/01200_gear_vocabulary.test.sql`**
 
 Create `supabase/tests/01200_gear_vocabulary.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -2634,7 +2634,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 6: Write `supabase/tests/01300_list_contents.test.sql`**
+- [x] **Step 6: Write `supabase/tests/01300_list_contents.test.sql`**
 
 The fixture in its header comment covers spec section 13's Contents, Override, Totals, Check-off and Isolation rows: a kit inside a kit, a trip-only override, quantities of 2 and 3, a worn item, consumables, a worn consumable, an unweighed item, and an item in two kits.
 
@@ -2778,7 +2778,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 7: Write `supabase/tests/01400_save_item.test.sql`**
+- [x] **Step 7: Write `supabase/tests/01400_save_item.test.sql`**
 
 Create `supabase/tests/01400_save_item.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -2850,7 +2850,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 8: Write `supabase/seed.sql` with the sample data**
+- [x] **Step 8: Write `supabase/seed.sql` with the sample data**
 
 The whole file again: Task 3's users, households and settings unchanged, then the sample gear, kits and trips. Sam's small set is there on purpose: the loop's console check follows at most 25 links per person, and Pat's 27 item links would use up his crawl before it reached a kit or a trip. Each person's sample data goes in only while their household has no items and no lists, so renaming or deleting a sample trip never brings back a second set.
 
@@ -3097,7 +3097,7 @@ begin
 end $$;
 ~~~
 
-- [ ] **Step 9: Verify Task 4**
+- [x] **Step 9: Verify Task 4**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3.
 
@@ -3169,7 +3169,7 @@ timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app 
 # expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"
 ```
 
-- [ ] **Step 10: Commit Task 4**
+- [x] **Step 10: Commit Task 4**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

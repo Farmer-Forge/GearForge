@@ -143,3 +143,51 @@ For the person merging:
 - Disclosure: while reviewing `git diff main..HEAD -- ralphloop/` to check the loop files, the diff also printed ralphloop/activity.md's added lines (the worker's notes and the earlier proof-run verdict). I didn't rely on them; every result above comes from my own runs.
 - I changed nothing in the repository. Scratch files are under /tmp only. The auth check's account check-setup@gearforge.test is deleted.
 RATIFIED: Task 3
+
+## Task 4, call 1
+Step 1: PROOF RECORDED; all 30 ForgeDB files match v0.2.0 sha256 sums (FORGEDB v0.2.0 OK); counts 14 migrations and 16 tests. Nothing else changed.
+
+## Task 4, call 2
+Step 2: wrote 20261117000200_create_gear_vocabulary.sql (extracted verbatim from the plan block). Applied twice to $DATABASE_URL with ON_ERROR_STOP: second run inserted 0 rows (idempotent). Counts: 2 collection types, 7 traits, 33 types, 132 type_trait rows.
+
+## Task 4, call 3
+Step 3: wrote 20261117000300_create_list_functions.sql verbatim from the plan block. Applied with ON_ERROR_STOP to $DATABASE_URL (first apply). Both gear.list_contents and gear.list_weight exist, security invoker, search_path set to empty. Not re-applied: the file has no if-not-exists, so a second apply fails (create function).
+
+## Task 4, call 4
+Step 4: wrote 20261117000400_create_save_item.sql verbatim from the plan block. Applied once with ON_ERROR_STOP to $DATABASE_URL: gear.save_item exists, security invoker, search_path empty. Not re-applied (no if-not-exists).
+
+## Task 4, call 5
+Step 5: wrote supabase/tests/01200_gear_vocabulary.test.sql verbatim from the plan. pgtap is not installed in $DATABASE_URL, so I ran it inside a rolled-back transaction after create extension pgtap (schema extensions): 6/6 ok. Same trick works for later test steps.
+
+## Task 4, call 6
+Step 6: wrote supabase/tests/01300_list_contents.test.sql verbatim from the plan. Ran in a rolled-back transaction with pgtap created in it (same trick as call 5): 24/24 ok, no TEST rows left behind.
+
+## Task 4, call 7
+Step 7: wrote supabase/tests/01400_save_item.test.sql verbatim from the plan. Ran in a rolled-back transaction with pgtap created inside it: 18/18 ok, no "not ok", no TEST rows left. (An early attempt created pgtap outside a transaction; I dropped it again, so the database has no pgtap.)
+
+## Task 4, call 8
+Step 8: wrote supabase/seed.sql verbatim from the plan block. Ran it twice in one rolled-back transaction against $DATABASE_URL with ON_ERROR_STOP: after run 1 there were 32 items, 8 lists, 27 list entries; run 2 added nothing (same counts). Rolled back, so the database holds no seed data.
+
+## Task 4, call 9
+Step 9: ran every verify command; all matched expected: 7 MATCH, FORGEDB v0.2.0 OK, 14/16, pg_prove PASS, vocabulary 2,7,33,132 twice, functions all invoker, seed rerun OK, admin:0:0 pat:27:5 sam:5:3, list_weight REST results, 4 worn rows, all grep/diff checks clean, app-check exit 0 with CONSOLE CHECK PASSED (18 page loads).
+
+## Task 4, call 10
+Step 10: checkpoint commits already hold all three migrations, three tests, seed.sql and database.types.ts (confirmed via git diff main..HEAD --name-only); no new commit needed. task.md is ticked.
+
+TASK 4 COMPLETE
+
+## Task 4, ratify
+What I ran: every command in Task 4 Step 9 (Verify), word for word, from the worktree root (Step 1 skipped as worker-only, per Global Constraints 12). All gave exactly their expected output: 7 MATCH (the three migrations, the three tests and seed.sql match the plan at the merge base); FORGEDB v0.2.0 OK; 14 / 16 ForgeDB files; pg_prove over every test file: Result: PASS; vocabulary 2,7,33,132 both before and after re-running its migration (rolled back); list_contents/list_weight/save_item all prosecdef=false; SEED RERUN OK, and per-person counts still admin:0:0 pat:27:5 sam:5:3; Pat's Boundary Waters list_weight through REST [[9285,6425,1410,1450,18,4,1]], and [] for Sam's Lake day; 4 worn entries; existing migrations and tests untouched; private-details, public and loop/config greps clean; task.md changes only step ticks; no unlisted files; app-check.sh exit 0, "CONSOLE CHECK PASSED: 18 page loads, no console errors."
+
+What I tried to break:
+- Isolation through REST, using each person's token. I called list_weight on every collection id from 1 to 8, plus 0, -1 and 9999, as pat, sam, admin and anon. Each person gets rows only for their own household. The other household and admin get [] (no empty row of totals, even for a kit). anon gets 42501. list_contents gives the same picture: pat gets 0 rows for Sam's kit and trip, and sam gets 0 for Pat's.
+- Weights against the list: I added up Pat's 18 Boundary Waters rows from list_contents by hand. Total 9285, worn 1410 (boots and the trip-only rain jacket), consumable 1450 (the 2 fuel canisters are 360, trail mix 450, dinners 4 x 160) and base 6425 all match list_weight. Trip-only entries show an empty path and the trip's quantity and worn setting.
+- save_item, run as Pat in psql with the authenticated role and Pat's JWT claims, inside a transaction I rolled back, and also through REST. Sam's item id is refused with 42501, and Sam's item is unchanged afterwards. A trait the type doesn't offer (worn) and an unknown type are refused with 22023. A non-object p_values is refused with 22023. A non-numeric weight ("abc") is refused with 22P02, and "maybe" as a boolean is also refused. An empty or null name is refused. anon gets 42501. A good save lands in Pat's default household, trims text, and stores no row for false. Linking Pat's item into Sam's kit, or the other way round, is refused by ForgeDB's same-household trigger.
+- Break-tests of the new tests, each in a transaction I rolled back. Removing list_weight's `having exists` fails 01300 tests 18 and 19. Joining worn to any of the item's entries fails test 5. Both match review-focus.md. I confirmed afterwards that the live functions are unchanged.
+- The diff: there are no changes to ForgeDB files, config.toml, ralphloop/ (except the step ticks) or src/ (except the generated database.types.ts, which looks like generator output). No .env file is tracked, and nothing is created in public.
+
+Worth a look by the person merging, but not a defect of this task:
+- save_item accepts a negative weight, "NaN", and a JSON object as a text value. A NaN weight turns list_weight's total and base into NaN. The same values can already be written straight to forge.item_trait under ForgeDB's own grants (I checked this in a rolled-back transaction), and the spec sets no range for weight. So this task doesn't widen the hole; it is something to add later to ForgeDB's guards, or to the item form in Task 5.
+- I left the database as I found it, apart from Verify's own seed re-run, which added nothing (the counts are unchanged). All my attacks were rolled back, and there are no TEST rows left.
+
+RATIFIED: Task 4
