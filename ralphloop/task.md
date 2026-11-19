@@ -3191,7 +3191,7 @@ git commit -m "Task 4: gear vocabulary, list_contents, list_weight, save_item an
 
 **Interfaces:** Consumes: `gear.save_item(p_name, p_type_key, p_values, p_item_id)` (Task 4), `forge.item`, `forge.item_type`, `forge.item_trait`, `forge.item_collection`, `forge.type`, `forge.type_trait`, `forge.trait`, `forge.collection_type` (ForgeDB, through `supabase.schema('forge')`); the vocabulary (Task 4); `useAccount()` and `WeightUnit` (Task 3); the UI components (Task 2). Produces: `DbError` (with `code`), `failOn(error)`, `errorMessage(err)`, `errorCode(err)`; `useLoad(load) → { state: LoadState<T>, reload }`; `formatWeight(grams | null, unit)`, `weightInputUnit(unit)`, `gramsToInput(grams, unit)`, `inputToGrams(text, unit) → number | null | 'invalid'`, `GRAMS_PER_OUNCE`; `loadVocabulary() → { types: TypeDef[], traitIds, listTypeIds: { kit, trip } }`, `traitId(vocabulary, key)`, `CONSUMABLE_TYPE_KEYS`; `type GearItem = { id, name, isActive, typeId, typeKey, typeName, values }`, `loadItems()`, `loadItem(id)`, `createItem(draft)`, `updateItem(item, draft)`, `setItemArchived(id, isArchived)`, `countItemEntries(id)`, `deleteItem(id)`, `itemWeight(item)`, `itemText(item, key)`, `isConsumable(item)`; components `Badge({ tone })`, `Chip({ selected, onClick })`, `WeightInput({ label, unit, initialGrams, onChange, help })`, `ConfirmDialog({ open, title, confirmLabel, isDestructive, busy, onConfirm, onCancel })`; routes `/gear`, `/gear/new`, `/gear/:itemId`; a signed-in `/` goes to `/gear`.
 
-- [ ] **Step 1: Write the data modules for gear**
+- [x] **Step 1: Write the data modules for gear**
 
 `weight.ts` is the only place weights are formatted or parsed (Design.md). Saving an item is one call to `gear.save_item` (Task 4): the name, the primary type and the trait values in one transaction.
 
@@ -3537,7 +3537,7 @@ export async function deleteItem(id: number): Promise<void> {
 }
 ~~~
 
-- [ ] **Step 2: Write Badge, Chip, WeightInput and ConfirmDialog, and add Chip to Design.md**
+- [x] **Step 2: Write Badge, Chip, WeightInput and ConfirmDialog, and add Chip to Design.md**
 
 Chip (the type filter on My gear) is new, so it goes into `Design.md` in this same step (`style-task.md`). Badge's `neutral` tone also marks archived gear and lists.
 
@@ -4050,7 +4050,7 @@ It renders and passes the gate, and also:
 If you keep wanting to deviate from `Design.md` for the same reason, the design system is missing something. Add it to `Design.md` properly; never deviate quietly.
 ~~~
 
-- [ ] **Step 3: Write the My gear pages and their routes**
+- [x] **Step 3: Write the My gear pages and their routes**
 
 The add form asks for the type first, then shows the type's fields from `type_trait`. It pre-ticks Consumable for food, fuel and water. Weight is typed in the person's unit and saved in grams.
 
@@ -4505,7 +4505,7 @@ export default function App() {
 }
 ~~~
 
-- [ ] **Step 4: Verify Task 5**
+- [x] **Step 4: Verify Task 5**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3.
 
@@ -4637,7 +4637,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 5: Commit Task 5**
+- [x] **Step 5: Commit Task 5**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

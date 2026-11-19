@@ -191,3 +191,46 @@ Worth a look by the person merging, but not a defect of this task:
 - I left the database as I found it, apart from Verify's own seed re-run, which added nothing (the counts are unchanged). All my attacks were rolled back, and there are no TEST rows left.
 
 RATIFIED: Task 4
+
+## Task 5, call 1
+Step 1: wrote errors.ts, useLoad.ts, weight.ts, vocabulary.ts and items.ts verbatim from the plan (extracted with node; no python here). Typecheck, lint and app-check.sh pass (CONSOLE CHECK PASSED, 18 page loads).
+
+## Task 5, call 2
+Step 2: wrote Badge, Chip, WeightInput, ConfirmDialog, Design.md and style-task.md verbatim from the plan (extracted with node). The style-task.md self-check greps all print nothing; app-check.sh passes (CONSOLE CHECK PASSED, 18 page loads). The components are not used by any page yet (Step 3).
+
+## Task 5, call 3
+Step 3: wrote GearListPage, ItemFormPage, HomePage and App.tsx verbatim from the plan (node extraction; needed mkdir src/pages/gear first). Typecheck, lint, style-task greps (arbitrary values, hand-rolled buttons/checkboxes) clean; app-check.sh passes (CONSOLE CHECK PASSED, 45 page loads, crawler now visits /gear/new and each /gear/:id).
+
+## Task 5, call 4
+Step 4: ran every Verify command (extracted the bash block with node and ran it). 15 MATCH, app-check exit 0 (CONSOLE CHECK PASSED, 45 page loads), weight check 17 cases, gear check 12 PASS, no CHECK rows left, all greps clean, supabase/config/ralphloop unchanged, no unlisted files.
+
+## Task 5, call 5
+Step 5: git commit said nothing to commit; all listed files (lib modules, ui components, Design.md, style-task.md, pages, App.tsx) appear in git log main..HEAD --stat via checkpoints. Step ticked.
+
+TASK 5 COMPLETE
+
+## Task 5, ratify
+What I ran: every Step 4 Verify command from task-section.md, exactly as written and including its cleanup. Results: 15 MATCH (I also compared all 15 full-content files with the plan using my own extractor, and all match); app-check exit 0 with "CONSOLE CHECK PASSED: 45 page loads, no console errors"; WEIGHT CHECK PASSED with 17 cases; the gear check gave 12 PASS and no FAIL; 0 leftover CHECK items. The toFixed, private-details, source-URL/key, UI-words and six style greps all came back clean. SUPABASE UNCHANGED, LOOP AND CONFIG UNCHANGED, task.md changes are only box ticks, and no file is outside the Files list. diff.patch touches only the listed files plus the step boxes in ralphloop/task.md. It has no migration or ForgeDB change, no database.types.ts edit, no committed .env, and no test edits.
+
+What I tried to break, using each user's REST token:
+- anon: reading forge.item and calling gear.save_item both get "permission denied for schema".
+- Pat against Sam's item 29: PATCH is_active, DELETE, item_type update and item_trait insert. These were refused by RLS or affected 0 rows. gear.save_item with p_item_id=29 was refused with "there is no item 29 to save". The item_collection count for 29 is 0. Sam's row is unchanged.
+- Read isolation: Pat sees 27 items, Sam 5, admin 0.
+
+In the production build (serve-spa plus Playwright):
+- Anonymous /gear, /gear/1 and /gear/new redirect to /sign-in.
+- A signed-in "/" goes to /gear.
+- Pat sees 27 rows. Duct tape shows "no weight", the fuel and food show "consumable", and the weights are in oz/lb.
+- /gear/abc, /gear/99999 and /gear/-1 show "Item not found". Sam opening /gear/1 also gets "Item not found" and no form.
+- The delete dialog on Tent, 2P says "It is on 1 kit or trip", and Cancel closes it without deleting.
+- Food pre-ticks Consumable. A negative weight shows the field error and disables Add item.
+- Opening an item and saving without touching the weight does not re-round it (WeightInput only reports a weight once it is edited).
+- Admin sees the empty state.
+
+For the person merging (none of these is a Task 5 defect):
+1. gear.save_item (Task 4) accepts a negative weight sent straight to the API for your own item (weight -5 was stored). The UI refuses it, the spec sets no lower bound, and ForgeDB's own item_trait RLS already lets an owner write any number to their own items. So it only affects the caller's own data.
+2. While testing that, I accidentally saved over Pat's seed item 1 ("Tent, 2P"). I restored it by hand to the seed state: name, primary type tent, weight 1640, brand Big Agnes, null updated_by, and the original created_at/updated_at. This was done with session_replication_role=replica so triggers did not bump timestamps. The item_trait updated_at values were set to the seed time. Re-seed if you want certainty.
+3. /gear/1.5 gets a 404 from the static server (a path with an extension, the same as Vercel would), not from the app.
+
+The verify run's create/delete and my attempts only advanced the identity sequences. No test rows remain.
+RATIFIED: Task 5

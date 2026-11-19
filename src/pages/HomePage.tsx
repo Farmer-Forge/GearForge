@@ -7,8 +7,8 @@ import Spinner from '../components/ui/Spinner.tsx';
 export default function HomePage() {
   const session = useSession();
   if (session === undefined) return <Spinner />;
-  // Signed in: the profile until the gear list exists (Task 5 points this at /gear).
-  if (session) return <Navigate to="/profile" replace />;
+  // Signed in: My gear is the starting page.
+  if (session) return <Navigate to="/gear" replace />;
   return (
     <div className="space-y-4">
       <PageHeader title="GearForge" />
