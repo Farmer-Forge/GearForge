@@ -143,3 +143,6 @@ For the person merging:
 - Disclosure: while reviewing `git diff main..HEAD -- ralphloop/` to check the loop files, the diff also printed ralphloop/activity.md's added lines (the worker's notes and the earlier proof-run verdict). I didn't rely on them; every result above comes from my own runs.
 - I changed nothing in the repository. Scratch files are under /tmp only. The auth check's account check-setup@gearforge.test is deleted.
 RATIFIED: Task 3
+
+## Task 4, call 1
+Step 1: PROOF RECORDED; all 30 ForgeDB files match v0.2.0 sha256 sums (FORGEDB v0.2.0 OK); counts 14 migrations and 16 tests. Nothing else changed.

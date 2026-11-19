@@ -355,6 +355,7 @@ export type Database = {
           added_by: string | null
           collection_id: number
           item_id: number
+          quantity: number
           sort_order: number
         }
         Insert: {
@@ -362,6 +363,7 @@ export type Database = {
           added_by?: string | null
           collection_id: number
           item_id: number
+          quantity?: number
           sort_order?: number
         }
         Update: {
@@ -369,6 +371,7 @@ export type Database = {
           added_by?: string | null
           collection_id?: number
           item_id?: number
+          quantity?: number
           sort_order?: number
         }
         Relationships: [
@@ -384,6 +387,60 @@ export type Database = {
             columns: ["item_id"]
             isOneToOne: false
             referencedRelation: "item"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      item_collection_trait: {
+        Row: {
+          collection_id: number
+          created_at: string
+          created_by: string | null
+          item_id: number
+          trait_id: number
+          updated_at: string
+          value_bool: boolean | null
+          value_date: string | null
+          value_num: number | null
+          value_text: string | null
+        }
+        Insert: {
+          collection_id: number
+          created_at?: string
+          created_by?: string | null
+          item_id: number
+          trait_id: number
+          updated_at?: string
+          value_bool?: boolean | null
+          value_date?: string | null
+          value_num?: number | null
+          value_text?: string | null
+        }
+        Update: {
+          collection_id?: number
+          created_at?: string
+          created_by?: string | null
+          item_id?: number
+          trait_id?: number
+          updated_at?: string
+          value_bool?: boolean | null
+          value_date?: string | null
+          value_num?: number | null
+          value_text?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "item_collection_trait_item_id_collection_id_fkey"
+            columns: ["item_id", "collection_id"]
+            isOneToOne: false
+            referencedRelation: "item_collection"
+            referencedColumns: ["item_id", "collection_id"]
+          },
+          {
+            foreignKeyName: "item_collection_trait_trait_id_fkey"
+            columns: ["trait_id"]
+            isOneToOne: false
+            referencedRelation: "trait"
             referencedColumns: ["id"]
           },
         ]
