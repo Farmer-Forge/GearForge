@@ -234,3 +234,53 @@ For the person merging (none of these is a Task 5 defect):
 
 The verify run's create/delete and my attempts only advanced the identity sequences. No test rows remain.
 RATIFIED: Task 5
+
+## Task 6, call 1
+Step 1: wrote src/lib/lists.ts verbatim from the plan (node extraction). Typecheck and eslint clean; app-check.sh passes (CONSOLE CHECK PASSED, 45 page loads). Not used by any page yet.
+
+## Task 6, call 2
+Step 2: wrote ListRow, GroupHeader, WeightSummary (ui/) and EntryBadges, EntryEditor, AddItemPanel, AddKitPanel (components/lists/) verbatim from the plan via node extraction. Typecheck and eslint clean; app-check.sh passes (45 page loads, no console errors). Not used by pages yet.
+
+## Task 6, call 3
+Step 3: wrote KitListPage, NewKitPage, KitDetailPage and App.tsx verbatim from the plan (node extraction; needed mkdir src/pages/kits first). tsc and eslint clean; app-check.sh passes (49 page loads, no console errors).
+
+## Task 6, call 4
+Step 4: ran every Verify command (extracted from task.md). 12 MATCH; app-check exit 0 (49 page loads); Sam crawl reached kits (1); kit-check 12 PASS, no FAIL; DB restored (3,1); all greps clean; supabase/docs/loop/config unchanged; only listed files changed.
+
+## Task 6, call 5
+Step 5: git commit would say nothing to commit; confirmed all Task 6 files (lists.ts, list components, kit pages, App.tsx) are in git log main..HEAD --stat. Box ticked.
+
+TASK 6 COMPLETE
+
+## Task 6, ratify
+What I ran: every Task 6 Step 4 Verify command, exactly as written in task-section.md. All gave their expected results:
+- plan-match: "12 MATCH".
+- app-check.sh exited 0 with "CONSOLE CHECK PASSED: 49 page loads, no console errors". Sam's crawl reached /kits/<id> (count 1).
+- kit-check.mjs gave 12 PASS lines, no FAIL, and exited 0. The cleanup query afterwards read 3,1.
+- The private-details, source, UI-words and style greps were all clean.
+- supabase/ and docs/, config.toml and ralphloop/ were all unchanged. task.md changed only by step ticks, and no files outside the Files list were touched. database.types.ts is unchanged against the merge base.
+
+What I tried to break:
+- Through REST with real tokens, Pat read Sam's kit 6 from forge.collection and forge.item_collection, called gear.list_contents(6) and gear.list_weight(6), and scanned collection_member. Admin called list_contents(6) and listed every collection. All of these returned []. Anonymous calls to the gear RPCs got 42501.
+- As Pat, in psql transactions that I rolled back:
+  - putting Pat's item into Sam's kit, or Sam's item into Pat's kit: refused by the same-household trigger;
+  - nesting Pat's kit inside Sam's kit, or the other way round: refused;
+  - update, delete or archive of Sam's list, and a worn trait on Sam's entry: 0 rows;
+  - quantity 0: refused by the check constraint;
+  - a kit inside itself, or a trip inside a kit the trip holds: refused by the cycle trigger.
+- In the production build, from my own Playwright script:
+  - signed out, /kits/1 goes to /sign-in without showing any kit content;
+  - /kits/abc and /kits/99999 show "Kit not found";
+  - Pat's Kits page and Cook kit match the QC: Cook kit's own rows, then Fuel bag with the stove and 2 fuel canisters marked consumable, and a Total/Base/Worn/Consumables strip;
+  - at 360px wide, neither page scrolls sideways (scrollWidth equals the viewport width);
+  - Fuel bag's delete dialog gives its use count ("used by 1 trip or kit"); I cancelled it;
+  - Edit with quantity 0 disables Save;
+  - no console errors.
+- I checked that the database was the same before and after.
+
+Read of diff.patch: only the 11 files the plan lists plus App.tsx (three routes inside the existing signed-in layout), the task.md ticks and activity.md. Every file is byte-identical to the plan. Nothing touches ForgeDB, migrations, tests, config, the public schema or the generated types, and there are no secrets, URLs or silenced errors.
+
+Notes for the person merging (not defects against this task's criteria):
+- addEntry inserts the entry and its worn trait in two separate calls. If the second call failed, the entry would stay without worn, but the page would show the error and the user could retry.
+- The delete dialog's count covers only lists that hold the kit directly, so a trip that reaches the kit through another kit isn't counted. That is how the plan specifies it.
+RATIFIED: Task 6

@@ -4,6 +4,9 @@ import PublicLayout from './components/PublicLayout.tsx';
 import GearListPage from './pages/gear/GearListPage.tsx';
 import ItemFormPage from './pages/gear/ItemFormPage.tsx';
 import HomePage from './pages/HomePage.tsx';
+import KitDetailPage from './pages/kits/KitDetailPage.tsx';
+import KitListPage from './pages/kits/KitListPage.tsx';
+import NewKitPage from './pages/kits/NewKitPage.tsx';
 import NotFoundPage from './pages/NotFoundPage.tsx';
 import ProfilePage from './pages/ProfilePage.tsx';
 import SetupPage from './pages/SetupPage.tsx';
@@ -24,6 +27,9 @@ export default function App() {
         <Route path="/gear" element={<GearListPage />} />
         <Route path="/gear/new" element={<ItemFormPage />} />
         <Route path="/gear/:itemId" element={<ItemFormPage />} />
+        <Route path="/kits" element={<KitListPage />} />
+        <Route path="/kits/new" element={<NewKitPage />} />
+        <Route path="/kits/:kitId" element={<KitDetailPage />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

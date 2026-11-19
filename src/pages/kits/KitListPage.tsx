@@ -1,0 +1,69 @@
+import { useCallback, useState } from 'react';
+import { Link } from 'react-router';
+import { useAccount } from '../../auth/account.ts';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
+import { loadLists } from '../../lib/lists.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatWeight } from '../../lib/weight.ts';
+
+export default function KitListPage() {
+  const { weightUnit } = useAccount();
+  const load = useCallback(() => loadLists('kit'), []);
+  const { state } = useLoad(load);
+  const [showArchived, setShowArchived] = useState(false);
+
+  const newKit = (
+    <ButtonLink to="/kits/new" variant="primary">
+      New kit
+    </ButtonLink>
+  );
+  const kits = state.status === 'ready' ? state.data.filter((k) => showArchived || k.isActive) : [];
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Kits" actions={newKit} />
+      {state.status === 'loading' && <Spinner />}
+      {state.status === 'error' && <Alert tone="danger">Your kits couldn't be loaded: {state.error}</Alert>}
+      {state.status === 'ready' && state.data.length === 0 && (
+        <EmptyState title="No kits yet." description="Make a kit, such as a base kit or a cook kit, then add gear to it." action={newKit} />
+      )}
+      {state.status === 'ready' && state.data.length > 0 && (
+        <>
+          <Checkbox label="Show archived" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
+          <Table>
+            <THead>
+              <Th>Name</Th>
+              <Th numeric>Items</Th>
+              <Th numeric>Total</Th>
+              <Th numeric>Base</Th>
+            </THead>
+            <TBody>
+              {kits.map((kit) => (
+                <Tr key={kit.id}>
+                  <Td>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link to={`/kits/${kit.id}`} className="text-accent-600 hover:text-accent-700 hover:underline">
+                        {kit.name}
+                      </Link>
+                      {!kit.isActive && <Badge tone="neutral">archived</Badge>}
+                    </div>
+                  </Td>
+                  <Td numeric>{kit.weight?.itemCount ?? 0}</Td>
+                  <Td numeric>{formatWeight(kit.weight?.totalG ?? 0, weightUnit)}</Td>
+                  <Td numeric>{formatWeight(kit.weight?.baseG ?? 0, weightUnit)}</Td>
+                </Tr>
+              ))}
+            </TBody>
+          </Table>
+        </>
+      )}
+    </div>
+  );
+}

@@ -4661,7 +4661,7 @@ git commit -m "Task 5: My gear: the list, filters, and add, edit, archive and de
 
 **Interfaces:** Consumes: `gear.list_contents(int)`, `gear.list_weight(int)` (Task 4, through `supabase.schema('gear').rpc`); `forge.collection`, `forge.collection_member`, `forge.item_collection (quantity)`, `forge.item_collection_trait` (ForgeDB); `loadVocabulary()`, `traitId()`, `loadItems()`, `formatWeight()`, `useLoad()`, `errorCode()`, `Badge`, `ConfirmDialog` (Task 5). Produces: types `ListWeight`, `ContentRow { itemId, itemName, typeKey, viaId, path, quantity, weightG, lineWeightG, isWorn, isConsumable, checkedAt }`, `ListRef`, `ListSummary`, `ListDetail { …, kind, rows, weight, childKits }`, `ContentGroup { viaId, title, isOwn, isDirectKit, rows }`; `loadListRefs(kind)`, `loadLists(kind)`, `loadList(id, kind)` (null for another person's list or the other kind), `groupRows(detail, ownTitle, ownFirst)`, `createList(kind, name)`, `setListArchived(id, isArchived)`, `countKitUses(id)`, `deleteList(id)`, `addEntry(listId, itemId, quantity, isWorn)`, `updateEntry(listId, row, quantity, isWorn)`, `removeEntry(listId, itemId)`, `addKit(listId, kitId)`, `removeKit(listId, kitId)`; components `ListRow`, `GroupHeader({ title, count, actions })`, `WeightSummary({ weight, unit })`, `EntryBadges`, `EntryEditor`, `AddItemPanel`, `AddKitPanel`; routes `/kits`, `/kits/new`, `/kits/:kitId`.
 
-- [ ] **Step 1: Write `src/lib/lists.ts`**
+- [x] **Step 1: Write `src/lib/lists.ts`**
 
 Kits and trips share it (Task 7 adds only dates and ticks, in `trips.ts`). Rows are grouped under the list they sit in directly (spec section 7). Worn is written as an `item_collection_trait` row (insert to set, delete to clear), never an upsert.
 
@@ -4934,7 +4934,7 @@ export async function removeKit(listId: number, kitId: number): Promise<void> {
 }
 ~~~
 
-- [ ] **Step 2: Write the list components**
+- [x] **Step 2: Write the list components**
 
 `ListRow`, `GroupHeader` and `WeightSummary` are drawn exactly as `Design.md` describes them. `GroupHeader` takes its buttons as `actions`, so the kit page can put "Remove" there and the trip page "Tick all".
 
@@ -5213,7 +5213,7 @@ export default function AddKitPanel({ kits, busy, onAdd, onCancel }: AddKitPanel
 }
 ~~~
 
-- [ ] **Step 3: Write the kit pages and their routes**
+- [x] **Step 3: Write the kit pages and their routes**
 
 A kit's own entries are edited on its page (quantity, worn, remove); a nested kit's heading links to that kit. "+ Kit" offers only active kits that aren't this kit or already in it; ForgeDB refuses a kit inside a kit it holds, and the page says so in plain words.
 
@@ -5664,7 +5664,7 @@ export default function App() {
 }
 ~~~
 
-- [ ] **Step 4: Verify Task 6**
+- [x] **Step 4: Verify Task 6**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3.
 
@@ -5807,7 +5807,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 5: Commit Task 6**
+- [x] **Step 5: Commit Task 6**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
