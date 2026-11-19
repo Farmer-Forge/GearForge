@@ -191,3 +191,6 @@ Worth a look by the person merging, but not a defect of this task:
 - I left the database as I found it, apart from Verify's own seed re-run, which added nothing (the counts are unchanged). All my attacks were rolled back, and there are no TEST rows left.
 
 RATIFIED: Task 4
+
+## Task 5, call 1
+Step 1: wrote errors.ts, useLoad.ts, weight.ts, vocabulary.ts and items.ts verbatim from the plan (extracted with node; no python here). Typecheck, lint and app-check.sh pass (CONSOLE CHECK PASSED, 18 page loads).
