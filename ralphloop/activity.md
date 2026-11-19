@@ -146,3 +146,6 @@ RATIFIED: Task 3
 
 ## Task 4, call 1
 Step 1: PROOF RECORDED; all 30 ForgeDB files match v0.2.0 sha256 sums (FORGEDB v0.2.0 OK); counts 14 migrations and 16 tests. Nothing else changed.
+
+## Task 4, call 2
+Step 2: wrote 20261117000200_create_gear_vocabulary.sql (extracted verbatim from the plan block). Applied twice to $DATABASE_URL with ON_ERROR_STOP: second run inserted 0 rows (idempotent). Counts: 2 collection types, 7 traits, 33 types, 132 type_trait rows.

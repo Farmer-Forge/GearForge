@@ -2312,7 +2312,7 @@ ls supabase/migrations/ | awk '$0 < "20261117000000"' | wc -l; ls supabase/tests
 
 If the first command prints `PROOF MISSING`, append `BLOCKED: Task 3 was merged without ratify's proof run (ralphloop/ratify-proof.md). Recovery: revert Task 3's squash commit on main in a PR (that unticks Task 3 too), delete the ralph-loop/task-3 branch and worktree, and run Task 3 again by hand with ralphloop/ratify-proof.md; or Shawn waives the proof with a line "PROOF WAIVED: Task 3: <his reason>" in ralphloop/activity.md on main.` to `ralphloop/activity.md` and stop without ticking this step. If any other command gives anything else, append `BLOCKED: ForgeDB v0.2.0 is not on main byte for byte: <command> gave <output>. The planner copies the files from the tag v0.2.0 (331fe24).` and stop without ticking this step.
 
-- [ ] **Step 2: Write `supabase/migrations/20261117000200_create_gear_vocabulary.sql`**
+- [x] **Step 2: Write `supabase/migrations/20261117000200_create_gear_vocabulary.sql`**
 
 Vocabulary is data in ForgeDB's tables, loaded by a migration so it reaches the hosted project (spec section 5). Every insert skips rows that already exist.
 
