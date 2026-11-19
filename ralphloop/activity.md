@@ -284,3 +284,57 @@ Notes for the person merging (not defects against this task's criteria):
 - addEntry inserts the entry and its worn trait in two separate calls. If the second call failed, the entry would stay without worn, but the page would show the error and the user could retry.
 - The delete dialog's count covers only lists that hold the kit directly, so a trip that reaches the kit through another kit isn't counted. That is how the plan specifies it.
 RATIFIED: Task 6
+
+## Task 7, call 1
+Step 1: wrote src/lib/dates.ts, src/lib/trips.ts, src/components/lists/TripDatesForm.tsx byte-for-byte from the plan (extracted with a node script; no python here). tsc and eslint clean.
+
+## Task 7, call 2
+Step 2: wrote TripListPage, NewTripPage, TripDetailPage and App.tsx byte-for-byte from the plan (node extraction). tsc and eslint clean; app-check.sh passed (52 page loads, no console errors), crawl reached /trips/8.
+
+## Task 7, call 3
+Step 3: ran every Verify command. 7 MATCH; app-check exit 0 (52 page loads, no console errors), Sam's crawl reached his trip page (1); whole-kit tick grep exit 1; trip-check gave 18 PASS, no FAIL; cleanup query 4,2026-07-04,2026-07-04; all greps clean; supabase/docs/config/ralphloop unchanged; only listed files touched. Step 4: all files already appear in checkpoint commits (git log main..HEAD --stat).
+
+## Task 7, call 4
+Step 4: all Task 7 files already in checkpoint commits (git log main..HEAD --stat); nothing to commit. Ticked.
+
+TASK 7 COMPLETE
+
+## Task 7, ratify
+What I ran: every command in Task 7 Step 3, as written, from the worktree root.
+- plan_match on all 7 files gave "7 MATCH". The merge base is main's tip (daf2f73).
+- app-check.sh exited 0 with "CONSOLE CHECK PASSED: 52 page loads, no console errors." Sam's crawl reached /trips/<id> (count 1).
+- The set_collection_checked grep found nothing (exit 1).
+- trip-check.mjs gave 18 PASS, no FAIL, exit 0. The post-check SQL gave 4,2026-07-04,2026-07-04.
+- The private-details, source, UI-words and style greps were all clean. "SUPABASE AND DOCS UNCHANGED" and "LOOP AND CONFIG UNCHANGED" both printed. task.md changed only by this task's four step boxes. No unlisted files.
+- From the diff: only the six new files and App.tsx (the three trip routes) changed, plus the task.md ticks and activity.md. database.types.ts, supabase/, config.toml and the env files are untouched.
+
+What I tried to break, all of it rolled back or cleaned up:
+- REST with Sam's token against Pat's trips 4 and 5:
+  - Reading collection_trait or collection_check returns [].
+  - PATCH and DELETE on Pat's trip dates affect 0 rows.
+  - INSERT of a trip_start trait on Pat's trip is refused by RLS (I checked this in psql as Sam's role).
+  - set_item_checked on Pat's trip returns 42501.
+  - gear.list_weight and gear.list_contents on Pat's trip return [].
+- Anonymous access to forge returns "permission denied for schema forge".
+- As Sam, on his own trip, refused as they should be:
+  - set_item_checked with Pat's item 1, or with an item not on the trip.
+  - Adding Pat's item or Pat's kit (household trigger).
+  - Putting his trip inside his own kit (cycle trigger).
+- UI (production build, Playwright):
+  - Anonymous /trips/4 redirects to /sign-in without rendering the trip.
+  - As Pat, /trips/1 (a kit id), /trips/abc, /trips/999999 and /trips/8 (Sam's trip) all show "Trip not found".
+  - The trips list puts Superior Hiking Trail (Aug 20–27, 2026) above Boundary Waters (Jun 12–16, 2026).
+  - A backwards date range disables "Create trip". Creating with a start date only stores trip_start alone.
+  - Clearing the dates deletes the trait rows, and the page shows "No dates".
+  - "+ Kit" then "Tick all" ticked exactly that kit's 2 rows.
+  - Archive hides the trip unless "Show archived" is ticked.
+  - "Delete trip" removed the trip and its ticks, and kept the kit.
+  - No console errors.
+
+Cleanup: my scratch trip "RATIFY trip" (id 52) was deleted through the app's own Delete trip. Afterwards the database matched what I found: 4 ticks, 8 lists, the six seed date rows, and trips 4, 5 and 8 active. The sequence moved forward by one id, which is harmless. I changed no repository files; activity.md was already marked modified in the checkout before I started, and I didn't touch it.
+
+For the person merging (none of these is a defect in this task):
+- On Boundary Waters, "+ Kit" offers Fuel bag, which is already on the trip through another kit. The offer excludes only kits added directly, as the plan's code does.
+- An end date with no start date displays as a single date. The plan's formatDateRange does this.
+- If saving the dates fails on the New trip page, the trip has already been created. This is the plan's own code.
+RATIFIED: Task 7

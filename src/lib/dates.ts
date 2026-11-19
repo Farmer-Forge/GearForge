@@ -1,0 +1,22 @@
+// Trip dates are plain dates ('YYYY-MM-DD'), shown without time zones.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function parts(date: string): { year: number; month: string; day: number } {
+  const [y, m, d] = date.split('-').map(Number);
+  return { year: y ?? 0, month: MONTHS[(m ?? 1) - 1] ?? '', day: d ?? 0 };
+}
+
+// "Jun 12–16, 2026", "Jun 30 – Jul 2, 2026", "Dec 30, 2026 – Jan 2, 2027",
+// "Jun 12, 2026" for one date, and "No dates".
+export function formatDateRange(start: string | null, end: string | null): string {
+  if (!start && !end) return 'No dates';
+  if (!start || !end || start === end) {
+    const one = parts((start ?? end)!);
+    return `${one.month} ${one.day}, ${one.year}`;
+  }
+  const a = parts(start);
+  const b = parts(end);
+  if (a.year === b.year && a.month === b.month) return `${a.month} ${a.day}–${b.day}, ${a.year}`;
+  if (a.year === b.year) return `${a.month} ${a.day} – ${b.month} ${b.day}, ${a.year}`;
+  return `${a.month} ${a.day}, ${a.year} – ${b.month} ${b.day}, ${b.year}`;
+}

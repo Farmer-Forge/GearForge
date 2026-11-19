@@ -5831,7 +5831,7 @@ git commit -m "Task 6: Kits: the list and the detail page, with nesting, quantit
 
 **Interfaces:** Consumes: `forge.collection_trait` (trip dates, by the traits `trip_start` and `trip_end`), `forge.set_item_checked(p_collection_id, p_item_id, p_is_checked)` (ForgeDB); everything in `src/lib/lists.ts` and the list components (Task 6). Produces: `formatDateRange(start, end)`; `type TripDates = { start, end }`, `loadTripDates(tripIds)`, `saveTripDates(tripId, next, current)`, `setTicked(tripId, itemId, isTicked)`, `tickRows(tripId, itemIds)`; `TripDatesForm`; routes `/trips`, `/trips/new`, `/trips/:tripId`.
 
-- [ ] **Step 1: Write dates, ticks and the trip dates form**
+- [x] **Step 1: Write dates, ticks and the trip dates form**
 
 Tick all ticks exactly the rows shown under one heading, one `forge.set_item_checked` call per row (spec section 7).
 
@@ -5986,7 +5986,7 @@ export default function TripDatesForm({ initial, submitLabel, busy, onSave, onCa
 }
 ~~~
 
-- [ ] **Step 2: Write the trip pages and their routes**
+- [x] **Step 2: Write the trip pages and their routes**
 
 Kit headings come first, by name, then "Trip only" (the trip's own entries, which override the same item in a kit). Only trip-only rows can be edited here; a kit's rows are edited on the kit. "+ Kit" offers only kits, never a trip.
 
@@ -6503,7 +6503,7 @@ export default function App() {
 }
 ~~~
 
-- [ ] **Step 3: Verify Task 7**
+- [x] **Step 3: Verify Task 7**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3.
 
@@ -6660,7 +6660,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 7**
+- [x] **Step 4: Commit Task 7**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
