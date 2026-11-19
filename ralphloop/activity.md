@@ -155,3 +155,6 @@ Step 3: wrote 20261117000300_create_list_functions.sql verbatim from the plan bl
 
 ## Task 4, call 4
 Step 4: wrote 20261117000400_create_save_item.sql verbatim from the plan block. Applied once with ON_ERROR_STOP to $DATABASE_URL: gear.save_item exists, security invoker, search_path empty. Not re-applied (no if-not-exists).
+
+## Task 4, call 5
+Step 5: wrote supabase/tests/01200_gear_vocabulary.test.sql verbatim from the plan. pgtap is not installed in $DATABASE_URL, so I ran it inside a rolled-back transaction after create extension pgtap (schema extensions): 6/6 ok. Same trick works for later test steps.

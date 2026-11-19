@@ -2580,7 +2580,7 @@ revoke execute on function gear.save_item(text, text, jsonb, int) from public, a
 grant execute on function gear.save_item(text, text, jsonb, int) to authenticated;
 ~~~
 
-- [ ] **Step 5: Write `supabase/tests/01200_gear_vocabulary.test.sql`**
+- [x] **Step 5: Write `supabase/tests/01200_gear_vocabulary.test.sql`**
 
 Create `supabase/tests/01200_gear_vocabulary.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 
