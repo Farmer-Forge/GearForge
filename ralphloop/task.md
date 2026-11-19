@@ -6687,7 +6687,7 @@ The seed's sample data arrived with Task 4 (decisions file, D3), so this task wr
 
 **Interfaces:** Consumes: everything from Tasks 2 to 7. Produces: the README (purpose, schemas, the ForgeDB version in use, local setup, the dev logins, what v1 doesn't do) and `.env.example` (names only).
 
-- [ ] **Step 1: Write `README.md` and `.env.example`**
+- [x] **Step 1: Write `README.md` and `.env.example`**
 
 `.gitignore` already ignores every `.env*` file except `.env.example`.
 

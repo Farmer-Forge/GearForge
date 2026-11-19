@@ -338,3 +338,6 @@ For the person merging (none of these is a defect in this task):
 - An end date with no start date displays as a single date. The plan's formatDateRange does this.
 - If saving the dates fails on the New trip page, the trip has already been created. This is the plan's own code.
 RATIFIED: Task 7
+
+## Task 8, call 1
+Step 1: wrote README.md and .env.example from the plan blocks; plan_match prints MATCH for both. Step 2 (full verify) is next.
