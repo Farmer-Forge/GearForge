@@ -284,3 +284,6 @@ Notes for the person merging (not defects against this task's criteria):
 - addEntry inserts the entry and its worn trait in two separate calls. If the second call failed, the entry would stay without worn, but the page would show the error and the user could retry.
 - The delete dialog's count covers only lists that hold the kit directly, so a trip that reaches the kit through another kit isn't counted. That is how the plan specifies it.
 RATIFIED: Task 6
+
+## Task 7, call 1
+Step 1: wrote src/lib/dates.ts, src/lib/trips.ts, src/components/lists/TripDatesForm.tsx byte-for-byte from the plan (extracted with a node script; no python here). tsc and eslint clean.

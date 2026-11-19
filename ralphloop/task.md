@@ -5831,7 +5831,7 @@ git commit -m "Task 6: Kits: the list and the detail page, with nesting, quantit
 
 **Interfaces:** Consumes: `forge.collection_trait` (trip dates, by the traits `trip_start` and `trip_end`), `forge.set_item_checked(p_collection_id, p_item_id, p_is_checked)` (ForgeDB); everything in `src/lib/lists.ts` and the list components (Task 6). Produces: `formatDateRange(start, end)`; `type TripDates = { start, end }`, `loadTripDates(tripIds)`, `saveTripDates(tripId, next, current)`, `setTicked(tripId, itemId, isTicked)`, `tickRows(tripId, itemIds)`; `TripDatesForm`; routes `/trips`, `/trips/new`, `/trips/:tripId`.
 
-- [ ] **Step 1: Write dates, ticks and the trip dates form**
+- [x] **Step 1: Write dates, ticks and the trip dates form**
 
 Tick all ticks exactly the rows shown under one heading, one `forge.set_item_checked` call per row (spec section 7).
 
