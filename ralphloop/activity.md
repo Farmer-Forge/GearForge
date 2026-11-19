@@ -149,3 +149,6 @@ Step 1: PROOF RECORDED; all 30 ForgeDB files match v0.2.0 sha256 sums (FORGEDB v
 
 ## Task 4, call 2
 Step 2: wrote 20261117000200_create_gear_vocabulary.sql (extracted verbatim from the plan block). Applied twice to $DATABASE_URL with ON_ERROR_STOP: second run inserted 0 rows (idempotent). Counts: 2 collection types, 7 traits, 33 types, 132 type_trait rows.
+
+## Task 4, call 3
+Step 3: wrote 20261117000300_create_list_functions.sql verbatim from the plan block. Applied with ON_ERROR_STOP to $DATABASE_URL (first apply). Both gear.list_contents and gear.list_weight exist, security invoker, search_path set to empty. Not re-applied: the file has no if-not-exists, so a second apply fails (create function).

@@ -2393,7 +2393,7 @@ where ty.key in (
 on conflict (type_id, trait_id) do nothing;
 ~~~
 
-- [ ] **Step 3: Write `supabase/migrations/20261117000300_create_list_functions.sql`**
+- [x] **Step 3: Write `supabase/migrations/20261117000300_create_list_functions.sql`**
 
 Create `supabase/migrations/20261117000300_create_list_functions.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 

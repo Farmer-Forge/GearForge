@@ -748,7 +748,35 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      list_contents: {
+        Args: { p_collection_id: number }
+        Returns: {
+          checked_at: string
+          is_consumable: boolean
+          is_worn: boolean
+          item_id: number
+          item_name: string
+          line_weight_g: number
+          path: string
+          quantity: number
+          type_key: string
+          type_name: string
+          via_collection_id: number
+          weight_g: number
+        }[]
+      }
+      list_weight: {
+        Args: { p_collection_id: number }
+        Returns: {
+          base_g: number
+          checked_count: number
+          consumable_g: number
+          item_count: number
+          total_g: number
+          unweighed_count: number
+          worn_g: number
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
