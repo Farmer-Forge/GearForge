@@ -164,3 +164,6 @@ Step 6: wrote supabase/tests/01300_list_contents.test.sql verbatim from the plan
 
 ## Task 4, call 7
 Step 7: wrote supabase/tests/01400_save_item.test.sql verbatim from the plan. Ran in a rolled-back transaction with pgtap created inside it: 18/18 ok, no "not ok", no TEST rows left. (An early attempt created pgtap outside a transaction; I dropped it again, so the database has no pgtap.)
+
+## Task 4, call 8
+Step 8: wrote supabase/seed.sql verbatim from the plan block. Ran it twice in one rolled-back transaction against $DATABASE_URL with ON_ERROR_STOP: after run 1 there were 32 items, 8 lists, 27 list entries; run 2 added nothing (same counts). Rolled back, so the database holds no seed data.

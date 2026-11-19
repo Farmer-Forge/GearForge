@@ -2850,7 +2850,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 8: Write `supabase/seed.sql` with the sample data**
+- [x] **Step 8: Write `supabase/seed.sql` with the sample data**
 
 The whole file again: Task 3's users, households and settings unchanged, then the sample gear, kits and trips. Sam's small set is there on purpose: the loop's console check follows at most 25 links per person, and Pat's 27 item links would use up his crawl before it reached a kit or a trip. Each person's sample data goes in only while their household has no items and no lists, so renaming or deleting a sample trip never brings back a second set.
 
