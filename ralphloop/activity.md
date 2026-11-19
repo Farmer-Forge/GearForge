@@ -243,3 +243,6 @@ Step 2: wrote ListRow, GroupHeader, WeightSummary (ui/) and EntryBadges, EntryEd
 
 ## Task 6, call 3
 Step 3: wrote KitListPage, NewKitPage, KitDetailPage and App.tsx verbatim from the plan (node extraction; needed mkdir src/pages/kits first). tsc and eslint clean; app-check.sh passes (49 page loads, no console errors).
+
+## Task 6, call 4
+Step 4: ran every Verify command (extracted from task.md). 12 MATCH; app-check exit 0 (49 page loads); Sam crawl reached kits (1); kit-check 12 PASS, no FAIL; DB restored (3,1); all greps clean; supabase/docs/loop/config unchanged; only listed files changed.

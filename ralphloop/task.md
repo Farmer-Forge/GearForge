@@ -5664,7 +5664,7 @@ export default function App() {
 }
 ~~~
 
-- [ ] **Step 4: Verify Task 6**
+- [x] **Step 4: Verify Task 6**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3.
 
