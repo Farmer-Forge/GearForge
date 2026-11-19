@@ -293,3 +293,8 @@ Step 2: wrote TripListPage, NewTripPage, TripDetailPage and App.tsx byte-for-byt
 
 ## Task 7, call 3
 Step 3: ran every Verify command. 7 MATCH; app-check exit 0 (52 page loads, no console errors), Sam's crawl reached his trip page (1); whole-kit tick grep exit 1; trip-check gave 18 PASS, no FAIL; cleanup query 4,2026-07-04,2026-07-04; all greps clean; supabase/docs/config/ralphloop unchanged; only listed files touched. Step 4: all files already appear in checkpoint commits (git log main..HEAD --stat).
+
+## Task 7, call 4
+Step 4: all Task 7 files already in checkpoint commits (git log main..HEAD --stat); nothing to commit. Ticked.
+
+TASK 7 COMPLETE
