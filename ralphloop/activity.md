@@ -167,3 +167,6 @@ Step 7: wrote supabase/tests/01400_save_item.test.sql verbatim from the plan. Ra
 
 ## Task 4, call 8
 Step 8: wrote supabase/seed.sql verbatim from the plan block. Ran it twice in one rolled-back transaction against $DATABASE_URL with ON_ERROR_STOP: after run 1 there were 32 items, 8 lists, 27 list entries; run 2 added nothing (same counts). Rolled back, so the database holds no seed data.
+
+## Task 4, call 9
+Step 9: ran every verify command; all matched expected: 7 MATCH, FORGEDB v0.2.0 OK, 14/16, pg_prove PASS, vocabulary 2,7,33,132 twice, functions all invoker, seed rerun OK, admin:0:0 pat:27:5 sam:5:3, list_weight REST results, 4 worn rows, all grep/diff checks clean, app-check exit 0 with CONSOLE CHECK PASSED (18 page loads).
