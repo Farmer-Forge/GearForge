@@ -4661,7 +4661,7 @@ git commit -m "Task 5: My gear: the list, filters, and add, edit, archive and de
 
 **Interfaces:** Consumes: `gear.list_contents(int)`, `gear.list_weight(int)` (Task 4, through `supabase.schema('gear').rpc`); `forge.collection`, `forge.collection_member`, `forge.item_collection (quantity)`, `forge.item_collection_trait` (ForgeDB); `loadVocabulary()`, `traitId()`, `loadItems()`, `formatWeight()`, `useLoad()`, `errorCode()`, `Badge`, `ConfirmDialog` (Task 5). Produces: types `ListWeight`, `ContentRow { itemId, itemName, typeKey, viaId, path, quantity, weightG, lineWeightG, isWorn, isConsumable, checkedAt }`, `ListRef`, `ListSummary`, `ListDetail { …, kind, rows, weight, childKits }`, `ContentGroup { viaId, title, isOwn, isDirectKit, rows }`; `loadListRefs(kind)`, `loadLists(kind)`, `loadList(id, kind)` (null for another person's list or the other kind), `groupRows(detail, ownTitle, ownFirst)`, `createList(kind, name)`, `setListArchived(id, isArchived)`, `countKitUses(id)`, `deleteList(id)`, `addEntry(listId, itemId, quantity, isWorn)`, `updateEntry(listId, row, quantity, isWorn)`, `removeEntry(listId, itemId)`, `addKit(listId, kitId)`, `removeKit(listId, kitId)`; components `ListRow`, `GroupHeader({ title, count, actions })`, `WeightSummary({ weight, unit })`, `EntryBadges`, `EntryEditor`, `AddItemPanel`, `AddKitPanel`; routes `/kits`, `/kits/new`, `/kits/:kitId`.
 
-- [ ] **Step 1: Write `src/lib/lists.ts`**
+- [x] **Step 1: Write `src/lib/lists.ts`**
 
 Kits and trips share it (Task 7 adds only dates and ticks, in `trips.ts`). Rows are grouped under the list they sit in directly (spec section 7). Worn is written as an `item_collection_trait` row (insert to set, delete to clear), never an upsert.
 

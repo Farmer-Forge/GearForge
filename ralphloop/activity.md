@@ -234,3 +234,6 @@ For the person merging (none of these is a Task 5 defect):
 
 The verify run's create/delete and my attempts only advanced the identity sequences. No test rows remain.
 RATIFIED: Task 5
+
+## Task 6, call 1
+Step 1: wrote src/lib/lists.ts verbatim from the plan (node extraction). Typecheck and eslint clean; app-check.sh passes (CONSOLE CHECK PASSED, 45 page loads). Not used by any page yet.
