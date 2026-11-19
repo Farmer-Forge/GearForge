@@ -246,3 +246,8 @@ Step 3: wrote KitListPage, NewKitPage, KitDetailPage and App.tsx verbatim from t
 
 ## Task 6, call 4
 Step 4: ran every Verify command (extracted from task.md). 12 MATCH; app-check exit 0 (49 page loads); Sam crawl reached kits (1); kit-check 12 PASS, no FAIL; DB restored (3,1); all greps clean; supabase/docs/loop/config unchanged; only listed files changed.
+
+## Task 6, call 5
+Step 5: git commit would say nothing to commit; confirmed all Task 6 files (lists.ts, list components, kit pages, App.tsx) are in git log main..HEAD --stat. Box ticked.
+
+TASK 6 COMPLETE
