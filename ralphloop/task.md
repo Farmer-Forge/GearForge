@@ -6687,7 +6687,7 @@ The seed's sample data arrived with Task 4 (decisions file, D3), so this task wr
 
 **Interfaces:** Consumes: everything from Tasks 2 to 7. Produces: the README (purpose, schemas, the ForgeDB version in use, local setup, the dev logins, what v1 doesn't do) and `.env.example` (names only).
 
-- [ ] **Step 1: Write `README.md` and `.env.example`**
+- [x] **Step 1: Write `README.md` and `.env.example`**
 
 `.gitignore` already ignores every `.env*` file except `.env.example`.
 
@@ -6762,7 +6762,7 @@ VITE_SUPABASE_URL=
 VITE_SUPABASE_ANON_KEY=
 ~~~
 
-- [ ] **Step 2: Verify Task 8**
+- [x] **Step 2: Verify Task 8**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The browser checks are the ones Tasks 3, 5, 6 and 7 wrote, taken again from this file.
 
@@ -6847,7 +6847,7 @@ timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "with gone as (delete from auth.u
 # expect: 1   (the auth check's new account, now deleted)
 ```
 
-- [ ] **Step 3: Commit Task 8**
+- [x] **Step 3: Commit Task 8**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
