@@ -161,3 +161,6 @@ Step 5: wrote supabase/tests/01200_gear_vocabulary.test.sql verbatim from the pl
 
 ## Task 4, call 6
 Step 6: wrote supabase/tests/01300_list_contents.test.sql verbatim from the plan. Ran in a rolled-back transaction with pgtap created in it (same trick as call 5): 24/24 ok, no TEST rows left behind.
+
+## Task 4, call 7
+Step 7: wrote supabase/tests/01400_save_item.test.sql verbatim from the plan. Ran in a rolled-back transaction with pgtap created inside it: 18/18 ok, no "not ok", no TEST rows left. (An early attempt created pgtap outside a transaction; I dropped it again, so the database has no pgtap.)
