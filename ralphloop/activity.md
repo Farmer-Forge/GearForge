@@ -287,3 +287,6 @@ RATIFIED: Task 6
 
 ## Task 7, call 1
 Step 1: wrote src/lib/dates.ts, src/lib/trips.ts, src/components/lists/TripDatesForm.tsx byte-for-byte from the plan (extracted with a node script; no python here). tsc and eslint clean.
+
+## Task 7, call 2
+Step 2: wrote TripListPage, NewTripPage, TripDetailPage and App.tsx byte-for-byte from the plan (node extraction). tsc and eslint clean; app-check.sh passed (52 page loads, no console errors), crawl reached /trips/8.

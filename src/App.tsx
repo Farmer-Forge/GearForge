@@ -12,6 +12,9 @@ import ProfilePage from './pages/ProfilePage.tsx';
 import SetupPage from './pages/SetupPage.tsx';
 import SignInPage from './pages/SignInPage.tsx';
 import SignUpPage from './pages/SignUpPage.tsx';
+import NewTripPage from './pages/trips/NewTripPage.tsx';
+import TripDetailPage from './pages/trips/TripDetailPage.tsx';
+import TripListPage from './pages/trips/TripListPage.tsx';
 
 export default function App() {
   return (
@@ -30,6 +33,9 @@ export default function App() {
         <Route path="/kits" element={<KitListPage />} />
         <Route path="/kits/new" element={<NewKitPage />} />
         <Route path="/kits/:kitId" element={<KitDetailPage />} />
+        <Route path="/trips" element={<TripListPage />} />
+        <Route path="/trips/new" element={<NewTripPage />} />
+        <Route path="/trips/:tripId" element={<TripDetailPage />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

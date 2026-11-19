@@ -5986,7 +5986,7 @@ export default function TripDatesForm({ initial, submitLabel, busy, onSave, onCa
 }
 ~~~
 
-- [ ] **Step 2: Write the trip pages and their routes**
+- [x] **Step 2: Write the trip pages and their routes**
 
 Kit headings come first, by name, then "Trip only" (the trip's own entries, which override the same item in a kit). Only trip-only rows can be edited here; a kit's rows are edited on the kit. "+ Kit" offers only kits, never a trip.
 
