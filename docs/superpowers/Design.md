@@ -208,9 +208,22 @@ Weights are formatted by one shared helper (`src/lib/weight.ts`):
 ### Badge (`Badge.tsx`)
 
 `inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium`. Tones:
-- `neutral` (`bg-gray-100 text-gray-700`) for **worn**;
+- `neutral` (`bg-gray-100 text-gray-700`) for **worn** and **archived**;
 - `accent` (`bg-accent-50 text-accent-700`) for **consumable**;
 - `warning` (`bg-warning-50 text-warning-700`) for **no weight**.
+
+### Chip (`Chip.tsx`)
+
+A filter that is switched on or off, such as a type on My gear. A row of chips sits in `flex flex-wrap gap-2`, and one of them ("All") clears the filter.
+
+```
+base:     inline-flex items-center rounded-full border px-2 py-0.5 text-sm
+          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+on:       bg-accent-50 border-accent-500 text-accent-700
+off:      bg-white border-gray-300 text-gray-700 hover:bg-gray-50
+```
+
+It is a button with `aria-pressed`. Never use a chip for navigation (that is a ButtonLink) or for an action.
 
 ### Alert (`Alert.tsx`)
 

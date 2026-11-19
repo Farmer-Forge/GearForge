@@ -3537,7 +3537,7 @@ export async function deleteItem(id: number): Promise<void> {
 }
 ~~~
 
-- [ ] **Step 2: Write Badge, Chip, WeightInput and ConfirmDialog, and add Chip to Design.md**
+- [x] **Step 2: Write Badge, Chip, WeightInput and ConfirmDialog, and add Chip to Design.md**
 
 Chip (the type filter on My gear) is new, so it goes into `Design.md` in this same step (`style-task.md`). Badge's `neutral` tone also marks archived gear and lists.
 

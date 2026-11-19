@@ -194,3 +194,6 @@ RATIFIED: Task 4
 
 ## Task 5, call 1
 Step 1: wrote errors.ts, useLoad.ts, weight.ts, vocabulary.ts and items.ts verbatim from the plan (extracted with node; no python here). Typecheck, lint and app-check.sh pass (CONSOLE CHECK PASSED, 18 page loads).
+
+## Task 5, call 2
+Step 2: wrote Badge, Chip, WeightInput, ConfirmDialog, Design.md and style-task.md verbatim from the plan (extracted with node). The style-task.md self-check greps all print nothing; app-check.sh passes (CONSOLE CHECK PASSED, 18 page loads). The components are not used by any page yet (Step 3).

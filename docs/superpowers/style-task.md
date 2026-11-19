@@ -5,7 +5,7 @@ This keeps GearForge's UI consistent across many unattended loop passes, because
 ## Before touching any UI code
 
 1. Read `docs/superpowers/Design.md` if you haven't this session. It is the single source of truth for colours, spacing, type and component patterns.
-2. Check `src/components/ui/` for a component that already does what you need (Button, ButtonLink, Input, Select, Textarea, WeightInput, Checkbox, Card, Table, ListRow, GroupHeader, WeightSummary, Badge, Alert, EmptyState, Spinner, ConfirmDialog, PageHeader, Nav). If it exists, import and use it. Never write a one-off version.
+2. Check `src/components/ui/` for a component that already does what you need (Button, ButtonLink, Input, Select, Textarea, WeightInput, Checkbox, Chip, Card, Table, ListRow, GroupHeader, WeightSummary, Badge, Alert, EmptyState, Spinner, ConfirmDialog, PageHeader, Nav). If it exists, import and use it. Never write a one-off version.
 3. If the component you need is listed in `Design.md` but doesn't exist yet, create it in `src/components/ui/` exactly as `Design.md` describes, then use it.
 
 ## While building
