@@ -6503,7 +6503,7 @@ export default function App() {
 }
 ~~~
 
-- [ ] **Step 3: Verify Task 7**
+- [x] **Step 3: Verify Task 7**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3.
 
