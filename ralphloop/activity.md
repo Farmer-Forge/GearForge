@@ -200,3 +200,6 @@ Step 2: wrote Badge, Chip, WeightInput, ConfirmDialog, Design.md and style-task.
 
 ## Task 5, call 3
 Step 3: wrote GearListPage, ItemFormPage, HomePage and App.tsx verbatim from the plan (node extraction; needed mkdir src/pages/gear first). Typecheck, lint, style-task greps (arbitrary values, hand-rolled buttons/checkboxes) clean; app-check.sh passes (CONSOLE CHECK PASSED, 45 page loads, crawler now visits /gear/new and each /gear/:id).
+
+## Task 5, call 4
+Step 4: ran every Verify command (extracted the bash block with node and ran it). 15 MATCH, app-check exit 0 (CONSOLE CHECK PASSED, 45 page loads), weight check 17 cases, gear check 12 PASS, no CHECK rows left, all greps clean, supabase/config/ralphloop unchanged, no unlisted files.
