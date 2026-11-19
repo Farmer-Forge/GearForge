@@ -2634,7 +2634,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 6: Write `supabase/tests/01300_list_contents.test.sql`**
+- [x] **Step 6: Write `supabase/tests/01300_list_contents.test.sql`**
 
 The fixture in its header comment covers spec section 13's Contents, Override, Totals, Check-off and Isolation rows: a kit inside a kit, a trip-only override, quantities of 2 and 3, a worn item, consumables, a worn consumable, an unweighed item, and an item in two kits.
 

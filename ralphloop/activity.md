@@ -158,3 +158,6 @@ Step 4: wrote 20261117000400_create_save_item.sql verbatim from the plan block. 
 
 ## Task 4, call 5
 Step 5: wrote supabase/tests/01200_gear_vocabulary.test.sql verbatim from the plan. pgtap is not installed in $DATABASE_URL, so I ran it inside a rolled-back transaction after create extension pgtap (schema extensions): 6/6 ok. Same trick works for later test steps.
+
+## Task 4, call 6
+Step 6: wrote supabase/tests/01300_list_contents.test.sql verbatim from the plan. Ran in a rolled-back transaction with pgtap created in it (same trick as call 5): 24/24 ok, no TEST rows left behind.
