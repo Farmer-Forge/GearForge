@@ -348,3 +348,30 @@ Step 2: ran every command in the step; all gave the expected output (2 MATCH, Fo
 ## Task 8, call 3
 Step 3: README.md, .env.example and task.md already appear in `git log main..HEAD --stat` via checkpoint commits; nothing to commit, so the step is done.
 TASK 8 COMPLETE
+
+## Task 8, ratify
+What I ran: I took Task 8's Step 2 Verify block from task-section.md and ran it unchanged from the worktree root, cleanup included. Every command gave exactly its expected result:
+- plan-match: "2 MATCH" (README.md and .env.example match the plan on the merge base byte for byte).
+- FORGEDB v0.2.0 OK; 14 and 16 ForgeDB files.
+- pg_prove on all tests: Result: PASS.
+- No committed .env files. README has the 3 dev logins and v0.2.0.
+- Existing migrations and tests untouched. The private-details, public, source, UI-words, style, whole-kit-tick, loop/config, ticks-only and unlisted-files checks all came back clean.
+- app-check.sh exit 0, "CONSOLE CHECK PASSED: 52 page loads, no console errors."
+- Five browser checks extracted (365 lines). Results: weight 0/0/0 (17 cases PASSED), auth 10/0, gear 12/0, kit 12/0, trip 18/0, all exit 0. The check-setup account was deleted (1).
+
+Diff review: the patch touches only .env.example (names only, no values), README.md (exactly the plan's text) and ralphloop/task.md (only the three Task 8 step boxes ticked). It does not touch supabase/, config.toml, database.types.ts or any app source. The README's dev passwords are the three allowed by Global Constraint 13. I found nothing outside the task's scope. The diff against the merge base also shows ralphloop/activity.md, but only because the ratify harness empties that file in the working tree; it is not a committed change.
+
+What I tried to break, through REST with each user's token:
+- anon: reading forge or calling gear RPCs gets 42501 "permission denied for schema".
+- Sam reading Pat's item by id gets []. Sam sees only his own rows: 5 items, 3 lists, 5 entries, 1 setting. Pat sees 27 items, which matches the README.
+- gear.list_contents and gear.list_weight on Pat's trip as Sam return [] and do not leak through the joins.
+- Sam linking Pat's item into Sam's own kit gets 23514 (must link rows of one household).
+- Sam PATCHing Pat's item changes nothing.
+- Sam running gear.save_item on Pat's item gets 42501 "there is no item 1 to save", and the item name is unchanged.
+- Sam calling forge.set_item_checked on Pat's trip gets 42501.
+- Sam PATCHing profile_setting with no filter is refused, and Pat's setting stays imperial.
+
+The database is as I found it: 3 auth users, and Pat's data is unchanged. The repository is unchanged (only the harness's activity.md shows as modified).
+
+For the person merging: this is a docs task plus a regression pass, and nothing in it changes code. Please read the README's hosted-project note on exposed schemas (forge and gear, never forge_private).
+RATIFIED: Task 8
