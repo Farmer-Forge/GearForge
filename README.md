@@ -11,7 +11,7 @@ GearForge is the first app built on [ForgeDB](https://github.com/Farmer-Forge/Fo
 
 ## ForgeDB version
 
-**ForgeDB v0.2.0** (tag `v0.2.0`, commit `331fe24`), which is v0.1.0 plus a quantity and trait values on every list entry. Its migrations and tests are copied byte for byte into `supabase/migrations/` and `supabase/tests/`, and are never edited here. To upgrade, copy the new files from a later tag. Every GearForge migration sorts after every ForgeDB one (GearForge's start at `20261117000000`).
+**ForgeDB v0.2.1** (tag `v0.2.1`, commit `e5b9203`): v0.1.0 plus a quantity and trait values on every list entry (v0.2.0), and one admin rule (v0.2.1: `forge.is_current_user_admin()` asks `forge_private.is_app_admin()`). Its migrations and tests are copied byte for byte into `supabase/migrations/` and `supabase/tests/`, and are never edited here. To upgrade, copy the new files from a later tag. Every GearForge migration sorts after every ForgeDB one (GearForge's start at `20261117000000`).
 
 ## Schemas
 
