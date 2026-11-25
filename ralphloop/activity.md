@@ -381,3 +381,6 @@ Step 1: replaced supabase/tests/01000_gear_conventions.test.sql verbatim from th
 
 ## Task 9, call 2
 Step 2: wrote 20261121000100_create_invite.sql and the new 01100 test, copied verbatim from the plan blocks. Applied in a rolled-back transaction with pgtap: 01100 gives 19/19 ok, and 01000 still passes with the migration. Step 3 is next.
+
+## Task 9, call 3
+Step 3: wrote supabase/tests/01500_invite.test.sql verbatim from the plan. The 20261121000100 migration was already applied in the local DB, so ran only the test in its rolled-back transaction with pgtap: 29/29 ok, no not-ok or errors. Step 4 is next.

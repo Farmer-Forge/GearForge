@@ -7402,7 +7402,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 3: Write `supabase/tests/01500_invite.test.sql`**
+- [x] **Step 3: Write `supabase/tests/01500_invite.test.sql`**
 
 Create `supabase/tests/01500_invite.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 
