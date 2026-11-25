@@ -784,6 +784,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_add_type: { Args: { p_name: string }; Returns: string }
       admin_create_invite: { Args: { p_note: string }; Returns: string }
       admin_list_invites: {
         Args: never
@@ -798,6 +799,18 @@ export type Database = {
           used_at: string
           used_by_email: string
         }[]
+      }
+      admin_list_types: {
+        Args: never
+        Returns: {
+          item_count: number
+          key: string
+          name: string
+        }[]
+      }
+      admin_rename_type: {
+        Args: { p_key: string; p_name: string }
+        Returns: undefined
       }
       admin_report: {
         Args: never

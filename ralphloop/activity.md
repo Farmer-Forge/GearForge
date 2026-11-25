@@ -387,3 +387,6 @@ Step 3: wrote supabase/tests/01500_invite.test.sql verbatim from the plan. The 2
 
 ## Task 9, call 4
 Step 4: wrote 20261121000200_create_admin_users.sql verbatim from the plan (admin_users, admin_report, admin_set_admin, admin_set_suspended). Applied in a rolled-back transaction with ON_ERROR_STOP: it creates all four functions without error. Not applied permanently; its tests (01600 to 01800) come in Step 7. Step 5 is next.
+
+## Task 9, call 5
+Step 5: wrote 20261121000300_create_admin_types.sql verbatim from the plan (admin_list_types, admin_add_type, admin_rename_type). Applied in a rolled-back transaction with ON_ERROR_STOP: all three functions create fine. Not applied permanently; tests come in Step 7. Step 6 is next.

@@ -7733,7 +7733,7 @@ revoke execute on function gear.admin_set_suspended(uuid, boolean) from public, 
 grant execute on function gear.admin_set_suspended(uuid, boolean) to authenticated;
 ~~~
 
-- [ ] **Step 5: Write `supabase/migrations/20261121000300_create_admin_types.sql`**
+- [x] **Step 5: Write `supabase/migrations/20261121000300_create_admin_types.sql`**
 
 Create `supabase/migrations/20261121000300_create_admin_types.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 
