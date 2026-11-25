@@ -396,3 +396,6 @@ Step 6: wrote 20261121000400_refuse_suspended_callers.sql and replaced 01300 and
 
 ## Task 9, call 7
 Step 7: wrote 01600, 01700 and 01800 verbatim from the plan (sed-extracted between the ~~~sql fences). The migrations 0100 to 0400 were already applied in the local DB, so ran each test alone in a rolled-back transaction with pgtap: 01600 39/39 ok, 01700 17/17 ok, 01800 26/26 ok, no not-ok or errors. Step 8 (seed.sql) is next.
+
+## Task 9, call 8
+Step 8: replaced supabase/seed.sql verbatim from the plan (v1 seed plus the invite block). Ran it twice against the local DB with ON_ERROR_STOP: no errors, two dev invites present (one pending, one used by Sam), re-run adds nothing. Step 9 (verify) is next.

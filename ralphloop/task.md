@@ -8585,7 +8585,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 8: Write `supabase/seed.sql` with the sample invites**
+- [x] **Step 8: Write `supabase/seed.sql` with the sample invites**
 
 Task 4's seed, unchanged, plus one block at the end: two sample invites with fixed codes, so a re-run adds nothing.
 
