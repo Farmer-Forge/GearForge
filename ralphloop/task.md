@@ -8249,7 +8249,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 7: Write the admin tests `01600`, `01700` and `01800`**
+- [x] **Step 7: Write the admin tests `01600`, `01700` and `01800`**
 
 `01600` makes its fixture admin the only admin for the last-admin guard, and makes one person both admin and suspended by hand (as only the owner could); both roll back.
 

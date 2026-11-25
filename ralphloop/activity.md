@@ -393,3 +393,6 @@ Step 5: wrote 20261121000300_create_admin_types.sql verbatim from the plan (admi
 
 ## Task 9, call 6
 Step 6: wrote 20261121000400_refuse_suspended_callers.sql and replaced 01300 and 01400, all verbatim from the plan (extracted with awk; no python here). The tests differ from v1 only by the one fixture insert into gear.profile_setting. Applied the migration plus each test in a rolled-back transaction with pgtap: 01300 24/24 ok, 01400 18/18 ok. Migration not applied permanently. Step 7 is next.
+
+## Task 9, call 7
+Step 7: wrote 01600, 01700 and 01800 verbatim from the plan (sed-extracted between the ~~~sql fences). The migrations 0100 to 0400 were already applied in the local DB, so ran each test alone in a rolled-back transaction with pgtap: 01600 39/39 ok, 01700 17/17 ok, 01800 26/26 ok, no not-ok or errors. Step 8 (seed.sql) is next.
