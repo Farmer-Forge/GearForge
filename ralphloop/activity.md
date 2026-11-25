@@ -375,3 +375,6 @@ The database is as I found it: 3 auth users, and Pat's data is unchanged. The re
 
 For the person merging: this is a docs task plus a regression pass, and nothing in it changes code. Please read the README's hosted-project note on exposed schemas (forge and gear, never forge_private).
 RATIFIED: Task 8
+
+## Task 9, call 1
+Step 1: replaced supabase/tests/01000_gear_conventions.test.sql verbatim from the plan block. pgtap is not installed, so ran it in a rolled-back transaction with create extension pgtap schema extensions: 19/19 ok. Step 2 is next.
