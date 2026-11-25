@@ -407,3 +407,33 @@ Step 9: ran the whole verify block: every expected result matched (13 MATCH, FOR
 Step 10: commit step. Working tree was clean; all 13 files plus database.types.ts appear in `git log main..HEAD` (checkpoint commits), so nothing to commit. Task 9 done.
 
 TASK 9 COMPLETE
+
+## Task 9, ratify
+What I ran: every command of Task 9 Step 9 (Verify), exactly as written, from the worktree root. All gave their expected output: 13 MATCH (plan-match on all 4 migrations, 8 tests and seed.sql); FORGEDB v0.2.1 OK with counts 15 and 17; pg_prove Result: PASS (26 files, 552 tests); SEED RERUN OK and the re-run added no invite; the prosecdef list matches; 01300/01400 gain only the one fixture statement and its comment; gear policies are only the read and change policies; Pat gets 403 on all four admin reads and the invite table; the admin's REST admin_users gives admin:true:0:0:0 pat:false:27:3:2 sam:false:5:2:1; anon redeem gives 401 and the invite stays pending; only 01000/01100/01300/01400 show as modified; the private-details, public-schema, service-role, loop/config, ticks-only and unlisted-files checks are all clean; app-check.sh exit 0 with "CONSOLE CHECK PASSED: 52 page loads, no console errors."
+
+What I tried to break, through REST with the seed users' tokens:
+- Pat (not an admin) calling admin_set_admin on themself, admin_set_suspended, admin_create_invite, admin_revoke_invite, admin_add_type and admin_rename_type: all refused with 42501.
+- anon calling the admin and gear functions: 401.
+- Pat sending a PATCH for gear.profile_setting.is_suspended, a PATCH for public.profile.is_admin, and an insert into profile_setting: all refused (no grant).
+- Sam reading profile_setting: sees only their own row.
+- Sam, who is already set up, redeeming the pending code: does nothing, and the invite stays pending.
+- The admin removing their own flag or suspending themself: refused.
+- The report, invite list and type list: they return counts, emails, display names and notes only. No item, kit or trip names.
+
+Inside a psql transaction that I rolled back (two throwaway auth users, set as role authenticated with JWT claims), I tested these, all refused or allowed as the spec says:
+- Not set up: save_item and list_contents are refused (42501). redeem_invite is refused with a null code and with the used code. A padded pending code works. A second person then can't use the same code.
+- Admin rules: an admin can suspend a GearForge user. Making a suspended person an admin is refused (23514). Suspending someone who never set up is refused (22023). Suspending an admin is refused (23514). Unsuspend works, and so does suspending again.
+- Suspended person: save_item, list_weight and list_contents are all refused (42501).
+- Type rules: add type is refused for a blank name, a name starting with a digit (22023) and a key already taken (23505). A new type gets exactly 4 type_trait rows. Renaming an unknown key is refused (22023).
+- A newly made admin can set up without a code, run the report and remove the other admin, which is allowed because one admin is left.
+
+Reading the code: every admin_* function checks is_app_admin first and then the suspended check, and grants execute to authenticated only (I checked proacl). set_admin and set_suspended take the same advisory lock and check again after it, in volatile plpgsql, so the second check sees a fresh snapshot. redeem_invite locks per user and marks the code used with a guarded UPDATE ... RETURNING, so two people can't both use one code. I did not run the two-session race test, because it would need committed users in the shared database. The locking reads as correct.
+
+Diff review: no ForgeDB file and no existing migration changed (sha256 checks pass). Nothing is created in public. config.toml and ralphloop/ are unchanged apart from ticks. database.types.ts only gained the generated function types. No .env file, URL or key in the source. Only the files on the Files line changed, and all of them match the plan. The four replaced tests are exactly the plan's versions, as Global Constraints 4 allows.
+
+For the person merging:
+1. As the spec accepts, a suspended person can still reach their own rows through ForgeDB's raw API. Only the gear functions refuse them.
+2. admin_users leaves out the spec's uses_gear and uses_campsites columns, per decisions file D2.
+3. The seed re-run in Verify refreshes the seed's timestamps.
+I saw none of the activity log's text, and the database is left as I found it, apart from the seed re-run that Verify itself does.
+RATIFIED: Task 9
