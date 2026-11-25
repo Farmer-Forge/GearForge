@@ -378,3 +378,6 @@ RATIFIED: Task 8
 
 ## Task 9, call 1
 Step 1: replaced supabase/tests/01000_gear_conventions.test.sql verbatim from the plan block. pgtap is not installed, so ran it in a rolled-back transaction with create extension pgtap schema extensions: 19/19 ok. Step 2 is next.
+
+## Task 9, call 2
+Step 2: wrote 20261121000100_create_invite.sql and the new 01100 test, copied verbatim from the plan blocks. Applied in a rolled-back transaction with pgtap: 01100 gives 19/19 ok, and 01000 still passes with the migration. Step 3 is next.

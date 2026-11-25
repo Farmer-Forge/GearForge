@@ -722,21 +722,57 @@ export type Database = {
   }
   gear: {
     Tables: {
+      invite: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          id: number
+          note: string | null
+          revoked_at: string | null
+          used_at: string | null
+          used_by: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          note?: string | null
+          revoked_at?: string | null
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          note?: string | null
+          revoked_at?: string | null
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Relationships: []
+      }
       profile_setting: {
         Row: {
           created_at: string
+          is_suspended: boolean
           profile_id: string
           updated_at: string
           weight_unit: string
         }
         Insert: {
           created_at?: string
+          is_suspended?: boolean
           profile_id: string
           updated_at?: string
           weight_unit?: string
         }
         Update: {
           created_at?: string
+          is_suspended?: boolean
           profile_id?: string
           updated_at?: string
           weight_unit?: string
@@ -748,6 +784,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_create_invite: { Args: { p_note: string }; Returns: string }
+      admin_list_invites: {
+        Args: never
+        Returns: {
+          code: string
+          created_at: string
+          created_by_name: string
+          invite_id: number
+          note: string
+          revoked_at: string
+          status: string
+          used_at: string
+          used_by_email: string
+        }[]
+      }
+      admin_revoke_invite: { Args: { p_invite_id: number }; Returns: undefined }
+      is_caller_set_up: { Args: never; Returns: boolean }
+      is_caller_suspended: { Args: never; Returns: boolean }
       list_contents: {
         Args: { p_collection_id: number }
         Returns: {
@@ -777,6 +831,7 @@ export type Database = {
           worn_g: number
         }[]
       }
+      redeem_invite: { Args: { p_code: string }; Returns: undefined }
       save_item: {
         Args: {
           p_item_id?: number

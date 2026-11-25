@@ -7102,7 +7102,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 2: Write `supabase/migrations/20261121000100_create_invite.sql`, and replace `supabase/tests/01100_profile_setting.test.sql`**
+- [x] **Step 2: Write `supabase/migrations/20261121000100_create_invite.sql`, and replace `supabase/tests/01100_profile_setting.test.sql`**
 
 They land together: the migration revokes the client insert on `gear.profile_setting`, which v1's test 4 relied on, so the gate after this step needs the new `01100` (Global Constraints 4). Don't run the migration by hand (Global Constraints 5).
 
