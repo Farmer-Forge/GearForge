@@ -399,3 +399,6 @@ Step 7: wrote 01600, 01700 and 01800 verbatim from the plan (sed-extracted betwe
 
 ## Task 9, call 8
 Step 8: replaced supabase/seed.sql verbatim from the plan (v1 seed plus the invite block). Ran it twice against the local DB with ON_ERROR_STOP: no errors, two dev invites present (one pending, one used by Sam), re-run adds nothing. Step 9 (verify) is next.
+
+## Task 9, call 9
+Step 9: ran the whole verify block: every expected result matched (13 MATCH, FORGEDB OK, pg_prove PASS, seed rerun, function list, REST 403s and 401, app check passed with 52 page loads). Step 10 (commit) is next.

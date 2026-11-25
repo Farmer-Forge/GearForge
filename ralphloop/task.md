@@ -8849,7 +8849,7 @@ begin
 end $$;
 ~~~
 
-- [ ] **Step 9: Verify Task 9**
+- [x] **Step 9: Verify Task 9**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3.
 
