@@ -402,3 +402,8 @@ Step 8: replaced supabase/seed.sql verbatim from the plan (v1 seed plus the invi
 
 ## Task 9, call 9
 Step 9: ran the whole verify block: every expected result matched (13 MATCH, FORGEDB OK, pg_prove PASS, seed rerun, function list, REST 403s and 401, app check passed with 52 page loads). Step 10 (commit) is next.
+
+## Task 9, call 10
+Step 10: commit step. Working tree was clean; all 13 files plus database.types.ts appear in `git log main..HEAD` (checkpoint commits), so nothing to commit. Task 9 done.
+
+TASK 9 COMPLETE
