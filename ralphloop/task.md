@@ -7851,7 +7851,7 @@ revoke execute on function gear.admin_rename_type(text, text) from public, anon;
 grant execute on function gear.admin_rename_type(text, text) to authenticated;
 ~~~
 
-- [ ] **Step 6: Write `supabase/migrations/20261121000400_refuse_suspended_callers.sql`, and replace `01300` and `01400`**
+- [x] **Step 6: Write `supabase/migrations/20261121000400_refuse_suspended_callers.sql`, and replace `01300` and `01400`**
 
 The v1 functions' signatures, attributes, grants and queries stay exactly as they are; each gains two checks first: not suspended, and set up (a settings row; decisions file, D26). `gear.list_contents` and `gear.list_weight` become `plpgsql` so they can raise. v1's `01300_list_contents.test.sql` and `01400_save_item.test.sql` call these functions as test users with no settings row, so they land in this step with one fixture statement added (the owner sets both users up, as setup would) and nothing else changed (Global Constraints 4).
 

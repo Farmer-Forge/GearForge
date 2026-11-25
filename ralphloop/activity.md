@@ -390,3 +390,6 @@ Step 4: wrote 20261121000200_create_admin_users.sql verbatim from the plan (admi
 
 ## Task 9, call 5
 Step 5: wrote 20261121000300_create_admin_types.sql verbatim from the plan (admin_list_types, admin_add_type, admin_rename_type). Applied in a rolled-back transaction with ON_ERROR_STOP: all three functions create fine. Not applied permanently; tests come in Step 7. Step 6 is next.
+
+## Task 9, call 6
+Step 6: wrote 20261121000400_refuse_suspended_callers.sql and replaced 01300 and 01400, all verbatim from the plan (extracted with awk; no python here). The tests differ from v1 only by the one fixture insert into gear.profile_setting. Applied the migration plus each test in a rolled-back transaction with pgtap: 01300 24/24 ok, 01400 18/18 ok. Migration not applied permanently. Step 7 is next.
