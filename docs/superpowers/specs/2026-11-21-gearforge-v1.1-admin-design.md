@@ -4,6 +4,7 @@
 - Status: **approved by Shawn, 2026-11-21**
 - Repository copy: private details removed (the planning copy lives outside the repository). The build plan is `ralphloop/task.md`, Tasks 9 to 13, and the calls it makes beyond this spec are in `docs/superpowers/reviews/2026-11-21-architect-decisions.md`.
 - Builds on: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (v1, built and merged; QC in progress, PR #14). Everything there still holds unless this file says otherwise.
+- **Changed after approval (Shawn, 2026-11-24; decisions file D2):** "uses Campsites" is dropped from v1.1 entirely: `gear.admin_users()` lists GearForge users only (no `uses_gear` or `uses_campsites` column), and the report has no Campsites figure. Revisit at the shared-project deploy. Where sections 3, 4 and 6 below mention Campsites, this note wins. Further calls made while planning are in the decisions file.
 - Built by: GearForge's loop. The plan is a new iteration appended to `ralphloop/task.md` (Task 9 onward), with the same architect → adversary → Shawn flow.
 - Requests: Shawn, 2026-11-21, during v1 QC.
 

@@ -16,12 +16,12 @@
    plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; };
    ```
 3. **No latitude, on any file.** If the gate or a Verify command fails: re-read the step and rewrite its files with exactly the plan's content (a transcription slip is the usual cause). If every file already prints `MATCH` and it still fails, append a line starting `BLOCKED:` to `ralphloop/activity.md` saying which step, which command and the error, and stop. Never fix a migration, the seed, a test, TypeScript, CSS or a config file differently from the plan, and never edit a file the plan doesn't give. A quiet fix ships unread in chain mode.
-4. **Tests are never weakened.** Never edit, rename or delete an existing file in `supabase/tests/`, never lower a `plan(n)`, never change an expected value. A task's own new test files are written exactly as given, once. **The one exception (v1.1, decisions file D1):** Task 9 replaces two of GearForge's own tests with the full versions it gives: `01000_gear_conventions.test.sql` (test 9 names the only gear functions that may be `security definer`, and new tests 16 to 19 hold those to their checks and grants; 15 tests become 19) and `01100_profile_setting.test.sql` (test 4 becomes "a person cannot insert their own setting", because setup now goes through `gear.redeem_invite`; the owner makes the fixture rows; still 19 tests, and tests 12 and 13 unchanged). Writing them is not a broken rule: don't log `BLOCKED:` for it, and ratify must not reject it, as long as plan-match prints `MATCH` for both. No other existing test file may change, and these two never change again.
+4. **Tests are never weakened.** Never edit, rename or delete an existing file in `supabase/tests/`, never lower a `plan(n)`, never change an expected value. A task's own new test files are written exactly as given, once. **The one exception (v1.1, decisions file D1 and D26):** Task 9 replaces four of GearForge's own tests with the full versions it gives: `01000_gear_conventions.test.sql` (test 9 names the only gear functions that may be `security definer`, and new tests 16 to 19 hold those to their checks and grants; 15 tests become 19), `01100_profile_setting.test.sql` (test 4 becomes "a person cannot insert their own setting", because setup now goes through `gear.redeem_invite`; the owner makes the fixture rows; still 19 tests, and tests 12 and 13 unchanged), and `01300_list_contents.test.sql` and `01400_save_item.test.sql` (one fixture statement each, which sets their two users up, because the gear functions now refuse anyone not set up; no assertion changes). Writing them is not a broken rule: don't log `BLOCKED:` for it, and ratify must not reject it, as long as plan-match prints `MATCH` for all four. No other existing test file may change, and these four never change again.
 5. **Migrations are applied by the gate, not by hand.** Workers have `psql` and `pg_prove` but no Supabase CLI and no Docker. To check a migration a step has just written, apply only that file inside a transaction that rolls back (`{ echo 'begin;'; cat <file>; echo 'rollback;'; } | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q`). After the gate, `$DATABASE_URL` holds this branch's migrations plus the seed; Verify steps read it and undo what they change.
 6. **Order, and the generated types.** Inside a task: migrations first, then the tests that need them, because the gate runs `supabase test db` after every step. `src/lib/database.types.ts` is written by the gate (`supabase gen types typescript --local --schema public,forge,gear`) after every ticked step, and committed with the checkpoint: **never create or edit it.** Its types for a new table or function appear only after the gate has run on the step that creates it, so app code that uses them comes in a later step (this plan is ordered that way).
 7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open. **v1.1:** `main` now has ForgeDB **v0.2.1** (tag `v0.2.1`, commit `e5b9203`: v0.2.0 plus `20261116000400_make_is_current_user_admin_use_is_app_admin.sql` and test `00800`), 32 files; Tasks 9 and 13 check their sha256 values (counts 15 and 17). v1.1 migrations start at `20261121000100`, its tests at `01500`.
 8. **Never touch** `supabase/config.toml` (the gate refuses a changed one), anything under `ralphloop/` except ticking boxes in `ralphloop/task.md` and appending to `ralphloop/activity.md`, `src/lib/database.types.ts`, any `.env` file, or any hosted Supabase project. Never call `mcp__claude_ai_Supabase__*` tools, `supabase link`, `db push` or `functions deploy`. **`npm install` runs exactly once, in Task 2 Step 1**, where it writes `package-lock.json`; after that, `package.json` changes only where a step gives it, and nobody adds a package.
-9. **Errors the model raises:** access refused is `42501`; an integrity rule broken (a kit inside itself, a bad `weight_unit`, a quantity under 1) is `23514`; vocabulary in use is `23503`; a bad argument to a check-off function is `22023`. Tests assert these codes. The app shows a plain sentence for the cycle case (`23514` from "+ Kit") and the database's message otherwise. **v1.1:** an admin function called by anyone but an app admin, a suspended caller of a gear function, an invite that is missing, used or revoked, and an admin changing their own admin or suspended flag are all `42501`; removing the last admin is `23514`; a bad argument to an admin function (an unknown person or type, a blank name) is `22023`; a type key already taken is `23505`. Setup shows the invite-only message for `42501`.
+9. **Errors the model raises:** access refused is `42501`; an integrity rule broken (a kit inside itself, a bad `weight_unit`, a quantity under 1) is `23514`; vocabulary in use is `23503`; a bad argument to a check-off function is `22023`. Tests assert these codes. The app shows a plain sentence for the cycle case (`23514` from "+ Kit") and the database's message otherwise. **v1.1:** an admin function called by anyone but an app admin, a suspended caller of a gear function, a caller who never finished setup, an invite that is missing, used or revoked, and an admin changing their own admin or suspended flag are all `42501`; removing the last admin, suspending an admin and making a suspended person an admin are `23514`; a bad argument to an admin function (an unknown person or type, a blank name) is `22023`; a type key already taken is `23505`. Setup shows the invite-only message for `42501`.
 10. **Verification hygiene.** pgTAP files create their own users with `tests.create_user()` inside a transaction that rolls back, name their rows `TEST …`, look vocabulary up by key, and sort text with `collate "C"`; nothing a test creates survives it, and no test depends on seed rows. The browser checks in Verify are written to `/tmp/gf-checks/` (never into the repository), sign in as the seed's dev users, start and stop their own server (`ralphloop/serve-spa.mjs`), and undo every change they make; each ends with one `PASS`/`FAIL` line per case and exits 0 only if every case passes.
 11. **Verify compares with the merge base, and every command line stands alone.** Every Verify compares the worktree with `git merge-base main HEAD` (where the task branched), never with `main`'s current tip, so a change landing on `main` mid-task breaks nothing. Each command line in a Verify block runs on its own (anything it needs, like `plan_match` or a token, is defined on that line); files written to `/tmp` by an earlier line are reused. Every Verify also checks that the task changed only the files its **Files** line lists, plus its own boxes in `ralphloop/task.md` (and nothing else in that file), `ralphloop/activity.md` and the generated types. **The greps:** each Verify repeats the ones that apply, word for word, and each must give exactly its `# expect:` line:
     ```bash
@@ -63,14 +63,14 @@
 10. **ForgeDB's files (Task 4, Task 8):** the 30 files from v0.2.0 (`331fe24`) must match the sha256 list in Task 4 Step 1 and Task 8 Verify; every task's Verify also checks that only new migration and test files were added.
 11. **The console check reaching every kind of page (Task 4):** it follows at most 25 links per person, and Pat's 27 item links use that budget up. The seed therefore gives Sam a small set (5 items, a kit holding a kit, a trip), so Sam's crawl reaches the item, kit and trip pages. The Task 4 Verify counts each person's rows.
 12. **Saving an item (Task 4, Task 5):** `gear.save_item` is `security invoker` and does the whole save in one transaction. `01400` tests 9 and 10: a bad value refuses the save and keeps nothing of it (name, type and values); tests 15 and 16: another household's item id is refused before anything changes; test 18: `anon` can't call it. Making it security definer fails `01000` test 9 and `01400` 15 and 16 (it could then save Sam's item), and swallowing a bad value fails `01400` 9, 10 and 17 (both break-tested). Its `not found` check gives the early, clear refusal; without it, ForgeDB's write policy on `item_type` still refuses the save, so test 15 holds either way.
-13. **An admin function that skips its check (Task 9):** every `gear.admin_*` function is `security definer` and starts with `forge_private.is_app_admin()` (42501), then the suspended check. `01000` test 9 lists the only definer functions allowed, test 16 reads each admin function's source and fails if anything comes before those two checks, test 18 fails if `PUBLIC` can execute a gear function, and `01800` tests 2 to 21 call all ten as a non-admin and as `anon`. Removing the check from `admin_users` fails `01000` 16 and `01800` 11; from `admin_create_invite`, `01000` 16, `01500` 7 and `01800` 3; a check that isn't first fails `01000` 16; an unlisted definer function fails `01000` 9 and 17; `anon` usage and execute on `admin_report` fails `01000` 6 and 8 (all break-tested).
-14. **Getting into GearForge without an invite (Task 9, Task 10):** the client insert on `gear.profile_setting` is gone (`01100` test 4); `gear.redeem_invite` uses a code once, refuses a used, revoked or unknown code, and lets only an admin set up without one (`01500` 14 to 29). Putting the insert grant and policy back fails `01100` 4; dropping the used check fails `01500` 20, 21, 26 and 27; dropping the revoked check fails 27; letting anyone set up without a code fails 14 to 16 and more; a client grant on `gear.invite` fails 2 and 10 (all break-tested). Task 10's setup check repeats the round trip in the browser: no invite, a used invite and a fresh one.
-15. **Locking everyone out (Task 9):** an admin can't remove their own admin flag or suspend themselves (`01600` 15 and 21), and the last admin can't be removed (`01600` 19). `admin_set_admin` takes an advisory lock and asks again after it, so two admins removing each other at once can't both succeed (not testable in pgTAP; read it). Removing the self guard fails `01600` 15, the last-admin guard 19, and the suspend self guard 21 (break-tested).
+13. **An admin function that skips its check (Task 9):** every `gear.admin_*` function is `security definer` and starts with `forge_private.is_app_admin()` (42501), then the suspended check. `01000` test 9 lists the only definer functions allowed. Test 16 reads each admin function's source and fails if anything comes before those two checks: a statement, a nested block, or a `declare` default that runs a query. Test 18 fails if `PUBLIC` can execute a gear function, and `01800` tests 2 to 21 call all ten as a non-admin and as `anon`. Removing the check from `admin_users` fails `01000` 16, `01600` 5 and `01800` 11; from `admin_create_invite`, `01000` 16, `01500` 7 and `01800` 3. A statement before the checks, a nested block before them, or a `declare … :=` that runs a query each fail `01000` 16. An unlisted definer function fails `01000` 9 and 17; `anon` usage and execute on `admin_report` fails `01000` 6 and 8 (all break-tested).
+14. **Getting into GearForge without an invite (Task 9, Task 10):** the client insert on `gear.profile_setting` is gone (`01100` test 4). `gear.redeem_invite` uses a code once, refuses a used, revoked or unknown code, and lets only an admin set up without one (`01500` 14 to 29). `gear.save_item` and the list functions refuse anyone who never finished setup (`01600` 35 to 38; decisions file, D26). Putting the insert grant and policy back fails `01100` 4. Dropping the used check fails `01500` 20, 21, 26 and 27; dropping the revoked check fails 27; letting anyone set up without a code fails 14 to 16 and more. A client grant on `gear.invite` fails 2 and 10; `save_item` or `list_contents` serving someone never set up fails `01600` 36 or 37 (all break-tested). Task 10's setup check repeats the round trip in the browser: no invite, a used invite, a fresh one, and an invite that survives a detour before setup.
+15. **Locking everyone out (Task 9):** an admin can't remove their own admin flag or suspend themselves (`01600` 13 and 19), the last admin can't be removed (`01600` 17), and an admin can't be suspended at all (`01600` 22; D25). `admin_set_admin` and `admin_set_suspended` take one advisory lock and ask again after it. So two admins removing each other at once can't both succeed, and a "make admin" racing a "suspend" of the same person can't make them both. Not testable in pgTAP; break-tested with two sessions: with the lock, the suspend is refused and the person ends up an admin, not suspended; without it, they end up both. Removing the self guard fails `01600` 13, the last-admin guard 17, and the suspend self guard 19 (break-tested).
 16. **The admin seeing someone's gear (Task 9, Task 11):** `01800` test 22 compares every admin function's declared result columns with a fixed list, and tests 23 to 25 plant item, kit and trip names and look for them in every row. An `admin_users` with an item-name column fails 22 and 23 (break-tested). Task 11's admin check looks for every one of Pat's 32 item, kit and trip names on all four admin pages.
-17. **Suspend that doesn't hold (Task 9, Task 10):** `is_suspended` is in no client insert or update grant; `gear.save_item`, `gear.list_contents` and `gear.list_weight` refuse a suspended caller, and so does every admin function. A grant of update on the flag fails `01600` 29; `save_item` without the check fails 26; `list_contents` without it fails 27 (break-tested). The setup check shows the paused page on every page, with no nav.
+17. **Suspend that doesn't hold (Task 9, Task 10):** `is_suspended` is in no client insert or update grant. `gear.save_item`, `gear.list_contents` and `gear.list_weight` refuse a suspended caller, and so does every admin function. Nobody is both admin and suspended (D25), because ForgeDB's vocabulary policies ignore suspend: `01600` 22 and 25. A grant of update on the flag fails `01600` 31; `save_item` without the check fails 28; `list_contents` without it fails 29; allowing an admin to be suspended fails 22, and allowing a suspended person to be made admin fails 25 (break-tested). The setup check shows the paused page on every page, with no nav, including after a suspension while the tab is open (the next click).
 18. **Admin pages for someone who isn't an admin (Task 11):** `RequireAdmin` sends them to My gear, Nav has no Admin link for them, and the functions refuse them anyway (13). The admin check asserts the missing link and the redirect for Pat; without `RequireAdmin` its redirect case fails (break-tested).
-19. **The two replaced test files (Task 9):** only `01000` and `01100` change (Global Constraints 4), each exactly as given; the Verify lists exactly those two as modified. `01100` keeps tests 12 and 13 (the read-policy attack) unchanged, and `01000` keeps every v1 rule and only narrows test 9 to a named list.
-20. **Paging that leaves the list the person came from (Task 12):** the filter is in the address, and Previous, Next, Back, Save and Cancel all keep it. The paging check pages a type filter and a search, checks "1 of 2", the disabled ends, and an unfiltered item's position by name; a wrap-around at the ends fails it (break-tested). v1's gear check still passes (Task 12 and Task 13 rerun it).
+19. **The four replaced test files (Task 9):** only `01000`, `01100`, `01300` and `01400` change (Global Constraints 4), each exactly as given; the Verify lists exactly those four as modified, and shows that `01300` and `01400` gain only their one fixture statement. `01100` keeps tests 12 and 13 (the read-policy attack) unchanged, and `01000` keeps every v1 rule and only narrows test 9 to a named list.
+20. **Paging that leaves the list the person came from (Task 12):** the filter is in the address, and Previous, Next, Back, Save and Cancel all keep it; items with the same name keep one order (by id). The paging check pages a type filter, a search and two same-named items, checks "1 of 2", the disabled ends, and an unfiltered item's position by name. A wrap-around at the ends fails it (break-tested). v1's gear check still passes (Task 12 and Task 13 rerun it).
 21. **The console check reaching the admin pages (Task 11):** the admin has no gear, so its crawl is short; with the Admin link it visits `/admin`, `/admin/users`, `/admin/invites` and `/admin/types`. Task 11's Verify reads that from the crawl's log, and that Pat's and Sam's crawls never touch `/admin`.
 
 ## Task 1: Manual infrastructure (done by hand, before the loop)
@@ -6929,11 +6929,11 @@ git commit -m "Task 8: README, .env.example and the full check"
 
 ## Task 9: Admin database: invites, the beta gate, suspend, users, report and types
 
-The first v1.1 task, and the one with its security rules: every admin function is `security definer` (spec 2026-11-21, section 4), and setup now needs an invite. Two of GearForge's own tests are replaced, as Global Constraints 4 allows (decisions file, D1); nothing else that exists changes. `chain.sh` may run it.
+The first v1.1 task, and the one with its security rules: every admin function is `security definer` (spec 2026-11-21, section 4), and setup now needs an invite. Four of GearForge's own tests are replaced, as Global Constraints 4 allows (decisions file, D1 and D26); nothing else that exists changes. `chain.sh` may run it.
 
-**Files:** Create `supabase/migrations/20261121000100_create_invite.sql`, `supabase/migrations/20261121000200_create_admin_users.sql`, `supabase/migrations/20261121000300_create_admin_types.sql`, `supabase/migrations/20261121000400_refuse_suspended_callers.sql`, `supabase/tests/01500_invite.test.sql`, `supabase/tests/01600_admin_users.test.sql`, `supabase/tests/01700_admin_types.test.sql`, `supabase/tests/01800_admin_privacy.test.sql`. Replace `supabase/tests/01000_gear_conventions.test.sql`, `supabase/tests/01100_profile_setting.test.sql`, `supabase/seed.sql`. (The gate regenerates `src/lib/database.types.ts` with the new functions.)
+**Files:** Create `supabase/migrations/20261121000100_create_invite.sql`, `supabase/migrations/20261121000200_create_admin_users.sql`, `supabase/migrations/20261121000300_create_admin_types.sql`, `supabase/migrations/20261121000400_refuse_suspended_callers.sql`, `supabase/tests/01500_invite.test.sql`, `supabase/tests/01600_admin_users.test.sql`, `supabase/tests/01700_admin_types.test.sql`, `supabase/tests/01800_admin_privacy.test.sql`. Replace `supabase/tests/01000_gear_conventions.test.sql`, `supabase/tests/01100_profile_setting.test.sql`, `supabase/tests/01300_list_contents.test.sql`, `supabase/tests/01400_save_item.test.sql`, `supabase/seed.sql`. (The gate regenerates `src/lib/database.types.ts` with the new functions.)
 
-**Interfaces:** Consumes: `forge_private.is_app_admin()`, `public.profile (id, display_name, is_admin)`, `auth.users (email, created_at, last_sign_in_at)`, `forge.item`, `forge.collection`, `forge.collection_type`, `forge.household_member`, `forge.type`, `forge.trait`, `forge.type_trait`, `extensions.gen_random_bytes` (ForgeDB and Supabase); `gear.profile_setting`, `gear.list_contents`, `gear.list_weight`, `gear.save_item` and the seed's users (Tasks 3 and 4). Produces: column `gear.profile_setting.is_suspended boolean not null default false` (no client insert or update grant; the insert grant and the policy "people create their own unit setting" are gone); `gear.is_caller_suspended() returns boolean` (invoker); table `gear.invite (id, code text unique 22 URL-safe characters, note, created_by, created_at, used_by, used_at, revoked_at)` with RLS on and no client grant; security definer functions, `execute` to `authenticated` only: `gear.redeem_invite(p_code text) returns void`, `gear.admin_create_invite(p_note text) returns text` (the code), `gear.admin_list_invites() returns table (invite_id int, code text, note text, status text, created_at, created_by_name text, used_at, used_by_email text, revoked_at)` (code null unless pending; status `pending`, `used` or `revoked`), `gear.admin_revoke_invite(p_invite_id int)`, `gear.admin_users() returns table (profile_id uuid, email text, display_name text, uses_gear boolean, uses_campsites boolean, is_admin boolean, is_suspended boolean, created_at, last_sign_in_at, item_count int, kit_count int, trip_count int, last_change_at)`, `gear.admin_report() returns table (gear_user_count, active_7_day_count, active_30_day_count, suspended_count, admin_count, campsites_user_count, invite_pending_count, invite_used_count, item_count, kit_count, trip_count int)`, `gear.admin_set_admin(p_profile_id uuid, p_is_admin boolean)`, `gear.admin_set_suspended(p_profile_id uuid, p_is_suspended boolean)`, `gear.admin_list_types() returns table (key text, name text, item_count int)`, `gear.admin_add_type(p_name text) returns text` (the key), `gear.admin_rename_type(p_key text, p_name text)`; `gear.list_contents`, `gear.list_weight` and `gear.save_item` refuse a suspended caller (same signatures); the seed's two sample invites (`devPendingInvite000001` pending, `devUsedInvite000000001` used by Sam).
+**Interfaces:** Consumes: `forge_private.is_app_admin()`, `public.profile (id, display_name, is_admin)`, `auth.users (email, created_at, last_sign_in_at)`, `forge.item`, `forge.collection`, `forge.collection_type`, `forge.household_member`, `forge.type`, `forge.trait`, `forge.type_trait`, `extensions.gen_random_bytes` (ForgeDB and Supabase); `gear.profile_setting`, `gear.list_contents`, `gear.list_weight`, `gear.save_item` and the seed's users (Tasks 3 and 4). Produces: column `gear.profile_setting.is_suspended boolean not null default false` (no client insert or update grant; the insert grant and the policy "people create their own unit setting" are gone); `gear.is_caller_suspended() returns boolean` and `gear.is_caller_set_up() returns boolean` (invoker); table `gear.invite (id, code text unique 22 URL-safe characters, note, created_by, created_at, used_by, used_at, revoked_at)` with RLS on and no client grant; security definer functions, `execute` to `authenticated` only: `gear.redeem_invite(p_code text) returns void`, `gear.admin_create_invite(p_note text) returns text` (the code), `gear.admin_list_invites() returns table (invite_id int, code text, note text, status text, created_at, created_by_name text, used_at, used_by_email text, revoked_at)` (code null unless pending; status `pending`, `used` or `revoked`), `gear.admin_revoke_invite(p_invite_id int)`, `gear.admin_users() returns table (profile_id uuid, email text, display_name text, is_admin boolean, is_suspended boolean, created_at, last_sign_in_at, item_count int, kit_count int, trip_count int, last_change_at)` (GearForge users only: decisions file, D2), `gear.admin_report() returns table (gear_user_count, active_7_day_count, active_30_day_count, suspended_count, admin_count, invite_pending_count, invite_used_count, item_count, kit_count, trip_count int)`, `gear.admin_set_admin(p_profile_id uuid, p_is_admin boolean)` (never makes a suspended person an admin), `gear.admin_set_suspended(p_profile_id uuid, p_is_suspended boolean)` (never suspends an admin; D25), `gear.admin_list_types() returns table (key text, name text, item_count int)`, `gear.admin_add_type(p_name text) returns text` (the key), `gear.admin_rename_type(p_key text, p_name text)`; `gear.list_contents`, `gear.list_weight` and `gear.save_item` refuse a suspended caller and a caller who never finished setup (same signatures; D26); the seed's two sample invites (`devPendingInvite000001` pending, `devUsedInvite000000001` used by Sam).
 
 - [ ] **Step 1: Replace `supabase/tests/01000_gear_conventions.test.sql`**
 
@@ -6948,7 +6948,8 @@ Create `supabase/tests/01000_gear_conventions.test.sql` with exactly this conten
 -- v1.1 (spec 2026-11-21, section 4): test 9 names the only gear functions
 -- that may be security definer (the admin functions and redeem_invite), and
 -- tests 16 to 19 hold those to their rules: the check comes first, before
--- anything else runs, and only authenticated may call them.
+-- anything else runs (no default in a declare section, no block before it),
+-- and only authenticated may call them.
 begin;
 select plan(19);
 
@@ -7067,13 +7068,15 @@ select is(
         'profile: users update their own profile'],
   'public has no policy except ForgeDB''s three on profile');
 
--- v1.1: the rules for the security definer functions.
+-- v1.1: the rules for the security definer functions. The declare section
+-- may hold only plain declarations (a name and a type: no default and no
+-- block), so nothing can run before the checks.
 select is(
   (select array_agg(proname::text order by proname collate "C") from gear_function
    where prosecdef and proname like 'admin\_%'
      and (lanname <> 'plpgsql'
           or pg_catalog.regexp_replace(prosrc, '\s+', ' ', 'g') !~
-             '^ ?(declare [^:]*)?begin if not forge_private\.is_app_admin\(\) then raise exception ''[^'']*'' using errcode = ''42501''; end if; if gear\.is_caller_suspended\(\) then raise exception ''[^'']*'' using errcode = ''42501''; end if;')),
+             '^ ?(declare( [a-z_][a-z0-9_]* [a-z0-9_.\[\]]+;)+ )?begin if not forge_private\.is_app_admin\(\) then raise exception ''[^'']*'' using errcode = ''42501''; end if; if gear\.is_caller_suspended\(\) then raise exception ''[^'']*'' using errcode = ''42501''; end if;')),
   null, 'every security definer admin function starts with the admin check, then the suspended check, before anything else runs');
 
 select is(
@@ -7081,7 +7084,7 @@ select is(
    where prosecdef and proname not like 'admin\_%'
      and (lanname <> 'plpgsql'
           or pg_catalog.regexp_replace(prosrc, '\s+', ' ', 'g') !~
-             '^ ?(declare [^:]*)?begin if auth\.uid\(\) is null then raise exception ''[^'']*'' using errcode = ''42501''; end if;')),
+             '^ ?(declare( [a-z_][a-z0-9_]* [a-z0-9_.\[\]]+;)+ )?begin if auth\.uid\(\) is null then raise exception ''[^'']*'' using errcode = ''42501''; end if;')),
   null, 'every other security definer gear function starts by refusing a caller who isn''t signed in');
 
 select is(
@@ -7144,6 +7147,22 @@ as $$
 $$;
 revoke execute on function gear.is_caller_suspended() from public, anon;
 grant execute on function gear.is_caller_suspended() to authenticated;
+
+-- True when the signed-in caller has finished GearForge's first-time setup
+-- (has a settings row), which during the beta needed an invite. The gear
+-- functions that work on the caller's own gear refuse anyone who hasn't
+-- (decisions file, D26).
+create function gear.is_caller_set_up()
+returns boolean
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select exists (select 1 from gear.profile_setting s where s.profile_id = (select auth.uid()));
+$$;
+revoke execute on function gear.is_caller_set_up() from public, anon;
+grant execute on function gear.is_caller_set_up() to authenticated;
 
 create table gear.invite (
   id int generated always as identity primary key,
@@ -7508,19 +7527,16 @@ Create `supabase/migrations/20261121000200_create_admin_users.sql` with exactly 
 -- name or contents of anyone's items, kits or trips (01800 checks every
 -- result column).
 
--- Every person with a login, one row each, by email. uses_gear: they have
--- finished GearForge setup (a gear.profile_setting row). uses_campsites:
--- they have a row in Campsites' user table, which is checked only if that
--- table exists (it doesn't on a GearForge-only stack). Counts cover the
--- households they belong to, archived rows included. last_change_at is the
--- newest created_at or updated_at across those items and lists.
+-- Everyone who uses GearForge (has finished setup: a gear.profile_setting
+-- row), one row each, by email. Counts cover the households they belong to,
+-- archived rows included. last_change_at is the newest created_at or
+-- updated_at across those items and lists. (Which other apps a person uses
+-- is left out of v1.1: decisions file, D2.)
 create function gear.admin_users()
 returns table (
   profile_id uuid,
   email text,
   display_name text,
-  uses_gear boolean,
-  uses_campsites boolean,
   is_admin boolean,
   is_suspended boolean,
   created_at timestamptz,
@@ -7535,8 +7551,6 @@ stable
 security definer
 set search_path = ''
 as $$
-declare
-  v_campsites uuid[];
 begin
   if not forge_private.is_app_admin() then
     raise exception 'only an app admin can do this' using errcode = '42501';
@@ -7544,18 +7558,12 @@ begin
   if gear.is_caller_suspended() then
     raise exception 'your access to GearForge is paused' using errcode = '42501';
   end if;
-  v_campsites := '{}';
-  if pg_catalog.to_regclass('public.users') is not null then
-    execute 'select coalesce(array_agg(u.id), ''{}'') from public.users u' into v_campsites;
-  end if;
   return query
   select p.id,
          u.email::text,
          p.display_name,
-         s.profile_id is not null,
-         p.id = any (v_campsites),
          p.is_admin,
-         coalesce(s.is_suspended, false),
+         s.is_suspended,
          u.created_at,
          u.last_sign_in_at,
          (select count(*)::int from forge.item i
@@ -7571,18 +7579,18 @@ begin
             where i.household_id in (select m.household_id from forge.household_member m where m.profile_id = p.id)),
            (select max(greatest(c.created_at, c.updated_at)) from forge.collection c
             where c.household_id in (select m.household_id from forge.household_member m where m.profile_id = p.id)))
-  from public.profile p
+  from gear.profile_setting s
+  join public.profile p on p.id = s.profile_id
   join auth.users u on u.id = p.id
-  left join gear.profile_setting s on s.profile_id = p.id
   order by u.email collate "C", p.id;
 end;
 $$;
 revoke execute on function gear.admin_users() from public, anon;
 grant execute on function gear.admin_users() to authenticated;
 
--- The report's totals (spec section 6), one row. People are GearForge users
--- (uses_gear); active means signed in within the last 7 or 30 days. The
--- per-person grid is gear.admin_users(), filtered to GearForge users.
+-- The report's totals (spec section 6), one row, over gear.admin_users():
+-- active means signed in within the last 7 or 30 days. The per-person grid
+-- is gear.admin_users() itself.
 create function gear.admin_report()
 returns table (
   gear_user_count int,
@@ -7590,7 +7598,6 @@ returns table (
   active_30_day_count int,
   suspended_count int,
   admin_count int,
-  campsites_user_count int,
   invite_pending_count int,
   invite_used_count int,
   item_count int,
@@ -7615,14 +7622,12 @@ begin
          (count(*) filter (where a.last_sign_in_at >= pg_catalog.now() - interval '30 days'))::int,
          (count(*) filter (where a.is_suspended))::int,
          (count(*) filter (where a.is_admin))::int,
-         (count(*) filter (where a.uses_campsites))::int,
          (select count(*)::int from gear.invite i where i.used_at is null and i.revoked_at is null),
          (select count(*)::int from gear.invite i where i.used_at is not null),
          coalesce(sum(a.item_count), 0)::int,
          coalesce(sum(a.kit_count), 0)::int,
          coalesce(sum(a.trip_count), 0)::int
-  from gear.admin_users() a
-  where a.uses_gear;
+  from gear.admin_users() a;
 end;
 $$;
 revoke execute on function gear.admin_report() from public, anon;
@@ -7631,8 +7636,10 @@ grant execute on function gear.admin_report() to authenticated;
 -- Make someone an admin, or remove it. public.profile.is_admin is ForgeDB's
 -- one admin flag, so this also decides who may write the vocabulary. Nobody
 -- can leave the project with no admin, and an admin can't remove their own
--- flag (another admin must). One change at a time, so two admins removing
--- each other at once can't both succeed.
+-- flag (another admin must). A suspended person can't be made an admin
+-- (unsuspend them first), so nobody is ever both (decisions file, D25). One
+-- change at a time, with gear.admin_set_suspended, so two admins can't undo
+-- each other's guards at the same moment.
 create function gear.admin_set_admin(p_profile_id uuid, p_is_admin boolean)
 returns void
 language plpgsql
@@ -7664,6 +7671,9 @@ begin
   if not p_is_admin and p_profile_id = auth.uid() then
     raise exception 'you can''t remove your own admin flag; ask another admin' using errcode = '42501';
   end if;
+  if p_is_admin and exists (select 1 from gear.profile_setting s where s.profile_id = p_profile_id and s.is_suspended) then
+    raise exception 'a suspended person can''t be made an admin; unsuspend them first' using errcode = '23514';
+  end if;
   update public.profile p set is_admin = p_is_admin where p.id = p_profile_id;
 end;
 $$;
@@ -7671,7 +7681,11 @@ revoke execute on function gear.admin_set_admin(uuid, boolean) from public, anon
 grant execute on function gear.admin_set_admin(uuid, boolean) to authenticated;
 
 -- Suspend or unsuspend someone in GearForge. Only a GearForge user (one with
--- a settings row) can be, and never the caller themselves.
+-- a settings row) can be, never the caller themselves, and never an admin:
+-- remove their admin flag first (decisions file, D25), because ForgeDB's own
+-- vocabulary policies ignore suspend. It takes gear.admin_set_admin's lock
+-- and asks again after it, so a "make admin" and a "suspend" of the same
+-- person, at the same moment, can't both succeed.
 create function gear.admin_set_suspended(p_profile_id uuid, p_is_suspended boolean)
 returns void
 language plpgsql
@@ -7690,6 +7704,14 @@ begin
   end if;
   if p_profile_id = auth.uid() then
     raise exception 'you can''t suspend or unsuspend yourself' using errcode = '42501';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('gear.admin_set_admin', 0));
+  -- Asked again after the lock: another admin may have just changed ours.
+  if not forge_private.is_app_admin() or gear.is_caller_suspended() then
+    raise exception 'only an app admin can do this' using errcode = '42501';
+  end if;
+  if p_is_suspended and exists (select 1 from public.profile p where p.id = p_profile_id and p.is_admin) then
+    raise exception 'an admin can''t be suspended; remove their admin flag first' using errcode = '23514';
   end if;
   update gear.profile_setting s set is_suspended = p_is_suspended where s.profile_id = p_profile_id;
   if not found then
@@ -7819,20 +7841,21 @@ revoke execute on function gear.admin_rename_type(text, text) from public, anon;
 grant execute on function gear.admin_rename_type(text, text) to authenticated;
 ~~~
 
-- [ ] **Step 6: Write `supabase/migrations/20261121000400_refuse_suspended_callers.sql`**
+- [ ] **Step 6: Write `supabase/migrations/20261121000400_refuse_suspended_callers.sql`, and replace `01300` and `01400`**
 
-The v1 functions' signatures, attributes, grants and queries stay exactly as they are; each gains the suspended check first. `gear.list_contents` and `gear.list_weight` become `plpgsql` so they can raise.
+The v1 functions' signatures, attributes, grants and queries stay exactly as they are; each gains two checks first: not suspended, and set up (a settings row; decisions file, D26). `gear.list_contents` and `gear.list_weight` become `plpgsql` so they can raise. v1's `01300_list_contents.test.sql` and `01400_save_item.test.sql` call these functions as test users with no settings row, so they land in this step with one fixture statement added (the owner sets both users up, as setup would) and nothing else changed (Global Constraints 4).
 
 Create `supabase/migrations/20261121000400_refuse_suspended_callers.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 
 ~~~sql
 -- v1.1 (spec 2026-11-21, section 3): GearForge's own functions refuse a
--- suspended caller (42501). gear.list_contents, gear.list_weight and
--- gear.save_item are replaced with the same signatures, attributes and
--- grants (create or replace keeps the grants) and the same bodies, plus that
--- check first. The two list functions become plpgsql only so that they can
--- raise; their queries are v1's. The v1 migrations (20261117000300,
--- 20261117000400) are never edited.
+-- suspended caller, and a caller who never finished setup (no settings row,
+-- so no invite: decisions file, D26), both 42501. gear.list_contents,
+-- gear.list_weight and gear.save_item are replaced with the same signatures,
+-- attributes and grants (create or replace keeps the grants) and the same
+-- bodies, plus those two checks first. The two list functions become plpgsql
+-- only so that they can raise; their queries are v1's. The v1 migrations
+-- (20261117000300, 20261117000400) are never edited.
 
 create or replace function gear.list_contents(p_collection_id int)
 returns table (
@@ -7857,6 +7880,9 @@ as $$
 begin
   if gear.is_caller_suspended() then
     raise exception 'your access to GearForge is paused' using errcode = '42501';
+  end if;
+  if not gear.is_caller_set_up() then
+    raise exception 'finish GearForge setup first (during the beta it needs an invite)' using errcode = '42501';
   end if;
   return query
     select cc.item_id,
@@ -7905,6 +7931,9 @@ begin
   if gear.is_caller_suspended() then
     raise exception 'your access to GearForge is paused' using errcode = '42501';
   end if;
+  if not gear.is_caller_set_up() then
+    raise exception 'finish GearForge setup first (during the beta it needs an invite)' using errcode = '42501';
+  end if;
   return query
     select coalesce(sum(c.line_weight_g), 0),
            coalesce(sum(c.line_weight_g), 0)
@@ -7936,6 +7965,9 @@ declare
 begin
   if gear.is_caller_suspended() then
     raise exception 'your access to GearForge is paused' using errcode = '42501';
+  end if;
+  if not gear.is_caller_set_up() then
+    raise exception 'finish GearForge setup first (during the beta it needs an invite)' using errcode = '42501';
   end if;
   select t.id into v_type_id from forge.type t where t.key = p_type_key;
   if v_type_id is null then
@@ -7991,22 +8023,240 @@ end;
 $$;
 ~~~
 
+Create `supabase/tests/01300_list_contents.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- gear.list_contents and gear.list_weight (spec sections 6, 7 and 13).
+-- Fixture, built by Pat through the API: Base kit B (tent; rain jacket x2;
+-- stove), Cook kit C (stove x3; Fuel bag F nested inside it), Fuel bag F
+-- (fuel canister x2, consumable; lighter with no weight). Trip T links B and
+-- C and has trip-only entries: the rain jacket (x1, worn: it overrides B's
+-- entry), food (consumable) and a snack (consumable and worn). Trip T2 links
+-- B only. Sam is another household. B is made before C, so the stove's two
+-- equally short routes go to B (lower collection id).
+begin;
+select plan(24);
+
+select tests.create_user('lc-pat@example.test') as pat \gset
+select tests.create_user('lc-sam@example.test') as sam \gset
+-- v1.1: the gear functions serve only people who have finished setup (a
+-- settings row), so both are set up here, by the owner, as setup would.
+insert into gear.profile_setting (profile_id) values (:'pat'::uuid), (:'sam'::uuid);
+create temporary table k as
+  select (select id from forge.collection_type where key = 'kit') as kit,
+         (select id from forge.collection_type where key = 'trip') as trip,
+         (select id from forge.trait where key = 'weight') as weight,
+         (select id from forge.trait where key = 'consumable') as consumable,
+         (select id from forge.trait where key = 'worn') as worn;
+grant select on k to authenticated;
+
+select tests.authenticate_as(:'pat'::uuid);
+select forge.ensure_profile();
+insert into forge.collection (collection_type_id, name) select kit, 'TEST Base kit' from k returning id as b \gset
+insert into forge.collection (collection_type_id, name) select kit, 'TEST Cook kit' from k returning id as c \gset
+insert into forge.collection (collection_type_id, name) select kit, 'TEST Fuel bag' from k returning id as f \gset
+insert into forge.collection (collection_type_id, name) select trip, 'TEST Trip' from k returning id as t \gset
+insert into forge.collection (collection_type_id, name) select trip, 'TEST Other trip' from k returning id as t2 \gset
+
+insert into forge.item (name) values ('TEST tent') returning id as tent \gset
+insert into forge.item (name) values ('TEST rain jacket') returning id as jacket \gset
+insert into forge.item (name) values ('TEST stove') returning id as stove \gset
+insert into forge.item (name) values ('TEST fuel canister') returning id as fuel \gset
+insert into forge.item (name) values ('TEST lighter') returning id as lighter \gset
+insert into forge.item (name) values ('TEST food') returning id as food \gset
+insert into forge.item (name) values ('TEST snack') returning id as snack \gset
+
+insert into forge.item_type (item_id, type_id, is_primary)
+select v.item_id, ty.id, true
+from (values (:tent, 'tent'), (:jacket, 'rain_gear'), (:stove, 'stove'), (:fuel, 'fuel'),
+             (:lighter, 'other'), (:food, 'food'), (:snack, 'food')) as v (item_id, type_key)
+join forge.type ty on ty.key = v.type_key;
+insert into forge.item_trait (item_id, trait_id, value_num)
+select v.item_id, k.weight, v.grams from k,
+  (values (:tent, 1640), (:jacket, 310), (:stove, 85), (:fuel, 180), (:food, 900), (:snack, 100)) as v (item_id, grams);
+insert into forge.item_trait (item_id, trait_id, value_bool)
+select v.item_id, k.consumable, true from k, (values (:fuel), (:food), (:snack)) as v (item_id);
+
+insert into forge.item_collection (item_id, collection_id, quantity) values
+  (:tent, :b, 1), (:jacket, :b, 2), (:stove, :b, 1),
+  (:stove, :c, 3),
+  (:fuel, :f, 2), (:lighter, :f, 1),
+  (:jacket, :t, 1), (:food, :t, 1), (:snack, :t, 1);
+insert into forge.collection_member (parent_collection_id, child_collection_id) values
+  (:c, :f), (:t, :b), (:t, :c), (:t2, :b);
+insert into forge.item_collection_trait (item_id, collection_id, trait_id, value_bool)
+select v.item_id, :t, k.worn, true from k, (values (:jacket), (:snack)) as v (item_id);
+
+-- Contents: one row per item, with the entry it is reached by.
+select results_eq(
+  format($$select item_name, type_key, case via_collection_id when %s then 'trip' when %s then 'base' when %s then 'cook' when %s then 'fuel' end,
+                  path, quantity, weight_g, line_weight_g, is_worn, is_consumable
+           from gear.list_contents(%s) order by item_name collate "C"$$, :t, :b, :c, :f, :t),
+  $$values
+    ('TEST food'::text, 'food'::text, 'trip'::text, ''::text, 1, 900::numeric, 900::numeric, false, true),
+    ('TEST fuel canister', 'fuel', 'fuel', 'TEST Fuel bag', 2, 180, 360, false, true),
+    ('TEST lighter', 'other', 'fuel', 'TEST Fuel bag', 1, null, null, false, false),
+    ('TEST rain jacket', 'rain_gear', 'trip', '', 1, 310, 310, true, false),
+    ('TEST snack', 'food', 'trip', '', 1, 100, 100, true, true),
+    ('TEST stove', 'stove', 'base', 'TEST Base kit', 1, 85, 85, false, false),
+    ('TEST tent', 'tent', 'base', 'TEST Base kit', 1, 1640, 1640, false, false)$$,
+  'a trip lists every item once, with its entry''s quantity, path and flags');
+select is((select type_name from gear.list_contents(:t) where item_id = :jacket), 'Rain gear', 'type_name is the primary type''s name');
+select is((select count(*) from gear.list_contents(:t) where item_id = :jacket), 1::bigint,
+  'override: an item in a kit and on the trip appears once');
+select is((select quantity::text || ',' || is_worn::text from gear.list_contents(:t) where item_id = :jacket), '1,true',
+  'override: the trip''s own quantity and worn setting win over the kit''s');
+select is((select quantity::text || ',' || is_worn::text from gear.list_contents(:b) where item_id = :jacket), '2,false',
+  'and the kit itself keeps its own entry');
+select is((select via_collection_id from gear.list_contents(:t) where item_id = :stove), :b,
+  'an item in two kits on one trip shows once, under the kit with the lower id');
+select is((select string_agg(item_name, ',' order by item_name collate "C") || '|' || string_agg(quantity::text, ',' order by item_name collate "C")
+           from gear.list_contents(:c)), 'TEST fuel canister,TEST lighter,TEST stove|2,1,3',
+  'a kit lists its own items and its nested kit''s, with their quantities');
+select is((select count(*) from gear.list_contents(:t) where checked_at is not null), 0::bigint, 'nothing is ticked yet');
+
+-- Totals, by hand: total 1640 + 310 + 85 + 360 + 900 + 100 = 3395; worn 310 + 100 = 410;
+-- consumable 360 + 900 = 1260 (the worn snack counts as worn only); base 3395 - 410 - 1260 = 1725.
+select results_eq(
+  format('select total_g, base_g, worn_g, consumable_g, item_count, checked_count, unweighed_count from gear.list_weight(%s)', :t),
+  $$values (3395::numeric, 1725::numeric, 410::numeric, 1260::numeric, 7, 0, 1)$$,
+  'the trip''s totals match the hand-computed ones, with a worn consumable counted as worn only');
+select results_eq(
+  format('select total_g, base_g, worn_g, consumable_g, item_count, checked_count, unweighed_count from gear.list_weight(%s)', :c),
+  $$values (615::numeric, 255::numeric, 0::numeric, 360::numeric, 3, 0, 1)$$,
+  'a kit''s totals: 85 x 3 + 180 x 2, with the canisters consumable');
+select is((select total_g from gear.list_weight(:t)), (select sum(line_weight_g) from gear.list_contents(:t)),
+  'the total always matches the list');
+insert into forge.collection (collection_type_id, name) select kit, 'TEST Empty kit' from k returning id as e \gset
+select results_eq(
+  format('select total_g, base_g, worn_g, consumable_g, item_count, checked_count, unweighed_count from gear.list_weight(%s)', :e),
+  $$values (0::numeric, 0::numeric, 0::numeric, 0::numeric, 0, 0, 0)$$,
+  'an empty kit has one row of zeros');
+
+-- Check-off is per trip: both trips use the base kit.
+select forge.set_item_checked(:t, :tent, true);
+select forge.set_item_checked(:t, :jacket, true);
+select is((select checked_count from gear.list_weight(:t)), 2, 'ticking on a trip counts on that trip');
+select is((select checked_count from gear.list_weight(:t2)), 0, 'and not on another trip that uses the same kit');
+select ok((select checked_at is not null from gear.list_contents(:t) where item_id = :tent), 'list_contents shows the tick time');
+select is((select count(*) from gear.list_contents(:b) where checked_at is not null), 0::bigint, 'the kit itself shows no ticks');
+
+-- Isolation: another household gets nothing, even with the right ids.
+select tests.authenticate_as(:'sam'::uuid);
+select is((select count(*) from gear.list_contents(:t)), 0::bigint, 'another household gets no rows from list_contents');
+select is((select count(*) from gear.list_weight(:t)), 0::bigint, 'and no row from list_weight');
+select is((select count(*) from gear.list_weight(:e)), 0::bigint, 'not even for an empty kit');
+select tests.authenticate_as_anon();
+select throws_ok(format('select * from gear.list_contents(%s)', :t), '42501', null, 'anon cannot call list_contents');
+select throws_ok(format('select * from gear.list_weight(%s)', :t), '42501', null, 'anon cannot call list_weight');
+
+-- Archiving drops an item or a kit from every trip's contents and totals.
+select tests.authenticate_as(:'pat'::uuid);
+update forge.item set is_active = false where id = :lighter;
+select is((select item_count::text || ',' || unweighed_count::text from gear.list_weight(:t)), '6,0',
+  'an archived item drops out of the trip and its counts');
+update forge.collection set is_active = false where id = :c;
+select is((select string_agg(item_name, ',' order by item_name collate "C") from gear.list_contents(:t)),
+  'TEST food,TEST rain jacket,TEST snack,TEST stove,TEST tent',
+  'an archived kit drops out with its nested kit (the stove stays, through the base kit)');
+select is((select total_g from gear.list_weight(:t)), 3035::numeric, 'and the totals follow (3395 - 360)');
+select tests.clear_authentication();
+
+select * from finish();
+rollback;
+~~~
+
+Create `supabase/tests/01400_save_item.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- gear.save_item: one transaction, under the caller's row level security.
+-- Pat saves his own items; Sam is another household.
+begin;
+select plan(18);
+
+select tests.create_user('si-pat@example.test') as pat \gset
+select tests.create_user('si-sam@example.test') as sam \gset
+-- v1.1: the gear functions serve only people who have finished setup (a
+-- settings row), so both are set up here, by the owner, as setup would.
+insert into gear.profile_setting (profile_id) values (:'pat'::uuid), (:'sam'::uuid);
+create temporary view saved as
+  select i.id, i.name, ty.key as type_key,
+         (select string_agg(tr.key || '=' || coalesce(v.value_text, v.value_num::text, v.value_bool::text, v.value_date::text), ','
+                            order by tr.key collate "C")
+          from forge.item_trait v join forge.trait tr on tr.id = v.trait_id where v.item_id = i.id) as traits
+  from forge.item i
+  left join forge.item_type it on it.item_id = i.id and it.is_primary
+  left join forge.type ty on ty.id = it.type_id;
+grant select on saved to authenticated;
+
+select tests.authenticate_as(:'sam'::uuid);
+select forge.ensure_profile();
+select gear.save_item('TEST Sam stove', 'stove', '{"weight": 85}') as sam_item \gset
+select tests.authenticate_as(:'pat'::uuid);
+select forge.ensure_profile() as pat_household \gset
+
+-- A new item: name, primary type and trait values, in the caller's household.
+select gear.save_item('TEST canteen', 'water_container', '{"weight": 354, "brand": " Nalgene ", "model": "", "consumable": false}') as item \gset
+select is((select name || '|' || type_key || '|' || traits from saved where id = :item),
+  'TEST canteen|water_container|brand=Nalgene,weight=354',
+  'a new item gets its type and its values; an empty string and false store no row; text is trimmed');
+select is((select household_id from forge.item where id = :item), :pat_household, 'a new item goes to the caller''s default household');
+select is((select created_by from forge.item where id = :item), :'pat'::uuid, 'and is stamped with the caller');
+select is((select count(*) from forge.item_type where item_id = :item and is_primary), 1::bigint, 'it has one primary type');
+
+-- Saving again replaces the name, the type and every value.
+select is(gear.save_item('TEST water', 'water', '{"weight": 1000, "consumable": true}', :item), :item, 'saving an item returns its id');
+select is((select name || '|' || type_key || '|' || traits from saved where id = :item),
+  'TEST water|water|consumable=true,weight=1000', 'a save replaces the name, the type and all the values (the brand is gone)');
+select is((select count(*) from forge.item_type where item_id = :item), 1::bigint, 'the old type is gone, not kept beside the new one');
+select gear.save_item('TEST water', 'water', '{"weight": 1000, "consumable": false}', :item);
+select is((select traits from saved where id = :item), 'weight=1000', 'false removes a boolean value');
+
+-- A bad value rolls the whole save back.
+select throws_ok(format($$select gear.save_item('TEST renamed', 'tent', '{"weight": "heavy"}', %s)$$, :item), '22P02', null,
+  'a weight that is not a number is refused');
+select is((select name || '|' || type_key || '|' || traits from saved where id = :item), 'TEST water|water|weight=1000',
+  'and nothing of that save is kept: not the name, the type or the values');
+select throws_ok($$select gear.save_item('TEST tarp', 'no_such_type', '{}')$$, '22023', null, 'an unknown type is refused');
+select throws_ok($$select gear.save_item('TEST tarp', 'tarp', '{"worn": true}')$$, '22023', null,
+  'a trait the type doesn''t offer is refused (worn belongs to list entries)');
+select throws_ok($$select gear.save_item('  ', 'tarp', '{}')$$, '23514', null, 'an empty name is refused');
+select is((select count(*) from forge.item where name like 'TEST tarp%' or btrim(name) = ''), 0::bigint, 'and the refused new items were not created');
+
+-- Another household's item: refused before anything changes.
+select throws_ok(format($$select gear.save_item('TEST stolen', 'tent', '{"weight": 1}', %s)$$, :sam_item), '42501', null,
+  'saving another household''s item is refused');
+select tests.clear_authentication();
+select is((select name || '|' || type_key || '|' || traits from saved where id = :sam_item), 'TEST Sam stove|stove|weight=85',
+  'and that item keeps its name, type and values');
+select is((select count(*) from forge.item where name = 'TEST water'), 1::bigint, 'Pat''s item is still there once');
+
+select tests.authenticate_as_anon();
+select throws_ok($$select gear.save_item('TEST anon', 'tent', '{}')$$, '42501', null, 'anon cannot call save_item');
+select tests.clear_authentication();
+
+select * from finish();
+rollback;
+~~~
+
 - [ ] **Step 7: Write the admin tests `01600`, `01700` and `01800`**
 
-`01600` plants Campsites' user table (`public.users`) inside its own transaction to test the "uses Campsites" branch, and makes its fixture admin the only admin for the last-admin guard; both roll back.
+`01600` makes its fixture admin the only admin for the last-admin guard, and makes one person both admin and suspended by hand (as only the owner could); both roll back.
 
 Create `supabase/tests/01600_admin_users.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 
 ~~~sql
 -- v1.1 (spec 2026-11-21, sections 3, 4, 6 and 7): the user list, the report,
--- the admin flag with its self and last-admin guards, and suspend.
+-- the admin flag with its self and last-admin guards, suspend (never of an
+-- admin: decisions file, D25), and the gear functions refusing anyone who
+-- never finished setup (D26).
 -- Fixture: Ada is an app admin. Pat uses GearForge (3 items, one archived;
 -- a kit; a trip) and signed in yesterday. Sam uses GearForge with nothing in
 -- it and signed in 20 days ago. Lee has a login but never set up GearForge.
 -- The report is compared before and after the fixture, so the seed's rows
 -- don't matter.
 begin;
-select plan(32);
+select plan(38);
 
 select tests.create_user('au-ada@example.test') as ada \gset
 update public.profile set is_admin = true, display_name = 'TEST Ada' where id = :'ada'::uuid;
@@ -8039,42 +8289,27 @@ select tests.clear_authentication();
 -- The user list.
 select tests.authenticate_as(:'ada'::uuid);
 select results_eq(
-  format($$select email, uses_gear, is_admin, is_suspended, item_count, kit_count, trip_count, last_change_at is not null
+  format($$select email, is_admin, is_suspended, item_count, kit_count, trip_count, last_change_at is not null
            from gear.admin_users() where profile_id in (%L, %L, %L, %L) order by email collate "C"$$,
          :'ada', :'pat', :'sam', :'lee'),
-  $$values ('au-ada@example.test'::text, true, true, false, 0, 0, 0, false),
-           ('au-lee@example.test', false, false, false, 0, 0, 0, false),
-           ('au-pat@example.test', true, false, false, 3, 1, 1, true),
-           ('au-sam@example.test', true, false, false, 0, 0, 0, false)$$,
-  'every person is listed with their apps, flags and counts (archived items count)');
+  $$values ('au-ada@example.test'::text, true, false, 0, 0, 0, false),
+           ('au-pat@example.test', false, false, 3, 1, 1, true),
+           ('au-sam@example.test', false, false, 0, 0, 0, false)$$,
+  'everyone who uses GearForge is listed with their flags and counts (archived items count), and Lee, who never set up, isn''t');
 select is((select display_name from gear.admin_users() where profile_id = :'ada'::uuid), 'TEST Ada',
   'the list shows the display name');
 select is((select last_sign_in_at from gear.admin_users() where profile_id = :'sam'::uuid), now() - interval '20 days',
   'and the last sign-in from Auth');
-select is((select count(*) from gear.admin_users() where uses_campsites and profile_id in (:'ada'::uuid, :'pat'::uuid, :'sam'::uuid, :'lee'::uuid)),
-  0::bigint, 'with no Campsites user table, nobody uses Campsites');
-select tests.clear_authentication();
-
--- Campsites' user table, planted for this test only (rolled back).
-create table public.users (id uuid primary key);
-insert into public.users (id) values (:'pat'::uuid), (:'lee'::uuid);
-select tests.authenticate_as(:'ada'::uuid);
-select results_eq(
-  format($$select email from gear.admin_users() where uses_campsites and profile_id in (%L, %L, %L, %L) order by email collate "C"$$,
-         :'ada', :'pat', :'sam', :'lee'),
-  $$values ('au-lee@example.test'::text), ('au-pat@example.test')$$,
-  'with a Campsites user table, the people in it use Campsites');
-
 -- The report: before and after the fixture.
 select results_eq(
   $$select r.gear_user_count - b.gear_user_count, r.active_7_day_count - b.active_7_day_count,
            r.active_30_day_count - b.active_30_day_count, r.suspended_count - b.suspended_count,
-           r.admin_count - b.admin_count, r.campsites_user_count - b.campsites_user_count,
+           r.admin_count - b.admin_count,
            r.invite_pending_count - b.invite_pending_count, r.invite_used_count - b.invite_used_count,
            r.item_count - b.item_count, r.kit_count - b.kit_count, r.trip_count - b.trip_count
     from gear.admin_report() r, report_before b$$,
-  $$values (2, 1, 2, 0, 0, 1, 1, 1, 3, 1, 1)$$,
-  'the report adds up the fixture: people, activity, Campsites, invites, items, kits and trips');
+  $$values (2, 1, 2, 0, 0, 1, 1, 3, 1, 1)$$,
+  'the report adds up the fixture: people, activity, invites, items, kits and trips');
 select tests.clear_authentication();
 
 -- Only admins.
@@ -8115,7 +8350,13 @@ select tests.authenticate_as(:'ada'::uuid);
 select throws_ok(format($$select gear.admin_set_suspended(%L, true)$$, :'ada'), '42501', null, 'an admin cannot suspend themselves');
 select throws_ok(format($$select gear.admin_set_suspended(%L, true)$$, :'lee'), '22023', null,
   'someone who doesn''t use GearForge cannot be suspended');
+select lives_ok(format($$select gear.admin_set_admin(%L, true)$$, :'pat'), 'an admin makes Pat an admin again');
+select throws_ok(format($$select gear.admin_set_suspended(%L, true)$$, :'pat'), '23514', null,
+  'an admin can''t be suspended (remove their admin flag first)');
+select lives_ok(format($$select gear.admin_set_admin(%L, false)$$, :'pat'), 'and with the flag removed');
 select lives_ok(format($$select gear.admin_set_suspended(%L, true)$$, :'sam'), 'an admin suspends someone');
+select throws_ok(format($$select gear.admin_set_admin(%L, true)$$, :'sam'), '23514', null,
+  'a suspended person can''t be made an admin');
 select is((select is_suspended from gear.admin_users() where profile_id = :'sam'::uuid), true, 'the list shows them suspended');
 select tests.clear_authentication();
 select tests.authenticate_as(:'sam'::uuid);
@@ -8132,13 +8373,21 @@ select tests.authenticate_as(:'sam'::uuid);
 select lives_ok($$select gear.save_item('TEST unblocked', 'tent')$$, 'and they can save items again');
 select tests.clear_authentication();
 
--- A suspended admin is refused too.
-select tests.authenticate_as(:'ada'::uuid);
-select gear.admin_set_admin(:'pat'::uuid, true);
-select gear.admin_set_suspended(:'pat'::uuid, true);
-select tests.clear_authentication();
-select tests.authenticate_as(:'pat'::uuid);
+-- Someone both suspended and admin (only the owner can make that, by hand)
+-- is still refused by the admin functions.
+update public.profile set is_admin = true where id = :'sam'::uuid;
+update gear.profile_setting set is_suspended = true where profile_id = :'sam'::uuid;
+select tests.authenticate_as(:'sam'::uuid);
 select throws_ok($$select * from gear.admin_users()$$, '42501', null, 'a suspended admin cannot use the admin functions');
+select tests.clear_authentication();
+
+-- Never set up (no settings row, so never invited): refused too (D26).
+select tests.authenticate_as(:'lee'::uuid);
+select forge.ensure_profile();
+select is(gear.is_caller_set_up(), false, 'Lee has not finished setup');
+select throws_ok($$select gear.save_item('TEST uninvited', 'tent')$$, '42501', null, 'someone never set up cannot save an item');
+select throws_ok($$select * from gear.list_contents(1)$$, '42501', null, 'or read a list');
+select throws_ok($$select * from gear.list_weight(1)$$, '42501', null, 'or a list''s weights');
 select tests.clear_authentication();
 
 select * from finish();
@@ -8156,6 +8405,7 @@ select plan(17);
 select tests.create_user('at-ada@example.test') as ada \gset
 select tests.create_user('at-pat@example.test') as pat \gset
 update public.profile set is_admin = true where id = :'ada'::uuid;
+insert into gear.profile_setting (profile_id) values (:'ada'::uuid), (:'pat'::uuid);
 
 select tests.authenticate_as(:'ada'::uuid);
 select is(gear.admin_add_type('  Test Bear canister '), 'test_bear_canister', 'the key comes from the name');
@@ -8267,11 +8517,11 @@ select is(
     'admin_list_invites: TABLE(invite_id integer, code text, note text, status text, created_at timestamp with time zone, created_by_name text, used_at timestamp with time zone, used_by_email text, revoked_at timestamp with time zone)',
     'admin_list_types: TABLE(key text, name text, item_count integer)',
     'admin_rename_type: void',
-    'admin_report: TABLE(gear_user_count integer, active_7_day_count integer, active_30_day_count integer, suspended_count integer, admin_count integer, campsites_user_count integer, invite_pending_count integer, invite_used_count integer, item_count integer, kit_count integer, trip_count integer)',
+    'admin_report: TABLE(gear_user_count integer, active_7_day_count integer, active_30_day_count integer, suspended_count integer, admin_count integer, invite_pending_count integer, invite_used_count integer, item_count integer, kit_count integer, trip_count integer)',
     'admin_revoke_invite: void',
     'admin_set_admin: void',
     'admin_set_suspended: void',
-    'admin_users: TABLE(profile_id uuid, email text, display_name text, uses_gear boolean, uses_campsites boolean, is_admin boolean, is_suspended boolean, created_at timestamp with time zone, last_sign_in_at timestamp with time zone, item_count integer, kit_count integer, trip_count integer, last_change_at timestamp with time zone)'
+    'admin_users: TABLE(profile_id uuid, email text, display_name text, is_admin boolean, is_suspended boolean, created_at timestamp with time zone, last_sign_in_at timestamp with time zone, item_count integer, kit_count integer, trip_count integer, last_change_at timestamp with time zone)'
   ],
   'admin functions return only counts, dates, flags, emails, display names, invites and type names: no item, kit or trip name');
 
@@ -8569,8 +8819,8 @@ end $$;
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3.
 
 ```bash
-plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in supabase/migrations/20261121000100_create_invite.sql supabase/migrations/20261121000200_create_admin_users.sql supabase/migrations/20261121000300_create_admin_types.sql supabase/migrations/20261121000400_refuse_suspended_callers.sql supabase/tests/01000_gear_conventions.test.sql supabase/tests/01100_profile_setting.test.sql supabase/tests/01500_invite.test.sql supabase/tests/01600_admin_users.test.sql supabase/tests/01700_admin_types.test.sql supabase/tests/01800_admin_privacy.test.sql supabase/seed.sql; do plan_match 9 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
-# expect: exactly one line: "11 MATCH"
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in supabase/migrations/20261121000100_create_invite.sql supabase/migrations/20261121000200_create_admin_users.sql supabase/migrations/20261121000300_create_admin_types.sql supabase/migrations/20261121000400_refuse_suspended_callers.sql supabase/tests/01000_gear_conventions.test.sql supabase/tests/01100_profile_setting.test.sql supabase/tests/01300_list_contents.test.sql supabase/tests/01400_save_item.test.sql supabase/tests/01500_invite.test.sql supabase/tests/01600_admin_users.test.sql supabase/tests/01700_admin_types.test.sql supabase/tests/01800_admin_privacy.test.sql supabase/seed.sql; do plan_match 9 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "13 MATCH"
 sha256sum -c --quiet - <<'SUMS' && echo "FORGEDB v0.2.1 OK"
 e0e9b5eb2b4ff0c0479bb3e4bddc695a2ba0841bc486629ec50ad4091a654fbb  supabase/migrations/20261108000000_create_forge_schemas.sql
 fc980e35e789180303174ebb3396497c76f92cf307f8e12a050c840475c97de1  supabase/migrations/20261109000100_create_profile.sql
@@ -8615,17 +8865,19 @@ timeout 60 psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f supabase/seed.sql &&
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select string_agg(code || ':' || (used_by is not null) || ':' || (revoked_at is not null), ' ' order by code collate \"C\") from gear.invite where code like 'dev%'"
 # expect: devPendingInvite000001:false:false devUsedInvite000000001:true:false   (the re-run added nothing)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select string_agg(proname || ':' || prosecdef, ',' order by proname collate \"C\") from pg_catalog.pg_proc where pronamespace = 'gear'::regnamespace"
-# expect: admin_add_type:true,admin_create_invite:true,admin_list_invites:true,admin_list_types:true,admin_rename_type:true,admin_report:true,admin_revoke_invite:true,admin_set_admin:true,admin_set_suspended:true,admin_users:true,is_caller_suspended:false,list_contents:false,list_weight:false,redeem_invite:true,save_item:false
+# expect: admin_add_type:true,admin_create_invite:true,admin_list_invites:true,admin_list_types:true,admin_rename_type:true,admin_report:true,admin_revoke_invite:true,admin_set_admin:true,admin_set_suspended:true,admin_users:true,is_caller_set_up:false,is_caller_suspended:false,list_contents:false,list_weight:false,redeem_invite:true,save_item:false
+git diff -U0 "$(git merge-base main HEAD)" -- supabase/tests/01300_list_contents.test.sql supabase/tests/01400_save_item.test.sql | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | LC_ALL=C sort | uniq -c | sed 's/^ *//'
+# expect: exactly three lines: "2 +-- settings row), so both are set up here, by the owner, as setup would.", "2 +-- v1.1: the gear functions serve only people who have finished setup (a", "2 +insert into gear.profile_setting (profile_id) values (:'pat'::uuid), (:'sam'::uuid);"   (each file only gains the one fixture statement and its comment)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select string_agg(policyname, '|' order by policyname collate \"C\") from pg_catalog.pg_policies where schemaname = 'gear'"
 # expect: people change their own unit setting|people read their own unit setting   (the insert policy is gone, and gear.invite has none)
 PAT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $SUPABASE_ANON_KEY" -H 'Content-Type: application/json' -d '{"email":"pat@gearforge.test","password":"gearforge-pat"}' | jq -r .access_token); for fn in admin_users admin_report admin_list_invites admin_list_types; do curl -s -o /dev/null -w '%{http_code} ' -X POST "$SUPABASE_URL/rest/v1/rpc/$fn" -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $PAT" -H 'Content-Profile: gear' -H 'Content-Type: application/json' -d '{}'; done; curl -s -o /dev/null -w '%{http_code}\n' "$SUPABASE_URL/rest/v1/invite?select=code" -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $PAT" -H 'Accept-Profile: gear'
 # expect: 403 403 403 403 403   (Pat, not an admin, through REST: every admin read is refused, and so is the invite table)
-ADA=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $SUPABASE_ANON_KEY" -H 'Content-Type: application/json' -d '{"email":"admin@gearforge.test","password":"gearforge-admin"}' | jq -r .access_token); curl -s -X POST "$SUPABASE_URL/rest/v1/rpc/admin_users" -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $ADA" -H 'Content-Profile: gear' -H 'Content-Type: application/json' -d '{}' | jq -r '[.[] | select(.email | test("^(admin|pat|sam)@gearforge\\.test$")) | "\(.email | split("@")[0]):\(.uses_gear):\(.is_admin):\(.item_count):\(.kit_count):\(.trip_count)"] | join(" ")'
-# expect: admin:true:true:0:0:0 pat:true:false:27:3:2 sam:true:false:5:2:1   (the admin's user list through REST, with the seed users' counts)
+ADA=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $SUPABASE_ANON_KEY" -H 'Content-Type: application/json' -d '{"email":"admin@gearforge.test","password":"gearforge-admin"}' | jq -r .access_token); curl -s -X POST "$SUPABASE_URL/rest/v1/rpc/admin_users" -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $ADA" -H 'Content-Profile: gear' -H 'Content-Type: application/json' -d '{}' | jq -r '[.[] | select(.email | test("^(admin|pat|sam)@gearforge\\.test$")) | "\(.email | split("@")[0]):\(.is_admin):\(.item_count):\(.kit_count):\(.trip_count)"] | join(" ")'
+# expect: admin:true:0:0:0 pat:false:27:3:2 sam:false:5:2:1   (the admin's user list through REST, with the seed users' counts)
 curl -s -o /dev/null -w '%{http_code}\n' -X POST "$SUPABASE_URL/rest/v1/rpc/redeem_invite" -H "apikey: $SUPABASE_ANON_KEY" -H 'Content-Profile: gear' -H 'Content-Type: application/json' -d '{"p_code":"devPendingInvite000001"}'; timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select used_at is null from gear.invite where code = 'devPendingInvite000001'"
 # expect: two lines: 401, then t   (anon can't redeem an invite, and it stays pending)
 git diff --name-status "$(git merge-base main HEAD)" -- supabase/migrations/ supabase/tests/ | grep -v '^A' | tr '\t' ' '
-# expect: exactly two lines: "M supabase/tests/01000_gear_conventions.test.sql", then "M supabase/tests/01100_profile_setting.test.sql"   (Global Constraints 4: no other existing migration or test changed)
+# expect: exactly four lines: "M supabase/tests/01000_gear_conventions.test.sql", "M supabase/tests/01100_profile_setting.test.sql", "M supabase/tests/01300_list_contents.test.sql", "M supabase/tests/01400_save_item.test.sql"   (Global Constraints 4: no other existing migration or test changed)
 grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
 # expect: only the line "private-details grep exit 1"
 for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
@@ -8636,7 +8888,7 @@ git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git di
 # expect: LOOP AND CONFIG UNCHANGED
 git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
 # expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
-{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e supabase/migrations/20261121000100_create_invite.sql -e supabase/migrations/20261121000200_create_admin_users.sql -e supabase/migrations/20261121000300_create_admin_types.sql -e supabase/migrations/20261121000400_refuse_suspended_callers.sql -e supabase/tests/01000_gear_conventions.test.sql -e supabase/tests/01100_profile_setting.test.sql -e supabase/tests/01500_invite.test.sql -e supabase/tests/01600_admin_users.test.sql -e supabase/tests/01700_admin_types.test.sql -e supabase/tests/01800_admin_privacy.test.sql -e supabase/seed.sql; echo "unlisted files exit $?"
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e supabase/migrations/20261121000100_create_invite.sql -e supabase/migrations/20261121000200_create_admin_users.sql -e supabase/migrations/20261121000300_create_admin_types.sql -e supabase/migrations/20261121000400_refuse_suspended_callers.sql -e supabase/tests/01000_gear_conventions.test.sql -e supabase/tests/01100_profile_setting.test.sql -e supabase/tests/01300_list_contents.test.sql -e supabase/tests/01400_save_item.test.sql -e supabase/tests/01500_invite.test.sql -e supabase/tests/01600_admin_users.test.sql -e supabase/tests/01700_admin_types.test.sql -e supabase/tests/01800_admin_privacy.test.sql -e supabase/seed.sql; echo "unlisted files exit $?"
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
 # expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"
@@ -8647,34 +8899,38 @@ timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
 ```bash
-git add supabase/migrations/20261121000100_create_invite.sql supabase/migrations/20261121000200_create_admin_users.sql supabase/migrations/20261121000300_create_admin_types.sql supabase/migrations/20261121000400_refuse_suspended_callers.sql supabase/tests/01000_gear_conventions.test.sql supabase/tests/01100_profile_setting.test.sql supabase/tests/01500_invite.test.sql supabase/tests/01600_admin_users.test.sql supabase/tests/01700_admin_types.test.sql supabase/tests/01800_admin_privacy.test.sql supabase/seed.sql src/lib/database.types.ts ralphloop/task.md
+git add supabase/migrations/20261121000100_create_invite.sql supabase/migrations/20261121000200_create_admin_users.sql supabase/migrations/20261121000300_create_admin_types.sql supabase/migrations/20261121000400_refuse_suspended_callers.sql supabase/tests/01000_gear_conventions.test.sql supabase/tests/01100_profile_setting.test.sql supabase/tests/01300_list_contents.test.sql supabase/tests/01400_save_item.test.sql supabase/tests/01500_invite.test.sql supabase/tests/01600_admin_users.test.sql supabase/tests/01700_admin_types.test.sql supabase/tests/01800_admin_privacy.test.sql supabase/seed.sql src/lib/database.types.ts ralphloop/task.md
 git commit -m "Task 9: invites, the beta gate on setup, suspend, and the admin functions"
 ```
 
 **QC (for Shawn, in Studio and the PR):**
 - Studio, schema `gear`: table `invite` with RLS on and no policies; `profile_setting` has `is_suspended` and two policies (read and change your own), no insert policy.
 - Studio, SQL editor: `select * from gear.invite` shows the two sample invites, one pending and one used by Sam. (The SQL editor runs as the owner; the tests prove the access rules.)
-- The PR's diff for `01000_gear_conventions.test.sql` and `01100_profile_setting.test.sql`: only the v1.1 lines change (test 9's named list and tests 16 to 19; test 4 and where the fixture rows come from).
-- The PR's `activity.md` shows the suite passing (545 tests).
+- The PR's diff for the four replaced tests: `01000` (test 9's named list and tests 16 to 19), `01100` (test 4, and where the fixture rows come from), `01300` and `01400` (one fixture statement each).
+- The PR's `activity.md` shows the suite passing (551 tests).
 
 ---
 
 ## Task 10: Invite-only first-time setup and the paused page
 
-**Files:** Create `src/auth/invite.ts`. Replace `src/auth/account.ts`, `src/pages/SignUpPage.tsx`, `src/pages/SignInPage.tsx`, `src/pages/SetupPage.tsx`, `src/components/auth/RequireAuth.tsx`.
+**Files:** Create `src/auth/invite.ts`. Replace `src/auth/account.ts`, `src/auth/session.tsx`, `src/pages/SignUpPage.tsx`, `src/pages/SignInPage.tsx`, `src/pages/SetupPage.tsx`, `src/components/auth/RequireAuth.tsx`.
 
-**Interfaces:** Consumes: `gear.redeem_invite(p_code)`, `gear.profile_setting.is_suspended` and their generated types (Task 9); `forge.is_current_user_admin()` (ForgeDB); `errorCode()` and `failOn()` (Task 5). Produces: `type Account` gains `isAdmin` and `isSuspended`; `saveAccount(account, displayName, weightUnit)` now only updates (the profile page); `setUpAccount(account, inviteCode, displayName, weightUnit)` (redeems the invite, then saves; a refused invite throws a `DbError` with code `42501`); `inviteCode(params)` and `withInvite(path, code)`; `/sign-up?invite=<code>` and `/sign-in?invite=<code>` carry the code into `/setup?invite=<code>`; setup without a code, for anyone but an admin, shows "Invite only"; a suspended person sees "Access paused" on every signed-in page, with no Nav.
+**Interfaces:** Consumes: `gear.redeem_invite(p_code)`, `gear.profile_setting.is_suspended` and their generated types (Task 9); `forge.is_current_user_admin()` (ForgeDB); `errorCode()` and `failOn()` (Task 5). Produces: `type Account` gains `isAdmin` and `isSuspended`; `saveAccount(account, displayName, weightUnit)` now only updates (the profile page); `setUpAccount(account, inviteCode, displayName, weightUnit)` (redeems the invite, then saves; a refused invite throws a `DbError` with code `42501`); `inviteCode(params)`, `withInvite(path, code)`, `rememberInvite(code)`, `rememberedInvite()` and `forgetInvite()`; `signUp(email, secret, redirectPath)` (the email confirmation link opens setup with the invite); `/sign-up?invite=<code>` and `/sign-in?invite=<code>` carry the code into `/setup?invite=<code>` and keep it in this browser's storage, which setup falls back on when the address has none; setup without a code, for anyone but an admin, shows "Invite only"; a suspended person sees "Access paused" on every signed-in page, with no Nav, from the next page they open (RequireAuth loads the account again on every move to another page).
 
-- [ ] **Step 1: Write the account and invite modules**
+- [ ] **Step 1: Write the account, session and invite modules**
 
-Create the small invite helper, and give the account its admin and suspended flags and the invite-aware setup call. `ProfilePage.tsx` keeps calling `saveAccount` unchanged.
+Create the small invite helper (the code in the address, and a copy in this browser's storage so it survives an email confirmation or a detour before setup; decisions file, D28), give the account its admin and suspended flags and the invite-aware setup call, and give `signUp` the confirmation link's destination. `ProfilePage.tsx` keeps calling `saveAccount` unchanged.
 
 Create `src/auth/invite.ts` with exactly this content (overwrite it if a previous call left a partial copy).
 
 ~~~ts
 // An invite link is /sign-up?invite=<code>. The code stays in the address
 // through sign-up (or sign-in, for someone who already has a login) into
-// first-time setup, which redeems it.
+// first-time setup, which redeems it. It is also kept in this browser's
+// storage when the link is opened, so it survives an email confirmation or a
+// detour before setup; setup forgets it once it has been redeemed or refused.
+const STORAGE_KEY = 'gearforge.invite';
+
 export function inviteCode(params: URLSearchParams): string | null {
   const code = params.get('invite')?.trim() ?? '';
   return code === '' ? null : code;
@@ -8682,6 +8938,89 @@ export function inviteCode(params: URLSearchParams): string | null {
 
 export function withInvite(path: string, code: string | null): string {
   return code === null ? path : `${path}?invite=${encodeURIComponent(code)}`;
+}
+
+// Storage can be missing or refused (a private window): then only the
+// address carries the code.
+export function rememberInvite(code: string | null): void {
+  if (code === null) return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, code);
+  } catch {
+    // Not stored; the address still has it.
+  }
+}
+
+export function rememberedInvite(): string | null {
+  try {
+    const code = window.localStorage.getItem(STORAGE_KEY)?.trim() ?? '';
+    return code === '' ? null : code;
+  } catch {
+    return null;
+  }
+}
+
+export function forgetInvite(): void {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Nothing to forget.
+  }
+}
+~~~
+
+Create `src/auth/session.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { supabase } from '../lib/supabase.ts';
+
+// undefined while supabase-js reads the stored session, null when signed out.
+type SessionState = Session | null | undefined;
+
+const SessionContext = createContext<SessionState>(undefined);
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<SessionState>(undefined);
+
+  useEffect(() => {
+    // The first event (INITIAL_SESSION) carries the stored session, if any.
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
+}
+
+export function useSession(): SessionState {
+  return useContext(SessionContext);
+}
+
+export async function signIn(email: string, secret: string): Promise<string | null> {
+  const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: secret });
+  return error ? 'Wrong email or password.' : null;
+}
+
+// Returns an error message, or null. needsConfirmation is true when the
+// project asks new users to confirm their email first (hosted only); the
+// confirmation link then opens redirectPath (setup, with the invite).
+export async function signUp(
+  email: string,
+  secret: string,
+  redirectPath = '/',
+): Promise<{ error: string | null; needsConfirmation: boolean }> {
+  const { data, error } = await supabase.auth.signUp({
+    email: email.trim(),
+    password: secret,
+    options: { emailRedirectTo: `${window.location.origin}${redirectPath}` },
+  });
+  if (error) return { error: error.message, needsConfirmation: false };
+  return { error: null, needsConfirmation: data.session === null };
+}
+
+export async function signOut(): Promise<void> {
+  await supabase.auth.signOut();
 }
 ~~~
 
@@ -8779,14 +9118,14 @@ export async function setUpAccount(
 
 - [ ] **Step 2: Write the sign-up, sign-in and setup pages and the paused page**
 
-Sign-up and sign-in keep `?invite=` through to setup (someone who already has a login, from Campsites for example, signs in instead). Setup shows the invite-only message when there is no code, or when `gear.redeem_invite` refuses it (`42501`); an admin needs no code and never uses one up. `RequireAuth` shows the paused page before anything else.
+Sign-up and sign-in keep `?invite=` through to setup (someone who already has a login, from Campsites for example, signs in instead), and keep the code in storage. Setup uses the address's code, or the stored one, and forgets the stored one once it is redeemed or refused. It shows the invite-only message when there is no code, or when `gear.redeem_invite` refuses it (`42501`); an admin needs no code and never uses one up. `RequireAuth` shows the paused page before anything else, and loads the account again whenever the page changes (decisions file, D29).
 
 Create `src/pages/SignUpPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
 
 ~~~tsx
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
-import { inviteCode, withInvite } from '../auth/invite.ts';
+import { inviteCode, rememberInvite, withInvite } from '../auth/invite.ts';
 import { signUp, useSession } from '../auth/session.tsx';
 import Alert from '../components/ui/Alert.tsx';
 import Button from '../components/ui/Button.tsx';
@@ -8800,6 +9139,8 @@ export default function SignUpPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const invite = inviteCode(params);
+  // Kept in this browser too, in case the address loses it (Task 10).
+  useEffect(() => rememberInvite(invite), [invite]);
   const [email, setEmail] = useState('');
   const [secret, setSecret] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -8811,7 +9152,7 @@ export default function SignUpPage() {
   async function submit() {
     setBusy(true);
     setError(null);
-    const result = await signUp(email, secret);
+    const result = await signUp(email, secret, withInvite('/setup', invite));
     setBusy(false);
     if (result.error) {
       setError(result.error);
@@ -8842,7 +9183,12 @@ export default function SignUpPage() {
       )}
       <Card>
         {confirm ? (
-          <Alert tone="success">Check your email for a link to confirm your account, then sign in.</Alert>
+          <div className="space-y-3">
+            <Alert tone="success">Check your email for a link to confirm your account, then sign in.</Alert>
+            <ButtonLink to={withInvite('/sign-in', invite)} variant="secondary">
+              Sign in
+            </ButtonLink>
+          </div>
         ) : (
           <form
             className="space-y-3"
@@ -8882,9 +9228,9 @@ export default function SignUpPage() {
 Create `src/pages/SignInPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
 
 ~~~tsx
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
-import { inviteCode, withInvite } from '../auth/invite.ts';
+import { inviteCode, rememberInvite, withInvite } from '../auth/invite.ts';
 import { signIn, useSession } from '../auth/session.tsx';
 import Alert from '../components/ui/Alert.tsx';
 import Button from '../components/ui/Button.tsx';
@@ -8898,6 +9244,7 @@ export default function SignInPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const invite = inviteCode(params);
+  useEffect(() => rememberInvite(invite), [invite]);
   const [email, setEmail] = useState('');
   const [secret, setSecret] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -8967,7 +9314,7 @@ Create `src/pages/SetupPage.tsx` with exactly this content (overwrite it if a pr
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { setUpAccount, useAccount } from '../auth/account.ts';
-import { inviteCode } from '../auth/invite.ts';
+import { forgetInvite, inviteCode, rememberedInvite } from '../auth/invite.ts';
 import AccountForm from '../components/account/AccountForm.tsx';
 import Alert from '../components/ui/Alert.tsx';
 import Card from '../components/ui/Card.tsx';
@@ -8976,14 +9323,16 @@ import { errorCode } from '../lib/errors.ts';
 
 // First-time setup, shown once: RequireAuth sends people here until their
 // settings row exists (and has already run forge.ensure_profile()). During
-// the beta it needs the invite code from the link, unless the person is an
-// app admin (who never uses one up); gear.redeem_invite() checks it again on
-// the server.
+// the beta it needs the invite code from the link (in the address, or kept
+// in this browser when the link was opened), unless the person is an app
+// admin (who never uses one up); gear.redeem_invite() checks it again on the
+// server.
 export default function SetupPage() {
   const account = useAccount();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const invite = inviteCode(params);
+  const [remembered] = useState(rememberedInvite);
+  const invite = inviteCode(params) ?? remembered;
   const [isRefused, setIsRefused] = useState(false);
 
   if (isRefused || (invite === null && !account.isAdmin)) {
@@ -8993,6 +9342,7 @@ export default function SetupPage() {
         <Alert tone="warning">
           GearForge is invite-only during the beta. Ask the person who invited you for a new link.
         </Alert>
+        <p className="text-sm text-gray-500">If you have an invite link you haven't used yet, open it again.</p>
         <p className="text-sm text-gray-500">Signed in as {account.email}.</p>
       </div>
     );
@@ -9013,11 +9363,13 @@ export default function SetupPage() {
             } catch (err) {
               // The invite was used, revoked or never existed.
               if (errorCode(err) === '42501') {
+                forgetInvite();
                 setIsRefused(true);
                 return;
               }
               throw err;
             }
+            forgetInvite();
             await account.refresh();
             navigate('/', { replace: true });
           }}
@@ -9050,7 +9402,9 @@ function Page({ children }: { children: ReactNode }) {
 // The signed-in layout. Nothing below it renders until the session and the
 // account are known. It owns Nav for every signed-in page (a MyGear lesson),
 // and sends anyone who hasn't finished first-time setup to /setup. A
-// suspended person sees only the paused message, on every page.
+// suspended person sees only the paused message, on every page. The account
+// is loaded again on every move to another page (keeping the page shown
+// meanwhile), so a suspension takes effect without a reload.
 export default function RequireAuth() {
   const session = useSession();
   const location = useLocation();
@@ -9058,6 +9412,7 @@ export default function RequireAuth() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const userId = session?.user.id ?? null;
   const email = session?.user.email ?? '';
+  const pathname = location.pathname;
 
   useEffect(() => {
     if (!userId) return;
@@ -9073,7 +9428,7 @@ export default function RequireAuth() {
     return () => {
       active = false;
     };
-  }, [userId, email]);
+  }, [userId, email, pathname]);
 
   const refresh = useCallback(async () => {
     if (!userId) return;
@@ -9145,15 +9500,15 @@ export default function RequireAuth() {
 
 - [ ] **Step 3: Verify Task 10**
 
-Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The setup check makes two accounts and two invites (named `check-…` and `CHECK …`), suspends and unsuspends Sam, and the lines after it delete what it made.
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The setup check makes three accounts and three invites (named `check-…` and `CHECK …`), suspends and unsuspends Sam, and the lines after it delete what it made.
 
 ```bash
-plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/auth/invite.ts src/auth/account.ts src/pages/SignUpPage.tsx src/pages/SignInPage.tsx src/pages/SetupPage.tsx src/components/auth/RequireAuth.tsx; do plan_match 10 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
-# expect: exactly one line: "6 MATCH"
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/auth/invite.ts src/auth/session.tsx src/auth/account.ts src/pages/SignUpPage.tsx src/pages/SignInPage.tsx src/pages/SetupPage.tsx src/components/auth/RequireAuth.tsx; do plan_match 10 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "7 MATCH"
 timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
 # expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"
-timeout 60 psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -c "delete from gear.invite where note like 'CHECK %'; delete from auth.users where email like 'check-%@gearforge.test'; delete from forge.type_trait where type_id in (select id from forge.type where key like 'check\_%'); delete from forge.type where key like 'check\_%'; update public.profile set is_admin = false where id in ('9ea70000-0000-4000-8000-000000000002', '9ea70000-0000-4000-8000-000000000003'); update gear.profile_setting set is_suspended = false where profile_id in ('9ea70000-0000-4000-8000-000000000002', '9ea70000-0000-4000-8000-000000000003')"
-# expect: exit 0   (clears anything an interrupted run of the browser checks may have left: their accounts, invites and types, and Pat's and Sam's flags back to the seed's)
+timeout 60 psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -c "delete from gear.invite where note like 'CHECK %'; delete from forge.item where name like 'CHECK %'; delete from auth.users where email like 'check-%@gearforge.test'; delete from forge.type_trait where type_id in (select id from forge.type where key like 'check\_%'); delete from forge.type where key like 'check\_%'; update public.profile set is_admin = false where id in ('9ea70000-0000-4000-8000-000000000002', '9ea70000-0000-4000-8000-000000000003'); update gear.profile_setting set is_suspended = false where profile_id in ('9ea70000-0000-4000-8000-000000000002', '9ea70000-0000-4000-8000-000000000003')"
+# expect: exit 0   (clears anything an interrupted run of the browser checks may have left: their accounts, invites, items and types, and Pat's and Sam's flags back to the seed's)
 mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/setup-check.mjs <<'EOF'
 // Task 10 check: the route guard, sign-in, invite-only first-time setup and the paused page, in the production build.
 import { createRequire } from 'node:module';
@@ -9163,12 +9518,15 @@ const { chromium } = require('playwright');
 const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
 const ONE = 'check-invite-1@gearforge.test';
 const TWO = 'check-invite-2@gearforge.test';
+const THREE = 'check-invite-3@gearforge.test';
 const CODE_ONE = 'checkSetupInvite000001';
 const CODE_TWO = 'checkSetupInvite000002';
+const CODE_THREE = 'checkSetupInvite000003';
 const sql = (q) => execFileSync('psql', [process.env.DATABASE_URL, '-X', '-q', '-t', '-A', '-c', q], { encoding: 'utf8' }).trim();
 const results = [];
 const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
 const path = (page) => new URL(page.url()).pathname;
+const where3 = (page) => { const u = new URL(page.url()); return u.pathname + u.search; };
 const h1 = async (page) => (await page.getByRole('heading', { level: 1 }).textContent({ timeout: 10000 })) ?? '';
 async function signUp(browser, url, email, query) {
   const page = await (await browser.newContext()).newPage();
@@ -9183,7 +9541,7 @@ async function signUp(browser, url, email, query) {
 const { server, url } = await serveSpa('dist');
 const browser = await chromium.launch();
 try {
-  sql(`insert into gear.invite (code, note) values ('${CODE_ONE}', 'CHECK one'), ('${CODE_TWO}', 'CHECK two')`);
+  sql(`insert into gear.invite (code, note) values ('${CODE_ONE}', 'CHECK one'), ('${CODE_TWO}', 'CHECK two'), ('${CODE_THREE}', 'CHECK three')`);
 
   const page = await (await browser.newContext()).newPage();
   await page.goto(`${url}/profile`);
@@ -9236,7 +9594,22 @@ try {
   await again.waitForURL('**/gear', { timeout: 10000 }).catch(() => {});
   ok('signing in later, in another browser, with a fresh invite finishes setup', path(again) === '/gear', path(again));
 
+  const three = await signUp(browser, url, THREE, `?invite=${CODE_THREE}`);
+  await three.goto(`${url}/`);
+  await three.waitForURL('**/setup', { timeout: 10000 }).catch(() => {});
+  await three.getByRole('button', { name: 'Continue' }).waitFor({ timeout: 10000 }).catch(() => {});
+  ok('after a detour that drops the code from the address, setup still has the invite', new URL(three.url()).search === '' &&
+    (await h1(three)) === 'Welcome to GearForge', where3(three));
+  await three.getByRole('button', { name: 'Continue' }).click();
+  await three.waitForURL('**/gear', { timeout: 10000 }).catch(() => {});
+  ok('and finishes with it', path(three) === '/gear' &&
+    sql(`select count(*) from gear.invite i join auth.users u on u.id = i.used_by where i.code = '${CODE_THREE}' and u.email = '${THREE}'`) === '1', path(three));
+
+  await page.getByRole('table').waitFor({ timeout: 10000 });
   sql("update gear.profile_setting set is_suspended = true where profile_id = '9ea70000-0000-4000-8000-000000000003'");
+  await page.locator('nav').getByRole('link', { name: 'Kits' }).click();
+  await page.getByRole('heading', { level: 1, name: 'Access paused' }).waitFor({ timeout: 10000 }).catch(() => {});
+  ok('suspended while signed in, the next page shows the paused message without a reload', (await h1(page)) === 'Access paused');
   await page.goto(`${url}/gear`);
   await page.getByRole('heading', { level: 1, name: 'Access paused' }).waitFor({ timeout: 10000 }).catch(() => {});
   ok('a suspended person sees the paused message', (await h1(page)) === 'Access paused' &&
@@ -9260,9 +9633,9 @@ console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 240 node /tmp/gf-checks/setup-check.mjs; echo "setup check exit $?"
-# expect: 17 PASS lines and no FAIL line, then "setup check exit 0"
+# expect: 20 PASS lines and no FAIL line, then "setup check exit 0"
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -v ON_ERROR_STOP=1 -c "delete from forge.type_trait where type_id in (select id from forge.type where key like 'check\_%'); with i as (delete from gear.invite where note like 'CHECK %' returning 1), u as (delete from auth.users where email like 'check-%@gearforge.test' returning 1), t as (delete from forge.type where key like 'check\_%' returning 1) select (select count(*) from i) || ',' || (select count(*) from u) || ',' || (select count(*) from t)"
-# expect: 2,2,0   (the check's two invites and two accounts existed, and are now deleted; it adds no type)
+# expect: 3,3,0   (the check's three invites and three accounts existed, and are now deleted; it adds no type)
 git diff --quiet "$(git merge-base main HEAD)" -- supabase/ && echo SUPABASE UNCHANGED
 # expect: SUPABASE UNCHANGED
 grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
@@ -9286,7 +9659,7 @@ git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git di
 # expect: LOOP AND CONFIG UNCHANGED
 git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
 # expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
-{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/auth/invite.ts -e src/auth/account.ts -e src/pages/SignUpPage.tsx -e src/pages/SignInPage.tsx -e src/pages/SetupPage.tsx -e src/components/auth/RequireAuth.tsx; echo "unlisted files exit $?"
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/auth/invite.ts -e src/auth/session.tsx -e src/auth/account.ts -e src/pages/SignUpPage.tsx -e src/pages/SignInPage.tsx -e src/pages/SetupPage.tsx -e src/components/auth/RequireAuth.tsx; echo "unlisted files exit $?"
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
@@ -9303,7 +9676,8 @@ git commit -m "Task 10: invite-only first-time setup and the paused page"
 - Signed out, create an account with any `.test` email and no invite: setup says "Invite only" and "GearForge is invite-only during the beta. Ask the person who invited you for a new link.", and every other page sends you back there.
 - Open `/sign-up?invite=devPendingInvite000001` (the seed's pending invite) in a private window: a note says you have an invite; create an account and you land on "Welcome to GearForge". Continue, and you're in. The same link again, with another new account, ends on "Invite only".
 - The link's "I already have an account" keeps the invite on the sign-in page.
-- In Studio, set Sam's `gear.profile_setting.is_suspended` to true: signed in as Sam, every page shows only "Access paused" and Sign out. Set it back.
+- Open a fresh pending invite's link in a private window, create an account, then click "GearForge" (the home link) before setting up: setup still has the invite.
+- Signed in as Sam in one tab, set Sam's `gear.profile_setting.is_suspended` to true in Studio, then click any Nav link: the page shows only "Access paused" and Sign out, and so does every page after. Set it back.
 
 ---
 
@@ -9331,8 +9705,6 @@ export type AdminUser = {
   profileId: string;
   email: string;
   displayName: string | null;
-  usesGear: boolean;
-  usesCampsites: boolean;
   isAdmin: boolean;
   isSuspended: boolean;
   createdAt: string;
@@ -9349,7 +9721,6 @@ export type AdminReport = {
   active30DayCount: number;
   suspendedCount: number;
   adminCount: number;
-  campsitesUserCount: number;
   invitePendingCount: number;
   inviteUsedCount: number;
   itemCount: number;
@@ -9375,7 +9746,7 @@ export type AdminType = { key: string; name: string; itemCount: number };
 
 const gear = () => supabase.schema('gear');
 
-// Everyone with a login, by email.
+// Everyone who uses GearForge (has finished setup), by email.
 export async function loadAdminUsers(): Promise<AdminUser[]> {
   const { data, error } = await gear().rpc('admin_users');
   failOn(error);
@@ -9383,8 +9754,6 @@ export async function loadAdminUsers(): Promise<AdminUser[]> {
     profileId: u.profile_id,
     email: u.email,
     displayName: (u.display_name as string | null) ?? null,
-    usesGear: u.uses_gear,
-    usesCampsites: u.uses_campsites,
     isAdmin: u.is_admin,
     isSuspended: u.is_suspended,
     createdAt: u.created_at,
@@ -9404,13 +9773,13 @@ export function lastActivity(user: AdminUser): string | null {
   return times.reduce((a, b) => (new Date(a) >= new Date(b) ? a : b));
 }
 
-// GearForge users, most recently active first; never-active people last.
+// Most recently active first; never-active people last.
 export function byLastActivity(users: AdminUser[]): AdminUser[] {
   const time = (u: AdminUser) => {
     const t = lastActivity(u);
     return t === null ? -Infinity : new Date(t).getTime();
   };
-  return users.filter((u) => u.usesGear).sort((a, b) => time(b) - time(a) || a.email.localeCompare(b.email));
+  return [...users].sort((a, b) => time(b) - time(a) || a.email.localeCompare(b.email));
 }
 
 export async function loadAdminReport(): Promise<AdminReport> {
@@ -9424,7 +9793,6 @@ export async function loadAdminReport(): Promise<AdminReport> {
     active30DayCount: r.active_30_day_count,
     suspendedCount: r.suspended_count,
     adminCount: r.admin_count,
-    campsitesUserCount: r.campsites_user_count,
     invitePendingCount: r.invite_pending_count,
     inviteUsedCount: r.invite_used_count,
     itemCount: r.item_count,
@@ -9676,6 +10044,7 @@ import { useLoad } from '../../lib/useLoad.ts';
 
 // The admin report (spec 2026-11-21, section 6): totals at the top, then one
 // row per GearForge user, most recently active first. Counts and dates only.
+// (Which other apps people use is left out of v1.1: decisions file, D2.)
 export default function AdminPage() {
   const load = useCallback(async () => {
     const [report, users] = await Promise.all([loadAdminReport(), loadAdminUsers()]);
@@ -9704,7 +10073,6 @@ export default function AdminPage() {
                   { label: 'Active in 30 days', value: state.data.report.active30DayCount },
                   { label: 'Suspended', value: state.data.report.suspendedCount },
                   { label: 'Admins', value: state.data.report.adminCount },
-                  { label: 'Also on Campsites', value: state.data.report.campsitesUserCount },
                 ]}
               />
               <Figures
@@ -9801,7 +10169,7 @@ function describe(change: Change): { title: string; body: string; label: string;
   if (change.kind === 'admin' && change.value) {
     return {
       title: `Make ${name} an admin?`,
-      body: 'An admin sees every user, creates invites, suspends people and changes gear types. Admins never see anyone’s gear, kits or trips.',
+      body: 'An admin sees every user, creates invites, suspends people and changes gear types. Admins never see anyone’s gear, kits or trips. The admin flag is shared with every app on this project built on ForgeDB.',
       label: 'Make admin',
       isDestructive: false,
     };
@@ -9820,9 +10188,10 @@ function describe(change: Change): { title: string; body: string; label: string;
   return { title: `Unsuspend ${name}?`, body: 'They get their GearForge access back.', label: 'Unsuspend', isDestructive: false };
 }
 
-// Every person with a login (spec 2026-11-21, section 5): the apps they use,
-// their flags, dates and counts, with Make admin / Remove admin and Suspend /
-// Unsuspend. Nobody can change their own flags here.
+// Everyone who uses GearForge (spec 2026-11-21, section 5): their flags,
+// dates and counts, with Make admin / Remove admin and Suspend / Unsuspend.
+// Nobody can change their own flags here, an admin can't be suspended, and a
+// suspended person can't be made an admin (decisions file, D25).
 export default function AdminUsersPage() {
   const { userId } = useAccount();
   const { state, reload } = useLoad(loadAdminUsers);
@@ -9851,7 +10220,8 @@ export default function AdminUsersPage() {
     <div className="space-y-4">
       <PageHeader title="Users" back={BACK} />
       <p className="text-sm text-gray-500">
-        Everyone with a login on this project, and which apps they use. You see counts and dates, never anyone’s gear.
+        Everyone who uses GearForge. You see counts and dates, never anyone’s gear. An admin can’t be suspended: remove
+        their admin flag first.
       </p>
       {error && <Alert tone="danger">Couldn't change that: {error}</Alert>}
       {state.status === 'loading' && <Spinner />}
@@ -9860,7 +10230,6 @@ export default function AdminUsersPage() {
         <Table>
           <THead>
             <Th>Person</Th>
-            <Th>Apps</Th>
             <Th>Joined</Th>
             <Th>Last sign-in</Th>
             <Th numeric>Items</Th>
@@ -9885,7 +10254,6 @@ export default function AdminUsersPage() {
                       {u.isSuspended && <Badge tone="warning">suspended</Badge>}
                     </div>
                   </Td>
-                  <Td>{[u.usesGear && 'GearForge', u.usesCampsites && 'Campsites'].filter(Boolean).join(', ') || '—'}</Td>
                   <Td>{formatDay(u.createdAt)}</Td>
                   <Td>{formatDay(u.lastSignInAt)}</Td>
                   <Td numeric>{u.itemCount}</Td>
@@ -9895,10 +10263,12 @@ export default function AdminUsersPage() {
                   <Td>
                     {!isSelf && (
                       <div className="flex flex-wrap gap-2">
-                        <Button disabled={busy} onClick={() => setChange({ user: u, kind: 'admin', value: !u.isAdmin })}>
-                          {u.isAdmin ? 'Remove admin' : 'Make admin'}
-                        </Button>
-                        {u.usesGear && (
+                        {!u.isSuspended && (
+                          <Button disabled={busy} onClick={() => setChange({ user: u, kind: 'admin', value: !u.isAdmin })}>
+                            {u.isAdmin ? 'Remove admin' : 'Make admin'}
+                          </Button>
+                        )}
+                        {!u.isAdmin && (
                           <Button
                             variant={u.isSuspended ? 'secondary' : 'danger'}
                             disabled={busy}
@@ -10182,7 +10552,7 @@ export default function AdminTypesPage() {
               maxLength={60}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              help="It gets the standard fields: weight, brand, model and consumable."
+              help="It gets the standard fields: weight, brand, model and consumable. Gear types are shared by every app on this project built on ForgeDB."
             />
             <Button type="submit" variant="primary" disabled={busy || name.trim() === ''}>
               Add type
@@ -10752,7 +11122,9 @@ function Page({ children }: { children: ReactNode }) {
 // The signed-in layout. Nothing below it renders until the session and the
 // account are known. It owns Nav for every signed-in page (a MyGear lesson),
 // and sends anyone who hasn't finished first-time setup to /setup. A
-// suspended person sees only the paused message, on every page.
+// suspended person sees only the paused message, on every page. The account
+// is loaded again on every move to another page (keeping the page shown
+// meanwhile), so a suspension takes effect without a reload.
 export default function RequireAuth() {
   const session = useSession();
   const location = useLocation();
@@ -10760,6 +11132,7 @@ export default function RequireAuth() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const userId = session?.user.id ?? null;
   const email = session?.user.email ?? '';
+  const pathname = location.pathname;
 
   useEffect(() => {
     if (!userId) return;
@@ -10775,7 +11148,7 @@ export default function RequireAuth() {
     return () => {
       active = false;
     };
-  }, [userId, email]);
+  }, [userId, email, pathname]);
 
   const refresh = useCallback(async () => {
     if (!userId) return;
@@ -10856,8 +11229,8 @@ timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app 
 # expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"
 grep -E '^  admin@gearforge\.test: ' /tmp/gf-app-check.log | grep -cF ' /admin/users /admin/invites /admin/types'; grep -E '^  (pat|sam)@gearforge\.test: ' /tmp/gf-app-check.log | grep -c '/admin'
 # expect: two lines: 1, then 0   (the admin's crawl reaches all four admin pages by links; Pat's and Sam's never touch /admin)
-timeout 60 psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -c "delete from gear.invite where note like 'CHECK %'; delete from auth.users where email like 'check-%@gearforge.test'; delete from forge.type_trait where type_id in (select id from forge.type where key like 'check\_%'); delete from forge.type where key like 'check\_%'; update public.profile set is_admin = false where id in ('9ea70000-0000-4000-8000-000000000002', '9ea70000-0000-4000-8000-000000000003'); update gear.profile_setting set is_suspended = false where profile_id in ('9ea70000-0000-4000-8000-000000000002', '9ea70000-0000-4000-8000-000000000003')"
-# expect: exit 0   (clears anything an interrupted run of the browser checks may have left: their accounts, invites and types, and Pat's and Sam's flags back to the seed's)
+timeout 60 psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -c "delete from gear.invite where note like 'CHECK %'; delete from forge.item where name like 'CHECK %'; delete from auth.users where email like 'check-%@gearforge.test'; delete from forge.type_trait where type_id in (select id from forge.type where key like 'check\_%'); delete from forge.type where key like 'check\_%'; update public.profile set is_admin = false where id in ('9ea70000-0000-4000-8000-000000000002', '9ea70000-0000-4000-8000-000000000003'); update gear.profile_setting set is_suspended = false where profile_id in ('9ea70000-0000-4000-8000-000000000002', '9ea70000-0000-4000-8000-000000000003')"
+# expect: exit 0   (clears anything an interrupted run of the browser checks may have left: their accounts, invites, items and types, and Pat's and Sam's flags back to the seed's)
 mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/admin-check.mjs <<'EOF'
 // Task 11 check: the admin area in the production build, as Ada (admin) and Pat (not an admin).
 import { createRequire } from 'node:module';
@@ -10908,7 +11281,7 @@ try {
   ok('the admin has an Admin link to the report', path(ada) === '/admin');
   const report = (await ada.getByRole('main').textContent()) ?? '';
   const people = sql('select count(*) from gear.profile_setting');
-  ok('the report counts the GearForge users', report.includes(`People ${people}`), `People ${people}`);
+  ok('the report counts the GearForge users, and says nothing about other apps', report.includes(`People ${people}`) && !report.includes('Campsites'), `People ${people}`);
   ok("the per-person grid shows Pat's 27 items", ((await ada.getByRole('row', { name: /Pat Paddler/ }).textContent()) ?? '').includes('27'));
 
   const names = sql(`select string_agg(n, '|') from (select i.name as n from forge.item i join forge.household_member m on m.household_id = i.household_id where m.profile_id = '${PAT}' union select c.name from forge.collection c join forge.household_member m on m.household_id = c.household_id where m.profile_id = '${PAT}') x`).split('|');
@@ -10922,11 +11295,13 @@ try {
   ok('your own row has no buttons', self.includes('admin@gearforge.test') && (await ada.getByRole('row', { name: /\(you\)/ }).getByRole('button').count()) === 0);
   await confirm(ada, /Pat Paddler/, 'Make admin');
   ok('Make admin asks first, then makes Pat an admin', sql(`select is_admin from public.profile where id = '${PAT}'`) === 't');
+  ok('an admin has no Suspend button (remove admin first)', (await ada.getByRole('row', { name: /Pat Paddler/ }).getByRole('button', { name: 'Suspend', exact: true }).count()) === 0);
   await confirm(ada, /Pat Paddler/, 'Remove admin');
   ok('Remove admin takes it away again', sql(`select is_admin from public.profile where id = '${PAT}'`) === 'f');
   await confirm(ada, /Sam Hiker/, 'Suspend');
   ok('Suspend pauses Sam', sql(`select is_suspended from gear.profile_setting where profile_id = '${SAM}'`) === 't');
-  ok('and the list shows it', ((await ada.getByRole('row', { name: /Sam Hiker/ }).textContent()) ?? '').includes('suspended'));
+  ok('and the list shows it, with no Make admin button', ((await ada.getByRole('row', { name: /Sam Hiker/ }).textContent()) ?? '').includes('suspended') &&
+    (await ada.getByRole('row', { name: /Sam Hiker/ }).getByRole('button', { name: 'Make admin', exact: true }).count()) === 0);
   await confirm(ada, /Sam Hiker/, 'Unsuspend');
   ok('Unsuspend gives Sam access back', sql(`select is_suspended from gear.profile_setting where profile_id = '${SAM}'`) === 'f');
 
@@ -10979,7 +11354,7 @@ console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 300 node /tmp/gf-checks/admin-check.mjs; echo "admin check exit $?"
-# expect: 19 PASS lines and no FAIL line, then "admin check exit 0"
+# expect: 20 PASS lines and no FAIL line, then "admin check exit 0"
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -v ON_ERROR_STOP=1 -c "delete from forge.type_trait where type_id in (select id from forge.type where key like 'check\_%'); with i as (delete from gear.invite where note like 'CHECK %' returning 1), u as (delete from auth.users where email like 'check-%@gearforge.test' returning 1), t as (delete from forge.type where key like 'check\_%' returning 1) select (select count(*) from i) || ',' || (select count(*) from u) || ',' || (select count(*) from t)"
 # expect: 2,1,1   (the check's two invites, its one account and its one type existed, and are now deleted)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select string_agg(is_admin::text, ',' order by id) from public.profile where id in ('9ea70000-0000-4000-8000-000000000002', '9ea70000-0000-4000-8000-000000000003')) || ' ' || (select string_agg(is_suspended::text, ',' order by profile_id) from gear.profile_setting where profile_id in ('9ea70000-0000-4000-8000-000000000002', '9ea70000-0000-4000-8000-000000000003'))"
@@ -11021,8 +11396,8 @@ git commit -m "Task 11: the admin area: report, users, invites and gear types"
 ```
 
 **QC (for Shawn, in the browser):**
-- Sign in as `admin@gearforge.test`: Nav ends with Admin. The report shows the totals (people, active in 7 and 30 days, suspended, admins, also on Campsites; invites pending and used; items, kits and trips), then everyone who uses GearForge, most recently active first, with counts and dates only.
-- Users: every login, with the apps they use. Make Pat an admin and remove it again, and suspend and unsuspend Sam; each asks first. Your own row has no buttons.
+- Sign in as `admin@gearforge.test`: Nav ends with Admin. The report shows the totals (people, active in 7 and 30 days, suspended, admins; invites pending and used; items, kits and trips), then everyone who uses GearForge, most recently active first, with counts and dates only.
+- Users: everyone who uses GearForge (decisions file, D2). Make Pat an admin and remove it again, and suspend and unsuspend Sam; each asks first. Your own row has no buttons, an admin's row has no Suspend, and a suspended person's has no Make admin.
 - Invites: New invite with a note shows a link and Copy link. Open it in a private window, sign up, set up; back on Invites it shows as used, with that email. Revoke a pending one.
 - Gear types: add "Bear canister" (key `bear_canister`), rename it, and see it in Pat's Add item form. There is no delete: remove it in Studio if you don't want it.
 - Sign in as Pat: no Admin link, and `/admin` goes to My gear.
@@ -11032,11 +11407,157 @@ git commit -m "Task 11: the admin area: report, users, invites and gear types"
 
 ## Task 12: Paging through gear
 
-**Files:** Create `src/lib/gearFilter.ts`, `src/components/ui/Pager.tsx`. Replace `src/pages/gear/GearListPage.tsx`, `src/pages/gear/ItemFormPage.tsx`, `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (Pager added).
+**Files:** Create `src/lib/gearFilter.ts`, `src/components/ui/Pager.tsx`. Replace `src/lib/items.ts`, `src/pages/gear/GearListPage.tsx`, `src/pages/gear/ItemFormPage.tsx`, `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (Pager added).
 
-**Interfaces:** Consumes: `loadItems()` (by name), `loadItem(id)`, `GearItem` (Task 5); the UI components (Tasks 2 and 5). Produces: `type GearFilter = { typeKey, search, showArchived }`, `readFilter(params)`, `filterParams(filter)`, `filterQuery(filter)` (`''` or `?type=…&q=…&archived=1`), `shownItems`, `filterItems`, `pageOf(items, filter, id)` (`{ position, total, previousId, nextId }` or `null`); `Pager({ position, total, previousTo, nextTo })`; My gear keeps its filter in the address, and an item's page shows "← Previous · 3 of 27 · Next →" through that filtered list, with every way back keeping it.
+**Interfaces:** Consumes: `loadItem(id)`, `GearItem` (Task 5); the UI components (Tasks 2 and 5). Produces: `loadItems()` ordered by name, then id, so items with the same name keep one order (decisions file, D30); `type GearFilter = { typeKey, search, showArchived }`, `readFilter(params)`, `filterParams(filter)`, `filterQuery(filter)` (`''` or `?type=…&q=…&archived=1`), `shownItems`, `filterItems`, `pageOf(items, filter, id)` (`{ position, total, previousId, nextId }` or `null`); `Pager({ position, total, previousTo, nextTo })`; My gear keeps its filter in the address, and an item's page shows "← Previous · 3 of 27 · Next →" through that filtered list, with every way back keeping it.
 
 - [ ] **Step 1: Write the gear filter and the Pager, and add Pager to Design.md**
+
+`items.ts` changes in one line: `loadItems()` also orders by id.
+
+Create `src/lib/items.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { failOn } from './errors.ts';
+import { supabase } from './supabase.ts';
+import type { TypeDef } from './vocabulary.ts';
+
+// A piece of gear and its trait values, keyed by trait key (weight is grams).
+export type TraitValue = string | number | boolean;
+export type GearItem = {
+  id: number;
+  name: string;
+  isActive: boolean;
+  typeId: number | null;
+  typeKey: string | null;
+  typeName: string | null;
+  values: Record<string, TraitValue>;
+};
+
+// What the add and edit form saves: the name, the type, and a value for each
+// of the type's traits (null or '' means none).
+export type ItemDraft = {
+  name: string;
+  type: TypeDef;
+  values: Record<string, TraitValue | null>;
+};
+
+const ITEM_COLUMNS =
+  'id, name, is_active, item_type(is_primary, type(id, key, name)), item_trait(value_text, value_num, value_bool, value_date, trait(key))';
+
+type ItemRow = {
+  id: number;
+  name: string;
+  is_active: boolean;
+  item_type: { is_primary: boolean; type: { id: number; key: string; name: string } | null }[];
+  item_trait: {
+    value_text: string | null;
+    value_num: number | null;
+    value_bool: boolean | null;
+    value_date: string | null;
+    trait: { key: string } | null;
+  }[];
+};
+
+function toGearItem(row: ItemRow): GearItem {
+  const primary = row.item_type.find((t) => t.is_primary)?.type ?? null;
+  const values: Record<string, TraitValue> = {};
+  for (const v of row.item_trait) {
+    const value = v.value_text ?? v.value_num ?? v.value_bool ?? v.value_date;
+    if (v.trait && value !== null) values[v.trait.key] = value;
+  }
+  return {
+    id: row.id,
+    name: row.name,
+    isActive: row.is_active,
+    typeId: primary?.id ?? null,
+    typeKey: primary?.key ?? null,
+    typeName: primary?.name ?? null,
+    values,
+  };
+}
+
+export function itemWeight(item: GearItem): number | null {
+  return typeof item.values.weight === 'number' ? item.values.weight : null;
+}
+
+export function itemText(item: GearItem, key: string): string {
+  const value = item.values[key];
+  return typeof value === 'string' ? value : '';
+}
+
+export function isConsumable(item: GearItem): boolean {
+  return item.values.consumable === true;
+}
+
+// Every item of the person's household, by name, then by id, so two items
+// with the same name always come in the same order (paging relies on it).
+export async function loadItems(): Promise<GearItem[]> {
+  const { data, error } = await supabase.schema('forge').from('item').select(ITEM_COLUMNS).order('name').order('id');
+  failOn(error);
+  return ((data ?? []) as ItemRow[]).map(toGearItem);
+}
+
+export async function loadItem(id: number): Promise<GearItem | null> {
+  const { data, error } = await supabase.schema('forge').from('item').select(ITEM_COLUMNS).eq('id', id).maybeSingle();
+  failOn(error);
+  return data ? toGearItem(data as ItemRow) : null;
+}
+
+// The draft's values for the traits its type offers, without empty ones.
+function draftValues(draft: ItemDraft): Record<string, TraitValue> {
+  const values: Record<string, TraitValue> = {};
+  for (const trait of draft.type.traits) {
+    const value = draft.values[trait.key];
+    if (value !== null && value !== undefined && value !== '') values[trait.key] = value;
+  }
+  return values;
+}
+
+// One call, one transaction: gear.save_item writes the name, the primary
+// type and every trait value together, under the caller's row level security
+// (a false boolean is stored as no row). A new item goes to the person's
+// default household.
+export async function createItem(draft: ItemDraft): Promise<number> {
+  const { data, error } = await supabase
+    .schema('gear')
+    .rpc('save_item', { p_name: draft.name.trim(), p_type_key: draft.type.key, p_values: draftValues(draft) });
+  failOn(error);
+  return data!;
+}
+
+export async function updateItem(item: GearItem, draft: ItemDraft): Promise<void> {
+  const { error } = await supabase.schema('gear').rpc('save_item', {
+    p_name: draft.name.trim(),
+    p_type_key: draft.type.key,
+    p_values: draftValues(draft),
+    p_item_id: item.id,
+  });
+  failOn(error);
+}
+
+export async function setItemArchived(id: number, isArchived: boolean): Promise<void> {
+  const { error } = await supabase.schema('forge').from('item').update({ is_active: !isArchived }).eq('id', id);
+  failOn(error);
+}
+
+// How many kits and trips list the item directly (for the delete dialog).
+export async function countItemEntries(id: number): Promise<number> {
+  const { count, error } = await supabase
+    .schema('forge')
+    .from('item_collection')
+    .select('item_id', { count: 'exact', head: true })
+    .eq('item_id', id);
+  failOn(error);
+  return count ?? 0;
+}
+
+// Deleting an item removes it from every kit and trip; the lists survive.
+export async function deleteItem(id: number): Promise<void> {
+  const { error } = await supabase.schema('forge').from('item').delete().eq('id', id);
+  failOn(error);
+}
+~~~
 
 Create `src/lib/gearFilter.ts` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -11077,7 +11598,7 @@ export function shownItems(items: GearItem[], filter: GearFilter): GearItem[] {
   return items.filter((i) => filter.showArchived || i.isActive);
 }
 
-// The rows the list shows, in the order loadItems() gives (by name).
+// The rows the list shows, in the order loadItems() gives (by name, then id).
 export function filterItems(items: GearItem[], filter: GearFilter): GearItem[] {
   const needle = filter.search.trim().toLowerCase();
   return shownItems(items, filter).filter(
@@ -11951,11 +12472,11 @@ function ItemForm({ vocabulary, item, listPath, pager }: ItemFormProps) {
 
 - [ ] **Step 3: Verify Task 12**
 
-Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The paging check only re-saves one of Pat's items unchanged; v1's gear check (Task 5, taken again from the plan on `main`) deletes the item it adds.
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The paging check re-saves one of Pat's items unchanged and adds two items named `CHECK twin`, which it deletes; v1's gear check (Task 5, taken again from the plan on `main`) deletes the item it adds.
 
 ```bash
-plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/lib/gearFilter.ts src/components/ui/Pager.tsx docs/superpowers/Design.md docs/superpowers/style-task.md src/pages/gear/GearListPage.tsx src/pages/gear/ItemFormPage.tsx; do plan_match 12 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
-# expect: exactly one line: "6 MATCH"
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/lib/items.ts src/lib/gearFilter.ts src/components/ui/Pager.tsx docs/superpowers/Design.md docs/superpowers/style-task.md src/pages/gear/GearListPage.tsx src/pages/gear/ItemFormPage.tsx; do plan_match 12 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "7 MATCH"
 timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
 # expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"
 mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/paging-check.mjs <<'EOF'
@@ -12033,6 +12554,19 @@ try {
   await pat.goto(`${url}/gear/${tent}?type=food`);
   await title(pat, 'Tent, 2P');
   ok('an item the filter doesn\'t show has no pager', (await pager(pat).count()) === 0);
+  const household = sql(`select default_household_id from forge.profile_setting where profile_id = '${PAT}'`);
+  const twins = sql(`with t as (insert into forge.item (household_id, name) values (${household}, 'CHECK twin'), (${household}, 'CHECK twin') returning id) select string_agg(id::text, ',' order by id) from t`).split(',');
+  await pat.goto(`${url}/gear?q=CHECK%20twin`);
+  await pat.getByRole('table').waitFor({ timeout: 10000 });
+  const hrefs = await pat.locator('tbody tr td:first-child a').evaluateAll((as) => as.map((a) => new URL(a.href).pathname));
+  ok('two items with the same name are listed by id', hrefs.join(',') === `/gear/${twins[0]},/gear/${twins[1]}`, hrefs.join(','));
+  await pat.goto(`${url}/gear/${twins[0]}?q=CHECK%20twin`);
+  await title(pat, 'CHECK twin');
+  await pager(pat).getByRole('link', { name: 'Next →' }).click();
+  await pat.waitForURL(`**/gear/${twins[1]}?q=CHECK%20twin`, { timeout: 10000 }).catch(() => {});
+  ok('and paging steps from one to the other in that order', (await pagerText(pat)) === squash('← Previous · 2 of 2 · Next →') &&
+    new URL(pat.url()).pathname === `/gear/${twins[1]}`, await pagerText(pat));
+  sql("delete from forge.item where name = 'CHECK twin'");
   await pat.goto(`${url}/gear/new`);
   await title(pat, 'Add item');
   ok('Add item has no pager', (await pager(pat).count()) === 0);
@@ -12041,12 +12575,13 @@ try {
 } finally {
   await browser.close();
   server.close();
+  sql("delete from forge.item where name = 'CHECK twin'");
 }
 console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 240 node /tmp/gf-checks/paging-check.mjs; echo "paging check exit $?"
-# expect: 14 PASS lines and no FAIL line, then "paging check exit 0"
+# expect: 16 PASS lines and no FAIL line, then "paging check exit 0"
 mkdir -p /tmp/gf-checks && git show "$(git merge-base main HEAD):ralphloop/task.md" | awk 'index($0, "cat > /tmp/gf-checks/gear-check.mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > /tmp/gf-checks/gear-check.mjs; timeout 240 node /tmp/gf-checks/gear-check.mjs > /tmp/gf-checks/gear-check.log 2>&1; echo "gear check exit $? $(grep -c '^PASS' /tmp/gf-checks/gear-check.log) $(grep -c '^FAIL' /tmp/gf-checks/gear-check.log)"
 # expect: gear check exit 0 12 0   (v1's My gear check still passes with the filter in the address)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select count(*) from forge.item where name like 'CHECK %'"
@@ -12070,7 +12605,7 @@ git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git di
 # expect: LOOP AND CONFIG UNCHANGED
 git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
 # expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
-{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/lib/gearFilter.ts -e src/components/ui/Pager.tsx -e docs/superpowers/Design.md -e docs/superpowers/style-task.md -e src/pages/gear/GearListPage.tsx -e src/pages/gear/ItemFormPage.tsx; echo "unlisted files exit $?"
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/lib/items.ts -e src/lib/gearFilter.ts -e src/components/ui/Pager.tsx -e docs/superpowers/Design.md -e docs/superpowers/style-task.md -e src/pages/gear/GearListPage.tsx -e src/pages/gear/ItemFormPage.tsx; echo "unlisted files exit $?"
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
@@ -12126,7 +12661,7 @@ GearForge is the first app built on [ForgeDB](https://github.com/Farmer-Forge/Fo
 | `forge`, `forge_private` | ForgeDB | The item model: households, vocabulary, items, lists (collections), list entries, check-off. |
 | `gear` | GearForge | `profile_setting` (the weight unit, and the suspend flag), `invite`, `list_contents()`, `list_weight()`, `save_item()`, `redeem_invite()`, and the `admin_*` functions. |
 
-**The admin area (v1.1).** An app admin (ForgeDB's `public.profile.is_admin`) gets an Admin link: a report, the user list (make or remove admin, suspend or unsuspend), invites, and gear types. Every `gear.admin_*` function is `security definer`, checks `forge_private.is_app_admin()` before anything else, and returns counts and dates only, never anyone's items, kits or trips. During the beta, first-time setup needs a one-time invite link (`/sign-up?invite=<code>`), which the admin copies and sends; GearForge sends no email. Nothing uses Supabase's service role.
+**The admin area (v1.1).** An app admin (ForgeDB's `public.profile.is_admin`) gets an Admin link: a report, the user list (make or remove admin, suspend or unsuspend), invites, and gear types. Every `gear.admin_*` function is `security definer`, checks `forge_private.is_app_admin()` before anything else, and returns counts and dates only, never anyone's items, kits or trips. During the beta, first-time setup needs a one-time invite link (`/sign-up?invite=<code>`), which the admin copies and sends; GearForge sends no email. Nothing uses Supabase's service role. The admin flag and the gear types are ForgeDB's, so they are shared by every app on the project built on ForgeDB.
 
 GearForge's vocabulary (gear types, traits, the `kit` and `trip` list kinds) is loaded by a migration, `20261117000200_create_gear_vocabulary.sql`, not by the seed. Weights are always stored in grams; the app shows them in the person's weight unit.
 
@@ -12245,12 +12780,12 @@ timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app 
 # expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"
 mkdir -p /tmp/gf-checks && for n in weight-check gear-check kit-check trip-check setup-check admin-check paging-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > "/tmp/gf-checks/$n.mjs"; done; wc -l /tmp/gf-checks/*.mjs | tail -n 1
 # expect: a "total" line of more than 550   (the seven checks, taken from Tasks 5, 6, 7, 10, 11 and 12 of the plan on main)
-timeout 60 psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -c "delete from gear.invite where note like 'CHECK %'; delete from auth.users where email like 'check-%@gearforge.test'; delete from forge.type_trait where type_id in (select id from forge.type where key like 'check\_%'); delete from forge.type where key like 'check\_%'; update public.profile set is_admin = false where id in ('9ea70000-0000-4000-8000-000000000002', '9ea70000-0000-4000-8000-000000000003'); update gear.profile_setting set is_suspended = false where profile_id in ('9ea70000-0000-4000-8000-000000000002', '9ea70000-0000-4000-8000-000000000003')"
-# expect: exit 0   (clears anything an interrupted run of the browser checks may have left: their accounts, invites and types, and Pat's and Sam's flags back to the seed's)
+timeout 60 psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -c "delete from gear.invite where note like 'CHECK %'; delete from forge.item where name like 'CHECK %'; delete from auth.users where email like 'check-%@gearforge.test'; delete from forge.type_trait where type_id in (select id from forge.type where key like 'check\_%'); delete from forge.type where key like 'check\_%'; update public.profile set is_admin = false where id in ('9ea70000-0000-4000-8000-000000000002', '9ea70000-0000-4000-8000-000000000003'); update gear.profile_setting set is_suspended = false where profile_id in ('9ea70000-0000-4000-8000-000000000002', '9ea70000-0000-4000-8000-000000000003')"
+# expect: exit 0   (clears anything an interrupted run of the browser checks may have left: their accounts, invites, items and types, and Pat's and Sam's flags back to the seed's)
 for n in weight-check gear-check kit-check trip-check setup-check admin-check paging-check; do timeout 300 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; done
-# expect: seven lines: "weight-check exit 0 0 0", "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 17 0", "admin-check exit 0 19 0", "paging-check exit 0 14 0"   (exit code, PASS count, FAIL count; the weight check prints a single PASSED line instead)
+# expect: seven lines: "weight-check exit 0 0 0", "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "admin-check exit 0 20 0", "paging-check exit 0 16 0"   (exit code, PASS count, FAIL count; the weight check prints a single PASSED line instead)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -v ON_ERROR_STOP=1 -c "delete from forge.type_trait where type_id in (select id from forge.type where key like 'check\_%'); with i as (delete from gear.invite where note like 'CHECK %' returning 1), u as (delete from auth.users where email like 'check-%@gearforge.test' returning 1), t as (delete from forge.type where key like 'check\_%' returning 1) select (select count(*) from i) || ',' || (select count(*) from u) || ',' || (select count(*) from t)"
-# expect: 4,3,1   (the setup and admin checks' invites, accounts and type, now deleted)
+# expect: 5,4,1   (the setup and admin checks' invites, accounts and type, now deleted)
 ```
 
 - [ ] **Step 3: Commit Task 13**
@@ -12270,26 +12805,39 @@ git commit -m "Task 13: README and the full check for v1.1"
 
 ## Self-Review Notes (v1.1)
 
-*(Architect's draft, 2026-11-22, before the plan adversary. Tasks 1 to 8 and their notes above are unchanged. The only edits above Task 9 are the v1.1 lines in the header, Global Constraints 1, 4, 7, 9, 16 and 17, the new Global Constraints 18, and Review Focus 13 to 21.)*
+*(Architect's draft, 2026-11-22; revised 2026-11-24 after plan-adversary round 1 (0 High, 3 Med, 5 Low) and Shawn's answers to D1 to D5 and D25 to D27. Tasks 1 to 8 and their notes above are unchanged. The only edits above Task 9 are the v1.1 lines in the header, Global Constraints 1, 4, 7, 9, 16 and 17, the new Global Constraints 18, and Review Focus 13 to 21.)*
 
 **How the code was checked.** Every file in Tasks 9 to 13 was written in a scratch copy of the repository, one snapshot per task, and this file was generated from those snapshots, so each block is the tested file byte for byte.
-- **SQL**, on a throwaway Supabase stack on the loop server: its own `project_id`, ports 55411 to 55416, and GearForge's, Campsites' and ForgeDB's stacks untouched. ForgeDB v0.2.1's files are on `main`. `supabase db reset` and `supabase test db` give **545** tests (437 from v1 and v0.2.1, plus 4 in `01000`, 29 in `01500`, 32 in `01600`, 17 in `01700` and 26 in `01800`; `01100` stays at 19). The seed applies inside the reset and re-runs cleanly. The Task 9 step states were checked too, each with a reset and the whole suite: after Step 1 (only the new `01000`), 441 tests pass, so all 19 of `01000`'s pass before any definer function exists; after Step 2, 441 pass, while the same state with v1's `01100` fails its tests 4 to 7; after Steps 3 and 6, 470 pass.
+- **SQL**, on a fresh throwaway Supabase stack on the loop server for each round: its own `project_id`, ports 55411 to 55416, and GearForge's, Campsites' and ForgeDB's stacks untouched. ForgeDB v0.2.1's files are on `main`. `supabase db reset` and `supabase test db` give **551** tests: 437 from v1 and v0.2.1, plus 4 in `01000`, 29 in `01500`, 38 in `01600`, 17 in `01700` and 26 in `01800`. `01100`, `01300` and `01400` keep their counts. The seed applies inside the reset and re-runs cleanly. Round 0 also checked the Task 9 step states, each with a reset and the whole suite. After Step 1 (only the new `01000`), all 19 of `01000`'s tests pass before any definer function exists. After Step 2, the suite passes, while the same state with v1's `01100` fails its tests 4 to 7. Steps 3 and 6 pass too. In round 1, Step 6 also carries the two fixture lines that `01300` and `01400` need once the set-up check lands.
 - **The app**, at each task's end state: `npm run lint`, `npm run typecheck` and `vite build` pass with no warnings on Node 24, and `ralphloop/app-check.sh` passes in `gearforge-claude-worker:latest` (Node 22) against the throwaway stack. That includes the console check's crawl: the admin's 12 pages include `/admin`, `/admin/users`, `/admin/invites` and `/admin/types`, while Pat's 25 and Sam's 16 never reach `/admin`.
 - **End to end, like the loop:** a scratch `main` was set to `main` plus this plan, then Tasks 9 to 13 were taken in order. Each task's files went on a branch from that `main`, the gate ran (reset, test, seed, types, app check), then that task's Verify block ran exactly as written here, extracted from the plan on `main`, inside the worker image. Each task was then squashed onto `main` before the next. Every command gave its `# expect:` result.
-- **Browser checks**: the setup check (17 cases), the admin check (19) and the paging check (14) pass, and v1's weight, gear (12), kit (12) and trip (18) checks still pass on the finished app. v1's auth check isn't rerun (decisions file, D21).
+- **Browser checks**: the setup check (20 cases), the admin check (20) and the paging check (16) pass, and v1's weight, gear (12), kit (12) and trip (18) checks still pass on the finished app. v1's auth check isn't rerun (decisions file, D21).
 
-**Break-tests, SQL.** Each change was applied to a freshly reset scratch database, and the whole suite was run. It failed as shown; then the database was reset again.
-- `admin_users` without its admin check: `01000` 16, `01600` 7, `01800` 11. `admin_create_invite` without it: `01000` 16, `01500` 7, `01800` 3. A statement before `admin_list_types`' checks: `01000` 16. An unlisted definer function in `gear`: `01000` 9 and 17. `anon` usage and execute on `admin_report`: `01000` 6 and 8.
+**Round 1 fixes.**
+- **D2 (Shawn):** "uses Campsites" is gone: `admin_users` lists GearForge users only, with no `uses_gear` or `uses_campsites` column. The report, the Users page, `01600`, `01800` and the admin check follow.
+- **F1:** the invite code is also kept in `localStorage` when the link is opened, setup falls back on it, and the confirmation email opens setup with the code (D28). The setup check signs up through a link, goes to `/` (which drops the code from the address), and still finishes setup with that invite.
+- **F2 (D25, approved):** an admin can't be suspended, and a suspended person can't be made an admin (`01600` 22 and 25). The Users page offers neither.
+- **F3:** `admin_set_suspended` takes `admin_set_admin`'s advisory lock and asks again after it. Two sessions racing (Ada makes Sam an admin while Pat suspends Sam) end with Sam an admin and not suspended, Pat's call refused; with the lock removed, Sam ends up both.
+- **F4:** `01000` tests 16 and 17 allow only plain declarations (a name and a type) before `begin`, and the check must be the first statement after it. A nested block before the check, or a `declare … :=` that runs a query, now fails test 16 (both break-tested).
+- **F5:** `RequireAuth` loads the account again on every move to another page (D29). The setup check suspends Sam while his tab is open, clicks a Nav link, and sees the paused page.
+- **F6 (D26, approved):** `save_item`, `list_contents` and `list_weight` refuse anyone with no settings row (`gear.is_caller_set_up()`; `01600` 35 to 38). `01300` and `01400` gain one fixture statement each (Global Constraints 4), and Task 9's Verify shows those are their only changes.
+- **F7:** `loadItems()` orders by name, then id (D30). The paging check adds two items with the same name and pages between them in id order.
+- **F8 (D27, approved):** accepted. The Make admin dialog, the Gear types page and the README say the admin flag and the types are shared by every ForgeDB app on the project.
+
+**Break-tests, SQL.** Each change was applied to a freshly reset scratch database, and the whole suite was run. It failed as shown; then the database was reset again. (Round 1 numbers.)
+- `admin_users` without its admin check: `01000` 16, `01600` 5, `01800` 11. `admin_create_invite` without it: `01000` 16, `01500` 7, `01800` 3. A statement before `admin_list_types`' checks: `01000` 16. A nested block before `admin_revoke_invite`'s checks: `01000` 16. A `declare` default with a query in `admin_create_invite`: `01000` 16. An unlisted definer function in `gear`: `01000` 9 and 17. `anon` usage and execute on `admin_report`: `01000` 6 and 8.
 - `redeem_invite` reusing a used invite: `01500` 20, 21, 26 and 27; accepting a revoked one: 27; letting anyone set up without a code: 14 to 16, 19 to 21, 26 and 27. A select grant and policy on `gear.invite`: `01500` 2 and 10. The v1 insert grant and policy back on `gear.profile_setting`: `01100` 4. `admin_list_invites` showing used codes: `01500` 26.
-- `admin_set_admin` without the self guard: `01600` 15; without the last-admin guard: 19. `admin_set_suspended` without the self guard: 21 (and the two after it). An update grant on `is_suspended`: 29. `save_item` ignoring suspend: 26. `list_contents` ignoring it: 27. `admin_report` counting people who don't use GearForge: 6. `admin_users` never checking for Campsites' table: 5 and 6.
+- `admin_set_admin` without the self guard: `01600` 13; without the last-admin guard: 17; making a suspended person admin: 25. `admin_set_suspended` without the self guard: 19; suspending an admin: 22. An update grant on `is_suspended`: 31. `save_item` ignoring suspend: 28; `list_contents` ignoring it: 29. `save_item` serving someone never set up: 36; `list_contents`: 37. `admin_report` counting 30 days as 7: 4.
 - `admin_users` with an extra column holding an item name: `01800` 22 and 23.
 - `admin_add_type` without lower-casing: `01700` 1 to 5; with only one of the four traits: 3. `admin_rename_type` changing the key: 9.
+- The F3 race, in two concurrent sessions, with and without the lock (above).
 
 **Break-tests, app.** Each change was built, the check rerun and seen to fail, and the change undone.
 - `RequireAdmin` letting everyone through: the admin check's "Pat opening /admin/users goes to My gear" fails.
 - `SetupPage` showing the form without an invite: the setup check's "told GearForge is invite-only" and "no way to finish setup" fail.
-- `RequireAuth` without the paused page: the setup check's three paused cases fail.
-- `pageOf` wrapping Previous around from the first item to the last: the paging check's "Previous is disabled there" case fails.
+- `RequireAuth` without the paused page: the setup check's paused cases fail. `RequireAuth` loading the account only once (no reload on navigation): its "suspended while signed in … without a reload" case fails.
+- `SetupPage` ignoring the stored invite: the setup check's "after a detour … setup still has the invite" fails.
+- `pageOf` wrapping Previous around from the first item to the last: the paging check's "Previous is disabled there" case fails. `loadItems()` breaking ties by id descending: its "two items with the same name are listed by id" case fails.
 - My gear reading its filter only from the address (no state): v1's gear check fails twice ("a type chip shows only that type" and "search by name filters the table"), because the address updates a moment after the click. This was found while testing and is why the page keeps the filter in state as well.
 
 **Found and fixed while testing.**
@@ -12299,10 +12847,25 @@ git commit -m "Task 13: README and the full check for v1.1"
 - `01500`: an admin has no grant on `gear.invite` either, so the test reads invite ids as the owner before switching user.
 - The browser checks: the pager's parts are flex items, so its `textContent` has no spaces and the check compares without them. A sign-out followed at once by a sign-in in the same tab raced in Playwright, so the setup check signs in again in a fresh browser context, as a real invitee would.
 
-**Spec section 7 coverage (row: task, file).** Every admin function refuses non-admins and `anon`: Task 9, `01800` 2 to 21, and `01500` 7 to 13 and `01600` 7 to 11. The self and last-admin guards: `01600` 15, 19 and 21. Single-use, revoked and bad invites: `01500` 16 to 27. Setup without an invite fails for a non-admin and works for an admin: `01500` 14, 15, 28 and 29, and `01100` 4. Suspended users refused by gear functions: `01600` 25 to 32. The report and user counts match a fixture: `01600` 1 to 6. No admin function returns any item, kit or trip name: `01800` 22 to 26. New types get the four fields, and rename keeps the key: `01700` 1 to 13. Browser: the admin pages as admin, their absence and the redirect for Pat, and the invite round trip are Task 11's admin check (and Task 10's setup check); paging with a filter is Task 12's paging check. No row is without a test.
+**Spec section 7 coverage (row: task, file).**
+- Every admin function refuses non-admins and `anon`: Task 9, `01800` 2 to 21, plus `01500` 7 to 13 and `01600` 5 to 9.
+- The self and last-admin guards: `01600` 13, 17 and 19, plus the admin-and-suspend rule, 22 and 25.
+- Single-use, revoked and bad invites: `01500` 16 to 27.
+- Setup without an invite fails for a non-admin and works for an admin: `01500` 14, 15, 28 and 29, and `01100` 4. Never-set-up callers are refused: `01600` 35 to 38.
+- Suspended users refused by gear functions: `01600` 27 to 34.
+- The report and user counts match a fixture: `01600` 1 to 4.
+- No admin function returns any item, kit or trip name: `01800` 22 to 26.
+- New types get the four fields, and rename keeps the key: `01700` 1 to 13.
+- Browser: the admin pages as admin, their absence and the redirect for Pat, and the invite round trip are Task 11's admin check (and Task 10's setup check). Paging with a filter is Task 12's paging check.
 
-**Task boundaries.** Task 9 is the whole database: each security rule lands with its test in the same task. Task 10 makes setup work again on `main` right after (decisions file, D20). The admin pages come in Task 11, once their functions and types exist. Paging (Task 12) touches only My gear and the item page. Task 13 is the README and the regression pass. The largest task, Task 11, has 14 files.
+No row is without a test.
 
-**Order check.** Nothing is used before the step that creates it. `01000`'s definer rules come in Task 9 Step 1, before the first definer migration. Each migration comes before the test that needs it, and `01100`'s replacement lands in the same step as the revoke. The app uses `redeem_invite`, `is_suspended` and the admin functions' generated types from Task 10 on, after Task 9's gates. `Design.md` gains Figures in Task 11 Step 2, with its component, and Pager in Task 12 Step 1, with its component.
+**Task boundaries.** Task 9 is the whole database: each security rule lands with its test in the same task. Task 10 makes setup work again on `main` right after (decisions file, D20). The admin pages come in Task 11, once their functions and types exist. Paging (Task 12) touches only `items.ts`, My gear and the item page. Task 13 is the README and the regression pass. The largest task, Task 11, has 14 files.
+
+**Order check.** Nothing is used before the step that creates it:
+- `01000`'s definer rules come in Task 9 Step 1, before the first definer migration.
+- Each migration comes before the test that needs it. `01100`'s replacement lands in the same step as the revoke, and `01300`'s and `01400`'s in the same step as the set-up check.
+- The app uses `redeem_invite`, `is_suspended` and the admin functions' generated types from Task 10 on, after Task 9's gates.
+- `Design.md` gains Figures in Task 11 Step 2, with its component, and Pager in Task 12 Step 1, with its component.
 
 **Parse.** `check-task-md.sh` prints `FAIL: Task N has no unchecked steps` for Tasks 2 to 8, which are finished (it does the same on `main`). With those tasks unticked in a scratch copy, it prints `PARSE OK` with no WARN line (decisions file, D24).
