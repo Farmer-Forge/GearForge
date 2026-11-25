@@ -7514,7 +7514,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 4: Write `supabase/migrations/20261121000200_create_admin_users.sql`**
+- [x] **Step 4: Write `supabase/migrations/20261121000200_create_admin_users.sql`**
 
 Create `supabase/migrations/20261121000200_create_admin_users.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 

@@ -799,7 +799,46 @@ export type Database = {
           used_by_email: string
         }[]
       }
+      admin_report: {
+        Args: never
+        Returns: {
+          active_30_day_count: number
+          active_7_day_count: number
+          admin_count: number
+          gear_user_count: number
+          invite_pending_count: number
+          invite_used_count: number
+          item_count: number
+          kit_count: number
+          suspended_count: number
+          trip_count: number
+        }[]
+      }
       admin_revoke_invite: { Args: { p_invite_id: number }; Returns: undefined }
+      admin_set_admin: {
+        Args: { p_is_admin: boolean; p_profile_id: string }
+        Returns: undefined
+      }
+      admin_set_suspended: {
+        Args: { p_is_suspended: boolean; p_profile_id: string }
+        Returns: undefined
+      }
+      admin_users: {
+        Args: never
+        Returns: {
+          created_at: string
+          display_name: string
+          email: string
+          is_admin: boolean
+          is_suspended: boolean
+          item_count: number
+          kit_count: number
+          last_change_at: string
+          last_sign_in_at: string
+          profile_id: string
+          trip_count: number
+        }[]
+      }
       is_caller_set_up: { Args: never; Returns: boolean }
       is_caller_suspended: { Args: never; Returns: boolean }
       list_contents: {

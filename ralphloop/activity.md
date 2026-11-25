@@ -384,3 +384,6 @@ Step 2: wrote 20261121000100_create_invite.sql and the new 01100 test, copied ve
 
 ## Task 9, call 3
 Step 3: wrote supabase/tests/01500_invite.test.sql verbatim from the plan. The 20261121000100 migration was already applied in the local DB, so ran only the test in its rolled-back transaction with pgtap: 29/29 ok, no not-ok or errors. Step 4 is next.
+
+## Task 9, call 4
+Step 4: wrote 20261121000200_create_admin_users.sql verbatim from the plan (admin_users, admin_report, admin_set_admin, admin_set_suspended). Applied in a rolled-back transaction with ON_ERROR_STOP: it creates all four functions without error. Not applied permanently; its tests (01600 to 01800) come in Step 7. Step 5 is next.
