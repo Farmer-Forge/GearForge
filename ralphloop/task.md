@@ -7588,9 +7588,11 @@ $$;
 revoke execute on function gear.admin_users() from public, anon;
 grant execute on function gear.admin_users() to authenticated;
 
--- The report's totals (spec section 6), one row, over gear.admin_users():
--- active means signed in within the last 7 or 30 days. The per-person grid
--- is gear.admin_users() itself.
+-- The report's totals (spec section 6), one row. The people figures come
+-- from gear.admin_users(): active means signed in within the last 7 or 30
+-- days. Items, kits and trips are counted once per household, across the
+-- households that have at least one GearForge user, so a household shared by
+-- two people is not counted twice. The per-person grid is gear.admin_users().
 create function gear.admin_report()
 returns table (
   gear_user_count int,
@@ -7624,9 +7626,17 @@ begin
          (count(*) filter (where a.is_admin))::int,
          (select count(*)::int from gear.invite i where i.used_at is null and i.revoked_at is null),
          (select count(*)::int from gear.invite i where i.used_at is not null),
-         coalesce(sum(a.item_count), 0)::int,
-         coalesce(sum(a.kit_count), 0)::int,
-         coalesce(sum(a.trip_count), 0)::int
+         (select count(*)::int from forge.item i
+          where i.household_id in (select m.household_id from forge.household_member m
+                                   join gear.profile_setting s on s.profile_id = m.profile_id)),
+         (select count(*)::int from forge.collection c join forge.collection_type t on t.id = c.collection_type_id
+          where t.key = 'kit'
+            and c.household_id in (select m.household_id from forge.household_member m
+                                   join gear.profile_setting s on s.profile_id = m.profile_id)),
+         (select count(*)::int from forge.collection c join forge.collection_type t on t.id = c.collection_type_id
+          where t.key = 'trip'
+            and c.household_id in (select m.household_id from forge.household_member m
+                                   join gear.profile_setting s on s.profile_id = m.profile_id))
   from gear.admin_users() a;
 end;
 $$;
@@ -8256,7 +8266,7 @@ Create `supabase/tests/01600_admin_users.test.sql` with exactly this content (ov
 -- The report is compared before and after the fixture, so the seed's rows
 -- don't matter.
 begin;
-select plan(38);
+select plan(39);
 
 select tests.create_user('au-ada@example.test') as ada \gset
 update public.profile set is_admin = true, display_name = 'TEST Ada' where id = :'ada'::uuid;
@@ -8388,6 +8398,31 @@ select is(gear.is_caller_set_up(), false, 'Lee has not finished setup');
 select throws_ok($$select gear.save_item('TEST uninvited', 'tent')$$, '42501', null, 'someone never set up cannot save an item');
 select throws_ok($$select * from gear.list_contents(1)$$, '42501', null, 'or read a list');
 select throws_ok($$select * from gear.list_weight(1)$$, '42501', null, 'or a list''s weights');
+select tests.clear_authentication();
+
+-- A household two GearForge users share is counted once in the totals.
+-- Mo and Jo share Mo's household (the owner adds Jo, as sharing will).
+select tests.create_user('au-mo@example.test') as mo \gset
+select tests.create_user('au-jo@example.test') as jo \gset
+insert into gear.profile_setting (profile_id) values (:'mo'::uuid);
+select tests.authenticate_as(:'ada'::uuid);
+create temporary table shared_before as select * from gear.admin_report();
+select tests.clear_authentication();
+insert into gear.profile_setting (profile_id) values (:'jo'::uuid);
+select tests.authenticate_as(:'mo'::uuid);
+select forge.ensure_profile() as mo_household \gset
+insert into forge.item (name) values ('TEST shared a'), ('TEST shared b');
+insert into forge.collection (collection_type_id, name)
+select t.id, 'TEST shared ' || t.key from forge.collection_type t where t.key in ('kit', 'trip');
+select tests.clear_authentication();
+insert into forge.household_member (household_id, profile_id, role) values (:mo_household, :'jo'::uuid, 'member');
+select tests.authenticate_as(:'ada'::uuid);
+select results_eq(
+  $$select r.gear_user_count - b.gear_user_count, r.item_count - b.item_count, r.kit_count - b.kit_count,
+           r.trip_count - b.trip_count
+    from gear.admin_report() r, shared_before b$$,
+  $$values (1, 2, 1, 1)$$,
+  'a household two people share counts its items, kits and trips once in the totals');
 select tests.clear_authentication();
 
 select * from finish();
@@ -8907,7 +8942,7 @@ git commit -m "Task 9: invites, the beta gate on setup, suspend, and the admin f
 - Studio, schema `gear`: table `invite` with RLS on and no policies; `profile_setting` has `is_suspended` and two policies (read and change your own), no insert policy.
 - Studio, SQL editor: `select * from gear.invite` shows the two sample invites, one pending and one used by Sam. (The SQL editor runs as the owner; the tests prove the access rules.)
 - The PR's diff for the four replaced tests: `01000` (test 9's named list and tests 16 to 19), `01100` (test 4, and where the fixture rows come from), `01300` and `01400` (one fixture statement each).
-- The PR's `activity.md` shows the suite passing (551 tests).
+- The PR's `activity.md` shows the suite passing (552 tests).
 
 ---
 
@@ -12808,7 +12843,7 @@ git commit -m "Task 13: README and the full check for v1.1"
 *(Architect's draft, 2026-11-22; revised 2026-11-24 after plan-adversary round 1 (0 High, 3 Med, 5 Low) and Shawn's answers to D1 to D5 and D25 to D27. Tasks 1 to 8 and their notes above are unchanged. The only edits above Task 9 are the v1.1 lines in the header, Global Constraints 1, 4, 7, 9, 16 and 17, the new Global Constraints 18, and Review Focus 13 to 21.)*
 
 **How the code was checked.** Every file in Tasks 9 to 13 was written in a scratch copy of the repository, one snapshot per task, and this file was generated from those snapshots, so each block is the tested file byte for byte.
-- **SQL**, on a fresh throwaway Supabase stack on the loop server for each round: its own `project_id`, ports 55411 to 55416, and GearForge's, Campsites' and ForgeDB's stacks untouched. ForgeDB v0.2.1's files are on `main`. `supabase db reset` and `supabase test db` give **551** tests: 437 from v1 and v0.2.1, plus 4 in `01000`, 29 in `01500`, 38 in `01600`, 17 in `01700` and 26 in `01800`. `01100`, `01300` and `01400` keep their counts. The seed applies inside the reset and re-runs cleanly. Round 0 also checked the Task 9 step states, each with a reset and the whole suite. After Step 1 (only the new `01000`), all 19 of `01000`'s tests pass before any definer function exists. After Step 2, the suite passes, while the same state with v1's `01100` fails its tests 4 to 7. Steps 3 and 6 pass too. In round 1, Step 6 also carries the two fixture lines that `01300` and `01400` need once the set-up check lands.
+- **SQL**, on a fresh throwaway Supabase stack on the loop server for each round: its own `project_id`, ports 55411 to 55416, and GearForge's, Campsites' and ForgeDB's stacks untouched. ForgeDB v0.2.1's files are on `main`. `supabase db reset` and `supabase test db` give **552** tests: 437 from v1 and v0.2.1, plus 4 in `01000`, 29 in `01500`, 39 in `01600`, 17 in `01700` and 26 in `01800`. `01100`, `01300` and `01400` keep their counts. The seed applies inside the reset and re-runs cleanly. Round 0 also checked the Task 9 step states, each with a reset and the whole suite. After Step 1 (only the new `01000`), all 19 of `01000`'s tests pass before any definer function exists. After Step 2, the suite passes, while the same state with v1's `01100` fails its tests 4 to 7. Steps 3 and 6 pass too. In round 1, Step 6 also carries the two fixture lines that `01300` and `01400` need once the set-up check lands.
 - **The app**, at each task's end state: `npm run lint`, `npm run typecheck` and `vite build` pass with no warnings on Node 24, and `ralphloop/app-check.sh` passes in `gearforge-claude-worker:latest` (Node 22) against the throwaway stack. That includes the console check's crawl: the admin's 12 pages include `/admin`, `/admin/users`, `/admin/invites` and `/admin/types`, while Pat's 25 and Sam's 16 never reach `/admin`.
 - **End to end, like the loop:** a scratch `main` was set to `main` plus this plan, then Tasks 9 to 13 were taken in order. Each task's files went on a branch from that `main`, the gate ran (reset, test, seed, types, app check), then that task's Verify block ran exactly as written here, extracted from the plan on `main`, inside the worker image. Each task was then squashed onto `main` before the next. Every command gave its `# expect:` result.
 - **Browser checks**: the setup check (20 cases), the admin check (20) and the paging check (16) pass, and v1's weight, gear (12), kit (12) and trip (18) checks still pass on the finished app. v1's auth check isn't rerun (decisions file, D21).
@@ -12822,12 +12857,13 @@ git commit -m "Task 13: README and the full check for v1.1"
 - **F5:** `RequireAuth` loads the account again on every move to another page (D29). The setup check suspends Sam while his tab is open, clicks a Nav link, and sees the paused page.
 - **F6 (D26, approved):** `save_item`, `list_contents` and `list_weight` refuse anyone with no settings row (`gear.is_caller_set_up()`; `01600` 35 to 38). `01300` and `01400` gain one fixture statement each (Global Constraints 4), and Task 9's Verify shows those are their only changes.
 - **F7:** `loadItems()` orders by name, then id (D30). The paging check adds two items with the same name and pages between them in id order.
+- **Code review (after round 1):** `admin_report` summed each person's counts, so a household two people share would be counted twice. Its item, kit and trip totals now count once per household, across the households that have at least one GearForge user. `01600` test 39 shares one household between two people and expects its 2 items, 1 kit and 1 trip once; the old sum-of-people form fails it (break-tested).
 - **F8 (D27, approved):** accepted. The Make admin dialog, the Gear types page and the README say the admin flag and the types are shared by every ForgeDB app on the project.
 
 **Break-tests, SQL.** Each change was applied to a freshly reset scratch database, and the whole suite was run. It failed as shown; then the database was reset again. (Round 1 numbers.)
 - `admin_users` without its admin check: `01000` 16, `01600` 5, `01800` 11. `admin_create_invite` without it: `01000` 16, `01500` 7, `01800` 3. A statement before `admin_list_types`' checks: `01000` 16. A nested block before `admin_revoke_invite`'s checks: `01000` 16. A `declare` default with a query in `admin_create_invite`: `01000` 16. An unlisted definer function in `gear`: `01000` 9 and 17. `anon` usage and execute on `admin_report`: `01000` 6 and 8.
 - `redeem_invite` reusing a used invite: `01500` 20, 21, 26 and 27; accepting a revoked one: 27; letting anyone set up without a code: 14 to 16, 19 to 21, 26 and 27. A select grant and policy on `gear.invite`: `01500` 2 and 10. The v1 insert grant and policy back on `gear.profile_setting`: `01100` 4. `admin_list_invites` showing used codes: `01500` 26.
-- `admin_set_admin` without the self guard: `01600` 13; without the last-admin guard: 17; making a suspended person admin: 25. `admin_set_suspended` without the self guard: 19; suspending an admin: 22. An update grant on `is_suspended`: 31. `save_item` ignoring suspend: 28; `list_contents` ignoring it: 29. `save_item` serving someone never set up: 36; `list_contents`: 37. `admin_report` counting 30 days as 7: 4.
+- `admin_set_admin` without the self guard: `01600` 13; without the last-admin guard: 17; making a suspended person admin: 25. `admin_set_suspended` without the self guard: 19; suspending an admin: 22. An update grant on `is_suspended`: 31. `save_item` ignoring suspend: 28; `list_contents` ignoring it: 29. `save_item` serving someone never set up: 36; `list_contents`: 37. `admin_report` counting 30 days as 7: 4. `admin_report` summing people's counts instead of households': 39.
 - `admin_users` with an extra column holding an item name: `01800` 22 and 23.
 - `admin_add_type` without lower-casing: `01700` 1 to 5; with only one of the four traits: 3. `admin_rename_type` changing the key: 9.
 - The F3 race, in two concurrent sessions, with and without the lock (above).
@@ -12853,7 +12889,7 @@ git commit -m "Task 13: README and the full check for v1.1"
 - Single-use, revoked and bad invites: `01500` 16 to 27.
 - Setup without an invite fails for a non-admin and works for an admin: `01500` 14, 15, 28 and 29, and `01100` 4. Never-set-up callers are refused: `01600` 35 to 38.
 - Suspended users refused by gear functions: `01600` 27 to 34.
-- The report and user counts match a fixture: `01600` 1 to 4.
+- The report and user counts match a fixture: `01600` 1 to 4, and 39 for a shared household.
 - No admin function returns any item, kit or trip name: `01800` 22 to 26.
 - New types get the four fields, and rename keeps the key: `01700` 1 to 13.
 - Browser: the admin pages as admin, their absence and the redirect for Pat, and the invite round trip are Task 11's admin check (and Task 10's setup check). Paging with a filter is Task 12's paging check.
