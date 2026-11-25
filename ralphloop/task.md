@@ -6935,7 +6935,7 @@ The first v1.1 task, and the one with its security rules: every admin function i
 
 **Interfaces:** Consumes: `forge_private.is_app_admin()`, `public.profile (id, display_name, is_admin)`, `auth.users (email, created_at, last_sign_in_at)`, `forge.item`, `forge.collection`, `forge.collection_type`, `forge.household_member`, `forge.type`, `forge.trait`, `forge.type_trait`, `extensions.gen_random_bytes` (ForgeDB and Supabase); `gear.profile_setting`, `gear.list_contents`, `gear.list_weight`, `gear.save_item` and the seed's users (Tasks 3 and 4). Produces: column `gear.profile_setting.is_suspended boolean not null default false` (no client insert or update grant; the insert grant and the policy "people create their own unit setting" are gone); `gear.is_caller_suspended() returns boolean` and `gear.is_caller_set_up() returns boolean` (invoker); table `gear.invite (id, code text unique 22 URL-safe characters, note, created_by, created_at, used_by, used_at, revoked_at)` with RLS on and no client grant; security definer functions, `execute` to `authenticated` only: `gear.redeem_invite(p_code text) returns void`, `gear.admin_create_invite(p_note text) returns text` (the code), `gear.admin_list_invites() returns table (invite_id int, code text, note text, status text, created_at, created_by_name text, used_at, used_by_email text, revoked_at)` (code null unless pending; status `pending`, `used` or `revoked`), `gear.admin_revoke_invite(p_invite_id int)`, `gear.admin_users() returns table (profile_id uuid, email text, display_name text, is_admin boolean, is_suspended boolean, created_at, last_sign_in_at, item_count int, kit_count int, trip_count int, last_change_at)` (GearForge users only: decisions file, D2), `gear.admin_report() returns table (gear_user_count, active_7_day_count, active_30_day_count, suspended_count, admin_count, invite_pending_count, invite_used_count, item_count, kit_count, trip_count int)`, `gear.admin_set_admin(p_profile_id uuid, p_is_admin boolean)` (never makes a suspended person an admin), `gear.admin_set_suspended(p_profile_id uuid, p_is_suspended boolean)` (never suspends an admin; D25), `gear.admin_list_types() returns table (key text, name text, item_count int)`, `gear.admin_add_type(p_name text) returns text` (the key), `gear.admin_rename_type(p_key text, p_name text)`; `gear.list_contents`, `gear.list_weight` and `gear.save_item` refuse a suspended caller and a caller who never finished setup (same signatures; D26); the seed's two sample invites (`devPendingInvite000001` pending, `devUsedInvite000000001` used by Sam).
 
-- [ ] **Step 1: Replace `supabase/tests/01000_gear_conventions.test.sql`**
+- [x] **Step 1: Replace `supabase/tests/01000_gear_conventions.test.sql`**
 
 The v1.1 catalog rules come first, so they judge every definer function as soon as its migration lands. Test 9 now names the only gear functions that may be `security definer`; tests 16 to 19 are new. With no definer function yet, all 19 pass at this step. This replacement is allowed by Global Constraints 4 and nothing else in this file changes.
 
@@ -7102,7 +7102,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 2: Write `supabase/migrations/20261121000100_create_invite.sql`, and replace `supabase/tests/01100_profile_setting.test.sql`**
+- [x] **Step 2: Write `supabase/migrations/20261121000100_create_invite.sql`, and replace `supabase/tests/01100_profile_setting.test.sql`**
 
 They land together: the migration revokes the client insert on `gear.profile_setting`, which v1's test 4 relied on, so the gate after this step needs the new `01100` (Global Constraints 4). Don't run the migration by hand (Global Constraints 5).
 
@@ -7402,7 +7402,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 3: Write `supabase/tests/01500_invite.test.sql`**
+- [x] **Step 3: Write `supabase/tests/01500_invite.test.sql`**
 
 Create `supabase/tests/01500_invite.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -7514,7 +7514,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 4: Write `supabase/migrations/20261121000200_create_admin_users.sql`**
+- [x] **Step 4: Write `supabase/migrations/20261121000200_create_admin_users.sql`**
 
 Create `supabase/migrations/20261121000200_create_admin_users.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -7733,7 +7733,7 @@ revoke execute on function gear.admin_set_suspended(uuid, boolean) from public, 
 grant execute on function gear.admin_set_suspended(uuid, boolean) to authenticated;
 ~~~
 
-- [ ] **Step 5: Write `supabase/migrations/20261121000300_create_admin_types.sql`**
+- [x] **Step 5: Write `supabase/migrations/20261121000300_create_admin_types.sql`**
 
 Create `supabase/migrations/20261121000300_create_admin_types.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -7851,7 +7851,7 @@ revoke execute on function gear.admin_rename_type(text, text) from public, anon;
 grant execute on function gear.admin_rename_type(text, text) to authenticated;
 ~~~
 
-- [ ] **Step 6: Write `supabase/migrations/20261121000400_refuse_suspended_callers.sql`, and replace `01300` and `01400`**
+- [x] **Step 6: Write `supabase/migrations/20261121000400_refuse_suspended_callers.sql`, and replace `01300` and `01400`**
 
 The v1 functions' signatures, attributes, grants and queries stay exactly as they are; each gains two checks first: not suspended, and set up (a settings row; decisions file, D26). `gear.list_contents` and `gear.list_weight` become `plpgsql` so they can raise. v1's `01300_list_contents.test.sql` and `01400_save_item.test.sql` call these functions as test users with no settings row, so they land in this step with one fixture statement added (the owner sets both users up, as setup would) and nothing else changed (Global Constraints 4).
 
@@ -8249,7 +8249,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 7: Write the admin tests `01600`, `01700` and `01800`**
+- [x] **Step 7: Write the admin tests `01600`, `01700` and `01800`**
 
 `01600` makes its fixture admin the only admin for the last-admin guard, and makes one person both admin and suspended by hand (as only the owner could); both roll back.
 
@@ -8585,7 +8585,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 8: Write `supabase/seed.sql` with the sample invites**
+- [x] **Step 8: Write `supabase/seed.sql` with the sample invites**
 
 Task 4's seed, unchanged, plus one block at the end: two sample invites with fixed codes, so a re-run adds nothing.
 
@@ -8849,7 +8849,7 @@ begin
 end $$;
 ~~~
 
-- [ ] **Step 9: Verify Task 9**
+- [x] **Step 9: Verify Task 9**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3.
 
@@ -8929,7 +8929,7 @@ timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app 
 # expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"
 ```
 
-- [ ] **Step 10: Commit Task 9**
+- [x] **Step 10: Commit Task 9**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

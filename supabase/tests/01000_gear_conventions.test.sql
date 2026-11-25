@@ -1,8 +1,13 @@
 -- GearForge's own rules, checked from the catalog like ForgeDB's 00100, so
 -- they hold for every gear table and function later migrations add. Each
 -- test lists the offenders, so a failure names exactly what to fix.
+-- v1.1 (spec 2026-11-21, section 4): test 9 names the only gear functions
+-- that may be security definer (the admin functions and redeem_invite), and
+-- tests 16 to 19 hold those to their rules: the check comes first, before
+-- anything else runs (no default in a declare section, no block before it),
+-- and only authenticated may call them.
 begin;
-select plan(15);
+select plan(19);
 
 create temporary view gear_table as
   select c.oid, c.relname, c.relrowsecurity
@@ -10,9 +15,17 @@ create temporary view gear_table as
   where c.relnamespace = 'gear'::regnamespace and c.relkind in ('r', 'p');
 
 create temporary view gear_function as
-  select p.oid, p.proname, p.proconfig, p.prosecdef
+  select p.oid, p.proname, p.proconfig, p.prosecdef, p.proacl, p.prosrc, l.lanname
   from pg_catalog.pg_proc p
+  join pg_catalog.pg_language l on l.oid = p.prolang
   where p.pronamespace = 'gear'::regnamespace;
+
+-- The only gear functions that may run as their owner (spec section 4).
+create temporary table definer_allowed (proname text primary key);
+insert into definer_allowed values
+  ('admin_add_type'), ('admin_create_invite'), ('admin_list_invites'), ('admin_list_types'),
+  ('admin_rename_type'), ('admin_report'), ('admin_revoke_invite'), ('admin_set_admin'),
+  ('admin_set_suspended'), ('admin_users'), ('redeem_invite');
 
 -- Nothing in public (ADR 0003): ForgeDB's profile table and its sign-up
 -- trigger function are the only objects there that any migration made.
@@ -57,8 +70,9 @@ select is(
   null, 'anon can execute no gear function');
 
 select is(
-  (select array_agg(proname::text order by proname collate "C") from gear_function where prosecdef),
-  null, 'no gear function is security definer (ForgeDB''s functions check access; gear runs as the caller)');
+  (select array_agg(proname::text order by proname collate "C") from gear_function
+   where prosecdef and proname not in (select d.proname from definer_allowed d)),
+  null, 'no gear function is security definer except the admin functions and redeem_invite (v1.1)');
 
 select is(
   (select array_agg(t.relname || '.' || c.conname order by t.relname collate "C", c.conname collate "C")
@@ -109,6 +123,36 @@ select is(
   array['profile: people read the profiles they are connected to', 'profile: users read their own profile',
         'profile: users update their own profile'],
   'public has no policy except ForgeDB''s three on profile');
+
+-- v1.1: the rules for the security definer functions. The declare section
+-- may hold only plain declarations (a name and a type: no default and no
+-- block), so nothing can run before the checks.
+select is(
+  (select array_agg(proname::text order by proname collate "C") from gear_function
+   where prosecdef and proname like 'admin\_%'
+     and (lanname <> 'plpgsql'
+          or pg_catalog.regexp_replace(prosrc, '\s+', ' ', 'g') !~
+             '^ ?(declare( [a-z_][a-z0-9_]* [a-z0-9_.\[\]]+;)+ )?begin if not forge_private\.is_app_admin\(\) then raise exception ''[^'']*'' using errcode = ''42501''; end if; if gear\.is_caller_suspended\(\) then raise exception ''[^'']*'' using errcode = ''42501''; end if;')),
+  null, 'every security definer admin function starts with the admin check, then the suspended check, before anything else runs');
+
+select is(
+  (select array_agg(proname::text order by proname collate "C") from gear_function
+   where prosecdef and proname not like 'admin\_%'
+     and (lanname <> 'plpgsql'
+          or pg_catalog.regexp_replace(prosrc, '\s+', ' ', 'g') !~
+             '^ ?(declare( [a-z_][a-z0-9_]* [a-z0-9_.\[\]]+;)+ )?begin if auth\.uid\(\) is null then raise exception ''[^'']*'' using errcode = ''42501''; end if;')),
+  null, 'every other security definer gear function starts by refusing a caller who isn''t signed in');
+
+select is(
+  (select array_agg(proname::text order by proname collate "C") from gear_function
+   where proacl is null
+      or exists (select 1 from pg_catalog.aclexplode(proacl) a where a.grantee = 0 and a.privilege_type = 'EXECUTE')),
+  null, 'no gear function can be executed by PUBLIC (execute is revoked, then granted by name)');
+
+select is(
+  (select array_agg(proname::text order by proname collate "C") from gear_function
+   where prosecdef and not has_function_privilege('authenticated', oid, 'execute')),
+  null, 'authenticated can execute every security definer gear function (anon can''t: test 8)');
 
 select * from finish();
 rollback;

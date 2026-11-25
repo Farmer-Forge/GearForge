@@ -5,6 +5,9 @@ select plan(18);
 
 select tests.create_user('si-pat@example.test') as pat \gset
 select tests.create_user('si-sam@example.test') as sam \gset
+-- v1.1: the gear functions serve only people who have finished setup (a
+-- settings row), so both are set up here, by the owner, as setup would.
+insert into gear.profile_setting (profile_id) values (:'pat'::uuid), (:'sam'::uuid);
 create temporary view saved as
   select i.id, i.name, ty.key as type_key,
          (select string_agg(tr.key || '=' || coalesce(v.value_text, v.value_num::text, v.value_bool::text, v.value_date::text), ','

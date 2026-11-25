@@ -11,6 +11,9 @@ select plan(24);
 
 select tests.create_user('lc-pat@example.test') as pat \gset
 select tests.create_user('lc-sam@example.test') as sam \gset
+-- v1.1: the gear functions serve only people who have finished setup (a
+-- settings row), so both are set up here, by the owner, as setup would.
+insert into gear.profile_setting (profile_id) values (:'pat'::uuid), (:'sam'::uuid);
 create temporary table k as
   select (select id from forge.collection_type where key = 'kit') as kit,
          (select id from forge.collection_type where key = 'trip') as trip,

@@ -1,5 +1,9 @@
 -- gear.profile_setting: your own row only (spec sections 6 and 13).
 -- Pat and Sam are two people in separate households.
+-- v1.1 (spec 2026-11-21, section 4): nobody inserts their own row any more;
+-- first-time setup goes through gear.redeem_invite() (01500), so the rows
+-- here are made by the owner, as the function would make them. Test 4 is
+-- now that refusal; every other test is v1's.
 begin;
 select plan(19);
 
@@ -13,7 +17,11 @@ select col_default_is('gear', 'profile_setting', 'weight_unit', 'imperial', 'the
 select tests.authenticate_as(:'pat'::uuid);
 select is((select count(*) from gear.profile_setting where profile_id = :'pat'::uuid), 0::bigint,
   'before setup there is no row, which the app reads as the defaults');
-select lives_ok(format($$insert into gear.profile_setting (profile_id) values (%L)$$, :'pat'), 'a person creates their own setting');
+select throws_ok(format($$insert into gear.profile_setting (profile_id) values (%L)$$, :'pat'), '42501', null,
+  'a person cannot insert their own setting (setup goes through gear.redeem_invite)');
+select tests.clear_authentication();
+insert into gear.profile_setting (profile_id) values (:'pat'::uuid);
+select tests.authenticate_as(:'pat'::uuid);
 select is((select weight_unit from gear.profile_setting where profile_id = :'pat'::uuid), 'imperial', 'and gets imperial by default');
 select throws_ok($$update gear.profile_setting set weight_unit = 'stones'$$, '23514', null, 'a weight unit other than metric or imperial is rejected');
 update gear.profile_setting set weight_unit = 'metric' where profile_id = :'pat'::uuid;
@@ -31,8 +39,8 @@ select is((select count(*) from gear.profile_setting), 0::bigint, 'another perso
 select is((select count(*) from gear.profile_setting where profile_id = :'pat'::uuid), 0::bigint,
   'another person cannot read a setting by its profile id');
 update gear.profile_setting set weight_unit = 'imperial' where profile_id = :'pat'::uuid;
-insert into gear.profile_setting (profile_id, weight_unit) values (:'sam'::uuid, 'imperial');
 select tests.clear_authentication();
+insert into gear.profile_setting (profile_id, weight_unit) values (:'sam'::uuid, 'imperial');
 select is((select weight_unit from gear.profile_setting where profile_id = :'pat'::uuid), 'metric',
   'another person''s update changes nothing');
 -- An update with no where clause reaches every row the update policy allows

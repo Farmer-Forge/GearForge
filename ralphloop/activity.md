@@ -375,3 +375,65 @@ The database is as I found it: 3 auth users, and Pat's data is unchanged. The re
 
 For the person merging: this is a docs task plus a regression pass, and nothing in it changes code. Please read the README's hosted-project note on exposed schemas (forge and gear, never forge_private).
 RATIFIED: Task 8
+
+## Task 9, call 1
+Step 1: replaced supabase/tests/01000_gear_conventions.test.sql verbatim from the plan block. pgtap is not installed, so ran it in a rolled-back transaction with create extension pgtap schema extensions: 19/19 ok. Step 2 is next.
+
+## Task 9, call 2
+Step 2: wrote 20261121000100_create_invite.sql and the new 01100 test, copied verbatim from the plan blocks. Applied in a rolled-back transaction with pgtap: 01100 gives 19/19 ok, and 01000 still passes with the migration. Step 3 is next.
+
+## Task 9, call 3
+Step 3: wrote supabase/tests/01500_invite.test.sql verbatim from the plan. The 20261121000100 migration was already applied in the local DB, so ran only the test in its rolled-back transaction with pgtap: 29/29 ok, no not-ok or errors. Step 4 is next.
+
+## Task 9, call 4
+Step 4: wrote 20261121000200_create_admin_users.sql verbatim from the plan (admin_users, admin_report, admin_set_admin, admin_set_suspended). Applied in a rolled-back transaction with ON_ERROR_STOP: it creates all four functions without error. Not applied permanently; its tests (01600 to 01800) come in Step 7. Step 5 is next.
+
+## Task 9, call 5
+Step 5: wrote 20261121000300_create_admin_types.sql verbatim from the plan (admin_list_types, admin_add_type, admin_rename_type). Applied in a rolled-back transaction with ON_ERROR_STOP: all three functions create fine. Not applied permanently; tests come in Step 7. Step 6 is next.
+
+## Task 9, call 6
+Step 6: wrote 20261121000400_refuse_suspended_callers.sql and replaced 01300 and 01400, all verbatim from the plan (extracted with awk; no python here). The tests differ from v1 only by the one fixture insert into gear.profile_setting. Applied the migration plus each test in a rolled-back transaction with pgtap: 01300 24/24 ok, 01400 18/18 ok. Migration not applied permanently. Step 7 is next.
+
+## Task 9, call 7
+Step 7: wrote 01600, 01700 and 01800 verbatim from the plan (sed-extracted between the ~~~sql fences). The migrations 0100 to 0400 were already applied in the local DB, so ran each test alone in a rolled-back transaction with pgtap: 01600 39/39 ok, 01700 17/17 ok, 01800 26/26 ok, no not-ok or errors. Step 8 (seed.sql) is next.
+
+## Task 9, call 8
+Step 8: replaced supabase/seed.sql verbatim from the plan (v1 seed plus the invite block). Ran it twice against the local DB with ON_ERROR_STOP: no errors, two dev invites present (one pending, one used by Sam), re-run adds nothing. Step 9 (verify) is next.
+
+## Task 9, call 9
+Step 9: ran the whole verify block: every expected result matched (13 MATCH, FORGEDB OK, pg_prove PASS, seed rerun, function list, REST 403s and 401, app check passed with 52 page loads). Step 10 (commit) is next.
+
+## Task 9, call 10
+Step 10: commit step. Working tree was clean; all 13 files plus database.types.ts appear in `git log main..HEAD` (checkpoint commits), so nothing to commit. Task 9 done.
+
+TASK 9 COMPLETE
+
+## Task 9, ratify
+What I ran: every command of Task 9 Step 9 (Verify), exactly as written, from the worktree root. All gave their expected output: 13 MATCH (plan-match on all 4 migrations, 8 tests and seed.sql); FORGEDB v0.2.1 OK with counts 15 and 17; pg_prove Result: PASS (26 files, 552 tests); SEED RERUN OK and the re-run added no invite; the prosecdef list matches; 01300/01400 gain only the one fixture statement and its comment; gear policies are only the read and change policies; Pat gets 403 on all four admin reads and the invite table; the admin's REST admin_users gives admin:true:0:0:0 pat:false:27:3:2 sam:false:5:2:1; anon redeem gives 401 and the invite stays pending; only 01000/01100/01300/01400 show as modified; the private-details, public-schema, service-role, loop/config, ticks-only and unlisted-files checks are all clean; app-check.sh exit 0 with "CONSOLE CHECK PASSED: 52 page loads, no console errors."
+
+What I tried to break, through REST with the seed users' tokens:
+- Pat (not an admin) calling admin_set_admin on themself, admin_set_suspended, admin_create_invite, admin_revoke_invite, admin_add_type and admin_rename_type: all refused with 42501.
+- anon calling the admin and gear functions: 401.
+- Pat sending a PATCH for gear.profile_setting.is_suspended, a PATCH for public.profile.is_admin, and an insert into profile_setting: all refused (no grant).
+- Sam reading profile_setting: sees only their own row.
+- Sam, who is already set up, redeeming the pending code: does nothing, and the invite stays pending.
+- The admin removing their own flag or suspending themself: refused.
+- The report, invite list and type list: they return counts, emails, display names and notes only. No item, kit or trip names.
+
+Inside a psql transaction that I rolled back (two throwaway auth users, set as role authenticated with JWT claims), I tested these, all refused or allowed as the spec says:
+- Not set up: save_item and list_contents are refused (42501). redeem_invite is refused with a null code and with the used code. A padded pending code works. A second person then can't use the same code.
+- Admin rules: an admin can suspend a GearForge user. Making a suspended person an admin is refused (23514). Suspending someone who never set up is refused (22023). Suspending an admin is refused (23514). Unsuspend works, and so does suspending again.
+- Suspended person: save_item, list_weight and list_contents are all refused (42501).
+- Type rules: add type is refused for a blank name, a name starting with a digit (22023) and a key already taken (23505). A new type gets exactly 4 type_trait rows. Renaming an unknown key is refused (22023).
+- A newly made admin can set up without a code, run the report and remove the other admin, which is allowed because one admin is left.
+
+Reading the code: every admin_* function checks is_app_admin first and then the suspended check, and grants execute to authenticated only (I checked proacl). set_admin and set_suspended take the same advisory lock and check again after it, in volatile plpgsql, so the second check sees a fresh snapshot. redeem_invite locks per user and marks the code used with a guarded UPDATE ... RETURNING, so two people can't both use one code. I did not run the two-session race test, because it would need committed users in the shared database. The locking reads as correct.
+
+Diff review: no ForgeDB file and no existing migration changed (sha256 checks pass). Nothing is created in public. config.toml and ralphloop/ are unchanged apart from ticks. database.types.ts only gained the generated function types. No .env file, URL or key in the source. Only the files on the Files line changed, and all of them match the plan. The four replaced tests are exactly the plan's versions, as Global Constraints 4 allows.
+
+For the person merging:
+1. As the spec accepts, a suspended person can still reach their own rows through ForgeDB's raw API. Only the gear functions refuse them.
+2. admin_users leaves out the spec's uses_gear and uses_campsites columns, per decisions file D2.
+3. The seed re-run in Verify refreshes the seed's timestamps.
+I saw none of the activity log's text, and the database is left as I found it, apart from the seed re-run that Verify itself does.
+RATIFIED: Task 9

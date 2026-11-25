@@ -236,3 +236,20 @@ begin
     select v_lake, t.id, date '2026-07-04' from forge.trait t where t.key in ('trip_start', 'trip_end');
   end if;
 end $$;
+
+-- v1.1: two sample invites, so the admin's invite page has something to
+-- show: one pending, and one Sam used. Fixed codes, so a re-run adds nothing
+-- (and never brings back one revoked in the review app). The pending code is
+-- a real invite on a local stack: /sign-up?invite=devPendingInvite000001.
+do $$
+begin
+  if to_regclass('gear.invite') is null then
+    return;
+  end if;
+  insert into gear.invite (code, note, created_by, created_at) values
+    ('devPendingInvite000001', 'Sample: a pending invite', '9ea70000-0000-4000-8000-000000000001', now() - interval '2 days'),
+    ('devUsedInvite000000001', 'Sample: Sam''s invite', '9ea70000-0000-4000-8000-000000000001', now() - interval '10 days')
+  on conflict (code) do nothing;
+  update gear.invite set used_by = '9ea70000-0000-4000-8000-000000000003', used_at = now() - interval '9 days'
+  where code = 'devUsedInvite000000001' and used_at is null and revoked_at is null;
+end $$;
