@@ -14,17 +14,20 @@ function linkClass({ isActive }: { isActive: boolean }): string {
 
 type NavProps = {
   displayName?: string | null;
+  isAdmin?: boolean;
   onSignOut?: () => void;
 };
 
-// Rendered once by the signed-in layout for every signed-in page (Design.md: Nav).
-export default function Nav({ displayName, onSignOut }: NavProps) {
+// Rendered once by the signed-in layout for every signed-in page (Design.md:
+// Nav). App admins also get an Admin link.
+export default function Nav({ displayName, isAdmin = false, onSignOut }: NavProps) {
+  const links = isAdmin ? [...LINKS, { to: '/admin', label: 'Admin' }] : LINKS;
   return (
     <nav className="bg-white border-b border-gray-200 h-11 flex items-center gap-4 px-3 sm:px-4">
       <Link to="/" className="text-sm font-semibold text-gray-900">
         GearForge
       </Link>
-      {LINKS.map((l) => (
+      {links.map((l) => (
         <NavLink key={l.to} to={l.to} className={linkClass}>
           {l.label}
         </NavLink>

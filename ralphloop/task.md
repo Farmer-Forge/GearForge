@@ -11081,7 +11081,7 @@ It renders and passes the gate, and also:
 If you keep wanting to deviate from `Design.md` for the same reason, the design system is missing something. Add it to `Design.md` properly; never deviate quietly.
 ~~~
 
-- [ ] **Step 3: Write the Admin link in Nav**
+- [x] **Step 3: Write the Admin link in Nav**
 
 Only for app admins, so Pat's and Sam's crawls never reach `/admin` (Global Constraints 16).
 

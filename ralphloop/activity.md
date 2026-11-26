@@ -475,3 +475,6 @@ Step 1: extracted admin.ts, dates.ts (formatDay) and vocabulary.ts (forgetVocabu
 
 ## Task 11, call 2
 Step 2: extracted Figures, RequireAdmin, the four admin pages, App.tsx, Design.md and style-task.md from the plan blocks with awk. Verified tsc -b, eslint src clean, and app-check passes (52 page loads, no console errors). Step 3 adds the Admin link to Nav.
+
+## Task 11, call 4
+Step 3: extracted Nav.tsx and RequireAuth.tsx from the plan blocks with awk (Admin link only when isAdmin). Verified tsc -b, eslint src clean, and app-check passes (56 page loads, no console errors). Step 4 is the verify step.
