@@ -10019,7 +10019,7 @@ export function forgetVocabulary(): void {
 }
 ~~~
 
-- [ ] **Step 2: Write Figures, RequireAdmin and the four admin pages, and add them to Design.md**
+- [x] **Step 2: Write Figures, RequireAdmin and the four admin pages, and add them to Design.md**
 
 Figures is a new shared component, so `Design.md` gains it in this step (`docs/superpowers/style-task.md`), with the admin badge tones and the Admin link that Step 3 adds to Nav. The pages are reachable only by typing their address until Step 3.
 

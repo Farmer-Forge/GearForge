@@ -472,3 +472,6 @@ RATIFIED: Task 10
 
 ## Task 11, call 1
 Step 1: extracted admin.ts, dates.ts (formatDay) and vocabulary.ts (forgetVocabulary) from the plan blocks with awk. Verified tsc -b and eslint src/lib clean. Step 2 writes Figures, RequireAdmin and the admin pages.
+
+## Task 11, call 2
+Step 2: extracted Figures, RequireAdmin, the four admin pages, App.tsx, Design.md and style-task.md from the plan blocks with awk. Verified tsc -b, eslint src clean, and app-check passes (52 page loads, no console errors). Step 3 adds the Admin link to Nav.

@@ -1,6 +1,11 @@
 import { Route, Routes } from 'react-router';
+import RequireAdmin from './components/auth/RequireAdmin.tsx';
 import RequireAuth from './components/auth/RequireAuth.tsx';
 import PublicLayout from './components/PublicLayout.tsx';
+import AdminInvitesPage from './pages/admin/AdminInvitesPage.tsx';
+import AdminPage from './pages/admin/AdminPage.tsx';
+import AdminTypesPage from './pages/admin/AdminTypesPage.tsx';
+import AdminUsersPage from './pages/admin/AdminUsersPage.tsx';
 import GearListPage from './pages/gear/GearListPage.tsx';
 import ItemFormPage from './pages/gear/ItemFormPage.tsx';
 import HomePage from './pages/HomePage.tsx';
@@ -36,6 +41,12 @@ export default function App() {
         <Route path="/trips" element={<TripListPage />} />
         <Route path="/trips/new" element={<NewTripPage />} />
         <Route path="/trips/:tripId" element={<TripDetailPage />} />
+        <Route element={<RequireAdmin />}>
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/invites" element={<AdminInvitesPage />} />
+          <Route path="/admin/types" element={<AdminTypesPage />} />
+        </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
