@@ -452,3 +452,20 @@ Step 3: ran every Verify command as written (via a script extracted from the pla
 ## Task 10, call 5
 Step 4: `git commit` had nothing to commit (clean tree). Confirmed with `git log main..HEAD --stat` that src/auth/account.ts, invite.ts, session.tsx, RequireAuth.tsx, SetupPage.tsx, SignInPage.tsx and SignUpPage.tsx are all in the checkpoint commits. Step treated as done.
 TASK 10 COMPLETE
+
+## Task 10, ratify
+What I ran: every command in Task 10's Step 3 Verify block, exactly as written (I pulled it out of task-section.md and ran it from the worktree root), including the cleanup lines. Results: "7 MATCH" (all seven files match the plan as it was at the merge base), app check exit 0 with "CONSOLE CHECK PASSED: 52 page loads, no console errors.", setup check 20 PASS and no FAIL (exit 0), cleanup returned 3,3,0, SUPABASE UNCHANGED, the private-details, source, UI-words, style, service-role and setup-insert greps all gave exactly their expected lines, LOOP AND CONFIG UNCHANGED, task.md ticks only (exit 1), and unlisted files (exit 1).
+
+What I read in the diff: the task changes only its seven listed files plus its four step boxes in ralphloop/task.md. There is no change under supabase/, to config.toml, to the generated types, to any test, and no .env file. There are no arbitrary Tailwind values or raw buttons. The activity log is not in the diff, and I didn't see its text.
+
+What I tried to break (REST with real tokens, and Playwright on the production build):
+- Sam PATCHing his own is_suspended flag: 42501, because there is no update grant on that column. Sam PATCHing Pat's weight_unit: 0 rows, because row level security holds. Sam reading gear.invite: 42501. Sam reading profile_setting: only his own row.
+- Anonymous call to gear.redeem_invite: refused. Sam, already set up, calling redeem_invite with the seed's pending code: it returns without touching anything, and the invite stays unused, so a set-up person can't burn invites.
+- A fresh user made through the auth API, not set up: redeem with a blank code gives 42501, with the used code gives 42501, and a direct insert into gear.profile_setting gives 42501. No settings row was created.
+- An admin who isn't set up (I made a throwaway user an admin for this), with the pending invite kept in browser storage from /sign-up?invite=...: setup showed "Welcome to GearForge", finished without a code, did NOT use up the stored invite, and cleared it from storage. Opening /setup?invite=... afterwards sent them on to /gear. There were no console errors.
+- The Verify's own check already covers the paused page: on the next click after suspension, on every page, with no Nav, and back to normal once unsuspended.
+
+Cleanup: I deleted my throwaway user (ratify-x1@gearforge.test) and reset its admin flag first. Its profile, membership and settings went with it through cascade. Afterwards: 1 admin, 0 suspended, the seed invites in their seed state (pending one unused), no check-/ratify- users left. I changed no repository files.
+
+For the person merging (by design, not defects): RequireAuth keeps the previous page on screen while the account reloads after a navigation (D29), so a newly suspended person's next page can start loading for a moment before "Access paused" replaces it. The server-side suspend checks (Task 9) are what really hold. The invite kept in browser storage is per browser (D28), so on a shared browser a later sign-up could pick up an earlier visitor's unused invite. Nav shows no Admin link yet for an admin, which the plan leaves to a later task.
+RATIFIED: Task 10
