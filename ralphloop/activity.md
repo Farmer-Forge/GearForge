@@ -485,3 +485,31 @@ Step 4: ran the whole Verify block (extracted with awk). 14 MATCH, app check exi
 ## Task 11, call 6
 Step 5: git commit had nothing to commit (clean tree). Confirmed with git log main..HEAD --stat that admin.ts, dates.ts, vocabulary.ts, Figures, RequireAdmin, Nav, RequireAuth, App.tsx, the four admin pages, Design.md and style-task.md are all in the checkpoint commits. Step treated as done.
 TASK 11 COMPLETE
+
+## Task 11, ratify
+What I ran (Step 4 of task-section.md, in order, from the worktree root):
+- plan-match on all 14 files the task gives: 14 MATCH.
+- bash ralphloop/app-check.sh: exit 0, "CONSOLE CHECK PASSED: 56 page loads, no console errors." The admin's crawl reaches /admin/users /admin/invites /admin/types (count 1); Pat's and Sam's crawls never touch /admin (count 0).
+- The pre-clean psql line: exit 0. The admin browser check (/tmp/gf-checks/admin-check.mjs, taken word for word from the plan) against the production build: 20 PASS, no FAIL, exit 0. That covers Pat having no Admin link, Pat redirected from /admin/users to /gear, the report counts, Pat's 27 items in the per-person grid, none of Pat's 32 item, kit or trip names on any admin page, no buttons on your own row, make admin / remove admin, no Suspend for an admin, suspend / unsuspend, no Make admin for a suspended person, an invite link that someone signs up and sets up through, used-by shown, revoke, add type (key made from the name, 4 traits), rename keeps the key, and the new type offered on Pat's add-item form.
+- Cleanup: 2,1,1 as expected. Pat and Sam are back to "false,false false,false".
+- Other checks: SUPABASE UNCHANGED; the private-details, source, UI-words and service-role greps, the admin-calls grep and the style self-check give exactly their expected output; LOOP AND CONFIG UNCHANGED; task.md has only its ticks; no unlisted files.
+
+What I tried to break:
+- REST, as anonymous, Pat and Sam, all ten gear.admin_* functions (list, report, create invite, add or rename type, revoke invite, set admin, set suspended). Anonymous gets 401 / 42501 (no usage on schema gear). Pat and Sam get 403 / 42501 "only an app admin can do this". No invite or type was created (counts unchanged at 2 and 33).
+- As the admin: removing the last admin gives 23514; suspending yourself gives 42501; renaming an unknown type key and adding a blank name give 22023. These match Global Constraints 9.
+- The admin_users and admin_report result columns are counts, dates, flags, email and display name only; there is no item, kit or trip name column.
+- Pat directly: no select on gear.invite (42501); gear.profile_setting returns only Pat's own row; inserting into forge.type is blocked by RLS; patching public.profile.is_admin is refused.
+- In the browser, on the production build: anonymous at /admin and /admin/types goes to /sign-in. Pat at /admin, /admin/invites, /admin/types and /admin/users goes to /gear with zero admin_* RPC requests sent and no console errors. RequireAdmin sits inside RequireAuth, which shows a spinner until both the session and the account are known, so no admin page renders before isAdmin is known.
+
+Diff review:
+- Only the 14 listed files plus this task's ticks in ralphloop/task.md changed. Nothing under supabase/ changed (no migration, test or config), and there is no hand edit of database.types.ts (no new types were needed).
+- No .env file, URL or key is committed, no catch is emptied and no console.error is overridden.
+- Every UI element goes through src/components/ui/. The Figures component is added to Design.md and style-task.md as the plan says.
+
+Worth a look when merging (not defects):
+- RequireAuth keeps the account it last loaded until a reload finishes, so a just-demoted admin can see the admin pages' frame until their next page move. The server still refuses every call.
+- There is no delete for gear types, which is by design (QC note).
+- I never saw the activity log's text.
+
+The database is left as I found it: 3 users, 2 invites, 33 types, and the seed's admin and suspended flags.
+RATIFIED: Task 11
