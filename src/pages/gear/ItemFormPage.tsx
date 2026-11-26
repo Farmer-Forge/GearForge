@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useCallback, useState, type ReactNode } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useAccount, type WeightUnit } from '../../auth/account.ts';
 import Alert from '../../components/ui/Alert.tsx';
 import Button from '../../components/ui/Button.tsx';
@@ -10,15 +10,18 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
 import EmptyState from '../../components/ui/EmptyState.tsx';
 import Input from '../../components/ui/Input.tsx';
 import PageHeader from '../../components/ui/PageHeader.tsx';
+import Pager from '../../components/ui/Pager.tsx';
 import Select from '../../components/ui/Select.tsx';
 import Spinner from '../../components/ui/Spinner.tsx';
 import WeightInput from '../../components/ui/WeightInput.tsx';
 import { errorMessage } from '../../lib/errors.ts';
+import { filterQuery, pageOf, readFilter } from '../../lib/gearFilter.ts';
 import {
   countItemEntries,
   createItem,
   deleteItem,
   loadItem,
+  loadItems,
   setItemArchived,
   updateItem,
   type GearItem,
@@ -33,19 +36,28 @@ const HINTS: Record<string, string> = {
   consumable: 'Used up on a trip, like food or fuel. It counts toward consumable weight, not base weight.',
 };
 
-const BACK = (
-  <ButtonLink to="/gear" variant="ghost">
-    ← Back to gear
-  </ButtonLink>
-);
+function Back({ listPath }: { listPath: string }) {
+  return (
+    <ButtonLink to={listPath} variant="ghost">
+      ← Back to gear
+    </ButtonLink>
+  );
+}
 
 export default function ItemFormPage() {
   const { itemId } = useParams();
   const id = itemId === undefined ? null : Number(itemId);
+  // The gear list's filter comes along in the address: Previous and Next
+  // page through exactly that list, and every way back returns to it.
+  const [params] = useSearchParams();
+  const filter = readFilter(params);
+  const query = filterQuery(filter);
+  const listPath = `/gear${query}`;
   const load = useCallback(async () => {
     const vocabulary = await loadVocabulary();
-    const item = id === null || !Number.isInteger(id) ? null : await loadItem(id);
-    return { vocabulary, item };
+    const isExisting = id !== null && Number.isInteger(id);
+    const [item, items] = isExisting ? await Promise.all([loadItem(id), loadItems()]) : [null, []];
+    return { vocabulary, item, items };
   }, [id]);
   const { state } = useLoad(load);
 
@@ -54,12 +66,21 @@ export default function ItemFormPage() {
   if (id !== null && !state.data.item) {
     return (
       <div className="space-y-4">
-        <PageHeader title="Item not found" back={BACK} />
+        <PageHeader title="Item not found" back={<Back listPath={listPath} />} />
         <EmptyState title="There's no such item in your gear." description="Go back to your gear list and pick one from there." />
       </div>
     );
   }
-  return <ItemForm key={id ?? 'new'} vocabulary={state.data.vocabulary} item={state.data.item} />;
+  const page = state.data.item ? pageOf(state.data.items, filter, state.data.item.id) : null;
+  const pager = page && (
+    <Pager
+      position={page.position}
+      total={page.total}
+      previousTo={page.previousId === null ? null : `/gear/${page.previousId}${query}`}
+      nextTo={page.nextId === null ? null : `/gear/${page.nextId}${query}`}
+    />
+  );
+  return <ItemForm key={id ?? 'new'} vocabulary={state.data.vocabulary} item={state.data.item} listPath={listPath} pager={pager} />;
 }
 
 type FieldProps = {
@@ -107,7 +128,9 @@ function TraitField({ trait, value, unit, onChange }: FieldProps) {
   );
 }
 
-function ItemForm({ vocabulary, item }: { vocabulary: Vocabulary; item: GearItem | null }) {
+type ItemFormProps = { vocabulary: Vocabulary; item: GearItem | null; listPath: string; pager: ReactNode };
+
+function ItemForm({ vocabulary, item, listPath, pager }: ItemFormProps) {
   const { weightUnit } = useAccount();
   const navigate = useNavigate();
   const [typeId, setTypeId] = useState<number | null>(item?.typeId ?? null);
@@ -155,13 +178,14 @@ function ItemForm({ vocabulary, item }: { vocabulary: Vocabulary; item: GearItem
       const draft = { name, type, values };
       if (item) await updateItem(item, draft);
       else await createItem(draft);
-      navigate('/gear');
+      navigate(listPath);
     });
   }
 
   return (
     <div className="space-y-4">
-      <PageHeader title={item ? item.name : 'Add item'} back={BACK} />
+      <PageHeader title={item ? item.name : 'Add item'} back={<Back listPath={listPath} />} />
+      {pager}
       <div className="max-w-md space-y-4">
         <Card>
           <form
@@ -198,7 +222,7 @@ function ItemForm({ vocabulary, item }: { vocabulary: Vocabulary; item: GearItem
               <Button type="submit" variant="primary" disabled={!canSave}>
                 {item ? 'Save' : 'Add item'}
               </Button>
-              <ButtonLink to="/gear" variant="ghost">
+              <ButtonLink to={listPath} variant="ghost">
                 Cancel
               </ButtonLink>
             </div>
@@ -219,7 +243,7 @@ function ItemForm({ vocabulary, item }: { vocabulary: Vocabulary; item: GearItem
                   onClick={() =>
                     void run(async () => {
                       await setItemArchived(item.id, item.isActive);
-                      navigate('/gear');
+                      navigate(listPath);
                     })
                   }
                 >
@@ -249,7 +273,7 @@ function ItemForm({ vocabulary, item }: { vocabulary: Vocabulary; item: GearItem
           onConfirm={() =>
             void run(async () => {
               await deleteItem(item.id);
-              navigate('/gear');
+              navigate(listPath);
             })
           }
         >

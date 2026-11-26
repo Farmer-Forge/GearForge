@@ -12082,7 +12082,7 @@ It renders and passes the gate, and also:
 If you keep wanting to deviate from `Design.md` for the same reason, the design system is missing something. Add it to `Design.md` properly; never deviate quietly.
 ~~~
 
-- [ ] **Step 2: Write My gear's filter in the address, and the pager on an item's page**
+- [x] **Step 2: Write My gear's filter in the address, and the pager on an item's page**
 
 My gear reads its filter from state, so a chip or a keystroke shows at once, and writes it to the address as well (v1's gear check clicks and reads straight away). The item page loads the whole list once to find its place in it.
 

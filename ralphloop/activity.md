@@ -516,3 +516,6 @@ RATIFIED: Task 11
 
 ## Task 12, call 1
 Step 1: extracted items.ts, gearFilter.ts, Pager.tsx, Design.md and style-task.md from the plan blocks with awk. Verified tsc -b, eslint src clean, app-check passes (56 page loads). Step 2 wires the filter into the address and the pager into the item page.
+
+## Task 12, call 2
+Step 2: extracted GearListPage.tsx and ItemFormPage.tsx from the plan blocks with awk. Verified tsc -b and eslint src clean, app-check passes (56 page loads, no console errors). Step 3 is the verify step.
