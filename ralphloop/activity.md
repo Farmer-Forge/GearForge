@@ -549,3 +549,40 @@ Step 1: wrote README.md from the plan block (sed of the ~~~markdown block). Also
 Step 2: ran the whole Verify block (extracted from task.md); every command gave its expected result (MATCH, ForgeDB OK, pg_prove PASS, greps clean, app check 56 loads, seven browser checks 0/12/12/18/20/20/16, cleanup 5,4,1). Ticked Step 2.
 Step 3: README.md is in the checkpoint commit 0c5e69b (git log main..HEAD --stat); nothing further to commit. Ticked.
 TASK 13 COMPLETE
+
+## Task 13, ratify
+What I ran: Task 13's Step 2 Verify block, taken straight from task-section.md and run as written from the worktree root, cleanup included. Every command gave its expected result:
+- plan-match on README.md: "1 MATCH" (the README is byte for byte the plan's block).
+- The ForgeDB v0.2.1 checksums: OK. Counts 15 and 17, so no ForgeDB file beyond v0.2.1.
+- pg_prove on the full suite: Result: PASS.
+- README greps: 3, 1, 1.
+- SUPABASE UNCHANGED; LOOP AND CONFIG UNCHANGED.
+- The private-details, public-schema, source URL/key, UI-words, style, whole-kit-tick and service-role greps print nothing.
+- task.md changes are only the three step ticks; there are no unlisted files.
+- ralphloop/app-check.sh exits 0 (lint, typecheck, build), ending "CONSOLE CHECK PASSED: 56 page loads, no console errors."
+- The seven browser checks pulled from the plan on main (646 lines in all):
+  - weight: exit 0, "WEIGHT CHECK PASSED: 17 cases"
+  - gear: 12/0
+  - kit: 12/0
+  - trip: 18/0
+  - setup: 20/0
+  - admin: 20/0
+  - paging: 16/0
+- The final cleanup returned 5,4,1.
+I also counted users, items, lists, list entries, invites and types, plus each user's admin and suspended flags, before and after. They are identical, so the database is back to the seed's state.
+
+What I tried to break, through the REST API with each user's token:
+- Sam reading Pat's trip (id 4) through gear.list_contents and gear.list_weight: both return [].
+- Pat and anonymous calling admin_users, admin_report, admin_list_invites and admin_list_types: refused ("only an app admin can do this" for Pat, permission denied on schema gear for anon).
+- Pat selecting from gear.invite: permission denied.
+- Pat calling save_item on Sam's item 28: refused ("there is no item 28").
+- Pat linking Sam's item into Pat's Base kit: refused by the one-household check.
+- Pat renaming Sam's item, or changing Sam's weight unit: 0 rows changed. I checked afterwards that the item and the setting are unchanged.
+- Pat setting their own is_suspended, or making themselves admin through public.profile: permission denied.
+- redeem_invite for someone already set up returns without using an invite.
+All of these held.
+
+Diff review: the branch changes only README.md (it matches the plan) and the step ticks in ralphloop/task.md. Nothing changed under supabase/, in config.toml, in database.types.ts or in src/. No .env file is committed and no secrets were added. Nothing was added outside the task's scope. I did not read the worker's activity log. The working tree is as I found it; the only change is the pre-existing ralphloop/activity.md modification.
+
+For the person merging: this task is documentation plus a regression pass. The QC walk-through on the review app (spec 2026-11-21, section 9) is still a human step.
+RATIFIED: Task 13
