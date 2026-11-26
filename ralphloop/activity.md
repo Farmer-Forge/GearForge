@@ -519,3 +519,6 @@ Step 1: extracted items.ts, gearFilter.ts, Pager.tsx, Design.md and style-task.m
 
 ## Task 12, call 2
 Step 2: extracted GearListPage.tsx and ItemFormPage.tsx from the plan blocks with awk. Verified tsc -b and eslint src clean, app-check passes (56 page loads, no console errors). Step 3 is the verify step.
+
+## Task 12, call 3
+Step 3: ran the whole Verify block. 7 MATCH, app check exit 0 (56 page loads), paging check 16 PASS 0 FAIL, gear check 12/0, CHECK items 0, and every grep gave its expected output. Step 4 is the commit.

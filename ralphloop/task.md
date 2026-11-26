@@ -12505,7 +12505,7 @@ function ItemForm({ vocabulary, item, listPath, pager }: ItemFormProps) {
 }
 ~~~
 
-- [ ] **Step 3: Verify Task 12**
+- [x] **Step 3: Verify Task 12**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The paging check re-saves one of Pat's items unchanged and adds two items named `CHECK twin`, which it deletes; v1's gear check (Task 5, taken again from the plan on `main`) deletes the item it adds.
 
