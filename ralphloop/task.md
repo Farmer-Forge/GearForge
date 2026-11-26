@@ -11446,7 +11446,7 @@ git commit -m "Task 11: the admin area: report, users, invites and gear types"
 
 **Interfaces:** Consumes: `loadItem(id)`, `GearItem` (Task 5); the UI components (Tasks 2 and 5). Produces: `loadItems()` ordered by name, then id, so items with the same name keep one order (decisions file, D30); `type GearFilter = { typeKey, search, showArchived }`, `readFilter(params)`, `filterParams(filter)`, `filterQuery(filter)` (`''` or `?type=…&q=…&archived=1`), `shownItems`, `filterItems`, `pageOf(items, filter, id)` (`{ position, total, previousId, nextId }` or `null`); `Pager({ position, total, previousTo, nextTo })`; My gear keeps its filter in the address, and an item's page shows "← Previous · 3 of 27 · Next →" through that filtered list, with every way back keeping it.
 
-- [ ] **Step 1: Write the gear filter and the Pager, and add Pager to Design.md**
+- [x] **Step 1: Write the gear filter and the Pager, and add Pager to Design.md**
 
 `items.ts` changes in one line: `loadItems()` also orders by id.
 

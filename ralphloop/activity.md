@@ -513,3 +513,6 @@ Worth a look when merging (not defects):
 
 The database is left as I found it: 3 users, 2 invites, 33 types, and the seed's admin and suspended flags.
 RATIFIED: Task 11
+
+## Task 12, call 1
+Step 1: extracted items.ts, gearFilter.ts, Pager.tsx, Design.md and style-task.md from the plan blocks with awk. Verified tsc -b, eslint src clean, app-check passes (56 page loads). Step 2 wires the filter into the address and the pager into the item page.
