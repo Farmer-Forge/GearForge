@@ -9533,7 +9533,7 @@ export default function RequireAuth() {
 }
 ~~~
 
-- [ ] **Step 3: Verify Task 10**
+- [x] **Step 3: Verify Task 10**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The setup check makes three accounts and three invites (named `check-…` and `CHECK …`), suspends and unsuspends Sam, and the lines after it delete what it made.
 

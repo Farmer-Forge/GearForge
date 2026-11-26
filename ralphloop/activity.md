@@ -445,3 +445,6 @@ Step 1: checked the leftover files from call 1 against the plan; `src/auth/invit
 
 ## Task 10, call 3
 Step 2: wrote SignUpPage, SignInPage, SetupPage and RequireAuth exactly as the plan's four blocks (extracted with awk, no python here). Verified `tsc -b` and eslint on src clean, and `bash ralphloop/app-check.sh` passes (52 page loads, no console errors). Step 3 is the verify step.
+
+## Task 10, call 4
+Step 3: ran every Verify command as written (via a script extracted from the plan). All gave the expected output: 7 MATCH, app-check exit 0 (52 page loads, no console errors), setup check 20 PASS and no FAIL, cleanup 3,3,0, and all the greps clean. Step 4 is the commit; checkpoint commits should already hold the files.
