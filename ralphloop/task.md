@@ -8952,7 +8952,7 @@ git commit -m "Task 9: invites, the beta gate on setup, suspend, and the admin f
 
 **Interfaces:** Consumes: `gear.redeem_invite(p_code)`, `gear.profile_setting.is_suspended` and their generated types (Task 9); `forge.is_current_user_admin()` (ForgeDB); `errorCode()` and `failOn()` (Task 5). Produces: `type Account` gains `isAdmin` and `isSuspended`; `saveAccount(account, displayName, weightUnit)` now only updates (the profile page); `setUpAccount(account, inviteCode, displayName, weightUnit)` (redeems the invite, then saves; a refused invite throws a `DbError` with code `42501`); `inviteCode(params)`, `withInvite(path, code)`, `rememberInvite(code)`, `rememberedInvite()` and `forgetInvite()`; `signUp(email, secret, redirectPath)` (the email confirmation link opens setup with the invite); `/sign-up?invite=<code>` and `/sign-in?invite=<code>` carry the code into `/setup?invite=<code>` and keep it in this browser's storage, which setup falls back on when the address has none; setup without a code, for anyone but an admin, shows "Invite only"; a suspended person sees "Access paused" on every signed-in page, with no Nav, from the next page they open (RequireAuth loads the account again on every move to another page).
 
-- [ ] **Step 1: Write the account, session and invite modules**
+- [x] **Step 1: Write the account, session and invite modules**
 
 Create the small invite helper (the code in the address, and a copy in this browser's storage so it survives an email confirmation or a detour before setup; decisions file, D28), give the account its admin and suspended flags and the invite-aware setup call, and give `signUp` the confirmation link's destination. `ProfilePage.tsx` keeps calling `saveAccount` unchanged.
 

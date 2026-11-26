@@ -437,3 +437,8 @@ For the person merging:
 3. The seed re-run in Verify refreshes the seed's timestamps.
 I saw none of the activity log's text, and the database is left as I found it, apart from the seed re-run that Verify itself does.
 RATIFIED: Task 9
+
+## Task 10, call 1 — ended without completing a step (usage limit) at 2026-11-25 23:35 UTC
+
+## Task 10, call 2
+Step 1: checked the leftover files from call 1 against the plan; `src/auth/invite.ts`, `account.ts` and `session.tsx` match the spec exactly. Verified `tsc -b`, eslint on src/auth and `bash ralphloop/app-check.sh` (52 page loads, no console errors). Step 2 replaces the pages that still use the old setup flow.
