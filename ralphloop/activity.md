@@ -544,3 +544,8 @@ RATIFIED: Task 12
 
 ## Task 13, call 1
 Step 1: wrote README.md from the plan block (sed of the ~~~markdown block). Also ran the Step 2 Verify block as a dry run: all expectations met (1 MATCH, ForgeDB OK, pg_prove PASS, greps clean, app check 56 loads, 7 browser checks as expected, cleanup 5,4,1). Step 2 still to be ticked next call.
+
+## Task 13, call 2
+Step 2: ran the whole Verify block (extracted from task.md); every command gave its expected result (MATCH, ForgeDB OK, pg_prove PASS, greps clean, app check 56 loads, seven browser checks 0/12/12/18/20/20/16, cleanup 5,4,1). Ticked Step 2.
+Step 3: README.md is in the checkpoint commit 0c5e69b (git log main..HEAD --stat); nothing further to commit. Ticked.
+TASK 13 COMPLETE

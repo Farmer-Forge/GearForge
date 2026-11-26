@@ -12736,7 +12736,7 @@ These passwords are for a local stack only. They are not secrets, and must never
 Sharing lists with other people, account deletion, trip snapshots (editing a kit changes past trips too), importing data, storage locations, and the hosted deploy (v1 spec, section 12). From v1.1 (its spec, section 8): anything that needs the service role (deleting accounts, banning at the login level, emailed invites), choosing fields for a new gear type, and page-view analytics.
 ~~~
 
-- [ ] **Step 2: Verify Task 13**
+- [x] **Step 2: Verify Task 13**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The checks are taken again from the plan on `main`.
 
@@ -12823,7 +12823,7 @@ timeout 60 psql "$DATABASE_URL" -X -q -t -A -v ON_ERROR_STOP=1 -c "delete from f
 # expect: 5,4,1   (the setup and admin checks' invites, accounts and type, now deleted)
 ```
 
-- [ ] **Step 3: Commit Task 13**
+- [x] **Step 3: Commit Task 13**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
