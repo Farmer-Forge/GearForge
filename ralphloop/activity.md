@@ -448,3 +448,7 @@ Step 2: wrote SignUpPage, SignInPage, SetupPage and RequireAuth exactly as the p
 
 ## Task 10, call 4
 Step 3: ran every Verify command as written (via a script extracted from the plan). All gave the expected output: 7 MATCH, app-check exit 0 (52 page loads, no console errors), setup check 20 PASS and no FAIL, cleanup 3,3,0, and all the greps clean. Step 4 is the commit; checkpoint commits should already hold the files.
+
+## Task 10, call 5
+Step 4: `git commit` had nothing to commit (clean tree). Confirmed with `git log main..HEAD --stat` that src/auth/account.ts, invite.ts, session.tsx, RequireAuth.tsx, SetupPage.tsx, SignInPage.tsx and SignUpPage.tsx are all in the checkpoint commits. Step treated as done.
+TASK 10 COMPLETE
