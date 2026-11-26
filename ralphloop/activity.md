@@ -478,3 +478,6 @@ Step 2: extracted Figures, RequireAdmin, the four admin pages, App.tsx, Design.m
 
 ## Task 11, call 4
 Step 3: extracted Nav.tsx and RequireAuth.tsx from the plan blocks with awk (Admin link only when isAdmin). Verified tsc -b, eslint src clean, and app-check passes (56 page loads, no console errors). Step 4 is the verify step.
+
+## Task 11, call 5
+Step 4: ran the whole Verify block (extracted with awk). 14 MATCH, app check exit 0 (56 page loads), admin crawl 1/0, admin check 20 PASS and no FAIL, cleanup 2,1,1, Pat and Sam back to seed, and every grep gave its expected output. Step 5 is the commit.

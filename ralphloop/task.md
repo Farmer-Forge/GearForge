@@ -11253,7 +11253,7 @@ export default function RequireAuth() {
 }
 ~~~
 
-- [ ] **Step 4: Verify Task 11**
+- [x] **Step 4: Verify Task 11**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The admin check makes Pat an admin and back, suspends and unsuspends Sam, creates two invites, signs up one account through a link, and adds a type; the lines after it delete what it made.
 
