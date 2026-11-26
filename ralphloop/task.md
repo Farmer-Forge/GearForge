@@ -9722,7 +9722,7 @@ git commit -m "Task 10: invite-only first-time setup and the paused page"
 
 **Interfaces:** Consumes: the `gear.admin_*` functions and their generated types (Task 9); `Account.isAdmin`, `useAccount()` (Task 10); the UI components (Tasks 2 and 5); `useLoad`, `failOn`, `errorMessage` (Task 5). Produces: `src/lib/admin.ts` (`AdminUser`, `AdminReport`, `Invite`, `AdminType`; `loadAdminUsers`, `lastActivity`, `byLastActivity`, `loadAdminReport`, `setUserAdmin`, `setUserSuspended`, `loadInvites`, `createInvite`, `revokeInvite`, `inviteLink`, `loadAdminTypes`, `addType`, `renameType`); `formatDay(timestamp)` in `dates.ts`; `forgetVocabulary()` in `vocabulary.ts`; `Figures({ figures })`; `Nav({ displayName, isAdmin, onSignOut })`; `RequireAdmin` (non-admins go to `/gear`); routes `/admin`, `/admin/users`, `/admin/invites`, `/admin/types`.
 
-- [ ] **Step 1: Write the admin data module, and add formatDay and forgetVocabulary**
+- [x] **Step 1: Write the admin data module, and add formatDay and forgetVocabulary**
 
 Every admin call lives in `src/lib/admin.ts` (Global Constraints 17). `dates.ts` and `vocabulary.ts` keep everything they had and gain one function each.
 
@@ -10019,7 +10019,7 @@ export function forgetVocabulary(): void {
 }
 ~~~
 
-- [ ] **Step 2: Write Figures, RequireAdmin and the four admin pages, and add them to Design.md**
+- [x] **Step 2: Write Figures, RequireAdmin and the four admin pages, and add them to Design.md**
 
 Figures is a new shared component, so `Design.md` gains it in this step (`docs/superpowers/style-task.md`), with the admin badge tones and the Admin link that Step 3 adds to Nav. The pages are reachable only by typing their address until Step 3.
 
@@ -11081,7 +11081,7 @@ It renders and passes the gate, and also:
 If you keep wanting to deviate from `Design.md` for the same reason, the design system is missing something. Add it to `Design.md` properly; never deviate quietly.
 ~~~
 
-- [ ] **Step 3: Write the Admin link in Nav**
+- [x] **Step 3: Write the Admin link in Nav**
 
 Only for app admins, so Pat's and Sam's crawls never reach `/admin` (Global Constraints 16).
 
@@ -11253,7 +11253,7 @@ export default function RequireAuth() {
 }
 ~~~
 
-- [ ] **Step 4: Verify Task 11**
+- [x] **Step 4: Verify Task 11**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The admin check makes Pat an admin and back, suspends and unsuspends Sam, creates two invites, signs up one account through a link, and adds a type; the lines after it delete what it made.
 
@@ -11421,7 +11421,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 5: Commit Task 11**
+- [x] **Step 5: Commit Task 11**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

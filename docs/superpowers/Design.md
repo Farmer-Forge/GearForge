@@ -212,6 +212,19 @@ Weights are formatted by one shared helper (`src/lib/weight.ts`):
 - `accent` (`bg-accent-50 text-accent-700`) for **consumable**;
 - `warning` (`bg-warning-50 text-warning-700`) for **no weight**.
 
+On the admin pages (v1.1): `accent` for **admin** and a **pending** invite, `warning` for **suspended** and a **revoked** invite, `neutral` for a **used** invite.
+
+### Figures (`Figures.tsx`)
+
+A strip of labelled counts, laid out exactly like the weight summary: the admin report's totals (v1.1).
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-gray-500, value font-semibold text-gray-900 tabular-nums
+```
+
+Prop `figures`: a list of `{ label, value }`. Weights never go in it (they are the weight summary's).
+
 ### Chip (`Chip.tsx`)
 
 A filter that is switched on or off, such as a type on My gear. A row of chips sits in `flex flex-wrap gap-2`, and one of them ("All") clears the filter.
@@ -276,7 +289,7 @@ links:  text-sm text-gray-600 hover:text-gray-900; active: text-gray-900 font-me
 right:  the display name (text-sm text-gray-500) and Sign out (Button ghost)
 ```
 
-Links: Gear, Kits, Trips, Profile. The authenticated layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own). A detail page also has a "← Back to …" ghost link above its title.
+Links: Gear, Kits, Trips, Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The authenticated layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own). A detail page also has a "← Back to …" ghost link above its title.
 
 ## Layout
 

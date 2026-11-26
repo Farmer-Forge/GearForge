@@ -104,7 +104,7 @@ export default function RequireAuth() {
 
   return (
     <AccountContext.Provider value={value}>
-      <Nav displayName={value.displayName ?? value.email} onSignOut={handleSignOut} />
+      <Nav displayName={value.displayName ?? value.email} isAdmin={value.isAdmin} onSignOut={handleSignOut} />
       <Page>
         <Outlet />
       </Page>
