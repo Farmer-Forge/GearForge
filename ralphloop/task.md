@@ -12668,7 +12668,7 @@ Like Task 8: the README, then every browser check in the plan again, against the
 
 **Interfaces:** Consumes: everything from Tasks 2 to 12. Produces: the README with the admin area, invites, the sample invite and what v1.1 doesn't do.
 
-- [ ] **Step 1: Write `README.md`**
+- [x] **Step 1: Write `README.md`**
 
 Create `README.md` with exactly this content (overwrite it if a previous call left a partial copy).
 

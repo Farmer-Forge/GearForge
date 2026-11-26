@@ -541,3 +541,6 @@ Diff review: only the files on the task's Files line changed, plus the step tick
 
 For the person merging: the dev seed has no archived items, so the QC point "Show archived pages through archived ones too" was not exercised end to end. I checked it only by reading the code: pageOf uses the same filterItems as the list, and showArchived lets inactive items through. The working tree shows ralphloop/activity.md as modified (the worker's log). I did not read it or touch it.
 RATIFIED: Task 12
+
+## Task 13, call 1
+Step 1: wrote README.md from the plan block (sed of the ~~~markdown block). Also ran the Step 2 Verify block as a dry run: all expectations met (1 MATCH, ForgeDB OK, pg_prove PASS, greps clean, app check 56 loads, 7 browser checks as expected, cleanup 5,4,1). Step 2 still to be ticked next call.
