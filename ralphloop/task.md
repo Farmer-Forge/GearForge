@@ -11446,7 +11446,7 @@ git commit -m "Task 11: the admin area: report, users, invites and gear types"
 
 **Interfaces:** Consumes: `loadItem(id)`, `GearItem` (Task 5); the UI components (Tasks 2 and 5). Produces: `loadItems()` ordered by name, then id, so items with the same name keep one order (decisions file, D30); `type GearFilter = { typeKey, search, showArchived }`, `readFilter(params)`, `filterParams(filter)`, `filterQuery(filter)` (`''` or `?type=…&q=…&archived=1`), `shownItems`, `filterItems`, `pageOf(items, filter, id)` (`{ position, total, previousId, nextId }` or `null`); `Pager({ position, total, previousTo, nextTo })`; My gear keeps its filter in the address, and an item's page shows "← Previous · 3 of 27 · Next →" through that filtered list, with every way back keeping it.
 
-- [ ] **Step 1: Write the gear filter and the Pager, and add Pager to Design.md**
+- [x] **Step 1: Write the gear filter and the Pager, and add Pager to Design.md**
 
 `items.ts` changes in one line: `loadItems()` also orders by id.
 
@@ -12082,7 +12082,7 @@ It renders and passes the gate, and also:
 If you keep wanting to deviate from `Design.md` for the same reason, the design system is missing something. Add it to `Design.md` properly; never deviate quietly.
 ~~~
 
-- [ ] **Step 2: Write My gear's filter in the address, and the pager on an item's page**
+- [x] **Step 2: Write My gear's filter in the address, and the pager on an item's page**
 
 My gear reads its filter from state, so a chip or a keystroke shows at once, and writes it to the address as well (v1's gear check clicks and reads straight away). The item page loads the whole list once to find its place in it.
 
@@ -12505,7 +12505,7 @@ function ItemForm({ vocabulary, item, listPath, pager }: ItemFormProps) {
 }
 ~~~
 
-- [ ] **Step 3: Verify Task 12**
+- [x] **Step 3: Verify Task 12**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The paging check re-saves one of Pat's items unchanged and adds two items named `CHECK twin`, which it deletes; v1's gear check (Task 5, taken again from the plan on `main`) deletes the item it adds.
 
@@ -12644,7 +12644,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 12**
+- [x] **Step 4: Commit Task 12**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

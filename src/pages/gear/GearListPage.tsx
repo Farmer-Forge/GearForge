@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import { useAccount } from '../../auth/account.ts';
 import Alert from '../../components/ui/Alert.tsx';
 import Badge from '../../components/ui/Badge.tsx';
@@ -11,6 +11,7 @@ import Input from '../../components/ui/Input.tsx';
 import PageHeader from '../../components/ui/PageHeader.tsx';
 import Spinner from '../../components/ui/Spinner.tsx';
 import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
+import { filterItems, filterParams, filterQuery, readFilter, shownItems, type GearFilter } from '../../lib/gearFilter.ts';
 import { isConsumable, itemText, itemWeight, loadItems } from '../../lib/items.ts';
 import { useLoad } from '../../lib/useLoad.ts';
 import { formatWeight } from '../../lib/weight.ts';
@@ -18,20 +19,33 @@ import { formatWeight } from '../../lib/weight.ts';
 export default function GearListPage() {
   const { weightUnit } = useAccount();
   const { state } = useLoad(loadItems);
-  const [typeKey, setTypeKey] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
-  const [showArchived, setShowArchived] = useState(false);
+  // The filter is kept in the address too, so an item's page can page
+  // through the same list (Previous and Next) and the back link returns to
+  // it. The page reads it from state, so a chip or a keystroke shows at once
+  // (the address catches up a moment later); whenever the address changes,
+  // including some other way (the Gear link in the nav), the state follows it.
+  const [params, setParams] = useSearchParams();
+  const query = params.toString();
+  const [seenQuery, setSeenQuery] = useState(query);
+  const [filter, setFilterState] = useState<GearFilter>(() => readFilter(params));
+  if (seenQuery !== query) {
+    setSeenQuery(query);
+    setFilterState(readFilter(params));
+  }
+  const { typeKey, search, showArchived } = filter;
+  function setFilter(change: Partial<GearFilter>) {
+    const next = { ...filter, ...change };
+    setFilterState(next);
+    setParams(filterParams(next), { replace: true });
+  }
 
-  const items = useMemo(() => (state.status === 'ready' ? state.data : []), [state]);
-  const shown = useMemo(() => items.filter((i) => showArchived || i.isActive), [items, showArchived]);
+  const items = state.status === 'ready' ? state.data : [];
   // One chip per type the shown gear uses, by name.
-  const types = useMemo(() => {
-    const byKey = new Map<string, string>();
-    for (const i of shown) if (i.typeKey && i.typeName) byKey.set(i.typeKey, i.typeName);
-    return [...byKey].sort((a, b) => a[1].localeCompare(b[1]));
-  }, [shown]);
-  const needle = search.trim().toLowerCase();
-  const rows = shown.filter((i) => (typeKey === null || i.typeKey === typeKey) && i.name.toLowerCase().includes(needle));
+  const byKey = new Map<string, string>();
+  for (const i of shownItems(items, filter)) if (i.typeKey && i.typeName) byKey.set(i.typeKey, i.typeName);
+  const types = [...byKey].sort((a, b) => a[1].localeCompare(b[1]));
+  const rows = filterItems(items, filter);
+  const itemQuery = filterQuery(filter);
 
   const addItem = (
     <ButtonLink to="/gear/new" variant="primary">
@@ -51,16 +65,16 @@ export default function GearListPage() {
         <>
           <div className="flex flex-wrap items-end gap-2">
             <div className="w-full sm:w-64">
-              <Input label="Search by name" type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <Input label="Search by name" type="search" value={search} onChange={(e) => setFilter({ search: e.target.value })} />
             </div>
-            <Checkbox label="Show archived" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
+            <Checkbox label="Show archived" checked={showArchived} onChange={(e) => setFilter({ showArchived: e.target.checked })} />
           </div>
           <div className="flex flex-wrap gap-2">
-            <Chip selected={typeKey === null} onClick={() => setTypeKey(null)}>
+            <Chip selected={typeKey === null} onClick={() => setFilter({ typeKey: null })}>
               All
             </Chip>
             {types.map(([key, name]) => (
-              <Chip key={key} selected={typeKey === key} onClick={() => setTypeKey(typeKey === key ? null : key)}>
+              <Chip key={key} selected={typeKey === key} onClick={() => setFilter({ typeKey: typeKey === key ? null : key })}>
                 {name}
               </Chip>
             ))}
@@ -80,7 +94,7 @@ export default function GearListPage() {
                 {rows.map((item) => (
                   <Tr key={item.id}>
                     <Td>
-                      <Link to={`/gear/${item.id}`} className="text-accent-600 hover:text-accent-700 hover:underline">
+                      <Link to={`/gear/${item.id}${itemQuery}`} className="text-accent-600 hover:text-accent-700 hover:underline">
                         {item.name}
                       </Link>
                     </Td>

@@ -513,3 +513,31 @@ Worth a look when merging (not defects):
 
 The database is left as I found it: 3 users, 2 invites, 33 types, and the seed's admin and suspended flags.
 RATIFIED: Task 11
+
+## Task 12, call 1
+Step 1: extracted items.ts, gearFilter.ts, Pager.tsx, Design.md and style-task.md from the plan blocks with awk. Verified tsc -b, eslint src clean, app-check passes (56 page loads). Step 2 wires the filter into the address and the pager into the item page.
+
+## Task 12, call 2
+Step 2: extracted GearListPage.tsx and ItemFormPage.tsx from the plan blocks with awk. Verified tsc -b and eslint src clean, app-check passes (56 page loads, no console errors). Step 3 is the verify step.
+
+## Task 12, call 3
+Step 3: ran the whole Verify block. 7 MATCH, app check exit 0 (56 page loads), paging check 16 PASS 0 FAIL, gear check 12/0, CHECK items 0, and every grep gave its expected output. Step 4 is the commit.
+
+## Task 12, call 4
+Step 4: git commit had nothing to commit (clean tree). Confirmed with git log main..HEAD --stat that items.ts, gearFilter.ts, Pager.tsx, GearListPage.tsx, ItemFormPage.tsx, Design.md and style-task.md are in the checkpoint commits. Step treated as done.
+TASK 12 COMPLETE
+
+## Task 12, ratify
+What I ran: every command in Step 3 of task-section.md, exactly as written, from the worktree root. All gave the expected result: "7 MATCH" (items.ts, gearFilter.ts, Pager.tsx, Design.md, style-task.md, GearListPage.tsx and ItemFormPage.tsx are byte-for-byte what the plan gives). The app check exited 0 with "CONSOLE CHECK PASSED: 56 page loads, no console errors". The paging check gave 16 PASS, no FAIL, exit 0. v1's gear check gave "exit 0 12 0". The other results were: 0 CHECK rows left, SUPABASE UNCHANGED, the private-details, source-URL and UI-words greps each exited 1, the style self-check printed nothing, LOOP AND CONFIG UNCHANGED, task.md shows only box ticks, and there are no unlisted files. The checks cleaned up after themselves: I confirmed 0 'CHECK %' items remain.
+
+What I tried to break, using my own Playwright script against the production build (dist):
+- Anonymous, /gear/14?type=food: redirected to /sign-in, and no pager renders.
+- Sam (another household), opening Pat's item /gear/14?type=food: "Item not found", no pager, nothing leaked. loadItems and loadItem go through RLS as before. This task adds no new data access beyond `.order('id')`.
+- Pat: /gear?archived=1 restores the checkbox from the address. Typing a search writes ?q=tent&archived=1 to the address, and the item link carries it ("1 of 1", both ends disabled). Cancel returns to /gear?q=tent&archived=1 with the search box restored. The nav Gear link clears the filter, and the state follows the address.
+- A non-numeric id with a filter gives "Item not found", and its Back link keeps the filter. Hostile query values (type=<script>, q=&x=1) are re-encoded by URLSearchParams in the Back link, with no injection.
+- No console errors in any of this.
+
+Diff review: only the files on the task's Files line changed, plus the step ticks in ralphloop/task.md. database.types.ts is untouched. Nothing changed under supabase/ and there are no migrations. No .env is committed and there are no URLs or keys. The Pager is built from the existing Button and ButtonLink with gray tokens only: no arbitrary values and no hand-rolled button. Design.md gains a Pager entry. No tests were edited and no catch blocks were emptied.
+
+For the person merging: the dev seed has no archived items, so the QC point "Show archived pages through archived ones too" was not exercised end to end. I checked it only by reading the code: pageOf uses the same filterItems as the list, and showArchived lets inactive items through. The working tree shows ralphloop/activity.md as modified (the worker's log). I did not read it or touch it.
+RATIFIED: Task 12

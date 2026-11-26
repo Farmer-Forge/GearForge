@@ -70,9 +70,10 @@ export function isConsumable(item: GearItem): boolean {
   return item.values.consumable === true;
 }
 
-// Every item of the person's household, by name.
+// Every item of the person's household, by name, then by id, so two items
+// with the same name always come in the same order (paging relies on it).
 export async function loadItems(): Promise<GearItem[]> {
-  const { data, error } = await supabase.schema('forge').from('item').select(ITEM_COLUMNS).order('name');
+  const { data, error } = await supabase.schema('forge').from('item').select(ITEM_COLUMNS).order('name').order('id');
   failOn(error);
   return ((data ?? []) as ItemRow[]).map(toGearItem);
 }
