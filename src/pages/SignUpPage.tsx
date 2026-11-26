@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
+import { inviteCode, rememberInvite, withInvite } from '../auth/invite.ts';
 import { signUp, useSession } from '../auth/session.tsx';
 import Alert from '../components/ui/Alert.tsx';
 import Button from '../components/ui/Button.tsx';
@@ -11,18 +12,22 @@ import PageHeader from '../components/ui/PageHeader.tsx';
 export default function SignUpPage() {
   const session = useSession();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const invite = inviteCode(params);
+  // Kept in this browser too, in case the address loses it (Task 10).
+  useEffect(() => rememberInvite(invite), [invite]);
   const [email, setEmail] = useState('');
   const [secret, setSecret] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  if (session) return <Navigate to="/" replace />;
+  if (session) return <Navigate to={invite ? withInvite('/setup', invite) : '/'} replace />;
 
   async function submit() {
     setBusy(true);
     setError(null);
-    const result = await signUp(email, secret);
+    const result = await signUp(email, secret, withInvite('/setup', invite));
     setBusy(false);
     if (result.error) {
       setError(result.error);
@@ -32,7 +37,7 @@ export default function SignUpPage() {
       setConfirm(true);
       return;
     }
-    navigate('/setup', { replace: true });
+    navigate(withInvite('/setup', invite), { replace: true });
   }
 
   return (
@@ -45,9 +50,20 @@ export default function SignUpPage() {
           </ButtonLink>
         }
       />
+      {invite && (
+        <Alert tone="info">
+          You have an invite to GearForge. Create an account, or sign in if you already have one (from Campsites, for
+          example).
+        </Alert>
+      )}
       <Card>
         {confirm ? (
-          <Alert tone="success">Check your email for a link to confirm your account, then sign in.</Alert>
+          <div className="space-y-3">
+            <Alert tone="success">Check your email for a link to confirm your account, then sign in.</Alert>
+            <ButtonLink to={withInvite('/sign-in', invite)} variant="secondary">
+              Sign in
+            </ButtonLink>
+          </div>
         ) : (
           <form
             className="space-y-3"
@@ -72,7 +88,7 @@ export default function SignUpPage() {
               <Button type="submit" variant="primary" disabled={busy}>
                 Create account
               </Button>
-              <ButtonLink to="/sign-in" variant="ghost">
+              <ButtonLink to={withInvite('/sign-in', invite)} variant="ghost">
                 I already have an account
               </ButtonLink>
             </div>

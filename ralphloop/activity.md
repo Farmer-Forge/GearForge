@@ -442,3 +442,6 @@ RATIFIED: Task 9
 
 ## Task 10, call 2
 Step 1: checked the leftover files from call 1 against the plan; `src/auth/invite.ts`, `account.ts` and `session.tsx` match the spec exactly. Verified `tsc -b`, eslint on src/auth and `bash ralphloop/app-check.sh` (52 page loads, no console errors). Step 2 replaces the pages that still use the old setup flow.
+
+## Task 10, call 3
+Step 2: wrote SignUpPage, SignInPage, SetupPage and RequireAuth exactly as the plan's four blocks (extracted with awk, no python here). Verified `tsc -b` and eslint on src clean, and `bash ralphloop/app-check.sh` passes (52 page loads, no console errors). Step 3 is the verify step.

@@ -9151,7 +9151,7 @@ export async function setUpAccount(
 }
 ~~~
 
-- [ ] **Step 2: Write the sign-up, sign-in and setup pages and the paused page**
+- [x] **Step 2: Write the sign-up, sign-in and setup pages and the paused page**
 
 Sign-up and sign-in keep `?invite=` through to setup (someone who already has a login, from Campsites for example, signs in instead), and keep the code in storage. Setup uses the address's code, or the stored one, and forgets the stored one once it is redeemed or refused. It shows the invite-only message when there is no code, or when `gear.redeem_invite` refuses it (`42501`); an admin needs no code and never uses one up. `RequireAuth` shows the paused page before anything else, and loads the account again whenever the page changes (decisions file, D29).
 
