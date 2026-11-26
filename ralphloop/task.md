@@ -75,7 +75,7 @@
 19. **The four replaced test files (Task 9):** only `01000`, `01100`, `01300` and `01400` change (Global Constraints 4), each exactly as given; the Verify lists exactly those four as modified, and shows that `01300` and `01400` gain only their one fixture statement. `01100` keeps tests 12 and 13 (the read-policy attack) unchanged, and `01000` keeps every v1 rule and only narrows test 9 to a named list.
 20. **Paging that leaves the list the person came from (Task 12):** the filter is in the address, and Previous, Next, Back, Save and Cancel all keep it; items with the same name keep one order (by id). The paging check pages a type filter, a search and two same-named items, checks "1 of 2", the disabled ends, and an unfiltered item's position by name. A wrap-around at the ends fails it (break-tested). v1's gear check still passes (Task 12 and Task 13 rerun it).
 21. **The console check reaching the admin pages (Task 11):** the admin has no gear, so its crawl is short; with the Admin link it visits `/admin`, `/admin/users`, `/admin/invites` and `/admin/types`. Task 11's Verify reads that from the crawl's log, and that Pat's and Sam's crawls never touch `/admin`.
-22. **A sort that paging, the address or the blanks disagree with (Task 14):** `filterItems` sorts, and `pageOf` pages through `filterItems`, so Previous / Next and "n of N" follow the list as sorted; the sort is in the address (`sort`, `desc`), so every way back keeps it. Rows equal on the column keep the name order in both directions, and blanks (no type, brand or weight) go last in both. Weight compares grams as numbers, and text compares case-insensitively in a fixed locale (`'en'`), so the order doesn't depend on the browser. The sort check plants an item with no type, brand or weight, and compares each column, both ways, with orders written out from the seed. Sorting weight as text, letting blanks follow the direction, reversing ties when descending, comparing case-sensitively, not writing the sort to the address, not reading it back, a header that never reverses and a header without `aria-sort` each fail it (break-tested: 6, 9, 6, 2, 12, 9, 4 and 11 failures). v1's gear check and v1.1's paging check still pass (the Verify reruns both).
+22. **A sort that paging, the address or the blanks disagree with (Task 14):** `filterItems` sorts, and `pageOf` pages through `filterItems`, so Previous / Next and "n of N" follow the list as sorted; the sort is in the address (`sort`, `desc`), so every way back keeps it. Rows equal on a column keep the name order in both directions, blanks (no type, brand or weight, or a brand of only spaces) go last in both, and Name descending keeps same-named items in id order. Weight compares grams as numbers; text compares by the type's name (not its key), case-insensitively, in a fixed locale (`'en'`), so the order doesn't depend on the browser. Two checks: the **sort check** (browser, Pat's seed plus a planted blank item) covers each column both ways, the address, the chips, the search and paging; the **sort rules check** (Node, made-up items, under a Swedish default locale) covers what the seed can't show: type name vs key, an all-spaces brand, case, the fixed locale, same-named items when Name is descending, and grams. Break-tested: in the browser check, weight as text, blanks following the direction, ties reversed when descending, a case-sensitive comparison, the sort not written to or not read from the address, a header that never reverses and a header without `aria-sort` give 6, 9, 6, 2, 12, 9, 4 and 11 failures; in the rules check, sorting by type key, no trim, a bare `localeCompare`, the browser's locale, the default sensitivity, a code-point comparison, a plain reverse for Name descending and weight as text give 1, 1, 2, 1, 1, 3, 2 and 1. v1's gear check and v1.1's paging check still pass (the Verify reruns both).
 
 ## Task 1: Manual infrastructure (done by hand, before the loop)
 
@@ -12842,6 +12842,76 @@ git commit -m "Task 13: README and the full check for v1.1"
 
 ---
 
+## Self-Review Notes (v1.1)
+
+*(Architect's draft, 2026-11-22; revised 2026-11-24 after plan-adversary round 1 (0 High, 3 Med, 5 Low) and Shawn's answers to D1 to D5 and D25 to D27. Tasks 1 to 8 and their notes above are unchanged. The only edits above Task 9 are the v1.1 lines in the header, Global Constraints 1, 4, 7, 9, 16 and 17, the new Global Constraints 18, and Review Focus 13 to 21.)*
+
+**How the code was checked.** Every file in Tasks 9 to 13 was written in a scratch copy of the repository, one snapshot per task, and this file was generated from those snapshots, so each block is the tested file byte for byte.
+- **SQL**, on a fresh throwaway Supabase stack on the loop server for each round: its own `project_id`, ports 55411 to 55416, and GearForge's, Campsites' and ForgeDB's stacks untouched. ForgeDB v0.2.1's files are on `main`. `supabase db reset` and `supabase test db` give **552** tests: 437 from v1 and v0.2.1, plus 4 in `01000`, 29 in `01500`, 39 in `01600`, 17 in `01700` and 26 in `01800`. `01100`, `01300` and `01400` keep their counts. The seed applies inside the reset and re-runs cleanly. Round 0 also checked the Task 9 step states, each with a reset and the whole suite. After Step 1 (only the new `01000`), all 19 of `01000`'s tests pass before any definer function exists. After Step 2, the suite passes, while the same state with v1's `01100` fails its tests 4 to 7. Steps 3 and 6 pass too. In round 1, Step 6 also carries the two fixture lines that `01300` and `01400` need once the set-up check lands.
+- **The app**, at each task's end state: `npm run lint`, `npm run typecheck` and `vite build` pass with no warnings on Node 24, and `ralphloop/app-check.sh` passes in `gearforge-claude-worker:latest` (Node 22) against the throwaway stack. That includes the console check's crawl: the admin's 12 pages include `/admin`, `/admin/users`, `/admin/invites` and `/admin/types`, while Pat's 25 and Sam's 16 never reach `/admin`.
+- **End to end, like the loop:** a scratch `main` was set to `main` plus this plan, then Tasks 9 to 13 were taken in order. Each task's files went on a branch from that `main`, the gate ran (reset, test, seed, types, app check), then that task's Verify block ran exactly as written here, extracted from the plan on `main`, inside the worker image. Each task was then squashed onto `main` before the next. Every command gave its `# expect:` result.
+- **Browser checks**: the setup check (20 cases), the admin check (20) and the paging check (16) pass, and v1's weight, gear (12), kit (12) and trip (18) checks still pass on the finished app. v1's auth check isn't rerun (decisions file, D21).
+
+**Round 1 fixes.**
+- **D2 (Shawn):** "uses Campsites" is gone: `admin_users` lists GearForge users only, with no `uses_gear` or `uses_campsites` column. The report, the Users page, `01600`, `01800` and the admin check follow.
+- **F1:** the invite code is also kept in `localStorage` when the link is opened, setup falls back on it, and the confirmation email opens setup with the code (D28). The setup check signs up through a link, goes to `/` (which drops the code from the address), and still finishes setup with that invite.
+- **F2 (D25, approved):** an admin can't be suspended, and a suspended person can't be made an admin (`01600` 22 and 25). The Users page offers neither.
+- **F3:** `admin_set_suspended` takes `admin_set_admin`'s advisory lock and asks again after it. Two sessions racing (Ada makes Sam an admin while Pat suspends Sam) end with Sam an admin and not suspended, Pat's call refused; with the lock removed, Sam ends up both.
+- **F4:** `01000` tests 16 and 17 allow only plain declarations (a name and a type) before `begin`, and the check must be the first statement after it. A nested block before the check, or a `declare … :=` that runs a query, now fails test 16 (both break-tested).
+- **F5:** `RequireAuth` loads the account again on every move to another page (D29). The setup check suspends Sam while his tab is open, clicks a Nav link, and sees the paused page.
+- **F6 (D26, approved):** `save_item`, `list_contents` and `list_weight` refuse anyone with no settings row (`gear.is_caller_set_up()`; `01600` 35 to 38). `01300` and `01400` gain one fixture statement each (Global Constraints 4), and Task 9's Verify shows those are their only changes.
+- **F7:** `loadItems()` orders by name, then id (D30). The paging check adds two items with the same name and pages between them in id order.
+- **Code review (after round 1):** `admin_report` summed each person's counts, so a household two people share would be counted twice. Its item, kit and trip totals now count once per household, across the households that have at least one GearForge user. `01600` test 39 shares one household between two people and expects its 2 items, 1 kit and 1 trip once; the old sum-of-people form fails it (break-tested).
+- **F8 (D27, approved):** accepted. The Make admin dialog, the Gear types page and the README say the admin flag and the types are shared by every ForgeDB app on the project.
+
+**Break-tests, SQL.** Each change was applied to a freshly reset scratch database, and the whole suite was run. It failed as shown; then the database was reset again. (Round 1 numbers.)
+- `admin_users` without its admin check: `01000` 16, `01600` 5, `01800` 11. `admin_create_invite` without it: `01000` 16, `01500` 7, `01800` 3. A statement before `admin_list_types`' checks: `01000` 16. A nested block before `admin_revoke_invite`'s checks: `01000` 16. A `declare` default with a query in `admin_create_invite`: `01000` 16. An unlisted definer function in `gear`: `01000` 9 and 17. `anon` usage and execute on `admin_report`: `01000` 6 and 8.
+- `redeem_invite` reusing a used invite: `01500` 20, 21, 26 and 27; accepting a revoked one: 27; letting anyone set up without a code: 14 to 16, 19 to 21, 26 and 27. A select grant and policy on `gear.invite`: `01500` 2 and 10. The v1 insert grant and policy back on `gear.profile_setting`: `01100` 4. `admin_list_invites` showing used codes: `01500` 26.
+- `admin_set_admin` without the self guard: `01600` 13; without the last-admin guard: 17; making a suspended person admin: 25. `admin_set_suspended` without the self guard: 19; suspending an admin: 22. An update grant on `is_suspended`: 31. `save_item` ignoring suspend: 28; `list_contents` ignoring it: 29. `save_item` serving someone never set up: 36; `list_contents`: 37. `admin_report` counting 30 days as 7: 4. `admin_report` summing people's counts instead of households': 39.
+- `admin_users` with an extra column holding an item name: `01800` 22 and 23.
+- `admin_add_type` without lower-casing: `01700` 1 to 5; with only one of the four traits: 3. `admin_rename_type` changing the key: 9.
+- The F3 race, in two concurrent sessions, with and without the lock (above).
+
+**Break-tests, app.** Each change was built, the check rerun and seen to fail, and the change undone.
+- `RequireAdmin` letting everyone through: the admin check's "Pat opening /admin/users goes to My gear" fails.
+- `SetupPage` showing the form without an invite: the setup check's "told GearForge is invite-only" and "no way to finish setup" fail.
+- `RequireAuth` without the paused page: the setup check's paused cases fail. `RequireAuth` loading the account only once (no reload on navigation): its "suspended while signed in … without a reload" case fails.
+- `SetupPage` ignoring the stored invite: the setup check's "after a detour … setup still has the invite" fails.
+- `pageOf` wrapping Previous around from the first item to the last: the paging check's "Previous is disabled there" case fails. `loadItems()` breaking ties by id descending: its "two items with the same name are listed by id" case fails.
+- My gear reading its filter only from the address (no state): v1's gear check fails twice ("a type chip shows only that type" and "search by name filters the table"), because the address updates a moment after the click. This was found while testing and is why the page keeps the filter in state as well.
+
+**Found and fixed while testing.**
+- `pg_catalog.greatest` doesn't exist: `greatest` is SQL syntax, not a function.
+- A SQL `list_weight` can skip calling `list_contents` when its `having` is false, so a suspended caller got no row instead of a refusal; both list functions are now `plpgsql` and check first (decisions file, D18).
+- `01100`: the owner must insert Sam's row after the isolation tests, not before, or test 12 counts it.
+- `01500`: an admin has no grant on `gear.invite` either, so the test reads invite ids as the owner before switching user.
+- The browser checks: the pager's parts are flex items, so its `textContent` has no spaces and the check compares without them. A sign-out followed at once by a sign-in in the same tab raced in Playwright, so the setup check signs in again in a fresh browser context, as a real invitee would.
+
+**Spec section 7 coverage (row: task, file).**
+- Every admin function refuses non-admins and `anon`: Task 9, `01800` 2 to 21, plus `01500` 7 to 13 and `01600` 5 to 9.
+- The self and last-admin guards: `01600` 13, 17 and 19, plus the admin-and-suspend rule, 22 and 25.
+- Single-use, revoked and bad invites: `01500` 16 to 27.
+- Setup without an invite fails for a non-admin and works for an admin: `01500` 14, 15, 28 and 29, and `01100` 4. Never-set-up callers are refused: `01600` 35 to 38.
+- Suspended users refused by gear functions: `01600` 27 to 34.
+- The report and user counts match a fixture: `01600` 1 to 4, and 39 for a shared household.
+- No admin function returns any item, kit or trip name: `01800` 22 to 26.
+- New types get the four fields, and rename keeps the key: `01700` 1 to 13.
+- Browser: the admin pages as admin, their absence and the redirect for Pat, and the invite round trip are Task 11's admin check (and Task 10's setup check). Paging with a filter is Task 12's paging check.
+
+No row is without a test.
+
+**Task boundaries.** Task 9 is the whole database: each security rule lands with its test in the same task. Task 10 makes setup work again on `main` right after (decisions file, D20). The admin pages come in Task 11, once their functions and types exist. Paging (Task 12) touches only `items.ts`, My gear and the item page. Task 13 is the README and the regression pass. The largest task, Task 11, has 14 files.
+
+**Order check.** Nothing is used before the step that creates it:
+- `01000`'s definer rules come in Task 9 Step 1, before the first definer migration.
+- Each migration comes before the test that needs it. `01100`'s replacement lands in the same step as the revoke, and `01300`'s and `01400`'s in the same step as the set-up check.
+- The app uses `redeem_invite`, `is_suspended` and the admin functions' generated types from Task 10 on, after Task 9's gates.
+- `Design.md` gains Figures in Task 11 Step 2, with its component, and Pager in Task 12 Step 1, with its component.
+
+**Parse.** `check-task-md.sh` prints `FAIL: Task N has no unchecked steps` for Tasks 2 to 8, which are finished (it does the same on `main`). With those tasks unticked in a scratch copy, it prints `PARSE OK` with no WARN line (decisions file, D24).
+
+---
+
 ## Task 14: Sort My gear
 
 The column headers on My gear sort the list: Name, Type, Brand and Weight, ascending, then descending on a second click (spec 2026-11-26, section 4). The sort lives in the address with the filter, so an item's Previous and Next follow it. Front-end only: no migration, test file or seed change.
@@ -12921,12 +12991,24 @@ function compareValues(a: string | number, b: string | number): number {
   return String(a).localeCompare(String(b), 'en', { sensitivity: 'base' });
 }
 
+// Name descending: the names in reverse, but items with the same name keep
+// their id order, like ties on any other column.
+function reverseByName(rows: GearItem[]): GearItem[] {
+  const groups: GearItem[][] = [];
+  for (const item of rows) {
+    const last = groups[groups.length - 1];
+    if (last !== undefined && last[0].name === item.name) last.push(item);
+    else groups.push([item]);
+  }
+  return groups.reverse().flat();
+}
+
 // The rows in the filter's sort. Rows come in the order loadItems() gives
-// (by name, then id). Name descending is that order reversed. Any other column
-// sorts by its value, blanks last in both directions, and rows equal on it keep
-// the name order, in both directions, so the order is always fully decided.
+// (by name, then id). Any other column sorts by its value, blanks last in both
+// directions, and rows equal on it keep that order, in both directions, so the
+// order is always fully decided.
 function sortRows(rows: GearItem[], sort: GearSort, desc: boolean): GearItem[] {
-  if (sort === 'name') return desc ? [...rows].reverse() : rows;
+  if (sort === 'name') return desc ? reverseByName(rows) : rows;
   const keyed = rows.map((item, index) => ({ item, index, value: sortValue(item, sort) }));
   keyed.sort((a, b) => {
     if (a.value === null || b.value === null) {
@@ -13527,7 +13609,7 @@ export default function GearListPage() {
 
 - [ ] **Step 3: Verify Task 14**
 
-Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The sort check adds one item named `CHECK blank` to Pat's gear (no type, brand or weight), which it deletes; v1's gear check (Task 5) and v1.1's paging check (Task 12), taken again from the plan on `main`, delete what they add.
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The sort rules check runs `gearFilter.ts` on made-up items in Node (no database). The sort check adds one item named `CHECK blank` to Pat's gear (no type, brand or weight), which it deletes; v1's gear check (Task 5) and v1.1's paging check (Task 12), taken again from the plan on `main`, delete what they add.
 
 ```bash
 plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/lib/gearFilter.ts src/components/ui/Table.tsx docs/superpowers/Design.md src/pages/gear/GearListPage.tsx; do plan_match 14 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
@@ -13676,6 +13758,55 @@ process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 300 node /tmp/gf-checks/sort-check.mjs; echo "sort check exit $?"
 # expect: 20 PASS lines and no FAIL line, then "sort check exit 0"
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/sort-rules-check.mjs <<'EOF'
+// Task 14 check: the sort rules the seed can't show, on made-up items, through the real gearFilter.ts (run under a Swedish default locale).
+import { register } from 'node:module';
+// gearFilter.ts imports items.ts, which imports the Supabase client; this check needs neither, so the client is a stub.
+register('data:text/javascript,' + encodeURIComponent(
+  "export async function resolve(s, c, next) { if (s.endsWith('/supabase.ts')) return { url: 'data:text/javascript,export const supabase = {};', shortCircuit: true }; return next(s, c); }"));
+const { filterItems, pageOf, readFilter } = await import(`${process.cwd()}/src/lib/gearFilter.ts`);
+const results = [];
+const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+let next = 1;
+// Made-up items, in the order loadItems() would give them (by name, then id).
+const item = (name, typeKey, typeName, values = {}) => ({ id: next++, name, isActive: true, typeId: typeKey === null ? null : 1, typeKey, typeName, values });
+const sorted = (items, query) => filterItems(items, readFilter(new URLSearchParams(query))).map((i) => i.name).join(',');
+try {
+  ok('this check runs under a Swedish default locale', new Intl.Collator().resolvedOptions().locale.startsWith('sv'), new Intl.Collator().resolvedOptions().locale);
+
+  const types = [item('A', 'zz_last_key', 'Apple'), item('B', 'aa_first_key', 'Zebra')];
+  ok('Type sorts by the type name, not its key', sorted(types, 'sort=type') === 'A,B', sorted(types, 'sort=type'));
+
+  const spaces = [item('A', null, null, { brand: 'Zed' }), item('B', null, null, { brand: '   ' }), item('C', null, null, { brand: 'Acme' }), item('D', null, null)];
+  ok('a brand of only spaces is a blank, last ascending', sorted(spaces, 'sort=brand') === 'C,A,B,D', sorted(spaces, 'sort=brand'));
+  ok('and last descending', sorted(spaces, 'sort=brand&desc=1') === 'A,C,B,D', sorted(spaces, 'sort=brand&desc=1'));
+
+  const lower = [item('A', null, null, { brand: 'Banana' }), item('B', null, null, { brand: 'apple' })];
+  ok('text compares without regard to case (apple before Banana)', sorted(lower, 'sort=brand') === 'B,A', sorted(lower, 'sort=brand'));
+  const variants = [item('A', null, null, { brand: 'MSR' }), item('B', null, null, { brand: 'msr' })];
+  ok('brands that differ only in case are a tie, kept in name order both ways', sorted(variants, 'sort=brand') === 'A,B' && sorted(variants, 'sort=brand&desc=1') === 'A,B',
+    `${sorted(variants, 'sort=brand')} ${sorted(variants, 'sort=brand&desc=1')}`);
+
+  const swedish = [item('A', null, null, { brand: 'Zeta' }), item('B', null, null, { brand: 'Ärla' })];
+  ok('text compares in English whatever the default locale (Ärla before Zeta)', sorted(swedish, 'sort=brand') === 'B,A', sorted(swedish, 'sort=brand'));
+
+  const twins = [item('Apple', null, null), item('Pair', null, null), item('Pair', null, null), item('Zed', null, null)];
+  const ids = (query) => filterItems(twins, readFilter(new URLSearchParams(query))).map((i) => i.id).join(',');
+  const [apple, pair1, pair2, zed] = twins.map((i) => i.id);
+  ok('Name descending reverses the names but keeps same-named items in id order', ids('desc=1') === [zed, pair1, pair2, apple].join(','), ids('desc=1'));
+  const page = pageOf(twins, readFilter(new URLSearchParams('desc=1')), pair1);
+  ok('and paging follows it', page !== null && page.position === 2 && page.previousId === zed && page.nextId === pair2, JSON.stringify(page));
+
+  const grams = [item('A', null, null, { weight: 1000 }), item('B', null, null, { weight: 90 }), item('C', null, null, { weight: 900 })];
+  ok('weight compares grams as numbers', sorted(grams, 'sort=weight') === 'B,C,A', sorted(grams, 'sort=weight'));
+} catch (err) {
+  ok('the check ran', false, String(err?.message ?? err).split('\n')[0]);
+}
+console.log(results.join('\n'));
+process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
+EOF
+LC_ALL=sv_SE.UTF-8 timeout 60 node --experimental-strip-types --no-warnings /tmp/gf-checks/sort-rules-check.mjs; echo "sort rules check exit $?"
+# expect: 10 PASS lines and no FAIL line, then "sort rules check exit 0"   (the rules the seed can't show, through the real gearFilter.ts, under a Swedish default locale)
 mkdir -p /tmp/gf-checks && for n in gear-check paging-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check paging-check; do timeout 300 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; done
 # expect: two lines: "gear-check exit 0 12 0", "paging-check exit 0 16 0"   (exit code, PASS count, FAIL count: v1's My gear check and v1.1's paging check still pass with the sort in the filter)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select count(*) from forge.item where name like 'CHECK %'"
@@ -13723,90 +13854,29 @@ git commit -m "Task 14: Sort My gear by name, type, brand or weight"
 
 ---
 
-## Self-Review Notes (v1.1)
-
-*(Architect's draft, 2026-11-22; revised 2026-11-24 after plan-adversary round 1 (0 High, 3 Med, 5 Low) and Shawn's answers to D1 to D5 and D25 to D27. Tasks 1 to 8 and their notes above are unchanged. The only edits above Task 9 are the v1.1 lines in the header, Global Constraints 1, 4, 7, 9, 16 and 17, the new Global Constraints 18, and Review Focus 13 to 21.)*
-
-**How the code was checked.** Every file in Tasks 9 to 13 was written in a scratch copy of the repository, one snapshot per task, and this file was generated from those snapshots, so each block is the tested file byte for byte.
-- **SQL**, on a fresh throwaway Supabase stack on the loop server for each round: its own `project_id`, ports 55411 to 55416, and GearForge's, Campsites' and ForgeDB's stacks untouched. ForgeDB v0.2.1's files are on `main`. `supabase db reset` and `supabase test db` give **552** tests: 437 from v1 and v0.2.1, plus 4 in `01000`, 29 in `01500`, 39 in `01600`, 17 in `01700` and 26 in `01800`. `01100`, `01300` and `01400` keep their counts. The seed applies inside the reset and re-runs cleanly. Round 0 also checked the Task 9 step states, each with a reset and the whole suite. After Step 1 (only the new `01000`), all 19 of `01000`'s tests pass before any definer function exists. After Step 2, the suite passes, while the same state with v1's `01100` fails its tests 4 to 7. Steps 3 and 6 pass too. In round 1, Step 6 also carries the two fixture lines that `01300` and `01400` need once the set-up check lands.
-- **The app**, at each task's end state: `npm run lint`, `npm run typecheck` and `vite build` pass with no warnings on Node 24, and `ralphloop/app-check.sh` passes in `gearforge-claude-worker:latest` (Node 22) against the throwaway stack. That includes the console check's crawl: the admin's 12 pages include `/admin`, `/admin/users`, `/admin/invites` and `/admin/types`, while Pat's 25 and Sam's 16 never reach `/admin`.
-- **End to end, like the loop:** a scratch `main` was set to `main` plus this plan, then Tasks 9 to 13 were taken in order. Each task's files went on a branch from that `main`, the gate ran (reset, test, seed, types, app check), then that task's Verify block ran exactly as written here, extracted from the plan on `main`, inside the worker image. Each task was then squashed onto `main` before the next. Every command gave its `# expect:` result.
-- **Browser checks**: the setup check (20 cases), the admin check (20) and the paging check (16) pass, and v1's weight, gear (12), kit (12) and trip (18) checks still pass on the finished app. v1's auth check isn't rerun (decisions file, D21).
-
-**Round 1 fixes.**
-- **D2 (Shawn):** "uses Campsites" is gone: `admin_users` lists GearForge users only, with no `uses_gear` or `uses_campsites` column. The report, the Users page, `01600`, `01800` and the admin check follow.
-- **F1:** the invite code is also kept in `localStorage` when the link is opened, setup falls back on it, and the confirmation email opens setup with the code (D28). The setup check signs up through a link, goes to `/` (which drops the code from the address), and still finishes setup with that invite.
-- **F2 (D25, approved):** an admin can't be suspended, and a suspended person can't be made an admin (`01600` 22 and 25). The Users page offers neither.
-- **F3:** `admin_set_suspended` takes `admin_set_admin`'s advisory lock and asks again after it. Two sessions racing (Ada makes Sam an admin while Pat suspends Sam) end with Sam an admin and not suspended, Pat's call refused; with the lock removed, Sam ends up both.
-- **F4:** `01000` tests 16 and 17 allow only plain declarations (a name and a type) before `begin`, and the check must be the first statement after it. A nested block before the check, or a `declare … :=` that runs a query, now fails test 16 (both break-tested).
-- **F5:** `RequireAuth` loads the account again on every move to another page (D29). The setup check suspends Sam while his tab is open, clicks a Nav link, and sees the paused page.
-- **F6 (D26, approved):** `save_item`, `list_contents` and `list_weight` refuse anyone with no settings row (`gear.is_caller_set_up()`; `01600` 35 to 38). `01300` and `01400` gain one fixture statement each (Global Constraints 4), and Task 9's Verify shows those are their only changes.
-- **F7:** `loadItems()` orders by name, then id (D30). The paging check adds two items with the same name and pages between them in id order.
-- **Code review (after round 1):** `admin_report` summed each person's counts, so a household two people share would be counted twice. Its item, kit and trip totals now count once per household, across the households that have at least one GearForge user. `01600` test 39 shares one household between two people and expects its 2 items, 1 kit and 1 trip once; the old sum-of-people form fails it (break-tested).
-- **F8 (D27, approved):** accepted. The Make admin dialog, the Gear types page and the README say the admin flag and the types are shared by every ForgeDB app on the project.
-
-**Break-tests, SQL.** Each change was applied to a freshly reset scratch database, and the whole suite was run. It failed as shown; then the database was reset again. (Round 1 numbers.)
-- `admin_users` without its admin check: `01000` 16, `01600` 5, `01800` 11. `admin_create_invite` without it: `01000` 16, `01500` 7, `01800` 3. A statement before `admin_list_types`' checks: `01000` 16. A nested block before `admin_revoke_invite`'s checks: `01000` 16. A `declare` default with a query in `admin_create_invite`: `01000` 16. An unlisted definer function in `gear`: `01000` 9 and 17. `anon` usage and execute on `admin_report`: `01000` 6 and 8.
-- `redeem_invite` reusing a used invite: `01500` 20, 21, 26 and 27; accepting a revoked one: 27; letting anyone set up without a code: 14 to 16, 19 to 21, 26 and 27. A select grant and policy on `gear.invite`: `01500` 2 and 10. The v1 insert grant and policy back on `gear.profile_setting`: `01100` 4. `admin_list_invites` showing used codes: `01500` 26.
-- `admin_set_admin` without the self guard: `01600` 13; without the last-admin guard: 17; making a suspended person admin: 25. `admin_set_suspended` without the self guard: 19; suspending an admin: 22. An update grant on `is_suspended`: 31. `save_item` ignoring suspend: 28; `list_contents` ignoring it: 29. `save_item` serving someone never set up: 36; `list_contents`: 37. `admin_report` counting 30 days as 7: 4. `admin_report` summing people's counts instead of households': 39.
-- `admin_users` with an extra column holding an item name: `01800` 22 and 23.
-- `admin_add_type` without lower-casing: `01700` 1 to 5; with only one of the four traits: 3. `admin_rename_type` changing the key: 9.
-- The F3 race, in two concurrent sessions, with and without the lock (above).
-
-**Break-tests, app.** Each change was built, the check rerun and seen to fail, and the change undone.
-- `RequireAdmin` letting everyone through: the admin check's "Pat opening /admin/users goes to My gear" fails.
-- `SetupPage` showing the form without an invite: the setup check's "told GearForge is invite-only" and "no way to finish setup" fail.
-- `RequireAuth` without the paused page: the setup check's paused cases fail. `RequireAuth` loading the account only once (no reload on navigation): its "suspended while signed in … without a reload" case fails.
-- `SetupPage` ignoring the stored invite: the setup check's "after a detour … setup still has the invite" fails.
-- `pageOf` wrapping Previous around from the first item to the last: the paging check's "Previous is disabled there" case fails. `loadItems()` breaking ties by id descending: its "two items with the same name are listed by id" case fails.
-- My gear reading its filter only from the address (no state): v1's gear check fails twice ("a type chip shows only that type" and "search by name filters the table"), because the address updates a moment after the click. This was found while testing and is why the page keeps the filter in state as well.
-
-**Found and fixed while testing.**
-- `pg_catalog.greatest` doesn't exist: `greatest` is SQL syntax, not a function.
-- A SQL `list_weight` can skip calling `list_contents` when its `having` is false, so a suspended caller got no row instead of a refusal; both list functions are now `plpgsql` and check first (decisions file, D18).
-- `01100`: the owner must insert Sam's row after the isolation tests, not before, or test 12 counts it.
-- `01500`: an admin has no grant on `gear.invite` either, so the test reads invite ids as the owner before switching user.
-- The browser checks: the pager's parts are flex items, so its `textContent` has no spaces and the check compares without them. A sign-out followed at once by a sign-in in the same tab raced in Playwright, so the setup check signs in again in a fresh browser context, as a real invitee would.
-
-**Spec section 7 coverage (row: task, file).**
-- Every admin function refuses non-admins and `anon`: Task 9, `01800` 2 to 21, plus `01500` 7 to 13 and `01600` 5 to 9.
-- The self and last-admin guards: `01600` 13, 17 and 19, plus the admin-and-suspend rule, 22 and 25.
-- Single-use, revoked and bad invites: `01500` 16 to 27.
-- Setup without an invite fails for a non-admin and works for an admin: `01500` 14, 15, 28 and 29, and `01100` 4. Never-set-up callers are refused: `01600` 35 to 38.
-- Suspended users refused by gear functions: `01600` 27 to 34.
-- The report and user counts match a fixture: `01600` 1 to 4, and 39 for a shared household.
-- No admin function returns any item, kit or trip name: `01800` 22 to 26.
-- New types get the four fields, and rename keeps the key: `01700` 1 to 13.
-- Browser: the admin pages as admin, their absence and the redirect for Pat, and the invite round trip are Task 11's admin check (and Task 10's setup check). Paging with a filter is Task 12's paging check.
-
-No row is without a test.
-
-**Task boundaries.** Task 9 is the whole database: each security rule lands with its test in the same task. Task 10 makes setup work again on `main` right after (decisions file, D20). The admin pages come in Task 11, once their functions and types exist. Paging (Task 12) touches only `items.ts`, My gear and the item page. Task 13 is the README and the regression pass. The largest task, Task 11, has 14 files.
-
-**Order check.** Nothing is used before the step that creates it:
-- `01000`'s definer rules come in Task 9 Step 1, before the first definer migration.
-- Each migration comes before the test that needs it. `01100`'s replacement lands in the same step as the revoke, and `01300`'s and `01400`'s in the same step as the set-up check.
-- The app uses `redeem_invite`, `is_suspended` and the admin functions' generated types from Task 10 on, after Task 9's gates.
-- `Design.md` gains Figures in Task 11 Step 2, with its component, and Pager in Task 12 Step 1, with its component.
-
-**Parse.** `check-task-md.sh` prints `FAIL: Task N has no unchecked steps` for Tasks 2 to 8, which are finished (it does the same on `main`). With those tasks unticked in a scratch copy, it prints `PARSE OK` with no WARN line (decisions file, D24).
-
 ## Self-Review Notes (v1.2)
 
-*(Architect's draft, 2026-11-26. Tasks 1 to 13 and their notes above are unchanged. The only edits above Task 14 are the title, the v1.2 lines in the header (the iteration paragraph, the spec and the goal) and Review Focus 22.)*
+*(Architect's draft, 2026-11-26, revised the same day after plan-adversary round 1 (0 High, 2 Med, 1 Low). Tasks 1 to 13 and their notes are unchanged; Task 14 comes after the v1.1 notes, so its section (which ratify reads) holds only its own notes. The only other edits are the title, the v1.2 lines in the header (the iteration paragraph, the spec and the goal) and Review Focus 22.)*
 
 **How the code was checked.** Every file in Task 14 was written in a scratch copy of the repository at `main` (`8de5a33`, the v1.1 app), and this section was generated from those files, so each block is the tested file byte for byte.
 - **A throwaway Supabase stack** on the loop server: its own `project_id`, ports 55531 to 55538, and GearForge's, Campsites' and the other stacks untouched. `supabase start` applied every migration and the seed (32 items: Pat 27, Sam 5).
 - **The app:** `ralphloop/app-check.sh` passes in `gearforge-claude-worker:latest` against that stack: lint, typecheck, `vite build` and the console check ("56 page loads, no console errors", the same crawl as v1.1, because the sort headers are buttons, not links). `vite build`'s chunk-size note is there on `main` too; it isn't new.
 - **Step 1 on its own** builds and passes lint and typecheck: `GearListPage` and `ItemFormPage` don't name the new fields, and `SortTh` is unused until Step 2.
-- **Browser checks:** the sort check passes all **20** cases. v1's weight, gear (12), kit (12) and trip (18) checks, and v1.1's setup (20), admin (20) and paging (16) checks, all still pass on the Task 14 app. The Verify reruns the two that read My gear (gear and paging).
+- **Checks:** the sort check passes all **20** cases, and the sort rules check all **10**. v1's weight, gear (12), kit (12) and trip (18) checks, and v1.1's setup (20), admin (20) and paging (16) checks, all still pass on the Task 14 app. The Verify reruns the two that read My gear (gear and paging).
 
 **The expected orders.** The sort check writes out Pat's 27 seeded items plus `CHECK blank` in each sort, from the seed's names, types, brands and grams. They hold on any machine:
 - every pair of rows that ties on a column (Food: Dinner and Trail mix; MSR: Fuel canister and Stove; 85 g, 120 g, 180 g, 340 g; the 15 items with no brand; the 2 with no weight) differs at a letter whose order is the same in every collation, so the name order that breaks the tie doesn't depend on the database's collation;
 - the type and brand comparisons use `localeCompare(…, 'en', { sensitivity: 'base' })`, so they don't depend on the browser's language either. "Paddle, PFD, Pillow" is the case that tells it apart from a case-sensitive sort (which puts PFD first);
 - the name order itself is whatever `loadItems()` gives (the database's collation). The check reads it from the page instead of writing it out, and expects Name descending to be exactly that list reversed.
 
-**Break-tests, app.** Each change was built, the sort check rerun and seen to fail, and the change undone (failures out of 20):
+**Round 1 fixes.**
+- **F1 (D42, default stands):** the spec said both "Name descending is that order reversed" and "ties keep the load order in both directions", which disagree for two items with the same name. Now Name descending reverses the names and keeps same-named items in id order, like a tie on any other column (`reverseByName`). The rules check pages through such a pair. The spec copy says so.
+- **F2:** the browser check couldn't fail for three rules, because the seed's type keys sort like their names, and no seeded brand is all spaces or differs from another only in case. The new **sort rules check** runs the real `gearFilter.ts` in Node (the Supabase client stubbed, no database), under a Swedish default locale, on made-up items, and covers those three plus the fixed locale, same-named items and grams. Review Focus 22 says which check covers which rule.
+- **F3:** Task 14 comes after `## Self-Review Notes (v1.1)`, so ratify's copy of the Task 14 section doesn't carry v1.1's notes.
+
+**Break-tests, sort rules check.** Each change was made in `gearFilter.ts`, the rules check rerun and seen to fail, and the change undone (failures out of 10): sorting by type key, 1; no trim, 1; a bare `localeCompare(b)`, 2; the browser's locale (`undefined`), 1; the default sensitivity, 1; a code-point comparison, 3; a plain reverse for Name descending, 2; weight as text, 1.
+
+**Break-tests, sort check.** Each change was built, the sort check rerun and seen to fail, and the change undone (failures out of 20):
 - weight compared as text: 6;
 - blanks following the direction (first when descending): 9;
 - ties reversed when descending: 6;
@@ -13816,13 +13886,14 @@ No row is without a test.
 - a header that never reverses: 4;
 - `SortTh` without `aria-sort`: 11.
 
-**Spec coverage (section 6 → the sort check).**
+**Spec coverage (section 6 → the sort check, and the rules check where the seed can't show a rule).**
 - Each column, both directions, blanks last: cases 2 and 4 to 9.
 - Weight by grams across units: cases 8 and 9 run as Pat, whose unit is imperial, and text order of his weights differs from their gram order.
 - The address gets `sort` / `desc` (cases 2 to 10), and opening it directly gives the same order (case 11).
 - From a sorted list, Previous / Next and "n of N" follow the sort, and the back link keeps it: cases 14 to 18.
 - A type chip together with a sort: cases 12 and 13; a search with a sort: case 19.
 - The default address still gives today's order: cases 1, 3 and 20, plus v1's gear check and v1.1's paging check.
+- Type by name, an all-spaces brand, case, the fixed locale, same-named items under Name descending, and grams: the sort rules check, one case each.
 - The console check stays clean, and the database suite is unchanged (`SUPABASE UNCHANGED`).
 
 **Task boundaries.** One task: the four files change together and nothing else depends on them. No migration, test file or seed change, so no ratify proof run.

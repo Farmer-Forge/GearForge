@@ -2,6 +2,7 @@
 
 - Date: 2026-11-26
 - Status: **approved by Shawn, 2026-11-26** ("this is the way")
+- **Clarified after approval (plan review, 2026-11-26; decisions file D42):** Name descending said both "that order reversed" and "ties keep the load order in both directions", which disagree for two items with the same name. The tie rule wins: same-named items stay in id order both ways.
 - Repository copy: private details removed (the planning copy lives outside the repository). The build plan is `ralphloop/task.md`, Task 14, and the calls it makes beyond this spec are in `docs/superpowers/reviews/2026-11-26-architect-decisions.md`.
 - Builds on: `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (v1.1, built, QC passed with PR #23). Its paging (section 5) still holds; this file only changes the order paging walks.
 - Built by: GearForge's loop. The plan is a new iteration appended to `ralphloop/task.md` (Task 14), with the same architect → adversary → Shawn flow, run with `doloop.sh`.
@@ -41,7 +42,7 @@ My gear always lists by name. Shawn wants to re-sort it by gear type, brand or w
 - **Default:** Name ascending, the order today (`loadItems()`: by name, then id). The address has no sort parameters in the default.
 - **Address:** `sort=type|brand|weight|name` and `desc=1`, next to the existing `type`, `q` and `archived`. `sort` is left out for the default `name`; `desc` is left out when ascending. An unknown `sort` value reads as `name`; any `desc` value other than `1` reads as ascending.
 - **What each column sorts by:**
-  - Name: the load order (`loadItems()`, by name then id). Descending is that order reversed.
+  - Name: the load order (`loadItems()`, by name then id). Descending reverses the names; items with the same name keep their id order (the tie rule below).
   - Type: the type's name as shown (`typeName`), not its key.
   - Brand: `itemText(item, 'brand')`.
   - Weight: grams, `itemWeight(item)`, as a number, whatever unit the person displays.
