@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
+import { inviteCode, rememberInvite, withInvite } from '../auth/invite.ts';
 import { signIn, useSession } from '../auth/session.tsx';
 import Alert from '../components/ui/Alert.tsx';
 import Button from '../components/ui/Button.tsx';
@@ -11,12 +12,15 @@ import PageHeader from '../components/ui/PageHeader.tsx';
 export default function SignInPage() {
   const session = useSession();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const invite = inviteCode(params);
+  useEffect(() => rememberInvite(invite), [invite]);
   const [email, setEmail] = useState('');
   const [secret, setSecret] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (session) return <Navigate to="/" replace />;
+  if (session) return <Navigate to={invite ? withInvite('/setup', invite) : '/'} replace />;
 
   async function submit() {
     setBusy(true);
@@ -27,7 +31,8 @@ export default function SignInPage() {
       setError(message);
       return;
     }
-    navigate('/', { replace: true });
+    // With an invite, setup comes next (RequireAuth moves on if it's done).
+    navigate(invite ? withInvite('/setup', invite) : '/', { replace: true });
   }
 
   return (
@@ -62,7 +67,7 @@ export default function SignInPage() {
             <Button type="submit" variant="primary" disabled={busy}>
               Sign in
             </Button>
-            <ButtonLink to="/sign-up" variant="ghost">
+            <ButtonLink to={withInvite('/sign-up', invite)} variant="ghost">
               Create an account instead
             </ButtonLink>
           </div>

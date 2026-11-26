@@ -29,9 +29,18 @@ export async function signIn(email: string, secret: string): Promise<string | nu
 }
 
 // Returns an error message, or null. needsConfirmation is true when the
-// project asks new users to confirm their email first (hosted only).
-export async function signUp(email: string, secret: string): Promise<{ error: string | null; needsConfirmation: boolean }> {
-  const { data, error } = await supabase.auth.signUp({ email: email.trim(), password: secret });
+// project asks new users to confirm their email first (hosted only); the
+// confirmation link then opens redirectPath (setup, with the invite).
+export async function signUp(
+  email: string,
+  secret: string,
+  redirectPath = '/',
+): Promise<{ error: string | null; needsConfirmation: boolean }> {
+  const { data, error } = await supabase.auth.signUp({
+    email: email.trim(),
+    password: secret,
+    options: { emailRedirectTo: `${window.location.origin}${redirectPath}` },
+  });
   if (error) return { error: error.message, needsConfirmation: false };
   return { error: null, needsConfirmation: data.session === null };
 }

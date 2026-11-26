@@ -8952,7 +8952,7 @@ git commit -m "Task 9: invites, the beta gate on setup, suspend, and the admin f
 
 **Interfaces:** Consumes: `gear.redeem_invite(p_code)`, `gear.profile_setting.is_suspended` and their generated types (Task 9); `forge.is_current_user_admin()` (ForgeDB); `errorCode()` and `failOn()` (Task 5). Produces: `type Account` gains `isAdmin` and `isSuspended`; `saveAccount(account, displayName, weightUnit)` now only updates (the profile page); `setUpAccount(account, inviteCode, displayName, weightUnit)` (redeems the invite, then saves; a refused invite throws a `DbError` with code `42501`); `inviteCode(params)`, `withInvite(path, code)`, `rememberInvite(code)`, `rememberedInvite()` and `forgetInvite()`; `signUp(email, secret, redirectPath)` (the email confirmation link opens setup with the invite); `/sign-up?invite=<code>` and `/sign-in?invite=<code>` carry the code into `/setup?invite=<code>` and keep it in this browser's storage, which setup falls back on when the address has none; setup without a code, for anyone but an admin, shows "Invite only"; a suspended person sees "Access paused" on every signed-in page, with no Nav, from the next page they open (RequireAuth loads the account again on every move to another page).
 
-- [ ] **Step 1: Write the account, session and invite modules**
+- [x] **Step 1: Write the account, session and invite modules**
 
 Create the small invite helper (the code in the address, and a copy in this browser's storage so it survives an email confirmation or a detour before setup; decisions file, D28), give the account its admin and suspended flags and the invite-aware setup call, and give `signUp` the confirmation link's destination. `ProfilePage.tsx` keeps calling `saveAccount` unchanged.
 
@@ -9151,7 +9151,7 @@ export async function setUpAccount(
 }
 ~~~
 
-- [ ] **Step 2: Write the sign-up, sign-in and setup pages and the paused page**
+- [x] **Step 2: Write the sign-up, sign-in and setup pages and the paused page**
 
 Sign-up and sign-in keep `?invite=` through to setup (someone who already has a login, from Campsites for example, signs in instead), and keep the code in storage. Setup uses the address's code, or the stored one, and forgets the stored one once it is redeemed or refused. It shows the invite-only message when there is no code, or when `gear.redeem_invite` refuses it (`42501`); an admin needs no code and never uses one up. `RequireAuth` shows the paused page before anything else, and loads the account again whenever the page changes (decisions file, D29).
 
@@ -9533,7 +9533,7 @@ export default function RequireAuth() {
 }
 ~~~
 
-- [ ] **Step 3: Verify Task 10**
+- [x] **Step 3: Verify Task 10**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The setup check makes three accounts and three invites (named `check-…` and `CHECK …`), suspends and unsuspends Sam, and the lines after it delete what it made.
 
@@ -9698,7 +9698,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 10**
+- [x] **Step 4: Commit Task 10**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
