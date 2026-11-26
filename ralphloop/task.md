@@ -9722,7 +9722,7 @@ git commit -m "Task 10: invite-only first-time setup and the paused page"
 
 **Interfaces:** Consumes: the `gear.admin_*` functions and their generated types (Task 9); `Account.isAdmin`, `useAccount()` (Task 10); the UI components (Tasks 2 and 5); `useLoad`, `failOn`, `errorMessage` (Task 5). Produces: `src/lib/admin.ts` (`AdminUser`, `AdminReport`, `Invite`, `AdminType`; `loadAdminUsers`, `lastActivity`, `byLastActivity`, `loadAdminReport`, `setUserAdmin`, `setUserSuspended`, `loadInvites`, `createInvite`, `revokeInvite`, `inviteLink`, `loadAdminTypes`, `addType`, `renameType`); `formatDay(timestamp)` in `dates.ts`; `forgetVocabulary()` in `vocabulary.ts`; `Figures({ figures })`; `Nav({ displayName, isAdmin, onSignOut })`; `RequireAdmin` (non-admins go to `/gear`); routes `/admin`, `/admin/users`, `/admin/invites`, `/admin/types`.
 
-- [ ] **Step 1: Write the admin data module, and add formatDay and forgetVocabulary**
+- [x] **Step 1: Write the admin data module, and add formatDay and forgetVocabulary**
 
 Every admin call lives in `src/lib/admin.ts` (Global Constraints 17). `dates.ts` and `vocabulary.ts` keep everything they had and gain one function each.
 

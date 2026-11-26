@@ -20,3 +20,13 @@ export function formatDateRange(start: string | null, end: string | null): strin
   if (a.year === b.year) return `${a.month} ${a.day} – ${b.month} ${b.day}, ${a.year}`;
   return `${a.month} ${a.day}, ${a.year} – ${b.month} ${b.day}, ${b.year}`;
 }
+
+// A moment (an ISO timestamp) as its day in the viewer's time zone,
+// "Nov 21, 2026"; "—" for none. The admin pages use it for joined, last
+// sign-in and last change.
+export function formatDay(timestamp: string | null): string {
+  if (!timestamp) return '—';
+  const d = new Date(timestamp);
+  if (Number.isNaN(d.getTime())) return '—';
+  return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+}

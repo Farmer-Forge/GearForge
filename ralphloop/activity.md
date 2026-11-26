@@ -469,3 +469,6 @@ Cleanup: I deleted my throwaway user (ratify-x1@gearforge.test) and reset its ad
 
 For the person merging (by design, not defects): RequireAuth keeps the previous page on screen while the account reloads after a navigation (D29), so a newly suspended person's next page can start loading for a moment before "Access paused" replaces it. The server-side suspend checks (Task 9) are what really hold. The invite kept in browser storage is per browser (D28), so on a shared browser a later sign-up could pick up an earlier visitor's unused invite. Nav shows no Admin link yet for an admin, which the plan leaves to a later task.
 RATIFIED: Task 10
+
+## Task 11, call 1
+Step 1: extracted admin.ts, dates.ts (formatDay) and vocabulary.ts (forgetVocabulary) from the plan blocks with awk. Verified tsc -b and eslint src/lib clean. Step 2 writes Figures, RequireAdmin and the admin pages.

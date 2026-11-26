@@ -71,3 +71,8 @@ export function traitId(vocabulary: Vocabulary, key: string): number {
   if (id === undefined) throw new Error(`The trait "${key}" is missing from the vocabulary.`);
   return id;
 }
+
+// After an admin adds or renames a type, the next load fetches it again.
+export function forgetVocabulary(): void {
+  cached = null;
+}
