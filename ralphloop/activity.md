@@ -522,3 +522,7 @@ Step 2: extracted GearListPage.tsx and ItemFormPage.tsx from the plan blocks wit
 
 ## Task 12, call 3
 Step 3: ran the whole Verify block. 7 MATCH, app check exit 0 (56 page loads), paging check 16 PASS 0 FAIL, gear check 12/0, CHECK items 0, and every grep gave its expected output. Step 4 is the commit.
+
+## Task 12, call 4
+Step 4: git commit had nothing to commit (clean tree). Confirmed with git log main..HEAD --stat that items.ts, gearFilter.ts, Pager.tsx, GearListPage.tsx, ItemFormPage.tsx, Design.md and style-task.md are in the checkpoint commits. Step treated as done.
+TASK 12 COMPLETE
