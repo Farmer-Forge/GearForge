@@ -4,7 +4,7 @@ A private, text-first gear list and trip packing planner for long-distance paddl
 
 GearForge is the first app built on [ForgeDB](https://github.com/Farmer-Forge/ForgeDB), the Farmer-Forge item model. It is built by a Ralph loop: one reviewed pull request per task, with a database gate, an app gate and a ratify step.
 
-- Design spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md`
+- Design spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (v1), and `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (v1.1: the admin area, invites, and paging through gear)
 - Glossary: `CONTEXT.md`
 - Decisions: `docs/adr/`
 - Look: `docs/superpowers/Design.md` (a dense prototyping look, for v1)
@@ -19,7 +19,9 @@ GearForge is the first app built on [ForgeDB](https://github.com/Farmer-Forge/Fo
 |---|---|---|
 | `public` | ForgeDB | `profile` only: the shared identity. GearForge creates nothing here. |
 | `forge`, `forge_private` | ForgeDB | The item model: households, vocabulary, items, lists (collections), list entries, check-off. |
-| `gear` | GearForge | `profile_setting` (the weight unit), `list_contents()` and `list_weight()`. |
+| `gear` | GearForge | `profile_setting` (the weight unit, and the suspend flag), `invite`, `list_contents()`, `list_weight()`, `save_item()`, `redeem_invite()`, and the `admin_*` functions. |
+
+**The admin area (v1.1).** An app admin (ForgeDB's `public.profile.is_admin`) gets an Admin link: a report, the user list (make or remove admin, suspend or unsuspend), invites, and gear types. Every `gear.admin_*` function is `security definer`, checks `forge_private.is_app_admin()` before anything else, and returns counts and dates only, never anyone's items, kits or trips. During the beta, first-time setup needs a one-time invite link (`/sign-up?invite=<code>`), which the admin copies and sends; GearForge sends no email. Nothing uses Supabase's service role. The admin flag and the gear types are ForgeDB's, so they are shared by every app on the project built on ForgeDB.
 
 GearForge's vocabulary (gear types, traits, the `kit` and `trip` list kinds) is loaded by a migration, `20261117000200_create_gear_vocabulary.sql`, not by the seed. Weights are always stored in grams; the app shows them in the person's weight unit.
 
@@ -46,12 +48,14 @@ The seed (`supabase/seed.sql`, local only) makes three users, each with a dev-on
 
 | Email | Dev password | What they have |
 |---|---|---|
-| `admin@gearforge.test` | `gearforge-admin` | An app admin with no gear, so the empty states show. |
+| `admin@gearforge.test` | `gearforge-admin` | An app admin with no gear, so the empty states show. The Admin pages show everyone. |
 | `pat@gearforge.test` | `gearforge-pat` | 27 items, three kits (Base kit, and Cook kit holding Fuel bag), and two trips. Boundary Waters is part-ticked and has a worn rain jacket on the trip only. Imperial units. |
 | `sam@gearforge.test` | `gearforge-sam` | A few items, Day kit holding Snack bag, and one trip. Metric units. Another household, so Pat and Sam never see each other's data. |
 
+The seed also makes two sample invites: one Sam used, and one pending, whose link works on a local stack: `/sign-up?invite=devPendingInvite000001`.
+
 These passwords are for a local stack only. They are not secrets, and must never be used anywhere else.
 
-## What v1 doesn't do
+## What v1.1 doesn't do
 
-Sharing lists with other people, account deletion, trip snapshots (editing a kit changes past trips too), importing data, storage locations, and the hosted deploy. Spec section 12 lists each one with the phase it belongs to.
+Sharing lists with other people, account deletion, trip snapshots (editing a kit changes past trips too), importing data, storage locations, and the hosted deploy (v1 spec, section 12). From v1.1 (its spec, section 8): anything that needs the service role (deleting accounts, banning at the login level, emailed invites), choosing fields for a new gear type, and page-view analytics.
