@@ -481,3 +481,7 @@ Step 3: extracted Nav.tsx and RequireAuth.tsx from the plan blocks with awk (Adm
 
 ## Task 11, call 5
 Step 4: ran the whole Verify block (extracted with awk). 14 MATCH, app check exit 0 (56 page loads), admin crawl 1/0, admin check 20 PASS and no FAIL, cleanup 2,1,1, Pat and Sam back to seed, and every grep gave its expected output. Step 5 is the commit.
+
+## Task 11, call 6
+Step 5: git commit had nothing to commit (clean tree). Confirmed with git log main..HEAD --stat that admin.ts, dates.ts, vocabulary.ts, Figures, RequireAdmin, Nav, RequireAuth, App.tsx, the four admin pages, Design.md and style-task.md are all in the checkpoint commits. Step treated as done.
+TASK 11 COMPLETE
