@@ -586,3 +586,6 @@ Diff review: the branch changes only README.md (it matches the plan) and the ste
 
 For the person merging: this task is documentation plus a regression pass. The QC walk-through on the review app (spec 2026-11-21, section 9) is still a human step.
 RATIFIED: Task 13
+
+## Task 14, call 1
+Step 1: wrote src/lib/gearFilter.ts, src/components/ui/Table.tsx (SortTh) and docs/superpowers/Design.md from the plan's blocks (extracted with sed, byte-exact). Verified: tsc clean, ralphloop/app-check.sh passes (56 page loads, no console errors). Nothing uses SortTh yet (Step 2).
