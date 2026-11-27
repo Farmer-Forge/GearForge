@@ -625,3 +625,6 @@ Tip: pgTAP lives in the `extensions` schema, so run: PGOPTIONS="-c search_path=p
 
 ## Task 15, call 3
 Step 2: re-extracted measure.ts, MeasureInput.tsx, Design.md, vocabulary.ts, ItemFormPage.tsx and AdminTypesPage.tsx byte-exact from the plan (previous call was interrupted, so redone cleanly). app-check.sh passes (56 page loads, no console errors).
+
+## Task 15, call 4
+Step 3: ran the whole Verify block (extracted from task.md). All expectations met: 10 MATCH, app check exit 0 (56 page loads), pg_prove PASS, Files=3 Tests=39, 395/395, admin_add_type:true:false:true, details check 28 PASS, gear 12/0, paging 16/0, sort 20/0, 0,0,0 left over, all greps clean, loop/config unchanged, task.md ticks only, no unlisted files.

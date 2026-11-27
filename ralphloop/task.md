@@ -15367,7 +15367,7 @@ export default function AdminTypesPage() {
 }
 ~~~
 
-- [ ] **Step 3: Verify Task 15**
+- [x] **Step 3: Verify Task 15**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The details check signs in as Pat, Sam and Ada, gives details to three seeded items (Pat's `Tent, 2P` and `Trail mix`, Sam's `Kayak paddle`) and adds one type (`check_canoe_cart`); it removes all of that at the end. v1's gear check (Task 5), v1.1's paging check (Task 12) and v1.2's sort check (Task 14), taken again from the plan on `main`, delete what they add. v1.1's admin check (Task 11) is **not** rerun: its "Add type" case counts the 4 fields a new type had then, and a new type now has 11 (decisions file, D48); `01700` and `01900` cover that function. A later task that wants the admin check back writes its new version under a **new file name** (the rerun above takes the first copy of a name it finds in the plan, which would be Task 11's).
 
