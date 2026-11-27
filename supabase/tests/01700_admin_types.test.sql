@@ -1,5 +1,6 @@
 -- v1.1 (spec 2026-11-21, sections 3, 4 and 7): an admin adds and renames
--- gear types. Ada is an app admin; Pat is not.
+-- gear types. Ada is an app admin; Pat is not. v1.3 (spec 2026-11-27): a new
+-- type also gets the purchase and condition fields.
 begin;
 select plan(17);
 
@@ -16,8 +17,8 @@ select is(
   (select string_agg(tr.key || ':' || tt.is_required, ',' order by tt.sort_order)
    from forge.type_trait tt join forge.trait tr on tr.id = tt.trait_id join forge.type ty on ty.id = tt.type_id
    where ty.key = 'test_bear_canister'),
-  'weight:false,brand:false,model:false,consumable:false',
-  'a new type offers the standard four fields, in order, none required');
+  'weight:false,brand:false,model:false,consumable:false,purchase_date:false,purchase_price:false,vendor:false,serial_number:false,warranty_until:false,condition:false,manual_url:false',
+  'a new type offers the standard four fields, then the purchase and condition fields, in order, none required');
 
 select tests.authenticate_as(:'ada'::uuid);
 select is(gear.admin_add_type('Test Bear-Canister 2!'), 'test_bear_canister_2', 'other characters become one underscore');

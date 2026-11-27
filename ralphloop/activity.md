@@ -616,3 +616,7 @@ Diff review: only the four listed files plus the four Step tick boxes in ralphlo
 For the person merging: the QC note says "1 of 27" for Tent, 2P under Weight descending. That is right without the check's planted item; the automated check expects 1 of 28 because it adds one.
 
 RATIFIED: Task 14
+
+## Task 15, call 1
+Step 1: wrote the migration 20261127000100_add_gear_details.sql and tests 01200 (replaced), 01700 (replaced), 01900 (new), extracted byte-exact from the plan. Applied the migration twice with psql "$DATABASE_URL" (idempotent). All 27 test files pass (568 tests) with pg_prove. app-check.sh passes (56 page loads, no console errors).
+Tip: pgTAP lives in the `extensions` schema, so run: PGOPTIONS="-c search_path=public,extensions" pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql (00000 helpers file first, as the glob does). Always pass "$DATABASE_URL" to psql (bare psql fails on user lookup).

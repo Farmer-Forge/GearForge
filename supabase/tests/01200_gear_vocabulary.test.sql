@@ -1,4 +1,6 @@
--- GearForge's vocabulary (spec section 5), looked up by key.
+-- GearForge's vocabulary (spec section 5), looked up by key. v1.3 (spec
+-- 2026-11-27): the standard four come first (sort orders 1 to 4); the detail
+-- traits after them are checked in 01900.
 begin;
 select plan(6);
 
@@ -31,8 +33,8 @@ select is(
                     'water', 'clothing', 'rain_gear', 'footwear', 'headlamp', 'navigation', 'first_aid', 'repair_kit',
                     'boat', 'paddle', 'pfd', 'spray_skirt', 'toiletries', 'electronics', 'knife_tool', 'other')
      and (select string_agg(tr.key, ',' order by tt.sort_order) from forge.type_trait tt join forge.trait tr on tr.id = tt.trait_id
-          where tt.type_id = ty.id and not tt.is_required) is distinct from 'weight,brand,model,consumable'),
-  null, 'every starting type offers weight, brand, model and consumable, in that order, none required');
+          where tt.type_id = ty.id and not tt.is_required and tt.sort_order < 10) is distinct from 'weight,brand,model,consumable'),
+  null, 'every starting type offers weight, brand, model and consumable first, in that order, none required');
 
 select is(
   (select count(*) from forge.type_trait tt join forge.trait tr on tr.id = tt.trait_id
