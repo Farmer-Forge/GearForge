@@ -595,3 +595,7 @@ Step 2: wrote src/pages/gear/GearListPage.tsx from the plan block (extracted byt
 
 ## Task 14, call 3
 Step 3: ran the whole Verify block (extracted from task.md). All expectations met: 4 MATCH, app check exit 0 (56 page loads), sort check 20 PASS, sort rules check 10 PASS, gear 12/0, paging 16/0, no CHECK rows left, SUPABASE UNCHANGED, all greps clean, LOOP AND CONFIG UNCHANGED, task.md ticks only, no unlisted files.
+
+## Task 14, call 4
+Step 4: Commit step. Checkpoint commits already hold src/lib/gearFilter.ts, src/components/ui/Table.tsx, docs/superpowers/Design.md and src/pages/gear/GearListPage.tsx (confirmed in `git log main..HEAD --stat`); `git commit` has nothing to commit. Ticked.
+TASK 14 COMPLETE
