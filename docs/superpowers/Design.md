@@ -127,6 +127,8 @@ Use Primary for the one main action on a screen, Secondary for everything else, 
 
 A react-router `Link` drawn exactly like a Button, with the same four variants (the classes live in `buttonStyles.ts`, shared by both). Use it whenever the action **goes to another page** ("Add item", "New kit", "← Back to kits"), and Button when it **does something** on this page. Navigation is always a real link, so every page can be reached by `<a href>` (the loop's console check follows links, never buttons).
 
+**A link out of GearForge** (only the manual link on the gear form) is a plain `<a href target="_blank" rel="noopener noreferrer">` with the ghost Button classes (`buttonClasses('ghost')`), labelled "Open link". It is shown only for an `http:` or `https:` address; any other value (a `javascript:` link, a bare word) shows no link.
+
 ### Input, Select and Textarea (`Input.tsx`, `Select.tsx`, `Textarea.tsx`)
 
 ```
@@ -143,6 +145,10 @@ Each takes `label`, `error` and `help` props and wires `id`/`htmlFor` itself. An
 ### WeightInput (`WeightInput.tsx`)
 
 A number field with the user's unit shown at its right edge (`g`, or `oz`). The user types in their unit; the component reports **grams** (an integer) to its parent. Same field classes as Input. Empty means "no weight".
+
+### MeasureInput (`MeasureInput.tsx`)
+
+A number field with its unit shown at its right edge, for every number trait except weight: `USD` (purchase price), `L` (packed volume), and `cm` or `in` for length, by the user's unit setting. Same markup and field classes as WeightInput (`pr-12` for the longer units). The parent gives the text to start with and a `parse` function from `src/lib/measure.ts`, which turns what the user typed into the stored number (a length always in **centimetres**, to one decimal) or `'invalid'`, shown as the same error line as WeightInput. Empty means "no value". Weight keeps WeightInput.
 
 ### Checkbox (`Checkbox.tsx`)
 
@@ -316,6 +322,7 @@ Links: Gear, Kits, Trips, Profile, and **Admin** after them for app admins only 
 
 - **Every signed-in page:** Nav, then the page container with the h1 at the top, and the page's main action (a Primary button) on the same line as the h1, at the right.
 - **Forms and settings:** single column, `max-w-md`.
+- **Field groups on a form:** fields that belong together (on the gear form: Purchase and condition, Expiry, Size and material) sit after the main fields in a `<section aria-labelledby>` with a Group heading (h3, Typography) and `space-y-3 pt-1`. A group with no fields shows no heading.
 - **Lists (gear, kits, trips):** full container width, a Table or a panel of List rows.
 - **Phone width:** everything stacks to one column. A table scrolls inside its wrapper, and the page body never scrolls sideways.
 

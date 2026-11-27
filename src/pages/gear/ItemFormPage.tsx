@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useId, useState, type ReactNode } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useAccount, type WeightUnit } from '../../auth/account.ts';
 import Alert from '../../components/ui/Alert.tsx';
@@ -9,11 +9,13 @@ import Checkbox from '../../components/ui/Checkbox.tsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
 import EmptyState from '../../components/ui/EmptyState.tsx';
 import Input from '../../components/ui/Input.tsx';
+import MeasureInput from '../../components/ui/MeasureInput.tsx';
 import PageHeader from '../../components/ui/PageHeader.tsx';
 import Pager from '../../components/ui/Pager.tsx';
 import Select from '../../components/ui/Select.tsx';
 import Spinner from '../../components/ui/Spinner.tsx';
 import WeightInput from '../../components/ui/WeightInput.tsx';
+import { buttonClasses } from '../../components/ui/buttonStyles.ts';
 import { errorMessage } from '../../lib/errors.ts';
 import { filterQuery, pageOf, readFilter } from '../../lib/gearFilter.ts';
 import {
@@ -27,14 +29,36 @@ import {
   type GearItem,
   type TraitValue,
 } from '../../lib/items.ts';
+import { amountToInput, cmToInput, inputToAmount, inputToCm, lengthInputUnit } from '../../lib/measure.ts';
 import { useLoad } from '../../lib/useLoad.ts';
-import { CONSUMABLE_TYPE_KEYS, loadVocabulary, type TraitDef, type Vocabulary } from '../../lib/vocabulary.ts';
+import {
+  CONSUMABLE_TYPE_KEYS,
+  FIELD_GROUPS,
+  loadVocabulary,
+  type TraitDef,
+  type Vocabulary,
+} from '../../lib/vocabulary.ts';
 
 // One-line hints at the point of use, by trait key.
 const HINTS: Record<string, string> = {
   weight: 'Leave it empty if you haven’t weighed it yet.',
   consumable: 'Used up on a trip, like food or fuel. It counts toward consumable weight, not base weight.',
+  condition: 'How it is now. Archive it when it’s out of use for good.',
+  expires_on: 'For food, fuel, first aid and batteries.',
+  manual_url: 'A link to the manual or the maker’s product page.',
 };
+
+// The manual field's value as a link, only for a web address (http or https),
+// never anything else a browser would follow, such as a javascript: link.
+function webAddress(value: TraitValue | null): string | null {
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
 
 function Back({ listPath }: { listPath: string }) {
   return (
@@ -105,6 +129,32 @@ function TraitField({ trait, value, unit, onChange }: FieldProps) {
       />
     );
   }
+  if (trait.dataType === 'number' && (trait.key === 'length' || trait.unit !== null)) {
+    const isLength = trait.key === 'length';
+    const stored = typeof value === 'number' ? value : null;
+    return (
+      <MeasureInput
+        label={trait.label}
+        suffix={isLength ? lengthInputUnit(unit) : (trait.unit ?? '')}
+        initialText={isLength ? cmToInput(stored, unit) : amountToInput(stored)}
+        parse={(text) => (isLength ? inputToCm(text, unit) : inputToAmount(text))}
+        help={hint}
+        onChange={(next) => onChange(next.value, next.isValid)}
+      />
+    );
+  }
+  if (trait.dataType === 'option') {
+    return (
+      <Select
+        label={trait.label}
+        placeholder="—"
+        options={trait.options.map((o) => ({ value: o, label: o }))}
+        value={typeof value === 'string' ? value : ''}
+        help={hint}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    );
+  }
   if (trait.dataType === 'boolean') {
     return (
       <div>
@@ -113,7 +163,7 @@ function TraitField({ trait, value, unit, onChange }: FieldProps) {
       </div>
     );
   }
-  return (
+  const input = (
     <Input
       label={trait.label}
       type={trait.dataType === 'number' ? 'number' : trait.dataType === 'date' ? 'date' : 'text'}
@@ -125,6 +175,31 @@ function TraitField({ trait, value, unit, onChange }: FieldProps) {
         else onChange(text.trim() === '' ? null : Number(text), text.trim() === '' || Number.isFinite(Number(text)));
       }}
     />
+  );
+  const href = trait.key === 'manual_url' ? webAddress(value) : null;
+  if (href === null) return input;
+  return (
+    <div className="space-y-1">
+      {input}
+      <a href={href} target="_blank" rel="noopener noreferrer" className={buttonClasses('ghost')}>
+        Open link
+      </a>
+    </div>
+  );
+}
+
+type GroupProps = { title: string; children: ReactNode };
+
+// One group of fields under its heading (Design.md: Layout, field groups).
+function FieldGroup({ title, children }: GroupProps) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="space-y-3 pt-1">
+      <h3 id={id} className="text-sm font-semibold text-gray-900">
+        {title}
+      </h3>
+      {children}
+    </section>
   );
 }
 
@@ -142,11 +217,24 @@ function ItemForm({ vocabulary, item, listPath, pager }: ItemFormProps) {
   const [confirming, setConfirming] = useState<number | null>(null);
 
   const type = vocabulary.types.find((t) => t.id === typeId) ?? null;
-  const canSave = type !== null && name.trim() !== '' && invalid.size === 0 && !busy;
+  const grouped = new Set(FIELD_GROUPS.flatMap((g) => g.keys));
+  const field = (trait: TraitDef) => (
+    <TraitField
+      key={trait.key}
+      trait={trait}
+      unit={weightUnit}
+      value={values[trait.key] ?? null}
+      onChange={(value, isValid) => setValue(trait.key, value, isValid)}
+    />
+  );
+  // Only the chosen type's fields count: a field the type doesn't offer isn't shown, so its mark can't hold Save back.
+  const canSave = type !== null && name.trim() !== '' && type.traits.every((t) => !invalid.has(t.key)) && !busy;
 
   function chooseType(next: string) {
     const nextType = vocabulary.types.find((t) => String(t.id) === next) ?? null;
     setTypeId(nextType?.id ?? null);
+    // A field the new type doesn't offer disappears, and so does its invalid mark: shown again later, it starts empty and valid.
+    setInvalid((s) => new Set([...s].filter((key) => nextType?.traits.some((t) => t.key === key))));
     // The add form pre-ticks consumable for food, fuel and water.
     if (!item && nextType) setValues((v) => ({ ...v, consumable: CONSUMABLE_TYPE_KEYS.has(nextType.key) }));
   }
@@ -207,15 +295,15 @@ function ItemForm({ vocabulary, item, listPath, pager }: ItemFormProps) {
             {type && (
               <>
                 <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
-                {type.traits.map((trait) => (
-                  <TraitField
-                    key={trait.key}
-                    trait={trait}
-                    unit={weightUnit}
-                    value={values[trait.key] ?? null}
-                    onChange={(value, isValid) => setValue(trait.key, value, isValid)}
-                  />
-                ))}
+                {type.traits.filter((t) => !grouped.has(t.key)).map(field)}
+                {FIELD_GROUPS.map((group) => {
+                  const traits = type.traits.filter((t) => group.keys.includes(t.key));
+                  return traits.length === 0 ? null : (
+                    <FieldGroup key={group.title} title={group.title}>
+                      {traits.map(field)}
+                    </FieldGroup>
+                  );
+                })}
               </>
             )}
             <div className="flex flex-wrap items-center gap-2">

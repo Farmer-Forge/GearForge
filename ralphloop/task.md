@@ -14289,7 +14289,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 2: Write the detail fields on the gear form, `MeasureInput` and its Design.md entries, and the admin types page's help text**
+- [x] **Step 2: Write the detail fields on the gear form, `MeasureInput` and its Design.md entries, and the admin types page's help text**
 
 `measure.ts` converts lengths (centimetres stored; cm or inches shown, by the person's unit) and parses plain amounts. `MeasureInput` is a number field with its unit at the right edge, like WeightInput, which stays as it is. `vocabulary.ts` loads each option trait's options and names the field groups. The form shows the standard fields first, then each group the type offers under its own heading, a pick-list for Condition, the unit on Purchase price, Length and Packed volume, and an "Open link" under the manual field for a web address only. `Design.md` gains MeasureInput, the link out of GearForge and field groups, in this same step (style-task.md).
 
