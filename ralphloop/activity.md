@@ -592,3 +592,6 @@ Step 1: wrote src/lib/gearFilter.ts, src/components/ui/Table.tsx (SortTh) and do
 
 ## Task 14, call 2
 Step 2: wrote src/pages/gear/GearListPage.tsx from the plan block (extracted byte-exact). app-check.sh passes (56 page loads, no console errors).
+
+## Task 14, call 3
+Step 3: ran the whole Verify block (extracted from task.md). All expectations met: 4 MATCH, app check exit 0 (56 page loads), sort check 20 PASS, sort rules check 10 PASS, gear 12/0, paging 16/0, no CHECK rows left, SUPABASE UNCHANGED, all greps clean, LOOP AND CONFIG UNCHANGED, task.md ticks only, no unlisted files.

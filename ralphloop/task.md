@@ -13607,7 +13607,7 @@ export default function GearListPage() {
 }
 ~~~
 
-- [ ] **Step 3: Verify Task 14**
+- [x] **Step 3: Verify Task 14**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The sort rules check runs `gearFilter.ts` on made-up items in Node (no database). The sort check adds one item named `CHECK blank` to Pat's gear (no type, brand or weight), which it deletes; v1's gear check (Task 5) and v1.1's paging check (Task 12), taken again from the plan on `main`, delete what they add.
 
