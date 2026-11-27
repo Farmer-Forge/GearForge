@@ -1,12 +1,15 @@
-# GearForge Implementation Plan (v1, then v1.1)
+# GearForge Implementation Plan (v1, v1.1, then v1.2)
 
 > For the loop: `doloop.sh` makes one worker call per unchecked step, in order, inside Task N's own worktree, and opens one PR per task after the gate has passed after every ticked step and ratify has written `RATIFIED: Task N`. The gate is `supabase db reset` and `supabase test db`, the dev seed, `supabase gen types` into `src/lib/database.types.ts`, then `ralphloop/app-check.sh` (lint, typecheck, `vite build`, and a headless Chromium crawl of the build that fails on any console error). Task 1 is manual infrastructure, checked off by hand; `doloop.sh` refuses it. **Tasks 2 and 3 run with `doloop.sh` only, one at a time, and Task 3 by hand with `ralphloop/ratify-proof.md` (ratify's proof run); `chain.sh` starts at Task 4,** because it has no way to stop before Task 3. **ForgeDB v0.2.0's files land on `main` after Task 3 merges and before Task 4 starts, never while a task is open** (decisions file, D1). Task 4 Step 1 blocks if the proof isn't recorded (and says how to recover), or if ForgeDB v0.2.0's files aren't on `main` byte for byte.
 > **v1.1, the second iteration (Tasks 9 to 13):** Tasks 1 to 8 are done and merged; `doloop.sh` and `chain.sh` start at Task 9, the first task with an unticked step. `chain.sh` may run Tasks 9 to 13 unattended. Task 9 is the database (invites, the beta gate on first-time setup, suspend, the admin functions); Task 10 the invite-only setup and the paused page; Task 11 the admin area; Task 12 paging through gear; Task 13 the README and a full regression pass. Between Task 9 and Task 10 merging, first-time setup on `main` doesn't work (the client insert is gone and the app doesn't call `gear.redeem_invite` yet); nobody sets up during the chain. Decisions: `docs/superpowers/reviews/2026-11-21-architect-decisions.md`.
-> Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding), and for v1.1 `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (binding). Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
+> **v1.2, the third iteration (Task 14):** Tasks 1 to 13 are done and merged; `doloop.sh` starts at Task 14, the first task with an unticked step, and runs it on its own (Shawn QCs and merges it). Task 14 sorts My gear by name, type, brand or weight from the column headers, with the sort in the address next to the filter, so paging follows it. It is front-end only: no migration, no test file, no seed change. Decisions: `docs/superpowers/reviews/2026-11-26-architect-decisions.md`.
+> Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding), and for v1.1 `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (binding), and for v1.2 `docs/superpowers/specs/2026-11-26-gearforge-gear-sort-design.md` (binding). Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
 
 **Goal:** Build GearForge v1 on ForgeDB v0.2.0: sign-in and first-time setup, a gear list, kits, and trips with check-off and weights, in a dense React and TypeScript app over Supabase. Everything app-specific lives in the `gear` schema and the app; ForgeDB's files stay byte for byte, and nothing goes in `public`.
 
 **Goal (v1.1):** Let Shawn run a beta: one-time invite links gate first-time setup, and an admin area shows a report, the users (make or remove admin, suspend), the invites and the gear types, with counts and dates only, never anyone's gear. Previous and Next on an item's page page through the gear list it came from.
+
+**Goal (v1.2):** Sort My gear by name, type, brand or weight from the column headers, ascending or descending, with blanks last, and keep that sort while paging through gear and coming back to the list.
 
 ## Global Constraints
 
@@ -72,6 +75,7 @@
 19. **The four replaced test files (Task 9):** only `01000`, `01100`, `01300` and `01400` change (Global Constraints 4), each exactly as given; the Verify lists exactly those four as modified, and shows that `01300` and `01400` gain only their one fixture statement. `01100` keeps tests 12 and 13 (the read-policy attack) unchanged, and `01000` keeps every v1 rule and only narrows test 9 to a named list.
 20. **Paging that leaves the list the person came from (Task 12):** the filter is in the address, and Previous, Next, Back, Save and Cancel all keep it; items with the same name keep one order (by id). The paging check pages a type filter, a search and two same-named items, checks "1 of 2", the disabled ends, and an unfiltered item's position by name. A wrap-around at the ends fails it (break-tested). v1's gear check still passes (Task 12 and Task 13 rerun it).
 21. **The console check reaching the admin pages (Task 11):** the admin has no gear, so its crawl is short; with the Admin link it visits `/admin`, `/admin/users`, `/admin/invites` and `/admin/types`. Task 11's Verify reads that from the crawl's log, and that Pat's and Sam's crawls never touch `/admin`.
+22. **A sort that paging, the address or the blanks disagree with (Task 14):** `filterItems` sorts, and `pageOf` pages through `filterItems`, so Previous / Next and "n of N" follow the list as sorted; the sort is in the address (`sort`, `desc`), so every way back keeps it. Rows equal on a column keep the name order in both directions, blanks (no type, brand or weight, or a brand of only spaces) go last in both, and Name descending keeps same-named items in id order. Weight compares grams as numbers; text compares by the type's name (not its key), case-insensitively, in a fixed locale (`'en'`), so the order doesn't depend on the browser. Two checks: the **sort check** (browser, Pat's seed plus a planted blank item) covers each column both ways, the address, the chips, the search and paging; the **sort rules check** (Node, made-up items, under a Swedish default locale) covers what the seed can't show: type name vs key, an all-spaces brand, case, the fixed locale, same-named items when Name is descending, and grams. Break-tested: in the browser check, weight as text, blanks following the direction, ties reversed when descending, a case-sensitive comparison, the sort not written to or not read from the address, a header that never reverses and a header without `aria-sort` give 6, 9, 6, 2, 12, 9, 4 and 11 failures; in the rules check, sorting by type key, no trim, a bare `localeCompare`, the browser's locale, the default sensitivity, a code-point comparison, a plain reverse for Name descending and weight as text give 1, 1, 2, 1, 1, 3, 2 and 1. v1's gear check and v1.1's paging check still pass (the Verify reruns both).
 
 ## Task 1: Manual infrastructure (done by hand, before the loop)
 
@@ -12905,3 +12909,993 @@ No row is without a test.
 - `Design.md` gains Figures in Task 11 Step 2, with its component, and Pager in Task 12 Step 1, with its component.
 
 **Parse.** `check-task-md.sh` prints `FAIL: Task N has no unchecked steps` for Tasks 2 to 8, which are finished (it does the same on `main`). With those tasks unticked in a scratch copy, it prints `PARSE OK` with no WARN line (decisions file, D24).
+
+---
+
+## Task 14: Sort My gear
+
+The column headers on My gear sort the list: Name, Type, Brand and Weight, ascending, then descending on a second click (spec 2026-11-26, section 4). The sort lives in the address with the filter, so an item's Previous and Next follow it. Front-end only: no migration, test file or seed change.
+
+**Files:** Replace `src/lib/gearFilter.ts`, `src/components/ui/Table.tsx` (`SortTh` added), `docs/superpowers/Design.md` (sortable headers added) and `src/pages/gear/GearListPage.tsx`.
+
+**Interfaces:** Consumes: `loadItems()` ordered by name, then id, `GearItem`, `itemText`, `itemWeight` (Tasks 5 and 12); `GearFilter`, `readFilter`, `filterParams`, `filterQuery`, `shownItems`, `filterItems`, `pageOf` (Task 12); the UI components (Tasks 2 and 5). Produces: `type GearSort = 'name' | 'type' | 'brand' | 'weight'`; `GearFilter` gains `sort: GearSort` and `desc: boolean`, read from and written to the address as `sort` (left out for `name`) and `desc=1` (left out when ascending), with an unknown `sort` read as `name`; `filterItems` (and so `pageOf`) returns the rows in that sort, blanks last and ties in name order in both directions; `type SortDirection = 'ascending' | 'descending'` and `SortTh({ numeric?, sorted: SortDirection | null, onSort })` in `Table.tsx`; My gear's four sortable headers.
+
+- [ ] **Step 1: Write the sort into the gear filter, and the sortable header with its Design.md entry**
+
+`gearFilter.ts` gains the sort: `GearFilter`'s two new fields, reading and writing them in the address, and the sort in `filterItems`, which `pageOf` already uses. `Table.tsx` gains `SortTh`, and `Design.md`'s Table entry describes it (style-task.md: a new pattern goes into `Design.md` in the same step). Nothing uses `SortTh` until Step 2; the app builds and behaves as before, by name.
+
+Create `src/lib/gearFilter.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { itemText, itemWeight, type GearItem } from './items.ts';
+
+// The gear list's filter (spec 2026-11-21, section 3): a type chip, the name
+// search and "Show archived", and its sort (spec 2026-11-26): a column and a
+// direction. It lives in the address (?type=tent&q=pad&archived=1&sort=weight
+// &desc=1), so an item's page can page through exactly the list the person
+// came from, in the same order. No filter means all active gear, by name.
+export type GearSort = 'name' | 'type' | 'brand' | 'weight';
+export type GearFilter = { typeKey: string | null; search: string; showArchived: boolean; sort: GearSort; desc: boolean };
+
+const SORTS: readonly GearSort[] = ['name', 'type', 'brand', 'weight'];
+
+function readSort(value: string | null): GearSort {
+  return SORTS.find((s) => s === value) ?? 'name';
+}
+
+export function readFilter(params: URLSearchParams): GearFilter {
+  const typeKey = params.get('type');
+  return {
+    typeKey: typeKey === null || typeKey === '' ? null : typeKey,
+    search: params.get('q') ?? '',
+    showArchived: params.get('archived') === '1',
+    sort: readSort(params.get('sort')),
+    desc: params.get('desc') === '1',
+  };
+}
+
+export function filterParams(filter: GearFilter): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filter.typeKey !== null) params.set('type', filter.typeKey);
+  if (filter.search !== '') params.set('q', filter.search);
+  if (filter.showArchived) params.set('archived', '1');
+  if (filter.sort !== 'name') params.set('sort', filter.sort);
+  if (filter.desc) params.set('desc', '1');
+  return params;
+}
+
+// '' for no filter, otherwise '?…', to add to /gear or /gear/<id>.
+export function filterQuery(filter: GearFilter): string {
+  const query = filterParams(filter).toString();
+  return query === '' ? '' : `?${query}`;
+}
+
+// The gear "Show archived" lets through; the type chips are made from these.
+export function shownItems(items: GearItem[], filter: GearFilter): GearItem[] {
+  return items.filter((i) => filter.showArchived || i.isActive);
+}
+
+// What a column sorts by: the type's name, the brand, or the weight in grams.
+// null is a blank (no type, no brand, no weight), which always goes last.
+function sortValue(item: GearItem, sort: GearSort): string | number | null {
+  if (sort === 'type') return item.typeName;
+  if (sort === 'brand') {
+    const brand = itemText(item, 'brand').trim();
+    return brand === '' ? null : brand;
+  }
+  return itemWeight(item);
+}
+
+function compareValues(a: string | number, b: string | number): number {
+  if (typeof a === 'number' && typeof b === 'number') return a - b;
+  return String(a).localeCompare(String(b), 'en', { sensitivity: 'base' });
+}
+
+// Name descending: the names in reverse, but items with the same name keep
+// their id order, like ties on any other column.
+function reverseByName(rows: GearItem[]): GearItem[] {
+  const groups: GearItem[][] = [];
+  for (const item of rows) {
+    const last = groups[groups.length - 1];
+    if (last !== undefined && last[0].name === item.name) last.push(item);
+    else groups.push([item]);
+  }
+  return groups.reverse().flat();
+}
+
+// The rows in the filter's sort. Rows come in the order loadItems() gives
+// (by name, then id). Any other column sorts by its value, blanks last in both
+// directions, and rows equal on it keep that order, in both directions, so the
+// order is always fully decided.
+function sortRows(rows: GearItem[], sort: GearSort, desc: boolean): GearItem[] {
+  if (sort === 'name') return desc ? reverseByName(rows) : rows;
+  const keyed = rows.map((item, index) => ({ item, index, value: sortValue(item, sort) }));
+  keyed.sort((a, b) => {
+    if (a.value === null || b.value === null) {
+      if (a.value === null && b.value === null) return a.index - b.index;
+      return a.value === null ? 1 : -1;
+    }
+    const c = compareValues(a.value, b.value);
+    if (c !== 0) return desc ? -c : c;
+    return a.index - b.index;
+  });
+  return keyed.map((k) => k.item);
+}
+
+// The rows the list shows: what the filter lets through, in its sort.
+export function filterItems(items: GearItem[], filter: GearFilter): GearItem[] {
+  const needle = filter.search.trim().toLowerCase();
+  const rows = shownItems(items, filter).filter(
+    (i) => (filter.typeKey === null || i.typeKey === filter.typeKey) && i.name.toLowerCase().includes(needle),
+  );
+  return sortRows(rows, filter.sort, filter.desc);
+}
+
+// Where one item sits in the filtered list: its position (from 1), the total,
+// and its neighbours. null when the filter doesn't show it. No wrap-around.
+export type GearPage = { position: number; total: number; previousId: number | null; nextId: number | null };
+
+export function pageOf(items: GearItem[], filter: GearFilter, id: number): GearPage | null {
+  const rows = filterItems(items, filter);
+  const index = rows.findIndex((i) => i.id === id);
+  if (index < 0) return null;
+  return {
+    position: index + 1,
+    total: rows.length,
+    previousId: index > 0 ? rows[index - 1].id : null,
+    nextId: index < rows.length - 1 ? rows[index + 1].id : null,
+  };
+}
+~~~
+
+Create `src/components/ui/Table.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import type { ReactNode } from 'react';
+
+// Design.md: Table. Scrolls sideways inside its own wrapper at phone width.
+export function Table({ children }: { children: ReactNode }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm bg-white border border-gray-200 rounded">{children}</table>
+    </div>
+  );
+}
+
+export function THead({ children }: { children: ReactNode }) {
+  return (
+    <thead className="bg-gray-50 text-xs font-medium text-gray-500 uppercase tracking-wide">
+      <tr>{children}</tr>
+    </thead>
+  );
+}
+
+export function TBody({ children }: { children: ReactNode }) {
+  return <tbody className="divide-y divide-gray-200">{children}</tbody>;
+}
+
+export function Tr({ children }: { children: ReactNode }) {
+  return <tr className="hover:bg-gray-50">{children}</tr>;
+}
+
+export function Th({ children, numeric = false }: { children?: ReactNode; numeric?: boolean }) {
+  return <th className={numeric ? 'px-2 py-1 text-right' : 'px-2 py-1 text-left'}>{children}</th>;
+}
+
+// How a column sorts the table now; null when another column does.
+export type SortDirection = 'ascending' | 'descending';
+
+// A header that sorts the table by its column (Design.md: Table, sortable
+// headers): the label is a button, and the sorted column shows ▲ or ▼ and
+// carries aria-sort. The page decides what a click does.
+export function SortTh({
+  children,
+  numeric = false,
+  sorted,
+  onSort,
+}: {
+  children: ReactNode;
+  numeric?: boolean;
+  sorted: SortDirection | null;
+  onSort: () => void;
+}) {
+  return (
+    <th aria-sort={sorted ?? undefined} className={numeric ? 'px-2 py-1 text-right' : 'px-2 py-1 text-left'}>
+      <button
+        type="button"
+        onClick={onSort}
+        className="inline-flex items-center gap-1 uppercase tracking-wide hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+      >
+        {children}
+        <span aria-hidden="true" className={sorted === null ? 'invisible' : 'text-gray-700'}>
+          {sorted === 'descending' ? '▼' : '▲'}
+        </span>
+      </button>
+    </th>
+  );
+}
+
+export function Td({ children, numeric = false }: { children?: ReactNode; numeric?: boolean }) {
+  return <td className={numeric ? 'px-2 py-1 text-right tabular-nums' : 'px-2 py-1 text-left'}>{children}</td>;
+}
+~~~
+
+Create `docs/superpowers/Design.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~markdown
+# GearForge design system (v1 prototyping look)
+
+The visual source of truth for GearForge v1. Every component, whether written by hand or by the loop, follows this file. Nothing outside it adds new colours, spacing values or component patterns. If something isn't covered here, add it here first, then use it (see `style-task.md`).
+
+**Status: a prototyping look** (Shawn, 2026-11-15). It is dense and text-first, like a well-made spreadsheet. GearForge gets a fresh, real visual design of its own once the framework is built. Until then this file is binding.
+
+Based on MyGear's `Design.MD` (same palette, same four button variants), with three changes:
+- **Density:** the whitespace is tightened.
+- **Tailwind v4:** the tokens live in CSS.
+- **GearForge's own patterns:** lists, kits, trips and weights.
+
+**Stack:** React 19, TypeScript, Tailwind CSS v4 (`@tailwindcss/vite`).
+
+## Principles
+
+- **Dense, not cramped.** Tight rows and small gaps, so a trip with 40 items fits on one laptop screen without scrolling. Body text stays at `text-sm` (14px); nothing a person reads in running text is smaller.
+- **Neutral first, colour second.** The UI is mostly gray, white and black. Colour is for the one accent and for semantic states.
+- **Numbers line up.** Every weight, quantity and count is right-aligned, in `tabular-nums`.
+- **One way to do each thing.** One button, one input, one table, one list row. Never two components that do the same job differently.
+- **Boring is correct.** No gradients, no animation for its own sake, no shadows on everything.
+
+## Colour tokens
+
+In `src/index.css`, after `@import "tailwindcss";`. Tailwind v4 reads these as utilities (`bg-accent-600`, `text-gray-500`, …). The `gray` scale replaces Tailwind's default gray.
+
+```css
+@theme {
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f4f4f5;
+  --color-gray-200: #e4e4e7;
+  --color-gray-300: #d4d4d8;
+  --color-gray-400: #a1a1aa;
+  --color-gray-500: #71717a;
+  --color-gray-600: #52525b;
+  --color-gray-700: #3f3f46;
+  --color-gray-800: #27272a;
+  --color-gray-900: #18181b;
+
+  --color-accent-50: #eff6ff;
+  --color-accent-100: #dbeafe;
+  --color-accent-400: #60a5fa;
+  --color-accent-500: #3b82f6;
+  --color-accent-600: #2563eb;
+  --color-accent-700: #1d4ed8;
+
+  --color-success-50: #f0fdf4;
+  --color-success-100: #dcfce7;
+  --color-success-500: #22c55e;
+  --color-success-700: #15803d;
+  --color-warning-50: #fffbeb;
+  --color-warning-100: #fef3c7;
+  --color-warning-500: #f59e0b;
+  --color-warning-700: #b45309;
+  --color-danger-50: #fef2f2;
+  --color-danger-100: #fee2e2;
+  --color-danger-500: #ef4444;
+  --color-danger-700: #b91c1c;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+}
+```
+
+**Usage**
+- **Page background:** `bg-gray-50`. Content surfaces are `bg-white`.
+- **Text:** primary `text-gray-900`, body `text-gray-700`, muted `text-gray-500`.
+- **Borders and dividers:** `border-gray-200`.
+- **Primary actions and links:** `accent-600`, hover `accent-700`.
+- **Never** use a raw hex value or a Tailwind colour outside this palette (no `blue-500`, `red-400`, `bg-[#…]`).
+
+## Typography
+
+| Role | Classes |
+|---|---|
+| Page title (h1) | `text-xl font-semibold text-gray-900` |
+| Section title (h2) | `text-base font-semibold text-gray-900` |
+| Group heading (h3) | `text-sm font-semibold text-gray-900` |
+| Body text | `text-sm text-gray-700` |
+| Muted or help text | `text-sm text-gray-500` |
+| Form label | `text-sm font-medium text-gray-700` |
+| Table header, badge, small caption | `text-xs` (the only places `text-xs` is used) |
+| Numbers (weights, quantities, counts) | add `tabular-nums text-right` |
+
+Use Tailwind's default line height.
+
+## Spacing
+
+Use only Tailwind's default scale: `0.5` = 2px, `1` = 4px, `1.5` = 6px, `2` = 8px, `3` = 12px, `4` = 16px, `6` = 24px. **No arbitrary values** (`p-[13px]`).
+
+| Where | Classes |
+|---|---|
+| Page container | `max-w-6xl mx-auto px-3 sm:px-4 py-4` |
+| Between page sections | `space-y-4` |
+| Inside a card or panel | `p-3` |
+| Between form fields | `space-y-3` |
+| Label to input | `mb-1` |
+| Button | `px-3 py-1.5` |
+| Input | `px-2 py-1.5` |
+| Table cell | `px-2 py-1` |
+| Between inline items (chips, buttons) | `gap-2` |
+
+## Radius and elevation
+
+- `rounded` (4px) for buttons, inputs, cards and panels. `rounded-full` only for badges.
+- **No shadows**, except `shadow-lg` on the confirm dialog's panel, so it stands off the page.
+
+## Components
+
+All of these live in `src/components/ui/`, one component per file, and are the only way to draw these things. Pages compose them; pages never restyle them.
+
+### Button (`Button.tsx`)
+
+Four variants only. Prop `variant`: `primary` | `secondary` | `danger` | `ghost`. Prop `size` is not offered.
+
+```
+primary:   bg-accent-600 text-white hover:bg-accent-700
+secondary: bg-white text-gray-700 border border-gray-300 hover:bg-gray-50
+danger:    bg-white text-danger-700 border border-danger-500 hover:bg-danger-50
+ghost:     text-accent-600 hover:text-accent-700 hover:underline (no padding, border or background)
+all but ghost: px-3 py-1.5 rounded text-sm font-medium
+all:       disabled:opacity-50 disabled:cursor-not-allowed
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+```
+
+Use Primary for the one main action on a screen, Secondary for everything else, Danger for destructive actions (delete, remove), and Ghost for low-emphasis ones (cancel, "tick all").
+
+### Button link (`ButtonLink.tsx`)
+
+A react-router `Link` drawn exactly like a Button, with the same four variants (the classes live in `buttonStyles.ts`, shared by both). Use it whenever the action **goes to another page** ("Add item", "New kit", "← Back to kits"), and Button when it **does something** on this page. Navigation is always a real link, so every page can be reached by `<a href>` (the loop's console check follows links, never buttons).
+
+### Input, Select and Textarea (`Input.tsx`, `Select.tsx`, `Textarea.tsx`)
+
+```
+label:  block text-sm font-medium text-gray-700 mb-1
+field:  w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900
+        placeholder:text-gray-400
+        focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500
+error:  border-danger-500, and a text-sm text-danger-700 message below (mt-1)
+help:   text-sm text-gray-500 below (mt-1)
+```
+
+Each takes `label`, `error` and `help` props and wires `id`/`htmlFor` itself. Any field whose purpose isn't obvious from its label gets a `help` line: a hint at the point of use, never a paragraph.
+
+### WeightInput (`WeightInput.tsx`)
+
+A number field with the user's unit shown at its right edge (`g`, or `oz`). The user types in their unit; the component reports **grams** (an integer) to its parent. Same field classes as Input. Empty means "no weight".
+
+### Checkbox (`Checkbox.tsx`)
+
+```
+wrapper: inline-flex items-center gap-2 text-sm text-gray-700
+box:     h-4 w-4 rounded border-gray-300 accent-accent-600
+         focus:outline-none focus:ring-2 focus:ring-accent-500
+```
+
+Always the shared `<Checkbox label="…" />`. A bare `<input type="checkbox">` is never written in a page.
+
+### Card (`Card.tsx`)
+
+`bg-white border border-gray-200 rounded p-3`. Use cards only where something must stand apart (a form, a summary). Lists and tables sit straight on a white panel, not in nested cards.
+
+### Table (`Table.tsx`: `Table`, `Th`, `Td`)
+
+```
+table:      w-full text-sm bg-white border border-gray-200 rounded
+header row: bg-gray-50 text-xs font-medium text-gray-500 uppercase tracking-wide
+cells:      px-2 py-1 text-left, numeric cells text-right tabular-nums
+rows:       divide-y divide-gray-200, hover:bg-gray-50
+```
+
+`Table.tsx` exports `Table`, `THead`, `TBody`, `Tr`, `Th`, `SortTh` and `Td`. `Th`, `SortTh` and `Td` take `numeric` to right-align. The table scrolls sideways inside its own `overflow-x-auto` wrapper at phone width; the page never does.
+
+**Sortable headers (`SortTh`, v1.2).** A column that sorts the table has `SortTh` in place of `Th`. Its label is a button in the header's own type (no padding, border or background), with an arrow after it:
+
+```
+button: inline-flex items-center gap-1 uppercase tracking-wide hover:text-gray-700
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+arrow:  ▲ ascending, ▼ descending, text-gray-700, aria-hidden; invisible when the column isn't sorted (so headers don't shift)
+```
+
+The sorted header carries `aria-sort` (`ascending` or `descending`); the others carry none. Clicking a header sorts by that column, ascending; clicking the sorted header reverses it. The sort lives in the address with the page's filter (My gear), so paging follows it. A sort is a button, never a link: it changes this page, it doesn't go to another one.
+
+### List row (`ListRow.tsx`)
+
+One item on a kit or trip. A single line at every width over 400px:
+
+```
+row:  flex items-center gap-2 px-2 py-1 text-sm hover:bg-gray-50
+      [checkbox, trip only] [name, flex-1, truncate] [quantity] [weight] [badges] [row action]
+```
+
+Quantity and weight are right-aligned and `tabular-nums`, in fixed-width columns (`w-10` and `w-20`), so the columns line up down the list.
+
+### Group header (`GroupHeader.tsx`)
+
+The heading over one kit's rows on a trip, or over "Trip only":
+
+```
+flex items-center gap-2 bg-gray-50 border-y border-gray-200 px-2 py-1
+  [name: text-sm font-semibold text-gray-900, flex-1] [ticked count "4/6": text-xs text-gray-500 tabular-nums]
+  [Tick all: Button ghost]
+```
+
+### Weight summary (`WeightSummary.tsx`)
+
+The totals strip at the top of a kit or trip:
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-gray-500, value font-semibold text-gray-900 tabular-nums
+  order: Total, Base, Worn, Consumables
+  if unweighed_count > 0: text-warning-700 "3 items have no weight"
+```
+
+Weights are formatted by one shared helper (`src/lib/weight.ts`):
+- **metric:** grams below 1,000 g ("850 g"), kilograms with one decimal from there ("11.4 kg");
+- **imperial:** ounces below 16 oz, with one decimal ("12.3 oz"), then pounds and ounces ("3 lb 4.1 oz").
+
+### Badge (`Badge.tsx`)
+
+`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium`. Tones:
+- `neutral` (`bg-gray-100 text-gray-700`) for **worn** and **archived**;
+- `accent` (`bg-accent-50 text-accent-700`) for **consumable**;
+- `warning` (`bg-warning-50 text-warning-700`) for **no weight**.
+
+On the admin pages (v1.1): `accent` for **admin** and a **pending** invite, `warning` for **suspended** and a **revoked** invite, `neutral` for a **used** invite.
+
+### Figures (`Figures.tsx`)
+
+A strip of labelled counts, laid out exactly like the weight summary: the admin report's totals (v1.1).
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-gray-500, value font-semibold text-gray-900 tabular-nums
+```
+
+Prop `figures`: a list of `{ label, value }`. Weights never go in it (they are the weight summary's).
+
+### Chip (`Chip.tsx`)
+
+A filter that is switched on or off, such as a type on My gear. A row of chips sits in `flex flex-wrap gap-2`, and one of them ("All") clears the filter.
+
+```
+base:     inline-flex items-center rounded-full border px-2 py-0.5 text-sm
+          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+on:       bg-accent-50 border-accent-500 text-accent-700
+off:      bg-white border-gray-300 text-gray-700 hover:bg-gray-50
+```
+
+It is a button with `aria-pressed`. Never use a chip for navigation (that is a ButtonLink) or for an action.
+
+### Alert (`Alert.tsx`)
+
+```
+base:    rounded border p-2 text-sm
+info:    bg-accent-50 border-accent-100 text-accent-700
+success: bg-success-50 border-success-100 text-success-700
+warning: bg-warning-50 border-warning-100 text-warning-700
+danger:  bg-danger-50 border-danger-100 text-danger-700
+```
+
+### Empty state (`EmptyState.tsx`)
+
+`py-6 text-center`, with the title in `text-sm font-medium text-gray-900` and the description in `text-sm text-gray-500 mt-1`. The action, if any, is a Button at `mt-3`. It always says what to do next ("No gear yet. Add your first item.").
+
+### Spinner (`Spinner.tsx`)
+
+One inline spinner, `h-4 w-4` in `text-gray-400`, with "Loading…" beside it in `text-sm text-gray-500`. There is no other loading pattern.
+
+### Confirm dialog (`ConfirmDialog.tsx`)
+
+```
+overlay: fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4
+panel:   w-full max-w-md rounded bg-white p-4 shadow-lg
+title:   text-base font-semibold text-gray-900
+body:    mt-2 text-sm text-gray-600
+actions: mt-4 flex justify-end gap-2: [Cancel: secondary] [Confirm]
+```
+
+Every delete confirms first and says what else is affected ("Delete Cook kit? It is used by 2 trips."). Confirm is Danger for destructive actions and Primary otherwise. Escape cancels. Never `window.confirm`.
+
+### Pager (`Pager.tsx`)
+
+Previous and next through a list, above an item's form (v1.1): "← Previous · 3 of 27 · Next →".
+
+```
+flex flex-wrap items-center gap-2 text-sm
+  [← Previous: ButtonLink ghost] [· text-gray-500] [3 of 27: text-gray-500 tabular-nums] [·] [Next →: ButtonLink ghost]
+```
+
+Previous and Next are links (so the console check can follow them). At either end that one is a disabled ghost Button instead: no wrap-around. The links keep the list's filter in the address, so paging follows the list the person came from.
+
+### Page header (`PageHeader.tsx`)
+
+The top of every signed-in page:
+
+```
+[back: optional "← Back to …" ButtonLink ghost, mb-1]
+flex flex-wrap items-center gap-2
+  [h1: flex-1 text-xl font-semibold text-gray-900] [actions: flex flex-wrap items-center gap-2]
+```
+
+Props: `title`, `back` and `actions`. The page's one Primary action goes in `actions`.
+
+### Nav (`Nav.tsx`)
+
+```
+bar:    bg-white border-b border-gray-200 h-11 flex items-center gap-4 px-3 sm:px-4
+title:  text-sm font-semibold text-gray-900 ("GearForge")
+links:  text-sm text-gray-600 hover:text-gray-900; active: text-gray-900 font-medium
+right:  the display name (text-sm text-gray-500) and Sign out (Button ghost)
+```
+
+Links: Gear, Kits, Trips, Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The authenticated layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own). A detail page also has a "← Back to …" ghost link above its title.
+
+## Layout
+
+- **Every signed-in page:** Nav, then the page container with the h1 at the top, and the page's main action (a Primary button) on the same line as the h1, at the right.
+- **Forms and settings:** single column, `max-w-md`.
+- **Lists (gear, kits, trips):** full container width, a Table or a panel of List rows.
+- **Phone width:** everything stacks to one column. A table scrolls inside its wrapper, and the page body never scrolls sideways.
+
+## What not to do
+
+- No arbitrary Tailwind values (`p-[17px]`, `text-[15px]`, `bg-[#…]`).
+- No colours outside the palette, including Tailwind's defaults (`blue-500`, `red-400`).
+- No shadows other than the dialog's.
+- No `text-xs` for anything a person reads as body text.
+- No second component that does an existing component's job.
+~~~
+
+- [ ] **Step 2: Write My gear's sortable headers**
+
+Name, Type, Brand and Weight use `SortTh`; the badges column stays a plain `Th`. A click on a header sorts by it ascending; a click on the sorted header reverses it. Either way the filter (type chip, search, "Show archived") stays.
+
+Create `src/pages/gear/GearListPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { useAccount } from '../../auth/account.ts';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import Chip from '../../components/ui/Chip.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import Input from '../../components/ui/Input.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { SortTh, TBody, THead, Table, Td, Th, Tr, type SortDirection } from '../../components/ui/Table.tsx';
+import {
+  filterItems,
+  filterParams,
+  filterQuery,
+  readFilter,
+  shownItems,
+  type GearFilter,
+  type GearSort,
+} from '../../lib/gearFilter.ts';
+import { isConsumable, itemText, itemWeight, loadItems } from '../../lib/items.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatWeight } from '../../lib/weight.ts';
+
+export default function GearListPage() {
+  const { weightUnit } = useAccount();
+  const { state } = useLoad(loadItems);
+  // The filter and the sort are kept in the address too, so an item's page can page
+  // through the same list (Previous and Next) and the back link returns to
+  // it. The page reads it from state, so a chip or a keystroke shows at once
+  // (the address catches up a moment later); whenever the address changes,
+  // including some other way (the Gear link in the nav), the state follows it.
+  const [params, setParams] = useSearchParams();
+  const query = params.toString();
+  const [seenQuery, setSeenQuery] = useState(query);
+  const [filter, setFilterState] = useState<GearFilter>(() => readFilter(params));
+  if (seenQuery !== query) {
+    setSeenQuery(query);
+    setFilterState(readFilter(params));
+  }
+  const { typeKey, search, showArchived, sort, desc } = filter;
+  function setFilter(change: Partial<GearFilter>) {
+    const next = { ...filter, ...change };
+    setFilterState(next);
+    setParams(filterParams(next), { replace: true });
+  }
+  // A header sorts by its column, ascending; the sorted column's header
+  // reverses it. The filter stays as it is.
+  function sortedBy(column: GearSort): SortDirection | null {
+    if (sort !== column) return null;
+    return desc ? 'descending' : 'ascending';
+  }
+  function sortBy(column: GearSort) {
+    setFilter(sort === column ? { desc: !desc } : { sort: column, desc: false });
+  }
+
+  const items = state.status === 'ready' ? state.data : [];
+  // One chip per type the shown gear uses, by name.
+  const byKey = new Map<string, string>();
+  for (const i of shownItems(items, filter)) if (i.typeKey && i.typeName) byKey.set(i.typeKey, i.typeName);
+  const types = [...byKey].sort((a, b) => a[1].localeCompare(b[1]));
+  const rows = filterItems(items, filter);
+  const itemQuery = filterQuery(filter);
+
+  const addItem = (
+    <ButtonLink to="/gear/new" variant="primary">
+      Add item
+    </ButtonLink>
+  );
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="My gear" actions={addItem} />
+      {state.status === 'loading' && <Spinner />}
+      {state.status === 'error' && <Alert tone="danger">Your gear couldn't be loaded: {state.error}</Alert>}
+      {state.status === 'ready' && items.length === 0 && (
+        <EmptyState title="No gear yet." description="Add your first item." action={addItem} />
+      )}
+      {state.status === 'ready' && items.length > 0 && (
+        <>
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="w-full sm:w-64">
+              <Input label="Search by name" type="search" value={search} onChange={(e) => setFilter({ search: e.target.value })} />
+            </div>
+            <Checkbox label="Show archived" checked={showArchived} onChange={(e) => setFilter({ showArchived: e.target.checked })} />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Chip selected={typeKey === null} onClick={() => setFilter({ typeKey: null })}>
+              All
+            </Chip>
+            {types.map(([key, name]) => (
+              <Chip key={key} selected={typeKey === key} onClick={() => setFilter({ typeKey: typeKey === key ? null : key })}>
+                {name}
+              </Chip>
+            ))}
+          </div>
+          {rows.length === 0 ? (
+            <EmptyState title="Nothing matches." description="Clear the search, or pick another type." />
+          ) : (
+            <Table>
+              <THead>
+                <SortTh sorted={sortedBy('name')} onSort={() => sortBy('name')}>
+                  Name
+                </SortTh>
+                <SortTh sorted={sortedBy('type')} onSort={() => sortBy('type')}>
+                  Type
+                </SortTh>
+                <SortTh sorted={sortedBy('brand')} onSort={() => sortBy('brand')}>
+                  Brand
+                </SortTh>
+                <SortTh numeric sorted={sortedBy('weight')} onSort={() => sortBy('weight')}>
+                  Weight
+                </SortTh>
+                <Th />
+              </THead>
+              <TBody>
+                {rows.map((item) => (
+                  <Tr key={item.id}>
+                    <Td>
+                      <Link to={`/gear/${item.id}${itemQuery}`} className="text-accent-600 hover:text-accent-700 hover:underline">
+                        {item.name}
+                      </Link>
+                    </Td>
+                    <Td>{item.typeName ?? ''}</Td>
+                    <Td>{itemText(item, 'brand')}</Td>
+                    <Td numeric>{formatWeight(itemWeight(item), weightUnit)}</Td>
+                    <Td>
+                      <div className="flex flex-wrap gap-2">
+                        {isConsumable(item) && <Badge tone="accent">consumable</Badge>}
+                        {itemWeight(item) === null && <Badge tone="warning">no weight</Badge>}
+                        {!item.isActive && <Badge tone="neutral">archived</Badge>}
+                      </div>
+                    </Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+~~~
+
+- [ ] **Step 3: Verify Task 14**
+
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The sort rules check runs `gearFilter.ts` on made-up items in Node (no database). The sort check adds one item named `CHECK blank` to Pat's gear (no type, brand or weight), which it deletes; v1's gear check (Task 5) and v1.1's paging check (Task 12), taken again from the plan on `main`, delete what they add.
+
+```bash
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/lib/gearFilter.ts src/components/ui/Table.tsx docs/superpowers/Design.md src/pages/gear/GearListPage.tsx; do plan_match 14 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "4 MATCH"
+timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
+# expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/sort-check.mjs <<'EOF'
+// Task 14 check: My gear sorts by name, type, brand and weight, keeps the sort in the address, and paging follows it, in the production build, as Pat.
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
+const PAT = '9ea70000-0000-4000-8000-000000000002';
+const sql = (q) => execFileSync('psql', [process.env.DATABASE_URL, '-X', '-q', '-t', '-A', '-c', q], { encoding: 'utf8' }).trim();
+const results = [];
+const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+const id = (name) => sql(`select i.id from forge.item i join forge.household_member m on m.household_id = i.household_id where m.profile_id = '${PAT}' and i.name = '${name}'`);
+const where = (page) => { const u = new URL(page.url()); return u.pathname + u.search; };
+// Pat's seeded gear (27 items) plus one planted item with no type, brand or weight, in each sort.
+// Rows equal on the sort column keep the name order; blanks go last in both directions.
+const TYPE_ASC = ['Backpack 60 L', 'Fleece jacket', 'Cook pot 1 L', 'Dry bag 20 L', 'Phone', 'First aid kit', 'Dinner, freeze-dried', 'Trail mix', 'Boots', 'Fuel canister', 'Headlamp', 'Pocket knife', 'Map and compass', 'Canoe paddle', 'PFD', 'Pillow', 'Rain jacket', 'Duct tape', 'Sleeping bag 20°F', 'Sleeping pad', 'Stove', 'Tarp', 'Tent, 2P', 'Toothbrush and paste', 'Spork', 'Water bottle 1 L', 'Water filter', 'CHECK blank'];
+const TYPE_DESC = ['Water filter', 'Water bottle 1 L', 'Spork', 'Toothbrush and paste', 'Tent, 2P', 'Tarp', 'Stove', 'Sleeping pad', 'Sleeping bag 20°F', 'Duct tape', 'Rain jacket', 'Pillow', 'PFD', 'Canoe paddle', 'Map and compass', 'Pocket knife', 'Headlamp', 'Fuel canister', 'Boots', 'Dinner, freeze-dried', 'Trail mix', 'First aid kit', 'Phone', 'Dry bag 20 L', 'Cook pot 1 L', 'Fleece jacket', 'Backpack 60 L', 'CHECK blank'];
+const NO_BRAND = ['Boots', 'CHECK blank', 'Dinner, freeze-dried', 'Dry bag 20 L', 'Duct tape', 'First aid kit', 'Fleece jacket', 'Map and compass', 'Phone', 'Pillow', 'Pocket knife', 'Spork', 'Toothbrush and paste', 'Trail mix', 'Water bottle 1 L'];
+const BRAND_ASC = ['Canoe paddle', 'Tent, 2P', 'Backpack 60 L', 'Fuel canister', 'Stove', 'PFD', 'Rain jacket', 'Headlamp', 'Water filter', 'Tarp', 'Sleeping pad', 'Cook pot 1 L', 'Sleeping bag 20°F', ...NO_BRAND];
+const BRAND_DESC = ['Sleeping bag 20°F', 'Cook pot 1 L', 'Sleeping pad', 'Tarp', 'Water filter', 'Headlamp', 'Rain jacket', 'PFD', 'Fuel canister', 'Stove', 'Backpack 60 L', 'Tent, 2P', 'Canoe paddle', ...NO_BRAND];
+const WEIGHT_ASC = ['Spork', 'Toothbrush and paste', 'Pillow', 'Pocket knife', 'Stove', 'Water filter', 'Headlamp', 'Dry bag 20 L', 'Map and compass', 'Cook pot 1 L', 'Dinner, freeze-dried', 'Fuel canister', 'Water bottle 1 L', 'Phone', 'First aid kit', 'Rain jacket', 'Fleece jacket', 'Tarp', 'Trail mix', 'Sleeping pad', 'Canoe paddle', 'PFD', 'Sleeping bag 20°F', 'Boots', 'Backpack 60 L', 'Tent, 2P', 'CHECK blank', 'Duct tape'];
+const WEIGHT_DESC = ['Tent, 2P', 'Backpack 60 L', 'Boots', 'Sleeping bag 20°F', 'PFD', 'Canoe paddle', 'Sleeping pad', 'Trail mix', 'Fleece jacket', 'Tarp', 'Rain jacket', 'First aid kit', 'Phone', 'Fuel canister', 'Water bottle 1 L', 'Dinner, freeze-dried', 'Cook pot 1 L', 'Dry bag 20 L', 'Map and compass', 'Headlamp', 'Pillow', 'Pocket knife', 'Stove', 'Water filter', 'Toothbrush and paste', 'Spork', 'CHECK blank', 'Duct tape'];
+const names = (page) => page.locator('tbody tr td:first-child').allTextContents();
+// The rows once the list shows the expected order (a click re-sorts at once; this allows a moment), or what it shows after 5 s.
+async function rowsBecome(page, expected) {
+  let rows = [];
+  for (let i = 0; i < 25; i++) {
+    rows = await names(page);
+    if (rows.join('|') === expected.join('|')) break;
+    await page.waitForTimeout(200);
+  }
+  return rows;
+}
+const same = (rows, expected) => rows.join('|') === expected.join('|');
+const first = (rows) => rows.slice(0, 3).join(', ');
+// Each header that carries aria-sort, as "Label:value" (the label is the button's own text, without the arrow).
+const sortedHeaders = (page) => page.locator('thead th').evaluateAll((ths) =>
+  ths.filter((th) => th.hasAttribute('aria-sort')).map((th) => `${(th.querySelector('button')?.firstChild?.textContent ?? '').trim()}:${th.getAttribute('aria-sort')}`).join(','));
+const header = (page, label) => page.locator('thead').getByRole('button', { name: label, exact: true });
+async function sortBy(page, label, path) {
+  await header(page, label).click();
+  await page.waitForURL((u) => u.pathname + u.search === path, { timeout: 10000 }).catch(() => {});
+}
+async function title(page, name) {
+  await page.getByRole('heading', { level: 1, name }).waitFor({ timeout: 10000 });
+}
+const pager = (page) => page.getByRole('group', { name: 'Previous and next' });
+const squash = (text) => text.replace(/\s+/g, '');
+async function pagerText(page) {
+  return squash((await pager(page).textContent({ timeout: 10000 })) ?? '');
+}
+const isOff = async (page, label) => (await pager(page).getByRole('button', { name: label }).count()) === 1 &&
+  (await pager(page).getByRole('button', { name: label }).isDisabled());
+const household = sql(`select default_household_id from forge.profile_setting where profile_id = '${PAT}'`);
+sql("delete from forge.item where name = 'CHECK blank'");
+sql(`insert into forge.item (household_id, name) values (${household}, 'CHECK blank')`);
+const { server, url } = await serveSpa('dist');
+const browser = await chromium.launch();
+try {
+  const pat = await (await browser.newContext()).newPage();
+  await pat.goto(`${url}/sign-in`);
+  await pat.getByLabel('Email').fill('pat@gearforge.test');
+  await pat.getByLabel('Password').fill('gearforge-pat');
+  await pat.getByRole('button', { name: 'Sign in' }).click();
+  await pat.getByRole('table').waitFor({ timeout: 10000 });
+  const byName = await names(pat);
+  ok('by default the list is by name, with Name marked ascending', where(pat) === '/gear' && byName.length === 28 &&
+    (await sortedHeaders(pat)) === 'Name:ascending', `${where(pat)} ${byName.length} ${await sortedHeaders(pat)}`);
+
+  await sortBy(pat, 'Name', '/gear?desc=1');
+  let rows = await rowsBecome(pat, [...byName].reverse());
+  ok('Name again reverses the list', where(pat) === '/gear?desc=1' && same(rows, [...byName].reverse()) &&
+    (await sortedHeaders(pat)) === 'Name:descending', `${where(pat)} ${first(rows)}`);
+  await sortBy(pat, 'Name', '/gear');
+  rows = await rowsBecome(pat, byName);
+  ok('and again back to the default, with nothing in the address', where(pat) === '/gear' && same(rows, byName), where(pat));
+
+  for (const [label, key, asc, desc] of [['Type', 'type', TYPE_ASC, TYPE_DESC], ['Brand', 'brand', BRAND_ASC, BRAND_DESC], ['Weight', 'weight', WEIGHT_ASC, WEIGHT_DESC]]) {
+    await sortBy(pat, label, `/gear?sort=${key}`);
+    rows = await rowsBecome(pat, asc);
+    ok(`${label} sorts ascending, blanks last`, where(pat) === `/gear?sort=${key}` && same(rows, asc) &&
+      (await sortedHeaders(pat)) === `${label}:ascending`, `${where(pat)} ${first(rows)} ${await sortedHeaders(pat)}`);
+    await sortBy(pat, label, `/gear?sort=${key}&desc=1`);
+    rows = await rowsBecome(pat, desc);
+    ok(`${label} again sorts descending, blanks still last`, where(pat) === `/gear?sort=${key}&desc=1` && same(rows, desc) &&
+      (await sortedHeaders(pat)) === `${label}:descending`, `${where(pat)} ${first(rows)} ${await sortedHeaders(pat)}`);
+  }
+  await sortBy(pat, 'Brand', '/gear?sort=brand');
+  rows = await rowsBecome(pat, BRAND_ASC);
+  ok('another header sorts that column ascending', where(pat) === '/gear?sort=brand' && same(rows, BRAND_ASC), where(pat));
+
+  await pat.goto(`${url}/gear?sort=weight&desc=1`);
+  await pat.getByRole('table').waitFor({ timeout: 10000 });
+  rows = await rowsBecome(pat, WEIGHT_DESC);
+  ok('the sort in the address is read when the page opens', same(rows, WEIGHT_DESC) && (await sortedHeaders(pat)) === 'Weight:descending', first(rows));
+  await pat.getByRole('button', { name: 'Food', exact: true }).click();
+  await pat.waitForURL((u) => u.pathname + u.search === '/gear?type=food&sort=weight&desc=1', { timeout: 10000 }).catch(() => {});
+  rows = await rowsBecome(pat, ['Trail mix', 'Dinner, freeze-dried']);
+  ok('a type chip keeps the sort', where(pat) === '/gear?type=food&sort=weight&desc=1' && same(rows, ['Trail mix', 'Dinner, freeze-dried']), `${where(pat)} ${rows.join(', ')}`);
+  await pat.getByRole('button', { name: 'All', exact: true }).click();
+  await pat.waitForURL((u) => u.pathname + u.search === '/gear?sort=weight&desc=1', { timeout: 10000 }).catch(() => {});
+  rows = await rowsBecome(pat, WEIGHT_DESC);
+  ok('and clearing it keeps the sort too', where(pat) === '/gear?sort=weight&desc=1' && same(rows, WEIGHT_DESC), where(pat));
+
+  await pat.getByRole('link', { name: 'Tent, 2P' }).click();
+  await title(pat, 'Tent, 2P');
+  ok('an item link carries the sort', where(pat) === `/gear/${id('Tent, 2P')}?sort=weight&desc=1`, where(pat));
+  ok('paging counts in the sorted order', (await pagerText(pat)) === squash('← Previous · 1 of 28 · Next →') && (await isOff(pat, '← Previous')), await pagerText(pat));
+  await pager(pat).getByRole('link', { name: 'Next →' }).click();
+  await title(pat, 'Backpack 60 L');
+  ok('Next goes to the next item in the sorted order', where(pat) === `/gear/${id('Backpack 60 L')}?sort=weight&desc=1` &&
+    (await pagerText(pat)) === squash('← Previous · 2 of 28 · Next →'), `${where(pat)} ${await pagerText(pat)}`);
+  await pat.getByRole('link', { name: '← Back to gear' }).click();
+  await pat.waitForURL((u) => u.pathname + u.search === '/gear?sort=weight&desc=1', { timeout: 10000 }).catch(() => {});
+  await pat.getByRole('table').waitFor({ timeout: 10000 });
+  rows = await rowsBecome(pat, WEIGHT_DESC);
+  ok('Back to gear returns to the same sort', where(pat) === '/gear?sort=weight&desc=1' && same(rows, WEIGHT_DESC) &&
+    (await sortedHeaders(pat)) === 'Weight:descending', where(pat));
+  await pat.goto(`${url}/gear/${id('CHECK blank')}?sort=weight&desc=1`);
+  await title(pat, 'CHECK blank');
+  ok('an item with no weight pages near the end, before Duct tape', (await pagerText(pat)) === squash('← Previous · 27 of 28 · Next →'), await pagerText(pat));
+
+  await pat.goto(`${url}/gear?q=pad&sort=weight`);
+  await pat.getByRole('table').waitFor({ timeout: 10000 });
+  rows = await rowsBecome(pat, ['Sleeping pad', 'Canoe paddle']);
+  ok('a search sorts too', same(rows, ['Sleeping pad', 'Canoe paddle']), rows.join(', '));
+  await pat.goto(`${url}/gear?sort=bogus&desc=0`);
+  await pat.getByRole('table').waitFor({ timeout: 10000 });
+  rows = await rowsBecome(pat, byName);
+  ok('an unknown sort in the address reads as the default', same(rows, byName) && (await sortedHeaders(pat)) === 'Name:ascending', `${first(rows)} ${await sortedHeaders(pat)}`);
+} catch (err) {
+  ok('the check ran', false, err.message.split('\n')[0]);
+} finally {
+  await browser.close();
+  server.close();
+  sql("delete from forge.item where name = 'CHECK blank'");
+}
+console.log(results.join('\n'));
+process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
+EOF
+timeout 300 node /tmp/gf-checks/sort-check.mjs; echo "sort check exit $?"
+# expect: 20 PASS lines and no FAIL line, then "sort check exit 0"
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/sort-rules-check.mjs <<'EOF'
+// Task 14 check: the sort rules the seed can't show, on made-up items, through the real gearFilter.ts (run under a Swedish default locale).
+import { register } from 'node:module';
+// gearFilter.ts imports items.ts, which imports the Supabase client; this check needs neither, so the client is a stub.
+register('data:text/javascript,' + encodeURIComponent(
+  "export async function resolve(s, c, next) { if (s.endsWith('/supabase.ts')) return { url: 'data:text/javascript,export const supabase = {};', shortCircuit: true }; return next(s, c); }"));
+const { filterItems, pageOf, readFilter } = await import(`${process.cwd()}/src/lib/gearFilter.ts`);
+const results = [];
+const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+let next = 1;
+// Made-up items, in the order loadItems() would give them (by name, then id).
+const item = (name, typeKey, typeName, values = {}) => ({ id: next++, name, isActive: true, typeId: typeKey === null ? null : 1, typeKey, typeName, values });
+const sorted = (items, query) => filterItems(items, readFilter(new URLSearchParams(query))).map((i) => i.name).join(',');
+try {
+  ok('this check runs under a Swedish default locale', new Intl.Collator().resolvedOptions().locale.startsWith('sv'), new Intl.Collator().resolvedOptions().locale);
+
+  const types = [item('A', 'zz_last_key', 'Apple'), item('B', 'aa_first_key', 'Zebra')];
+  ok('Type sorts by the type name, not its key', sorted(types, 'sort=type') === 'A,B', sorted(types, 'sort=type'));
+
+  const spaces = [item('A', null, null, { brand: 'Zed' }), item('B', null, null, { brand: '   ' }), item('C', null, null, { brand: 'Acme' }), item('D', null, null)];
+  ok('a brand of only spaces is a blank, last ascending', sorted(spaces, 'sort=brand') === 'C,A,B,D', sorted(spaces, 'sort=brand'));
+  ok('and last descending', sorted(spaces, 'sort=brand&desc=1') === 'A,C,B,D', sorted(spaces, 'sort=brand&desc=1'));
+
+  const lower = [item('A', null, null, { brand: 'Banana' }), item('B', null, null, { brand: 'apple' })];
+  ok('text compares without regard to case (apple before Banana)', sorted(lower, 'sort=brand') === 'B,A', sorted(lower, 'sort=brand'));
+  const variants = [item('A', null, null, { brand: 'MSR' }), item('B', null, null, { brand: 'msr' })];
+  ok('brands that differ only in case are a tie, kept in name order both ways', sorted(variants, 'sort=brand') === 'A,B' && sorted(variants, 'sort=brand&desc=1') === 'A,B',
+    `${sorted(variants, 'sort=brand')} ${sorted(variants, 'sort=brand&desc=1')}`);
+
+  const swedish = [item('A', null, null, { brand: 'Zeta' }), item('B', null, null, { brand: 'Ärla' })];
+  ok('text compares in English whatever the default locale (Ärla before Zeta)', sorted(swedish, 'sort=brand') === 'B,A', sorted(swedish, 'sort=brand'));
+
+  const twins = [item('Apple', null, null), item('Pair', null, null), item('Pair', null, null), item('Zed', null, null)];
+  const ids = (query) => filterItems(twins, readFilter(new URLSearchParams(query))).map((i) => i.id).join(',');
+  const [apple, pair1, pair2, zed] = twins.map((i) => i.id);
+  ok('Name descending reverses the names but keeps same-named items in id order', ids('desc=1') === [zed, pair1, pair2, apple].join(','), ids('desc=1'));
+  const page = pageOf(twins, readFilter(new URLSearchParams('desc=1')), pair1);
+  ok('and paging follows it', page !== null && page.position === 2 && page.previousId === zed && page.nextId === pair2, JSON.stringify(page));
+
+  const grams = [item('A', null, null, { weight: 1000 }), item('B', null, null, { weight: 90 }), item('C', null, null, { weight: 900 })];
+  ok('weight compares grams as numbers', sorted(grams, 'sort=weight') === 'B,C,A', sorted(grams, 'sort=weight'));
+} catch (err) {
+  ok('the check ran', false, String(err?.message ?? err).split('\n')[0]);
+}
+console.log(results.join('\n'));
+process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
+EOF
+LC_ALL=sv_SE.UTF-8 timeout 60 node --experimental-strip-types --no-warnings /tmp/gf-checks/sort-rules-check.mjs; echo "sort rules check exit $?"
+# expect: 10 PASS lines and no FAIL line, then "sort rules check exit 0"   (the rules the seed can't show, through the real gearFilter.ts, under a Swedish default locale)
+mkdir -p /tmp/gf-checks && for n in gear-check paging-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check paging-check; do timeout 300 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; done
+# expect: two lines: "gear-check exit 0 12 0", "paging-check exit 0 16 0"   (exit code, PASS count, FAIL count: v1's My gear check and v1.1's paging check still pass with the sort in the filter)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select count(*) from forge.item where name like 'CHECK %'"
+# expect: 0
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/ && echo SUPABASE UNCHANGED
+# expect: SUPABASE UNCHANGED
+grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
+# expect: only the line "private-details grep exit 1"
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
+grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
+# expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
+grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
+# expect: only the line "UI words grep exit 1"   (pages use CONTEXT.md's words; data access lives in src/lib/ and src/auth/)
+{ grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'
+  grep -rnE '\bshadow(-(sm|md|lg|xl|2xl|inner))?\b' src/ --include='*.tsx' | grep -v 'src/components/ui/ConfirmDialog.tsx'
+  grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'window\.confirm' src/; } ; echo "style self-check done"
+# expect: only the line "style self-check done"   (the six greps from docs/superpowers/style-task.md print nothing)
+grep -rnE 'service_role|auth\.admin' src/ --exclude=database.types.ts; echo "service-role grep exit $?"
+# expect: only the line "service-role grep exit 1"   (Global Constraints 18)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+# expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/lib/gearFilter.ts -e src/components/ui/Table.tsx -e docs/superpowers/Design.md -e src/pages/gear/GearListPage.tsx; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
+```
+
+- [ ] **Step 4: Commit Task 14**
+
+Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
+
+```bash
+git add src docs/superpowers/Design.md ralphloop/task.md
+git commit -m "Task 14: Sort My gear by name, type, brand or weight"
+```
+
+**QC (for Shawn, in the browser):**
+- As Pat, on My gear: Name shows ▲. Click Type: the list goes by type (Backpack first), Type shows ▲, and the address ends `?sort=type`. Click Type again: ▼, reversed, address `&desc=1`.
+- Click Weight: lightest first (Spork), with Duct tape (no weight) last; again: heaviest first (Tent, 2P), Duct tape still last. Brand: items with no brand stay at the bottom both ways.
+- With Weight ▼, pick the Food chip: Trail mix, then Dinner. Pick All, open Tent, 2P: "1 of 27", and Next goes to Backpack 60 L. "← Back to gear" returns to the list still sorted by weight, heaviest first.
+
+---
+
+## Self-Review Notes (v1.2)
+
+*(Architect's draft, 2026-11-26, revised the same day after plan-adversary round 1 (0 High, 2 Med, 1 Low). Tasks 1 to 13 and their notes are unchanged; Task 14 comes after the v1.1 notes, so its section (which ratify reads) holds only its own notes. The only other edits are the title, the v1.2 lines in the header (the iteration paragraph, the spec and the goal) and Review Focus 22.)*
+
+**How the code was checked.** Every file in Task 14 was written in a scratch copy of the repository at `main` (`8de5a33`, the v1.1 app), and this section was generated from those files, so each block is the tested file byte for byte.
+- **A throwaway Supabase stack** on the loop server: its own `project_id`, ports 55531 to 55538, and GearForge's, Campsites' and the other stacks untouched. `supabase start` applied every migration and the seed (32 items: Pat 27, Sam 5).
+- **The app:** `ralphloop/app-check.sh` passes in `gearforge-claude-worker:latest` against that stack: lint, typecheck, `vite build` and the console check ("56 page loads, no console errors", the same crawl as v1.1, because the sort headers are buttons, not links). `vite build`'s chunk-size note is there on `main` too; it isn't new.
+- **Step 1 on its own** builds and passes lint and typecheck: `GearListPage` and `ItemFormPage` don't name the new fields, and `SortTh` is unused until Step 2.
+- **Checks:** the sort check passes all **20** cases, and the sort rules check all **10**. v1's weight, gear (12), kit (12) and trip (18) checks, and v1.1's setup (20), admin (20) and paging (16) checks, all still pass on the Task 14 app. The Verify reruns the two that read My gear (gear and paging).
+
+**The expected orders.** The sort check writes out Pat's 27 seeded items plus `CHECK blank` in each sort, from the seed's names, types, brands and grams. They hold on any machine:
+- every pair of rows that ties on a column (Food: Dinner and Trail mix; MSR: Fuel canister and Stove; 85 g, 120 g, 180 g, 340 g; the 15 items with no brand; the 2 with no weight) differs at a letter whose order is the same in every collation, so the name order that breaks the tie doesn't depend on the database's collation;
+- the type and brand comparisons use `localeCompare(…, 'en', { sensitivity: 'base' })`, so they don't depend on the browser's language either. "Paddle, PFD, Pillow" is the case that tells it apart from a case-sensitive sort (which puts PFD first);
+- the name order itself is whatever `loadItems()` gives (the database's collation). The check reads it from the page instead of writing it out, and expects Name descending to be exactly that list reversed.
+
+**Round 1 fixes.**
+- **F1 (D42, default stands):** the spec said both "Name descending is that order reversed" and "ties keep the load order in both directions", which disagree for two items with the same name. Now Name descending reverses the names and keeps same-named items in id order, like a tie on any other column (`reverseByName`). The rules check pages through such a pair. The spec copy says so.
+- **F2:** the browser check couldn't fail for three rules, because the seed's type keys sort like their names, and no seeded brand is all spaces or differs from another only in case. The new **sort rules check** runs the real `gearFilter.ts` in Node (the Supabase client stubbed, no database), under a Swedish default locale, on made-up items, and covers those three plus the fixed locale, same-named items and grams. Review Focus 22 says which check covers which rule.
+- **F3:** Task 14 comes after `## Self-Review Notes (v1.1)`, so ratify's copy of the Task 14 section doesn't carry v1.1's notes.
+
+**Break-tests, sort rules check.** Each change was made in `gearFilter.ts`, the rules check rerun and seen to fail, and the change undone (failures out of 10): sorting by type key, 1; no trim, 1; a bare `localeCompare(b)`, 2; the browser's locale (`undefined`), 1; the default sensitivity, 1; a code-point comparison, 3; a plain reverse for Name descending, 2; weight as text, 1.
+
+**Break-tests, sort check.** Each change was built, the sort check rerun and seen to fail, and the change undone (failures out of 20):
+- weight compared as text: 6;
+- blanks following the direction (first when descending): 9;
+- ties reversed when descending: 6;
+- a case-sensitive comparison: 2 (both Type cases);
+- the sort not written to the address: 12;
+- the sort not read from the address: 9;
+- a header that never reverses: 4;
+- `SortTh` without `aria-sort`: 11.
+
+**Spec coverage (section 6 → the sort check, and the rules check where the seed can't show a rule).**
+- Each column, both directions, blanks last: cases 2 and 4 to 9.
+- Weight by grams across units: cases 8 and 9 run as Pat, whose unit is imperial, and text order of his weights differs from their gram order.
+- The address gets `sort` / `desc` (cases 2 to 10), and opening it directly gives the same order (case 11).
+- From a sorted list, Previous / Next and "n of N" follow the sort, and the back link keeps it: cases 14 to 18.
+- A type chip together with a sort: cases 12 and 13; a search with a sort: case 19.
+- The default address still gives today's order: cases 1, 3 and 20, plus v1's gear check and v1.1's paging check.
+- Type by name, an all-spaces brand, case, the fixed locale, same-named items under Name descending, and grams: the sort rules check, one case each.
+- The console check stays clean, and the database suite is unchanged (`SUPABASE UNCHANGED`).
+
+**Task boundaries.** One task: the four files change together and nothing else depends on them. No migration, test file or seed change, so no ratify proof run.
+
+**Order check.** `SortTh` and its `Design.md` entry come in Step 1, before Step 2 uses them. The gate runs after Step 1 with `GearFilter`'s new fields and no caller of `SortTh`, and that state was built and checked.
