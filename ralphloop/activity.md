@@ -628,3 +628,7 @@ Step 2: re-extracted measure.ts, MeasureInput.tsx, Design.md, vocabulary.ts, Ite
 
 ## Task 15, call 4
 Step 3: ran the whole Verify block (extracted from task.md). All expectations met: 10 MATCH, app check exit 0 (56 page loads), pg_prove PASS, Files=3 Tests=39, 395/395, admin_add_type:true:false:true, details check 28 PASS, gear 12/0, paging 16/0, sort 20/0, 0,0,0 left over, all greps clean, loop/config unchanged, task.md ticks only, no unlisted files.
+
+## Task 15, call 5
+Step 4: Commit step. Checkpoint commits already hold the migration, tests 01200/01700/01900, src files, Design.md and task.md (confirmed in `git log main..HEAD --stat`); nothing to commit. Ticked.
+TASK 15 COMPLETE
