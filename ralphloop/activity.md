@@ -599,3 +599,20 @@ Step 3: ran the whole Verify block (extracted from task.md). All expectations me
 ## Task 14, call 4
 Step 4: Commit step. Checkpoint commits already hold src/lib/gearFilter.ts, src/components/ui/Table.tsx, docs/superpowers/Design.md and src/pages/gear/GearListPage.tsx (confirmed in `git log main..HEAD --stat`); `git commit` has nothing to commit. Ticked.
 TASK 14 COMPLETE
+
+## Task 14, ratify
+What I ran: Task 14's Step 3 Verify block exactly as written (pulled from task-section.md), including the cleanup. Every line gave the expected result: "4 MATCH" (gearFilter.ts, Table.tsx, Design.md and GearListPage.tsx are byte for byte the plan's files); app check exit 0 with "CONSOLE CHECK PASSED: 56 page loads, no console errors."; sort check 20 PASS, 0 FAIL; sort rules check (Swedish locale) 10 PASS, 0 FAIL; gear-check exit 0 12 0; paging-check exit 0 16 0; 0 CHECK rows left; SUPABASE UNCHANGED; the private-details, public-schema, source, UI-words, style, service-role, loop/config, task.md-ticks and unlisted-files greps all clean.
+
+What I tried to break (production build, my own Playwright script with serveSpa, which starts and stops its own server):
+- As Pat, the sort survives "Show archived" (/gear?archived=1&sort=weight&desc=1) and typing in the search (q=a kept, still heaviest first).
+- ?sort=bogus&desc=1 reads as Name descending, and only one header carries aria-sort. That is consistent with the spec: an unknown sort reads as name, and desc is a separate field.
+- The headers are real buttons. Enter from the keyboard sorts (/gear?sort=weight).
+- An item link and that item's "Back to gear" both carry ?sort=brand. ItemFormPage builds Previous/Next, the back link and its after-save and after-delete navigation from filterQuery(readFilter(...)), so every way back keeps the sort.
+- Sam sees only their own 5 items, sorted. Anonymous users are sent to /sign-in. No console errors in any session.
+- Over REST: Sam's token returns 5 items and an empty array for Pat's item id 1. The anon key gets "permission denied for schema forge". This task changes nothing in the database, so isolation is as it was on main.
+
+Diff review: only the four listed files plus the four Step tick boxes in ralphloop/task.md. No supabase/, migration, config, database.types.ts or env change. No silenced errors, no test edits, no arbitrary Tailwind values or raw palette colours. The only new <button> is inside src/components/ui/Table.tsx (SortTh), and Design.md documents it. Nothing outside the spec. I did not see the activity log's text. The database is as I found it (the checks deleted their CHECK rows; my own attacks only read), and I changed no file in the repository.
+
+For the person merging: the QC note says "1 of 27" for Tent, 2P under Weight descending. That is right without the check's planted item; the automated check expects 1 of 28 because it adds one.
+
+RATIFIED: Task 14
