@@ -52,6 +52,7 @@ run_chain() {
         RALPH_REVIEW_SCRIPT="$HERE/review-stub.sh" \
         RALPH_SEED_SCRIPT="$HERE/seed-stub.sh" \
         RALPH_QC_FILE="$SB/qc-checklist.md" \
+        RALPH_QC_LISTED_FILE="$SB/qc-listed" \
         RALPH_CLAUDE_AUTH_ENV="$SB/claude-auth.env" \
         RALPH_SUPABASE_ENV="$SB/supabase.env" \
         ${EXTRA_ENV:-} \
@@ -273,4 +274,126 @@ test_chain_no_qc_pr_when_nothing_merged() {
     run_chain
     assert_eq "exits 0" "$RC" 0
     assert_eq "no QC PR for a run that merged nothing" "$(grep -c ' qc/' "$SB/gh/prs" 2>/dev/null || true)" 0
+}
+
+QC_LATER_PLAN=$(cat <<'EOF'
+# QC plan, a later iteration
+## Task 1: Already provisioned
+- [x] **Step 1: Done by hand**
+
+---
+
+## Task 2: Built in an earlier run
+- [x] **Step 1: Two-a**
+
+**QC (for Shawn, in the browser):**
+- Already checked in that run's QC.
+
+---
+
+## Task 3: First new task
+- [ ] **Step 1: Three-a**
+
+**QC (for Shawn, in the browser):**
+- Check task three.
+
+---
+
+## Task 4: Second new task
+- [ ] **Step 1: Four-a**
+
+**QC (for Shawn, in the browser):**
+- Check task four.
+EOF
+)
+
+test_chain_qc_checklist_lists_only_this_runs_tasks() {
+    sandbox "$QC_LATER_PLAN"; run_chain tick tick
+    assert_eq "finishes" "$RC" 0
+    local qc; qc=$(cat "$SB/qc-checklist.md" 2>/dev/null)
+    assert_eq "only the tasks this run merged, in order" "$(grep '^### Task' <<< "$qc" | tr '\n' '|')" "### Task 3: First new task|### Task 4: Second new task|"
+    assert_not_contains "no task from an earlier run" "$qc" "Already checked in that run's QC."
+    assert_contains "task 3's list" "$qc" "- Check task three."
+    assert_contains "task 4's list" "$qc" "- Check task four."
+    local branch; branch=$(awk '$2 ~ /^qc\// {print $2; exit}' "$SB/gh/prs")
+    local path; path=$(git -C "$SB/origin.git" ls-tree -r --name-only "refs/heads/${branch:-none}" 2>/dev/null | grep '^docs/qc/' | head -n 1)
+    local published; published=$(git -C "$SB/origin.git" show "refs/heads/${branch:-none}:${path:-none}" 2>/dev/null)
+    assert_not_contains "the published checklist has no earlier task either" "$published" "Task 2: Built in an earlier run"
+    assert_contains "the published checklist has this run's tasks" "$published" "### Task 4: Second new task"
+}
+
+test_chain_qc_checklist_says_when_nothing_was_merged() {
+    sandbox "$QC_PLAN"
+    sed -i 's/^- \[ \]/- [x]/' "$SB/GearForge/ralphloop/task.md"
+    git -C "$SB/GearForge" commit -qam "all done"; git -C "$SB/GearForge" push -q origin main
+    run_chain
+    assert_eq "exits 0" "$RC" 0
+    local qc; qc=$(cat "$SB/qc-checklist.md" 2>/dev/null)
+    assert_eq "no task listed" "$(grep -c '^### Task' <<< "$qc" || true)" 0
+    assert_contains "says nothing was merged" "$qc" "This run merged no task"
+}
+
+test_chain_qc_checklist_keeps_tasks_from_a_stopped_run() {
+    sandbox "$QC_LATER_PLAN"; run_chain tick fail
+    assert_eq "the first run stops" "$RC" 1
+    run_chain tick
+    assert_eq "the second run finishes" "$RC" 0
+    local qc; qc=$(cat "$SB/qc-checklist.md" 2>/dev/null)
+    assert_eq "lists the stopped run's task too" "$(grep '^### Task' <<< "$qc" | tr '\n' '|')" "### Task 3: First new task|### Task 4: Second new task|"
+}
+
+test_chain_qc_checklist_includes_a_task_merged_by_hand() {
+    sandbox "$QC_LATER_PLAN"
+    printf '1\n2\n' > "$SB/qc-listed"
+    sed -i 's/^- \[ \] \*\*Step 1: Three-a\*\*/- [x] **Step 1: Three-a**/' "$SB/GearForge/ralphloop/task.md"
+    git -C "$SB/GearForge" commit -qam "Task 3, merged by hand"; git -C "$SB/GearForge" push -q origin main
+    run_chain tick
+    assert_eq "finishes" "$RC" 0
+    local qc; qc=$(cat "$SB/qc-checklist.md" 2>/dev/null)
+    assert_eq "lists the hand-merged task and this run's" "$(grep '^### Task' <<< "$qc" | tr '\n' '|')" "### Task 3: First new task|### Task 4: Second new task|"
+    assert_eq "records them as listed" "$(tr '\n' ' ' < "$SB/qc-listed")" "1 2 3 4 "
+}
+
+test_chain_qc_checklist_not_repeated_in_the_next_run() {
+    sandbox "$QC_LATER_PLAN"; run_chain tick tick
+    assert_eq "first run finishes" "$RC" 0
+    run_chain
+    assert_eq "second run finishes" "$RC" 0
+    local qc; qc=$(cat "$SB/qc-checklist.md" 2>/dev/null)
+    assert_eq "nothing listed again" "$(grep -c '^### Task' <<< "$qc" || true)" 0
+    assert_eq "one QC PR in all" "$(grep -c ' qc/' "$SB/gh/prs" 2>/dev/null || true)" 1
+}
+
+test_chain_qc_checklist_lists_a_reset_task_again() {
+    sandbox "$QC_LATER_PLAN"; run_chain tick tick
+    assert_eq "first run finishes" "$RC" 0
+    assert_eq "tasks 1 to 4 recorded" "$(tr '\n' ' ' < "$SB/qc-listed")" "1 2 3 4 "
+    # The first QC branch is gone by the next run (its PR merged or closed); a
+    # second finish in the same minute would reuse its qc/<minute> name.
+    git -C "$SB/origin.git" for-each-ref --format='%(refname)' refs/heads/qc/ | xargs -r -n1 git -C "$SB/origin.git" update-ref -d
+    git -C "$SB/GearForge" pull -q origin main
+    sed -i 's/^- \[x\] \*\*Step 1: Three-a\*\*/- [ ] **Step 1: Three-a**/' "$SB/GearForge/ralphloop/task.md"
+    git -C "$SB/GearForge" commit -qam "reset Task 3 to rerun it"; git -C "$SB/GearForge" push -q origin main
+    run_chain tick
+    assert_eq "the rerun finishes" "$RC" 0
+    local qc; qc=$(cat "$SB/qc-checklist.md" 2>/dev/null)
+    assert_eq "the rerun task is listed again" "$(grep '^### Task' <<< "$qc" | tr '\n' '|')" "### Task 3: First new task|"
+    assert_eq "and recorded again" "$(tr '\n' ' ' < "$SB/qc-listed")" "1 2 3 4 "
+}
+
+test_chain_no_qc_pr_for_a_task_without_a_qc_list() {
+    sandbox "$ONE_TASK_PLAN"; run_chain tick
+    assert_eq "finishes" "$RC" 0
+    assert_eq "no QC PR when nothing has a QC list" "$(grep -c ' qc/' "$SB/gh/prs" 2>/dev/null || true)" 0
+    assert_eq "the task still counts as listed" "$(tr '\n' ' ' < "$SB/qc-listed")" "1 2 "
+}
+
+test_chain_qc_record_read_leniently() {
+    sandbox "$QC_LATER_PLAN"
+    printf '1\r\n2' > "$SB/qc-listed"
+    run_chain tick tick
+    assert_eq "finishes" "$RC" 0
+    local qc; qc=$(cat "$SB/qc-checklist.md" 2>/dev/null)
+    assert_eq "Windows line endings and no final newline still read" "$(grep '^### Task' <<< "$qc" | tr '\n' '|')" "### Task 3: First new task|### Task 4: Second new task|"
+    assert_eq "rewritten clean" "$(tr '\n' ' ' < "$SB/qc-listed")" "1 2 3 4 "
 }
