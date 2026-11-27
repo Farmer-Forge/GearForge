@@ -632,3 +632,31 @@ Step 3: ran the whole Verify block (extracted from task.md). All expectations me
 ## Task 15, call 5
 Step 4: Commit step. Checkpoint commits already hold the migration, tests 01200/01700/01900, src files, Design.md and task.md (confirmed in `git log main..HEAD --stat`); nothing to commit. Ticked.
 TASK 15 COMPLETE
+
+## Task 15, ratify
+What I ran: I pulled the whole Step 3 Verify block out of task-section.md and ran it unchanged from the worktree root. Every line gave its expected result:
+- plan-match gave "10 MATCH" against the merge base 45be296, which is also main's tip.
+- app-check exited 0 ("CONSOLE CHECK PASSED: 56 page loads, no console errors").
+- The full pg_prove run gave Result: PASS; 01200 + 01700 + 01900 gave Files=3, Tests=39.
+- Only 01200 and 01700 show as M under supabase/migrations and supabase/tests, with exactly 4 non-comment removed lines.
+- type_trait count was 395 before the migration and 395 after re-applying it in a rolled-back transaction, so it is idempotent.
+- admin_add_type:true:false:true.
+- The details check gave 28 PASS and 0 FAIL. The re-run gear, paging and sort checks gave 12/0, 16/0 and 20/0.
+- Leftovers gave 0,0,0. SEED TYPES AND WEIGHT UNCHANGED.
+- The private-details, public, source, UI-words, style and service-role greps were all clean.
+- LOOP AND CONFIG UNCHANGED; task.md changes are ticks only; no unlisted files.
+
+What I tried to break, through REST with each user's token:
+- admin_add_type: anon is refused (401, no schema access) and pat gets 42501.
+- Pat cannot insert into or update forge.trait, trait_option, type_trait or type (42501). The condition options are still New, Good, Worn, Needs repair.
+- Anon cannot read trait_option.
+- Pat calling gear.save_item on Sam's Kayak paddle (id 30) gets 42501 "there is no item 30". A direct item_trait insert on Sam's item is refused by RLS, and reading Sam's item_trait returns [].
+- condition "Broken" is refused with 23514, both through save_item and by a direct insert. expires_on on a tent through save_item gets 22023. A non-numeric length gets 22P02.
+- The diff: ItemFormPage builds the manual link from new URL() and allows only the http:/https: protocols, with target="_blank" and rel="noopener noreferrer". The browser check covers javascript:, JavaScript:, data: and an address without a scheme.
+- Scope: the diff touches only the 10 files the plan lists plus the ticks. All 10 match the plan byte for byte. No ForgeDB file or existing migration changed, nothing is in public, there is no hand edit of database.types.ts, no committed .env, and no silenced console error. The one empty `catch` returns null when URL parsing fails, and it is in the plan's own text.
+
+One thing for the person merging (not caused by this task, so not a rejection): a signed-in person can still insert an item_trait row by hand on their own item for a trait its type doesn't offer. I checked this with expires_on on Pat's tent and, to confirm it predates this task, with the older trip_start trait. ForgeDB's item_trait policy doesn't check type_trait; only gear.save_item does (22023). The app always writes through save_item, so this is a ForgeDB-level gap to look at in its own task.
+
+Cleanup: I deleted the two item_trait rows my direct-insert probes created, and the details-check counts are back to 0. Tent and paddle keep their original weight and brand values, no evil_*/check_* types are left, and the repository is unchanged (git status shows only the pre-existing activity.md mark; .env.local and dist/ are gitignored outputs of app-check).
+
+RATIFIED: Task 15
