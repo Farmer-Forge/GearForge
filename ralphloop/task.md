@@ -15071,11 +15071,14 @@ function ItemForm({ vocabulary, item, listPath, pager }: ItemFormProps) {
       onChange={(value, isValid) => setValue(trait.key, value, isValid)}
     />
   );
-  const canSave = type !== null && name.trim() !== '' && invalid.size === 0 && !busy;
+  // Only the chosen type's fields count: a field the type doesn't offer isn't shown, so its mark can't hold Save back.
+  const canSave = type !== null && name.trim() !== '' && type.traits.every((t) => !invalid.has(t.key)) && !busy;
 
   function chooseType(next: string) {
     const nextType = vocabulary.types.find((t) => String(t.id) === next) ?? null;
     setTypeId(nextType?.id ?? null);
+    // A field the new type doesn't offer disappears, and so does its invalid mark: shown again later, it starts empty and valid.
+    setInvalid((s) => new Set([...s].filter((key) => nextType?.traits.some((t) => t.key === key))));
     // The add form pre-ticks consumable for food, fuel and water.
     if (!item && nextType) setValues((v) => ({ ...v, consumable: CONSUMABLE_TYPE_KEYS.has(nextType.key) }));
   }
@@ -15366,7 +15369,7 @@ export default function AdminTypesPage() {
 
 - [ ] **Step 3: Verify Task 15**
 
-Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The details check signs in as Pat, Sam and Ada, gives details to three seeded items (Pat's `Tent, 2P` and `Trail mix`, Sam's `Kayak paddle`) and adds one type (`check_canoe_cart`); it removes all of that at the end. v1's gear check (Task 5), v1.1's paging check (Task 12) and v1.2's sort check (Task 14), taken again from the plan on `main`, delete what they add. v1.1's admin check (Task 11) is **not** rerun: its "Add type" case counts the 4 fields a new type had then, and a new type now has 11 (decisions file, D48); `01700` and `01900` cover that function.
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The details check signs in as Pat, Sam and Ada, gives details to three seeded items (Pat's `Tent, 2P` and `Trail mix`, Sam's `Kayak paddle`) and adds one type (`check_canoe_cart`); it removes all of that at the end. v1's gear check (Task 5), v1.1's paging check (Task 12) and v1.2's sort check (Task 14), taken again from the plan on `main`, delete what they add. v1.1's admin check (Task 11) is **not** rerun: its "Add type" case counts the 4 fields a new type had then, and a new type now has 11 (decisions file, D48); `01700` and `01900` cover that function. A later task that wants the admin check back writes its new version under a **new file name** (the rerun above takes the first copy of a name it finds in the plan, which would be Task 11's).
 
 ```bash
 plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in supabase/migrations/20261127000100_add_gear_details.sql supabase/tests/01200_gear_vocabulary.test.sql supabase/tests/01700_admin_types.test.sql supabase/tests/01900_gear_details.test.sql src/lib/measure.ts src/components/ui/MeasureInput.tsx docs/superpowers/Design.md src/lib/vocabulary.ts src/pages/gear/ItemFormPage.tsx src/pages/admin/AdminTypesPage.tsx; do plan_match 15 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
@@ -15447,8 +15450,10 @@ try {
   ok('the size fields are under theirs', (await labelsIn(pat, 'Size and material')).join('|') === 'Material|Length|Packed volume',
     (await labelsIn(pat, 'Size and material')).join('|'));
   const standard = await pat.locator('form > div label').allTextContents();
-  ok('the standard fields stay first, under no heading', ['Type', 'Name', 'Weight', 'Brand', 'Model', 'Consumable'].every((l) => standard.includes(l)) &&
-    !standard.includes('Purchase date'), standard.join('|'));
+  const every = await pat.locator('form label').allTextContents();
+  ok('the standard fields come first, under no heading, then the groups in order',
+    standard.join('|') === 'Type|Name|Weight|Brand|Model|Consumable' &&
+    every.join('|') === ['Type', 'Name', 'Weight', 'Brand', 'Model', 'Consumable', ...PURCHASE, 'Material', 'Length', 'Packed volume'].join('|'), every.join('|'));
   const options = await field(pat, 'Condition').locator('option').allTextContents();
   ok('Condition is a pick-list: blank, New, Good, Worn, Needs repair', options.join('|') === '—|New|Good|Worn|Needs repair', options.join('|'));
   ok('the units show at the right: USD, in (imperial), L', `${await suffix(pat, 'Purchase price')} ${await suffix(pat, 'Length')} ${await suffix(pat, 'Packed volume')}` === 'USD in L',
@@ -15457,6 +15462,13 @@ try {
   await field(pat, 'Length').fill('abc');
   ok('a length that is not a number is an error, and Save is off', (await pat.getByText('Enter a number, such as 12.5, or leave it empty.').count()) === 1 &&
     (await pat.getByRole('button', { name: 'Save', exact: true }).isDisabled()));
+  await field(pat, 'Type').selectOption({ label: 'Utensil' });
+  ok('changing to a type without Length turns Save back on', (await field(pat, 'Length').count()) === 0 &&
+    (await pat.getByRole('button', { name: 'Save', exact: true }).isEnabled()));
+  await field(pat, 'Type').selectOption({ label: 'Tent' });
+  ok('and changing back shows Length empty, with no error, and Save on', (await field(pat, 'Length').inputValue()) === '' &&
+    (await pat.getByText('Enter a number, such as 12.5, or leave it empty.').count()) === 0 &&
+    (await pat.getByRole('button', { name: 'Save', exact: true }).isEnabled()));
   await field(pat, 'Purchase date').fill('2025-05-01');
   await field(pat, 'Purchase price').fill('549.99');
   await field(pat, 'Bought from').fill('CHECK shop');
@@ -15482,8 +15494,12 @@ try {
     (await link.getAttribute('target')) === '_blank' && (await link.getAttribute('rel')) === 'noopener noreferrer', String(await link.getAttribute('href')));
   await field(pat, 'Manual or product page').fill('javascript:alert(1)');
   ok('a javascript: link shows no link', (await link.count()) === 0);
+  await field(pat, 'Manual or product page').fill('JavaScript:alert(1)');
+  ok('nor does one in mixed case', (await link.count()) === 0);
+  await field(pat, 'Manual or product page').fill('data:text/html,hello');
+  ok('nor a data: address', (await link.count()) === 0);
   await field(pat, 'Manual or product page').fill('example.org/manual');
-  ok('nor does an address without http or https', (await link.count()) === 0);
+  ok('nor an address without http or https', (await link.count()) === 0);
   await field(pat, 'Manual or product page').fill('https://example.org/manual');
   await field(pat, 'Condition').selectOption('');
   await field(pat, 'Length').fill('');
@@ -15491,6 +15507,14 @@ try {
   ok('clearing Condition and Length removes them', saved(tent) ===
     'manual_url=https://example.org/manual,material=Nylon,packed_volume=4.5,purchase_date=2025-05-01,purchase_price=549.99,serial_number=CHECK-123,vendor=CHECK shop,warranty_until=2030-05-01',
     saved(tent));
+
+  await openItem(pat, url, tent, 'Tent, 2P');
+  await field(pat, 'Length').fill('15.3');
+  await save(pat);
+  const inches = sql(`select v.value_num from forge.item_trait v join forge.trait tr on tr.id = v.trait_id where v.item_id = ${tent} and tr.key = 'length'`);
+  await openItem(pat, url, tent, 'Tent, 2P');
+  ok('a length that doesn\'t convert exactly is stored to 0.1 cm and shown to 0.1 in', inches === '38.9' && (await field(pat, 'Length').inputValue()) === '15.3',
+    `${inches} ${await field(pat, 'Length').inputValue()}`);
 
   const mix = id(PAT, 'Trail mix');
   await openItem(pat, url, mix, 'Trail mix');
@@ -15505,9 +15529,11 @@ try {
   const paddle = id(SAM, 'Kayak paddle');
   await openItem(sam, url, paddle, 'Kayak paddle');
   ok('for a metric person, length is in cm', (await suffix(sam, 'Length')) === 'cm', await suffix(sam, 'Length'));
-  await field(sam, 'Length').fill('230.5');
+  await field(sam, 'Length').fill('230.55');
   await save(sam);
-  ok('and saves as typed', saved(paddle) === 'length=230.5', saved(paddle));
+  await openItem(sam, url, paddle, 'Kayak paddle');
+  ok('and saves to 0.1 cm', saved(paddle) === 'length=230.6' && (await field(sam, 'Length').inputValue()) === '230.6',
+    `${saved(paddle)} ${await field(sam, 'Length').inputValue()}`);
   await openItem(pat, url, paddle, 'Item not found').catch(() => {});
   ok('Pat cannot open Sam\'s paddle to see its details', (await pat.getByRole('heading', { level: 1, name: 'Item not found' }).count()) === 1);
 
@@ -15535,7 +15561,7 @@ console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 400 node /tmp/gf-checks/details-check.mjs; echo "details check exit $?"
-# expect: 23 PASS lines and no FAIL line, then "details check exit 0"
+# expect: 28 PASS lines and no FAIL line, then "details check exit 0"
 mkdir -p /tmp/gf-checks && for n in gear-check paging-check sort-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check paging-check sort-check; do timeout 300 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; done
 # expect: three lines: "gear-check exit 0 12 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0"   (exit code, PASS count, FAIL count: v1's My gear check, v1.1's paging check and v1.2's sort check still pass with the new fields on the form)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from forge.item where name like 'CHECK %') || ',' || (select count(*) from forge.type where key like 'check_%') || ',' || (select count(*) from forge.item_trait v join forge.trait tr on tr.id = v.trait_id where tr.key in ('purchase_date', 'purchase_price', 'vendor', 'serial_number', 'warranty_until', 'condition', 'manual_url', 'expires_on', 'material', 'length', 'packed_volume'))"
@@ -15593,16 +15619,22 @@ git commit -m "Task 15: Purchase, condition, expiry and size details on gear"
 - **Database:** `supabase test db` passes **568** tests (552 on `main`, plus `01900`'s 16; `01200` and `01700` keep 6 and 17). Running the migration a second time changes nothing (395 type links before and after). `supabase gen types` gives a `database.types.ts` identical to `main`'s.
 - **The app:** `ralphloop/app-check.sh` passes in `gearforge-claude-worker:latest` against that stack: lint, typecheck, `vite build` and the console check ("56 page loads, no console errors", the same crawl as v1.2: the new link only appears once a manual link is saved, and the seed saves none).
 - **Step 1 on its own:** the app builds and the console check passes with the new traits shown as plain fields (the existing `TraitField` falls through to a text, number or date input; an option trait shows as text until Step 2), and saving drops empty ones.
-- **Checks:** the details check passes all **23** cases; v1's gear check (12), v1.1's paging check (16) and v1.2's sort check (20) still pass on the Task 15 app.
+- **Checks:** the details check passes all **28** cases; v1's gear check (12), v1.1's paging check (16) and v1.2's sort check (20) still pass on the Task 15 app.
 
 **Break-tests, database** (each change made in the migration, `supabase db reset` and `supabase test db` rerun and seen to fail, the change undone): no expiry links, 3 of `01900`'s 16; size and material on a utensil too, 3; condition as a text trait, 3; `admin_add_type` still linking only the standard four, every test in `01700` (its count check raises) and 1 in `01900`; the purchase group marked required, 1.
 
-**Break-tests, details check** (each change built, the check rerun and seen to fail, the change undone; failures out of 23): any link protocol allowed (`javascript:` too), 1; length never converted to inches, 2; Condition drawn as a text field, the check stops at its pick-list case (2 FAIL, the rest not reached); no `rel` on the link, 1; the group headings not headings (`<p>` for `<h3>`), 4.
+**Break-tests, details check** (each change built, the check rerun and seen to fail, the change undone). Round 0, out of 23 cases: any link protocol allowed (`javascript:` too), 1; length never converted to inches, 2; Condition drawn as a text field, the check stops at its pick-list case (2 FAIL, the rest not reached); no `rel` on the link, 1; the group headings not headings (`<p>` for `<h3>`), 4. Round 1, out of 28: the F1 fix undone (Save counting every invalid mark, and type changes keeping them), 2; lengths not rounded to 0.1 cm, 2; a `javascript:` blocklist in place of the http/https rule, 2.
+
+**Round 1 fixes** (plan-adversary round 1, 0 High, 2 Med, 2 Low: `docs/superpowers/specs/2026-11-27-gearforge-v1.3-plan-adversary-r1.md`).
+- **F1 (Med):** an invalid Length, then a type without Length, left Save disabled with no error shown, and switching back showed Length empty but Save still off. Now Save counts only the chosen type's fields, and changing type drops the marks of fields it no longer shows. Two new cases cover it.
+- **F2 (Med):** three rules the check couldn't fail for: the standard fields' place (now the exact order of every label on the tent form), rounding (now 15.3 in → 38.9 cm → 15.3 in, and 230.55 cm → 230.6), and other link schemes (now `JavaScript:` and `data:` too).
+- **F3 (Low, D54):** vocabulary is shared by every ForgeDB app on a project; accepted for now, to settle before the hosted beta.
+- **F4 (Low):** D48's follow-up now says a later admin check needs a new file name, here and in the decisions file.
 
 **Spec coverage (sections 4 to 6 → the checks).**
 - The eleven traits, their data types and units, the condition options in order: `01900` 1 and 2.
 - Purchase and condition on every type, at 10 to 16, none required: `01900` 3; Expiry on exactly five types: 4 and 5; Size and material on exactly nine: 6 and 7; whole lists for utensil, food and tent: 8 to 10.
-- Saving each data type, an option round trip, a non-option refused with nothing lost, a trait the type doesn't offer refused, options readable by a signed-in person: `01900` 11 to 15.
+- Changing type with an invalid field: details check cases 9 and 10 (F1). Saving each data type, an option round trip, a non-option refused with nothing lost, a trait the type doesn't offer refused, options readable by a signed-in person: `01900` 11 to 15.
 - A type an admin adds gets 11 fields, not Expiry or Size: `01700` 3 and `01900` 16, and in the browser.
 - The form: headings and their order per type (tent, food, utensil, the admin's new type), labels under each heading, standard fields first with no heading, the pick-list, units (USD, in, L; cm for metric), an invalid length, the save and reopen round trip in inches, clearing a value, the link for `https` only with `target` and `rel`, nothing shown for `javascript:` or an address without a scheme: the details check.
 - Weight, brand and model unchanged by a save with details: details check case 10, `SEED TYPES AND WEIGHT UNCHANGED`, and the three rerun checks.
