@@ -31,13 +31,16 @@
 #
 # After every merge it also runs seed-dev.sh (re-applies supabase/seed.sql, once one exists).
 #
-# On a normal finish it also writes ../GearForge-qc-checklist.md (every task's
-# "QC (for Shawn…)" list from task.md, in order). If this run merged anything,
-# it also opens a PR adding that file as docs/qc/<date>-qc-checklist.md, so the
-# checklist can be read on GitHub or pulled to Lisa. That PR is never auto-merged.
+# On a normal finish it also writes ../GearForge-qc-checklist.md: the "QC (for
+# Shawn…)" list, from task.md and in order, of every task finished on main that
+# hasn't been in a published checklist yet (merged by this run, by a run that
+# stopped first, or by hand; the record is ../GearForge-qc-listed). If that
+# lists anything, it also opens a PR adding the file as
+# docs/qc/<date>-qc-checklist.md, so the checklist can be read on GitHub or
+# pulled to Lisa. That PR is never auto-merged.
 #
 # Test-only overrides: RALPH_PUSH_URL, RALPH_POLL_SECONDS, RALPH_RETRY_SECONDS,
-# RALPH_REVIEW_SCRIPT, RALPH_SEED_SCRIPT, RALPH_QC_FILE (plus everything doloop.sh accepts, which passes
+# RALPH_REVIEW_SCRIPT, RALPH_SEED_SCRIPT, RALPH_QC_FILE, RALPH_QC_LISTED_FILE (plus everything doloop.sh accepts, which passes
 # straight through to it).
 # ==============================================================================
 
@@ -64,11 +67,16 @@ SEED="${RALPH_SEED_SCRIPT:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/seed-de
 CHAIN_LOG="$(cd .. && pwd)/GearForge-chain.log"
 LOCK_FILE="$(cd .. && pwd)/GearForge-chain.lock"
 QC_FILE="${RALPH_QC_FILE:-$(cd .. && pwd)/GearForge-qc-checklist.md}"
+# The tasks that have been in a published QC checklist, one number per line. A
+# checklist lists every task finished on main that isn't in here yet: merged by
+# this run, by a run that stopped before its checklist, or by hand.
+QC_LISTED_FILE="${RALPH_QC_LISTED_FILE:-$(cd .. && pwd)/GearForge-qc-listed}"
 PUSH_URL="${RALPH_PUSH_URL:-https://x-access-token:${RALPH_GH_TOKEN}@github.com/${REPO}.git}"
 POLL_SECONDS="${RALPH_POLL_SECONDS:-30}"
 RETRY_SECONDS="${RALPH_RETRY_SECONDS:-60}"
 MAX_ROUNDS=20
-MERGED_ANY=0   # set once this run merges a task PR; finish() then publishes the QC checklist
+QC_PENDING=""   # tasks finished on main and not yet listed, one per line (write_qc_checklist)
+QC_TASKS=""   # those of them with a QC list: what the checklist shows, space-separated
 export GIT_TERMINAL_PROMPT=0   # never hang on a credentials prompt inside tmux
 
 exec > >(tee -a "$CHAIN_LOG") 2>&1
@@ -77,18 +85,85 @@ exec > >(tee -a "$CHAIN_LOG") 2>&1
 say()  { echo -e "\033[35m⛓  [$(date '+%Y-%m-%d %H:%M %Z')] $*\033[0m" >&2; }
 stop() { say "$1"; exit "${2:-1}"; }
 
-# finish <message> — the normal end: write the QC checklist, then stop with
-# exit 0. A review.sh problem is only a warning — the tasks are merged.
-# write_qc_checklist — gather every task's "QC (for Shawn…)" list from task.md,
-# in task order and verbatim, into QC_FILE for Shawn's end-of-run review.
+# done_tasks_on_main — the number of every task in task.md (main's, checked
+# out here) that has steps and none of them unchecked, one per line. Fenced
+# code is skipped, as count_unchecked_all does.
+done_tasks_on_main() {
+    strip_fenced < ralphloop/task.md | awk '
+        function out() { if (t != "" && steps > 0 && open == 0) print t }
+        /^## Task [0-9]+:/ { out(); t = $3; sub(/:$/, "", t); steps = 0; open = 0; next }
+        /^- \[x\] \*\*Step [0-9]+:/ { steps++ }
+        /^- \[ \] \*\*Step [0-9]+:/ { steps++; open++ }
+        END { out() }
+    '
+}
+
+# tasks_with_qc — the number of every task in task.md with a "QC (for Shawn…)" list.
+tasks_with_qc() {
+    strip_fenced < ralphloop/task.md | awk '
+        /^## Task [0-9]+:/ { t = $3; sub(/:$/, "", t); next }
+        /^\*\*QC \(for Shawn/ && t != "" { print t }
+    '
+}
+
+# listed_tasks — the task numbers in QC_LISTED_FILE, one per line, read
+# leniently (Windows line endings, no final newline, stray text).
+listed_tasks() {
+    [ -f "$QC_LISTED_FILE" ] || return 0
+    tr -d '\r' < "$QC_LISTED_FILE" | grep -oE '^[0-9]+' | sort -un || true
+}
+
+# record_listed <task numbers…> — add them to QC_LISTED_FILE (rewritten sorted).
+record_listed() {
+    { listed_tasks; printf '%s\n' "$@"; } | grep -E '^[0-9]+$' | sort -un > "${QC_LISTED_FILE}.tmp"
+    mv "${QC_LISTED_FILE}.tmp" "$QC_LISTED_FILE"
+}
+
+# sync_listed — each round, after main is updated. With no record yet (a new
+# clone, or before the record existed), every task already finished on main
+# counts as listed: QC lists start from now, and the log says which. After a
+# reset and rerun (ralphloop/reset-and-rerun.md), a task that is no longer
+# finished drops out of the record, so its rebuilt version is listed again.
+sync_listed() {
+    local done_now
+    done_now=$(done_tasks_on_main)
+    if [ ! -f "$QC_LISTED_FILE" ]; then
+        printf '%s\n' "$done_now" | grep -E '^[0-9]+$' > "$QC_LISTED_FILE" || true
+        say "QC record started (${QC_LISTED_FILE}): the tasks already finished on main count as checked: $(tr '\n' ' ' <<< "$done_now")"
+        return 0
+    fi
+    { listed_tasks | grep -xF -f <(printf '%s\n' "$done_now") || true; } > "${QC_LISTED_FILE}.tmp"
+    mv "${QC_LISTED_FILE}.tmp" "$QC_LISTED_FILE"
+}
+
+# write_qc_checklist — gather the "QC (for Shawn…)" list of every task finished
+# on main and not yet in a published checklist (QC_LISTED_FILE), from task.md,
+# in task order and verbatim, into QC_FILE for Shawn's end-of-run review. Sets
+# QC_PENDING and QC_TASKS. With nothing to check, the checklist says so.
 write_qc_checklist() {
+    QC_PENDING=$(done_tasks_on_main | grep -vxF -f <(listed_tasks; echo "none") || true)
+    QC_TASKS=$(grep -xF -f <(tasks_with_qc; echo "none") <<< "$QC_PENDING" | tr '\n' ' ' || true)
+    QC_TASKS="${QC_TASKS% }"
     {
         echo "# GearForge QC checklist"
         echo
         echo "Generated $(date '+%Y-%m-%d %H:%M %Z') by chain.sh from ralphloop/task.md."
         echo "Check each task in the review app (./ralphloop/review.sh prints its address). Sign in with a dev login, such as pat@gearforge.test / gearforge-pat."
-        awk '
-            /^## Task [0-9]+:/ { task = substr($0, 4); inqc = 0; next }
+        if [ -z "$QC_TASKS" ]; then
+            echo
+            echo "This run merged no task that hasn't been in a QC checklist already, so there is nothing new to check."
+        else
+            echo
+            echo "Tasks finished on main since the last QC checklist: ${QC_TASKS// /, }. Tasks from earlier checklists are left out."
+        fi
+        awk -v tasks="$QC_TASKS" '
+            BEGIN { n = split(tasks, list, " "); for (i = 1; i <= n; i++) want[list[i]] = 1 }
+            /^## Task [0-9]+:/ {
+                task = substr($0, 4); inqc = 0
+                num = $3; sub(/:$/, "", num); keep = (num in want)
+                next
+            }
+            !keep { next }
             /^\*\*QC \(for Shawn/ {
                 print ""
                 print "### " task
@@ -124,7 +199,7 @@ publish_qc_checklist() {
         && git -C "$dir" push -q "$PUSH_URL" "$branch" >/dev/null 2>&1; then
         url=$(gh_ pr create --repo "$REPO" --base "$BASE_BRANCH" --head "$branch" \
             --title "QC checklist: chain run ending ${stamp} UTC" \
-            --body "Every merged task's \"QC (for Shawn)\" list from this chain run, in \`${file}\`. Check them in the review app; merge this PR to keep the record, or close it." 2>/dev/null || true)
+            --body "The \"QC (for Shawn)\" list of every task finished on main since the last QC checklist (Tasks ${QC_TASKS// /, }), in \`${file}\`. Check them in the review app; merge this PR to keep the record, or close it." 2>/dev/null || true)
     fi
     git worktree remove --force "$dir" >/dev/null 2>&1 || true
     git branch -q -D "$branch" >/dev/null 2>&1 || true
@@ -132,16 +207,26 @@ publish_qc_checklist() {
     echo "$url"
 }
 
+# finish <message> — the normal end: write the QC checklist, then stop with
+# exit 0. A review.sh problem is only a warning — the tasks are merged. The
+# checklist's tasks count as listed only once its PR is open, so a failed
+# publish lists them again next time.
 finish() {
     say "$1"
     write_qc_checklist
     say "QC checklist: ${QC_FILE}"
-    if [ "$MERGED_ANY" = "1" ]; then
+    if [ -n "$QC_TASKS" ]; then
         if QC_PR=$(publish_qc_checklist); then
             say "QC checklist PR: ${QC_PR}"
+            # shellcheck disable=SC2086  # one task number per word
+            record_listed $QC_PENDING
         else
-            say "⚠️  Couldn't open the QC checklist PR — the checklist is still at ${QC_FILE}."
+            say "⚠️  Couldn't open the QC checklist PR — the checklist is still at ${QC_FILE}; the next finish lists its tasks again."
         fi
+    elif [ -n "$QC_PENDING" ]; then
+        # Finished tasks with no QC list: nothing to check, so no PR.
+        # shellcheck disable=SC2086  # one task number per word
+        record_listed $QC_PENDING
     fi
     say "Last step: starting the app for browser QC…"
     bash "$REVIEW" || say "⚠️  The review app didn't start — run ./ralphloop/review.sh by hand to see why."
@@ -224,6 +309,7 @@ while :; do
     # 1. Merge the finished task's PR, if there is one.
     retry "Updating ${BASE_BRANCH}" update_main \
         || stop "🛑 Chain stopped: couldn't fast-forward ${BASE_BRANCH} from GitHub (network, token, or local changes in the way — see any error above)."
+    sync_listed
     UNCHECKED_BEFORE=$(unchecked_on_main)
     MERGED=""
     PRS=$(retry "Listing open PRs" open_task_prs) \
@@ -262,7 +348,6 @@ ${LOCAL_FILES}"
         git push -q "$PUSH_URL" --delete "$PR_BRANCH" >/dev/null 2>&1 \
             || say "⚠️  Couldn't delete ${PR_BRANCH} on GitHub — harmless, delete it by hand later."
         MERGED="PR #${PR_NUM} (${PR_BRANCH})"
-        MERGED_ANY=1
     fi
 
     # 2. Update main, so doloop.sh sees the merged task as done (skipping this
