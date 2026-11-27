@@ -167,7 +167,17 @@ cells:      px-2 py-1 text-left, numeric cells text-right tabular-nums
 rows:       divide-y divide-gray-200, hover:bg-gray-50
 ```
 
-`Table.tsx` exports `Table`, `THead`, `TBody`, `Tr`, `Th` and `Td`. `Th` and `Td` take `numeric` to right-align. The table scrolls sideways inside its own `overflow-x-auto` wrapper at phone width; the page never does.
+`Table.tsx` exports `Table`, `THead`, `TBody`, `Tr`, `Th`, `SortTh` and `Td`. `Th`, `SortTh` and `Td` take `numeric` to right-align. The table scrolls sideways inside its own `overflow-x-auto` wrapper at phone width; the page never does.
+
+**Sortable headers (`SortTh`, v1.2).** A column that sorts the table has `SortTh` in place of `Th`. Its label is a button in the header's own type (no padding, border or background), with an arrow after it:
+
+```
+button: inline-flex items-center gap-1 uppercase tracking-wide hover:text-gray-700
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+arrow:  ▲ ascending, ▼ descending, text-gray-700, aria-hidden; invisible when the column isn't sorted (so headers don't shift)
+```
+
+The sorted header carries `aria-sort` (`ascending` or `descending`); the others carry none. Clicking a header sorts by that column, ascending; clicking the sorted header reverses it. The sort lives in the address with the page's filter (My gear), so paging follows it. A sort is a button, never a link: it changes this page, it doesn't go to another one.
 
 ### List row (`ListRow.tsx`)
 

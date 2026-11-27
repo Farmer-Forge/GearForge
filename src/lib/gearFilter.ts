@@ -1,10 +1,18 @@
-import type { GearItem } from './items.ts';
+import { itemText, itemWeight, type GearItem } from './items.ts';
 
 // The gear list's filter (spec 2026-11-21, section 3): a type chip, the name
-// search and "Show archived". It lives in the address (?type=tent&q=pad&
-// archived=1), so an item's page can page through exactly the list the
-// person came from, in the same order. No filter means all active gear.
-export type GearFilter = { typeKey: string | null; search: string; showArchived: boolean };
+// search and "Show archived", and its sort (spec 2026-11-26): a column and a
+// direction. It lives in the address (?type=tent&q=pad&archived=1&sort=weight
+// &desc=1), so an item's page can page through exactly the list the person
+// came from, in the same order. No filter means all active gear, by name.
+export type GearSort = 'name' | 'type' | 'brand' | 'weight';
+export type GearFilter = { typeKey: string | null; search: string; showArchived: boolean; sort: GearSort; desc: boolean };
+
+const SORTS: readonly GearSort[] = ['name', 'type', 'brand', 'weight'];
+
+function readSort(value: string | null): GearSort {
+  return SORTS.find((s) => s === value) ?? 'name';
+}
 
 export function readFilter(params: URLSearchParams): GearFilter {
   const typeKey = params.get('type');
@@ -12,6 +20,8 @@ export function readFilter(params: URLSearchParams): GearFilter {
     typeKey: typeKey === null || typeKey === '' ? null : typeKey,
     search: params.get('q') ?? '',
     showArchived: params.get('archived') === '1',
+    sort: readSort(params.get('sort')),
+    desc: params.get('desc') === '1',
   };
 }
 
@@ -20,6 +30,8 @@ export function filterParams(filter: GearFilter): URLSearchParams {
   if (filter.typeKey !== null) params.set('type', filter.typeKey);
   if (filter.search !== '') params.set('q', filter.search);
   if (filter.showArchived) params.set('archived', '1');
+  if (filter.sort !== 'name') params.set('sort', filter.sort);
+  if (filter.desc) params.set('desc', '1');
   return params;
 }
 
@@ -34,12 +46,60 @@ export function shownItems(items: GearItem[], filter: GearFilter): GearItem[] {
   return items.filter((i) => filter.showArchived || i.isActive);
 }
 
-// The rows the list shows, in the order loadItems() gives (by name, then id).
+// What a column sorts by: the type's name, the brand, or the weight in grams.
+// null is a blank (no type, no brand, no weight), which always goes last.
+function sortValue(item: GearItem, sort: GearSort): string | number | null {
+  if (sort === 'type') return item.typeName;
+  if (sort === 'brand') {
+    const brand = itemText(item, 'brand').trim();
+    return brand === '' ? null : brand;
+  }
+  return itemWeight(item);
+}
+
+function compareValues(a: string | number, b: string | number): number {
+  if (typeof a === 'number' && typeof b === 'number') return a - b;
+  return String(a).localeCompare(String(b), 'en', { sensitivity: 'base' });
+}
+
+// Name descending: the names in reverse, but items with the same name keep
+// their id order, like ties on any other column.
+function reverseByName(rows: GearItem[]): GearItem[] {
+  const groups: GearItem[][] = [];
+  for (const item of rows) {
+    const last = groups[groups.length - 1];
+    if (last !== undefined && last[0].name === item.name) last.push(item);
+    else groups.push([item]);
+  }
+  return groups.reverse().flat();
+}
+
+// The rows in the filter's sort. Rows come in the order loadItems() gives
+// (by name, then id). Any other column sorts by its value, blanks last in both
+// directions, and rows equal on it keep that order, in both directions, so the
+// order is always fully decided.
+function sortRows(rows: GearItem[], sort: GearSort, desc: boolean): GearItem[] {
+  if (sort === 'name') return desc ? reverseByName(rows) : rows;
+  const keyed = rows.map((item, index) => ({ item, index, value: sortValue(item, sort) }));
+  keyed.sort((a, b) => {
+    if (a.value === null || b.value === null) {
+      if (a.value === null && b.value === null) return a.index - b.index;
+      return a.value === null ? 1 : -1;
+    }
+    const c = compareValues(a.value, b.value);
+    if (c !== 0) return desc ? -c : c;
+    return a.index - b.index;
+  });
+  return keyed.map((k) => k.item);
+}
+
+// The rows the list shows: what the filter lets through, in its sort.
 export function filterItems(items: GearItem[], filter: GearFilter): GearItem[] {
   const needle = filter.search.trim().toLowerCase();
-  return shownItems(items, filter).filter(
+  const rows = shownItems(items, filter).filter(
     (i) => (filter.typeKey === null || i.typeKey === filter.typeKey) && i.name.toLowerCase().includes(needle),
   );
+  return sortRows(rows, filter.sort, filter.desc);
 }
 
 // Where one item sits in the filtered list: its position (from 1), the total,

@@ -12920,7 +12920,7 @@ The column headers on My gear sort the list: Name, Type, Brand and Weight, ascen
 
 **Interfaces:** Consumes: `loadItems()` ordered by name, then id, `GearItem`, `itemText`, `itemWeight` (Tasks 5 and 12); `GearFilter`, `readFilter`, `filterParams`, `filterQuery`, `shownItems`, `filterItems`, `pageOf` (Task 12); the UI components (Tasks 2 and 5). Produces: `type GearSort = 'name' | 'type' | 'brand' | 'weight'`; `GearFilter` gains `sort: GearSort` and `desc: boolean`, read from and written to the address as `sort` (left out for `name`) and `desc=1` (left out when ascending), with an unknown `sort` read as `name`; `filterItems` (and so `pageOf`) returns the rows in that sort, blanks last and ties in name order in both directions; `type SortDirection = 'ascending' | 'descending'` and `SortTh({ numeric?, sorted: SortDirection | null, onSort })` in `Table.tsx`; My gear's four sortable headers.
 
-- [ ] **Step 1: Write the sort into the gear filter, and the sortable header with its Design.md entry**
+- [x] **Step 1: Write the sort into the gear filter, and the sortable header with its Design.md entry**
 
 `gearFilter.ts` gains the sort: `GearFilter`'s two new fields, reading and writing them in the address, and the sort in `filterItems`, which `pageOf` already uses. `Table.tsx` gains `SortTh`, and `Design.md`'s Table entry describes it (style-task.md: a new pattern goes into `Design.md` in the same step). Nothing uses `SortTh` until Step 2; the app builds and behaves as before, by name.
 
@@ -13453,7 +13453,7 @@ Links: Gear, Kits, Trips, Profile, and **Admin** after them for app admins only 
 - No second component that does an existing component's job.
 ~~~
 
-- [ ] **Step 2: Write My gear's sortable headers**
+- [x] **Step 2: Write My gear's sortable headers**
 
 Name, Type, Brand and Weight use `SortTh`; the badges column stays a plain `Th`. A click on a header sorts by it ascending; a click on the sorted header reverses it. Either way the filter (type chip, search, "Show archived") stays.
 
@@ -13607,7 +13607,7 @@ export default function GearListPage() {
 }
 ~~~
 
-- [ ] **Step 3: Verify Task 14**
+- [x] **Step 3: Verify Task 14**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The sort rules check runs `gearFilter.ts` on made-up items in Node (no database). The sort check adds one item named `CHECK blank` to Pat's gear (no type, brand or weight), which it deletes; v1's gear check (Task 5) and v1.1's paging check (Task 12), taken again from the plan on `main`, delete what they add.
 
@@ -13838,7 +13838,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 14**
+- [x] **Step 4: Commit Task 14**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
