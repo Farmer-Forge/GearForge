@@ -10,8 +10,16 @@ import EmptyState from '../../components/ui/EmptyState.tsx';
 import Input from '../../components/ui/Input.tsx';
 import PageHeader from '../../components/ui/PageHeader.tsx';
 import Spinner from '../../components/ui/Spinner.tsx';
-import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
-import { filterItems, filterParams, filterQuery, readFilter, shownItems, type GearFilter } from '../../lib/gearFilter.ts';
+import { SortTh, TBody, THead, Table, Td, Th, Tr, type SortDirection } from '../../components/ui/Table.tsx';
+import {
+  filterItems,
+  filterParams,
+  filterQuery,
+  readFilter,
+  shownItems,
+  type GearFilter,
+  type GearSort,
+} from '../../lib/gearFilter.ts';
 import { isConsumable, itemText, itemWeight, loadItems } from '../../lib/items.ts';
 import { useLoad } from '../../lib/useLoad.ts';
 import { formatWeight } from '../../lib/weight.ts';
@@ -19,7 +27,7 @@ import { formatWeight } from '../../lib/weight.ts';
 export default function GearListPage() {
   const { weightUnit } = useAccount();
   const { state } = useLoad(loadItems);
-  // The filter is kept in the address too, so an item's page can page
+  // The filter and the sort are kept in the address too, so an item's page can page
   // through the same list (Previous and Next) and the back link returns to
   // it. The page reads it from state, so a chip or a keystroke shows at once
   // (the address catches up a moment later); whenever the address changes,
@@ -32,11 +40,20 @@ export default function GearListPage() {
     setSeenQuery(query);
     setFilterState(readFilter(params));
   }
-  const { typeKey, search, showArchived } = filter;
+  const { typeKey, search, showArchived, sort, desc } = filter;
   function setFilter(change: Partial<GearFilter>) {
     const next = { ...filter, ...change };
     setFilterState(next);
     setParams(filterParams(next), { replace: true });
+  }
+  // A header sorts by its column, ascending; the sorted column's header
+  // reverses it. The filter stays as it is.
+  function sortedBy(column: GearSort): SortDirection | null {
+    if (sort !== column) return null;
+    return desc ? 'descending' : 'ascending';
+  }
+  function sortBy(column: GearSort) {
+    setFilter(sort === column ? { desc: !desc } : { sort: column, desc: false });
   }
 
   const items = state.status === 'ready' ? state.data : [];
@@ -84,10 +101,18 @@ export default function GearListPage() {
           ) : (
             <Table>
               <THead>
-                <Th>Name</Th>
-                <Th>Type</Th>
-                <Th>Brand</Th>
-                <Th numeric>Weight</Th>
+                <SortTh sorted={sortedBy('name')} onSort={() => sortBy('name')}>
+                  Name
+                </SortTh>
+                <SortTh sorted={sortedBy('type')} onSort={() => sortBy('type')}>
+                  Type
+                </SortTh>
+                <SortTh sorted={sortedBy('brand')} onSort={() => sortBy('brand')}>
+                  Brand
+                </SortTh>
+                <SortTh numeric sorted={sortedBy('weight')} onSort={() => sortBy('weight')}>
+                  Weight
+                </SortTh>
                 <Th />
               </THead>
               <TBody>

@@ -589,3 +589,6 @@ RATIFIED: Task 13
 
 ## Task 14, call 1
 Step 1: wrote src/lib/gearFilter.ts, src/components/ui/Table.tsx (SortTh) and docs/superpowers/Design.md from the plan's blocks (extracted with sed, byte-exact). Verified: tsc clean, ralphloop/app-check.sh passes (56 page loads, no console errors). Nothing uses SortTh yet (Step 2).
+
+## Task 14, call 2
+Step 2: wrote src/pages/gear/GearListPage.tsx from the plan block (extracted byte-exact). app-check.sh passes (56 page loads, no console errors).

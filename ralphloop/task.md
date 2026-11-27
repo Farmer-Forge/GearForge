@@ -13453,7 +13453,7 @@ Links: Gear, Kits, Trips, Profile, and **Admin** after them for app admins only 
 - No second component that does an existing component's job.
 ~~~
 
-- [ ] **Step 2: Write My gear's sortable headers**
+- [x] **Step 2: Write My gear's sortable headers**
 
 Name, Type, Brand and Weight use `SortTh`; the badges column stays a plain `Th`. A click on a header sorts by it ascending; a click on the sorted header reverses it. Either way the filter (type chip, search, "Show archived") stays.
 
