@@ -1,15 +1,18 @@
-# GearForge Implementation Plan (v1, v1.1, then v1.2)
+# GearForge Implementation Plan (v1, v1.1, v1.2, then v1.3)
 
 > For the loop: `doloop.sh` makes one worker call per unchecked step, in order, inside Task N's own worktree, and opens one PR per task after the gate has passed after every ticked step and ratify has written `RATIFIED: Task N`. The gate is `supabase db reset` and `supabase test db`, the dev seed, `supabase gen types` into `src/lib/database.types.ts`, then `ralphloop/app-check.sh` (lint, typecheck, `vite build`, and a headless Chromium crawl of the build that fails on any console error). Task 1 is manual infrastructure, checked off by hand; `doloop.sh` refuses it. **Tasks 2 and 3 run with `doloop.sh` only, one at a time, and Task 3 by hand with `ralphloop/ratify-proof.md` (ratify's proof run); `chain.sh` starts at Task 4,** because it has no way to stop before Task 3. **ForgeDB v0.2.0's files land on `main` after Task 3 merges and before Task 4 starts, never while a task is open** (decisions file, D1). Task 4 Step 1 blocks if the proof isn't recorded (and says how to recover), or if ForgeDB v0.2.0's files aren't on `main` byte for byte.
 > **v1.1, the second iteration (Tasks 9 to 13):** Tasks 1 to 8 are done and merged; `doloop.sh` and `chain.sh` start at Task 9, the first task with an unticked step. `chain.sh` may run Tasks 9 to 13 unattended. Task 9 is the database (invites, the beta gate on first-time setup, suspend, the admin functions); Task 10 the invite-only setup and the paused page; Task 11 the admin area; Task 12 paging through gear; Task 13 the README and a full regression pass. Between Task 9 and Task 10 merging, first-time setup on `main` doesn't work (the client insert is gone and the app doesn't call `gear.redeem_invite` yet); nobody sets up during the chain. Decisions: `docs/superpowers/reviews/2026-11-21-architect-decisions.md`.
 > **v1.2, the third iteration (Task 14):** Tasks 1 to 13 are done and merged; `doloop.sh` starts at Task 14, the first task with an unticked step, and runs it on its own (Shawn QCs and merges it). Task 14 sorts My gear by name, type, brand or weight from the column headers, with the sort in the address next to the filter, so paging follows it. It is front-end only: no migration, no test file, no seed change. Decisions: `docs/superpowers/reviews/2026-11-26-architect-decisions.md`.
-> Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding), and for v1.1 `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (binding), and for v1.2 `docs/superpowers/specs/2026-11-26-gearforge-gear-sort-design.md` (binding). Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
+> **v1.3, the fourth iteration (Task 15):** Tasks 1 to 14 are done and merged; `doloop.sh` starts at Task 15, the first task with an unticked step, and runs it on its own (the planner merges it). Task 15 adds purchase, condition, expiry and size details to gear as traits, in three groups each offered by the types it fits, with a pick-list for condition and lengths shown in the person's unit. It adds one migration (vocabulary rows and a replaced `gear.admin_add_type`) and one test file, and replaces two of GearForge's own tests in one assertion each (Global Constraints 4). Decisions: `docs/superpowers/reviews/2026-11-27-architect-decisions.md`.
+> Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding), and for v1.1 `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (binding), and for v1.2 `docs/superpowers/specs/2026-11-26-gearforge-gear-sort-design.md` (binding), and for v1.3 `docs/superpowers/specs/2026-11-27-gearforge-gear-details-design.md` (binding). Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
 
 **Goal:** Build GearForge v1 on ForgeDB v0.2.0: sign-in and first-time setup, a gear list, kits, and trips with check-off and weights, in a dense React and TypeScript app over Supabase. Everything app-specific lives in the `gear` schema and the app; ForgeDB's files stay byte for byte, and nothing goes in `public`.
 
 **Goal (v1.1):** Let Shawn run a beta: one-time invite links gate first-time setup, and an admin area shows a report, the users (make or remove admin, suspend), the invites and the gear types, with counts and dates only, never anyone's gear. Previous and Next on an item's page page through the gear list it came from.
 
 **Goal (v1.2):** Sort My gear by name, type, brand or weight from the column headers, ascending or descending, with blanks last, and keep that sort while paging through gear and coming back to the list.
+
+**Goal (v1.3):** Let a gear record hold its purchase details, condition, expiry date, size and material, and a manual link, each offered only by the gear types it fits, under its own heading on the gear form.
 
 ## Global Constraints
 
@@ -19,10 +22,10 @@
    plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; };
    ```
 3. **No latitude, on any file.** If the gate or a Verify command fails: re-read the step and rewrite its files with exactly the plan's content (a transcription slip is the usual cause). If every file already prints `MATCH` and it still fails, append a line starting `BLOCKED:` to `ralphloop/activity.md` saying which step, which command and the error, and stop. Never fix a migration, the seed, a test, TypeScript, CSS or a config file differently from the plan, and never edit a file the plan doesn't give. A quiet fix ships unread in chain mode.
-4. **Tests are never weakened.** Never edit, rename or delete an existing file in `supabase/tests/`, never lower a `plan(n)`, never change an expected value. A task's own new test files are written exactly as given, once. **The one exception (v1.1, decisions file D1 and D26):** Task 9 replaces four of GearForge's own tests with the full versions it gives: `01000_gear_conventions.test.sql` (test 9 names the only gear functions that may be `security definer`, and new tests 16 to 19 hold those to their checks and grants; 15 tests become 19), `01100_profile_setting.test.sql` (test 4 becomes "a person cannot insert their own setting", because setup now goes through `gear.redeem_invite`; the owner makes the fixture rows; still 19 tests, and tests 12 and 13 unchanged), and `01300_list_contents.test.sql` and `01400_save_item.test.sql` (one fixture statement each, which sets their two users up, because the gear functions now refuse anyone not set up; no assertion changes). Writing them is not a broken rule: don't log `BLOCKED:` for it, and ratify must not reject it, as long as plan-match prints `MATCH` for all four. No other existing test file may change, and these four never change again.
+4. **Tests are never weakened.** Never edit, rename or delete an existing file in `supabase/tests/`, never lower a `plan(n)`, never change an expected value. A task's own new test files are written exactly as given, once. **The one exception (v1.1, decisions file D1 and D26):** Task 9 replaces four of GearForge's own tests with the full versions it gives: `01000_gear_conventions.test.sql` (test 9 names the only gear functions that may be `security definer`, and new tests 16 to 19 hold those to their checks and grants; 15 tests become 19), `01100_profile_setting.test.sql` (test 4 becomes "a person cannot insert their own setting", because setup now goes through `gear.redeem_invite`; the owner makes the fixture rows; still 19 tests, and tests 12 and 13 unchanged), and `01300_list_contents.test.sql` and `01400_save_item.test.sql` (one fixture statement each, which sets their two users up, because the gear functions now refuse anyone not set up; no assertion changes). Writing them is not a broken rule: don't log `BLOCKED:` for it, and ratify must not reject it, as long as plan-match prints `MATCH` for all four. No other existing test file may change, and these four never change again. **The v1.3 exception (decisions file, D46):** Task 15 replaces two more of GearForge's own tests with the full versions it gives, because each asserted that a type offers exactly the four standard fields: `01200_gear_vocabulary.test.sql` (test 4 now looks only at sort orders 1 to 4) and `01700_admin_types.test.sql` (test 3 expects the 11 fields a new type now gets). Each changes in that one assertion and its header comment, and keeps its `plan()` count (6 and 17). The same rules apply: plan-match must print `MATCH` for both, don't log `BLOCKED:` for writing them, ratify must not reject them, and no other existing test may change.
 5. **Migrations are applied by the gate, not by hand.** Workers have `psql` and `pg_prove` but no Supabase CLI and no Docker. To check a migration a step has just written, apply only that file inside a transaction that rolls back (`{ echo 'begin;'; cat <file>; echo 'rollback;'; } | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q`). After the gate, `$DATABASE_URL` holds this branch's migrations plus the seed; Verify steps read it and undo what they change.
 6. **Order, and the generated types.** Inside a task: migrations first, then the tests that need them, because the gate runs `supabase test db` after every step. `src/lib/database.types.ts` is written by the gate (`supabase gen types typescript --local --schema public,forge,gear`) after every ticked step, and committed with the checkpoint: **never create or edit it.** Its types for a new table or function appear only after the gate has run on the step that creates it, so app code that uses them comes in a later step (this plan is ordered that way).
-7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open. **v1.1:** `main` now has ForgeDB **v0.2.1** (tag `v0.2.1`, commit `e5b9203`: v0.2.0 plus `20261116000400_make_is_current_user_admin_use_is_app_admin.sql` and test `00800`), 32 files; Tasks 9 and 13 check their sha256 values (counts 15 and 17). v1.1 migrations start at `20261121000100`, its tests at `01500`.
+7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open. **v1.1:** `main` now has ForgeDB **v0.2.1** (tag `v0.2.1`, commit `e5b9203`: v0.2.0 plus `20261116000400_make_is_current_user_admin_use_is_app_admin.sql` and test `00800`), 32 files; Tasks 9 and 13 check their sha256 values (counts 15 and 17). v1.1 migrations start at `20261121000100`, its tests at `01500`. **v1.3:** its migration is `20261127000100`, its test `01900`.
 8. **Never touch** `supabase/config.toml` (the gate refuses a changed one), anything under `ralphloop/` except ticking boxes in `ralphloop/task.md` and appending to `ralphloop/activity.md`, `src/lib/database.types.ts`, any `.env` file, or any hosted Supabase project. Never call `mcp__claude_ai_Supabase__*` tools, `supabase link`, `db push` or `functions deploy`. **`npm install` runs exactly once, in Task 2 Step 1**, where it writes `package-lock.json`; after that, `package.json` changes only where a step gives it, and nobody adds a package.
 9. **Errors the model raises:** access refused is `42501`; an integrity rule broken (a kit inside itself, a bad `weight_unit`, a quantity under 1) is `23514`; vocabulary in use is `23503`; a bad argument to a check-off function is `22023`. Tests assert these codes. The app shows a plain sentence for the cycle case (`23514` from "+ Kit") and the database's message otherwise. **v1.1:** an admin function called by anyone but an app admin, a suspended caller of a gear function, a caller who never finished setup, an invite that is missing, used or revoked, and an admin changing their own admin or suspended flag are all `42501`; removing the last admin, suspending an admin and making a suspended person an admin are `23514`; a bad argument to an admin function (an unknown person or type, a blank name) is `22023`; a type key already taken is `23505`. Setup shows the invite-only message for `42501`.
 10. **Verification hygiene.** pgTAP files create their own users with `tests.create_user()` inside a transaction that rolls back, name their rows `TEST …`, look vocabulary up by key, and sort text with `collate "C"`; nothing a test creates survives it, and no test depends on seed rows. The browser checks in Verify are written to `/tmp/gf-checks/` (never into the repository), sign in as the seed's dev users, start and stop their own server (`ralphloop/serve-spa.mjs`), and undo every change they make; each ends with one `PASS`/`FAIL` line per case and exits 0 only if every case passes.
@@ -76,6 +79,8 @@
 20. **Paging that leaves the list the person came from (Task 12):** the filter is in the address, and Previous, Next, Back, Save and Cancel all keep it; items with the same name keep one order (by id). The paging check pages a type filter, a search and two same-named items, checks "1 of 2", the disabled ends, and an unfiltered item's position by name. A wrap-around at the ends fails it (break-tested). v1's gear check still passes (Task 12 and Task 13 rerun it).
 21. **The console check reaching the admin pages (Task 11):** the admin has no gear, so its crawl is short; with the Admin link it visits `/admin`, `/admin/users`, `/admin/invites` and `/admin/types`. Task 11's Verify reads that from the crawl's log, and that Pat's and Sam's crawls never touch `/admin`.
 22. **A sort that paging, the address or the blanks disagree with (Task 14):** `filterItems` sorts, and `pageOf` pages through `filterItems`, so Previous / Next and "n of N" follow the list as sorted; the sort is in the address (`sort`, `desc`), so every way back keeps it. Rows equal on a column keep the name order in both directions, blanks (no type, brand or weight, or a brand of only spaces) go last in both, and Name descending keeps same-named items in id order. Weight compares grams as numbers; text compares by the type's name (not its key), case-insensitively, in a fixed locale (`'en'`), so the order doesn't depend on the browser. Two checks: the **sort check** (browser, Pat's seed plus a planted blank item) covers each column both ways, the address, the chips, the search and paging; the **sort rules check** (Node, made-up items, under a Swedish default locale) covers what the seed can't show: type name vs key, an all-spaces brand, case, the fixed locale, same-named items when Name is descending, and grams. Break-tested: in the browser check, weight as text, blanks following the direction, ties reversed when descending, a case-sensitive comparison, the sort not written to or not read from the address, a header that never reverses and a header without `aria-sort` give 6, 9, 6, 2, 12, 9, 4 and 11 failures; in the rules check, sorting by type key, no trim, a bare `localeCompare`, the browser's locale, the default sensitivity, a code-point comparison, a plain reverse for Name descending and weight as text give 1, 1, 2, 1, 1, 3, 2 and 1. v1's gear check and v1.1's paging check still pass (the Verify reruns both).
+
+23. **Detail fields on types they don't fit, or a link that runs code (Task 15):** each group is linked to exactly its types (`01900` 3 to 10: whole field lists for a utensil, food and a tent, and exact type lists for Expiry and Size), a type an admin adds gets only the standard and purchase fields (`01700` 3, `01900` 16), and a value that isn't a condition option is refused with nothing lost (`01900` 12 and 13). The form shows "Open link" only for an `http:` or `https:` address, with `rel="noopener noreferrer"`; the details check types a `javascript:` link and an address without a scheme and expects no link. A length is stored in centimetres whatever the person's unit (the check saves 100 in and reads 254 from the database). Break-tested: no expiry links, size on a utensil and condition as text each fail 3 of `01900`; `admin_add_type` linking only four fails all of `01700`; in the browser, any protocol allowed, length unconverted, no `rel` and headings that aren't headings fail 1, 2, 1 and 4 cases.
 
 ## Task 1: Manual infrastructure (done by hand, before the loop)
 
@@ -13899,3 +13904,1711 @@ git commit -m "Task 14: Sort My gear by name, type, brand or weight"
 **Task boundaries.** One task: the four files change together and nothing else depends on them. No migration, test file or seed change, so no ratify proof run.
 
 **Order check.** `SortTh` and its `Design.md` entry come in Step 1, before Step 2 uses them. The gate runs after Step 1 with `GearFilter`'s new fields and no caller of `SortTh`, and that state was built and checked.
+
+---
+
+## Task 15: Purchase, condition, expiry and size details on gear
+
+Eleven new fields on a gear item, as traits, in three groups, each offered by the types it fits (spec 2026-11-27, section 4): **Purchase and condition** on every type, including types an admin adds later; **Expiry** on food, fuel, first aid, toiletries and electronics; **Size and material** on the craft, shelter, pack and bag types. Condition is a pick-list. On the gear form the groups sit under their own headings after the standard fields; a length is stored in centimetres and shown in inches to people on imperial. GearForge-only: vocabulary rows and one replaced admin function, no ForgeDB change, no new table, no seed change.
+
+**Files:** Create `supabase/migrations/20261127000100_add_gear_details.sql`, `supabase/tests/01900_gear_details.test.sql`, `src/lib/measure.ts` and `src/components/ui/MeasureInput.tsx`. Replace `supabase/tests/01200_gear_vocabulary.test.sql` and `supabase/tests/01700_admin_types.test.sql` (one assertion each; Global Constraints 4, v1.3), `docs/superpowers/Design.md` (MeasureInput, the link out of GearForge, field groups), `src/lib/vocabulary.ts`, `src/pages/gear/ItemFormPage.tsx` and `src/pages/admin/AdminTypesPage.tsx`.
+
+**Interfaces:** Consumes: ForgeDB's vocabulary tables and its option check (`forge_private.validate_trait_value`, `23514` for a value that isn't an option); `gear.save_item` (Task 4), which already stores option values as text and refuses a trait the type doesn't offer (`22023`); `gear.admin_add_type` (Task 9); `loadVocabulary()`, `TraitDef`, `TypeDef` (Task 4); `draftValues` in `items.ts`, which already drops empty values and traits the type doesn't offer (Task 4); `WeightUnit` (Task 3); the UI components and `buttonClasses` (Task 2). Produces: traits `purchase_date`, `purchase_price` (USD), `vendor`, `serial_number`, `warranty_until`, `condition` (option: New, Good, Worn, Needs repair), `manual_url`, `expires_on`, `material`, `length` (cm), `packed_volume` (L), linked to types at sort orders 10 to 16, 20 and 30 to 32; `gear.admin_add_type` giving a new type 11 fields; `TraitDef.options: string[]`; `FIELD_GROUPS` (vocabulary.ts); `lengthInputUnit`, `cmToInput`, `inputToCm`, `inputToAmount`, `amountToInput`, `CM_PER_INCH` (measure.ts); `MeasureInput({ label, suffix, initialText, parse, onChange, help })`.
+
+- [ ] **Step 1: Write the detail traits, their type links, the replaced `gear.admin_add_type`, and their tests**
+
+The migration inserts vocabulary rows only (by key, skipping rows that exist) and replaces one function's body; it creates no table and changes no column, so the generated types don't change. Two existing tests expected exactly the four standard fields and are replaced with versions that differ in exactly that one assertion each (Global Constraints 4, v1.3); `01900` is new. The app needs no change for this step: the form already shows every trait its type offers (the new ones as plain fields until Step 2), and saving drops empty ones.
+
+Create `supabase/migrations/20261127000100_add_gear_details.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.3 (spec 2026-11-27): purchase, condition, expiry and size details on
+-- gear. They are single values, so they are traits: vocabulary rows in
+-- ForgeDB's tables, like 20261117000200, and no new table. Three groups, each
+-- offered by the types it fits:
+--   Purchase and condition: every type, now and later (gear.admin_add_type
+--     is replaced below, so a type an admin adds gets them too);
+--   Expiry: food, fuel, first aid, toiletries and electronics;
+--   Size and material: boat, paddle, tent, tarp, backpack, sleeping bag,
+--     quilt, sleeping pad and dry bag.
+-- Everything refers to vocabulary by key and skips rows that already exist,
+-- so re-running it changes nothing.
+
+-- Length is always stored in centimetres; the app converts for display.
+insert into forge.trait (key, label, data_type, unit) values
+  ('purchase_date', 'Purchase date', 'date', null),
+  ('purchase_price', 'Purchase price', 'number', 'USD'),
+  ('vendor', 'Bought from', 'text', null),
+  ('serial_number', 'Serial number', 'text', null),
+  ('warranty_until', 'Warranty until', 'date', null),
+  ('condition', 'Condition', 'option', null),
+  ('manual_url', 'Manual or product page', 'text', null),
+  ('expires_on', 'Expires on', 'date', null),
+  ('material', 'Material', 'text', null),
+  ('length', 'Length', 'number', 'cm'),
+  ('packed_volume', 'Packed volume', 'number', 'L')
+on conflict (key) do nothing;
+
+-- Condition is a pick-list. Gear that is out of use for good is archived, so
+-- there is no "retired" option.
+insert into forge.trait_option (trait_id, value, sort_order)
+select tr.id, v.value, v.sort_order
+from (values ('New', 1), ('Good', 2), ('Worn', 3), ('Needs repair', 4)) as v (value, sort_order)
+join forge.trait tr on tr.key = 'condition'
+on conflict (trait_id, value) do nothing;
+
+-- Purchase and condition: every type there is, after the four standard
+-- traits (sort orders 1 to 4).
+insert into forge.type_trait (type_id, trait_id, is_required, sort_order)
+select ty.id, tr.id, false, v.sort_order
+from forge.type ty
+cross join (values ('purchase_date', 10), ('purchase_price', 11), ('vendor', 12), ('serial_number', 13),
+                   ('warranty_until', 14), ('condition', 15), ('manual_url', 16)) as v (trait_key, sort_order)
+join forge.trait tr on tr.key = v.trait_key
+on conflict (type_id, trait_id) do nothing;
+
+-- Expiry.
+insert into forge.type_trait (type_id, trait_id, is_required, sort_order)
+select ty.id, tr.id, false, 20
+from forge.type ty
+join forge.trait tr on tr.key = 'expires_on'
+where ty.key in ('food', 'fuel', 'first_aid', 'toiletries', 'electronics')
+on conflict (type_id, trait_id) do nothing;
+
+-- Size and material.
+insert into forge.type_trait (type_id, trait_id, is_required, sort_order)
+select ty.id, tr.id, false, v.sort_order
+from forge.type ty
+cross join (values ('material', 30), ('length', 31), ('packed_volume', 32)) as v (trait_key, sort_order)
+join forge.trait tr on tr.key = v.trait_key
+where ty.key in ('boat', 'paddle', 'tent', 'tarp', 'backpack', 'sleeping_bag', 'quilt', 'sleeping_pad', 'dry_bag')
+on conflict (type_id, trait_id) do nothing;
+
+-- Adds a type and returns its key, as 20261121000300 did, except that a new
+-- type now offers the four standard traits and the seven purchase and
+-- condition traits (11), in the same order as every starting type. Refused
+-- (22023) when the name is blank or gives no key that starts with a letter,
+-- and (23505) when the key is taken.
+create or replace function gear.admin_add_type(p_name text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_name text;
+  v_key text;
+  v_type_id int;
+  v_traits int;
+begin
+  if not forge_private.is_app_admin() then
+    raise exception 'only an app admin can do this' using errcode = '42501';
+  end if;
+  if gear.is_caller_suspended() then
+    raise exception 'your access to GearForge is paused' using errcode = '42501';
+  end if;
+  v_name := pg_catalog.btrim(coalesce(p_name, ''));
+  if v_name = '' or char_length(v_name) > 60 then
+    raise exception 'a type name has 1 to 60 characters' using errcode = '22023';
+  end if;
+  v_key := pg_catalog.btrim(pg_catalog.regexp_replace(pg_catalog.lower(v_name), '[^a-z0-9]+', '_', 'g'), '_');
+  if v_key !~ '^[a-z][a-z0-9_]*$' then
+    raise exception 'a type name must start with a letter (a to z)' using errcode = '22023';
+  end if;
+  if exists (select 1 from forge.type t where t.key = v_key) then
+    raise exception 'there is already a type with the key %', v_key using errcode = '23505';
+  end if;
+  insert into forge.type (key, name) values (v_key, v_name) returning id into v_type_id;
+  insert into forge.type_trait (type_id, trait_id, is_required, sort_order)
+  select v_type_id, tr.id, false, v.sort_order
+  from (values ('weight', 1), ('brand', 2), ('model', 3), ('consumable', 4),
+               ('purchase_date', 10), ('purchase_price', 11), ('vendor', 12), ('serial_number', 13),
+               ('warranty_until', 14), ('condition', 15), ('manual_url', 16)) as v (trait_key, sort_order)
+  join forge.trait tr on tr.key = v.trait_key;
+  get diagnostics v_traits = row_count;
+  if v_traits <> 11 then
+    raise exception 'the standard item traits are missing' using errcode = '22023';
+  end if;
+  return v_key;
+end;
+$$;
+revoke execute on function gear.admin_add_type(text) from public, anon;
+grant execute on function gear.admin_add_type(text) to authenticated;
+~~~
+
+Create `supabase/tests/01200_gear_vocabulary.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- GearForge's vocabulary (spec section 5), looked up by key. v1.3 (spec
+-- 2026-11-27): the standard four come first (sort orders 1 to 4); the detail
+-- traits after them are checked in 01900.
+begin;
+select plan(6);
+
+select results_eq(
+  $$select key::text, name::text from forge.collection_type where key in ('trip', 'kit') order by key collate "C"$$,
+  $$values ('kit'::text, 'Kit'::text), ('trip', 'Trip')$$,
+  'the two list kinds exist');
+
+select results_eq(
+  $$select key::text, data_type::text, coalesce(unit, '')::text from forge.trait
+    where key in ('weight', 'brand', 'model', 'consumable', 'worn', 'trip_start', 'trip_end')
+    order by key collate "C"$$,
+  $$values ('brand'::text, 'text'::text, ''::text), ('consumable', 'boolean', ''), ('model', 'text', ''),
+           ('trip_end', 'date', ''), ('trip_start', 'date', ''), ('weight', 'number', 'g'), ('worn', 'boolean', '')$$,
+  'the seven traits exist with the right data_type, and weight is in grams');
+
+select results_eq(
+  $$select string_agg(key, ',' order by key collate "C") from forge.type
+    where key in ('tent', 'tarp', 'bivy', 'sleeping_bag', 'quilt', 'sleeping_pad', 'pillow', 'backpack', 'dry_bag',
+                  'stuff_sack', 'stove', 'cookware', 'utensil', 'water_filter', 'water_container', 'fuel', 'food',
+                  'water', 'clothing', 'rain_gear', 'footwear', 'headlamp', 'navigation', 'first_aid', 'repair_kit',
+                  'boat', 'paddle', 'pfd', 'spray_skirt', 'toiletries', 'electronics', 'knife_tool', 'other')$$,
+  $$values ('backpack,bivy,boat,clothing,cookware,dry_bag,electronics,first_aid,food,footwear,fuel,headlamp,knife_tool,navigation,other,paddle,pfd,pillow,quilt,rain_gear,repair_kit,sleeping_bag,sleeping_pad,spray_skirt,stove,stuff_sack,tarp,tent,toiletries,utensil,water,water_container,water_filter'::text)$$,
+  'all 33 starting types exist');
+
+select is(
+  (select array_agg(ty.key::text order by ty.key collate "C") from forge.type ty
+   where ty.key in ('tent', 'tarp', 'bivy', 'sleeping_bag', 'quilt', 'sleeping_pad', 'pillow', 'backpack', 'dry_bag',
+                    'stuff_sack', 'stove', 'cookware', 'utensil', 'water_filter', 'water_container', 'fuel', 'food',
+                    'water', 'clothing', 'rain_gear', 'footwear', 'headlamp', 'navigation', 'first_aid', 'repair_kit',
+                    'boat', 'paddle', 'pfd', 'spray_skirt', 'toiletries', 'electronics', 'knife_tool', 'other')
+     and (select string_agg(tr.key, ',' order by tt.sort_order) from forge.type_trait tt join forge.trait tr on tr.id = tt.trait_id
+          where tt.type_id = ty.id and not tt.is_required and tt.sort_order < 10) is distinct from 'weight,brand,model,consumable'),
+  null, 'every starting type offers weight, brand, model and consumable first, in that order, none required');
+
+select is(
+  (select count(*) from forge.type_trait tt join forge.trait tr on tr.id = tt.trait_id
+   where tr.key in ('worn', 'trip_start', 'trip_end')),
+  0::bigint, 'worn and the trip dates are not item traits: no type offers them');
+
+select tests.authenticate_as(tests.create_user('vocab-reader@example.test'));
+select is((select count(*) from forge.type where key = 'tent'), 1::bigint, 'any signed-in person reads the vocabulary');
+select tests.clear_authentication();
+
+select * from finish();
+rollback;
+~~~
+
+Create `supabase/tests/01700_admin_types.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.1 (spec 2026-11-21, sections 3, 4 and 7): an admin adds and renames
+-- gear types. Ada is an app admin; Pat is not. v1.3 (spec 2026-11-27): a new
+-- type also gets the purchase and condition fields.
+begin;
+select plan(17);
+
+select tests.create_user('at-ada@example.test') as ada \gset
+select tests.create_user('at-pat@example.test') as pat \gset
+update public.profile set is_admin = true where id = :'ada'::uuid;
+insert into gear.profile_setting (profile_id) values (:'ada'::uuid), (:'pat'::uuid);
+
+select tests.authenticate_as(:'ada'::uuid);
+select is(gear.admin_add_type('  Test Bear canister '), 'test_bear_canister', 'the key comes from the name');
+select tests.clear_authentication();
+select is((select name from forge.type where key = 'test_bear_canister'), 'Test Bear canister', 'the name is kept, trimmed');
+select is(
+  (select string_agg(tr.key || ':' || tt.is_required, ',' order by tt.sort_order)
+   from forge.type_trait tt join forge.trait tr on tr.id = tt.trait_id join forge.type ty on ty.id = tt.type_id
+   where ty.key = 'test_bear_canister'),
+  'weight:false,brand:false,model:false,consumable:false,purchase_date:false,purchase_price:false,vendor:false,serial_number:false,warranty_until:false,condition:false,manual_url:false',
+  'a new type offers the standard four fields, then the purchase and condition fields, in order, none required');
+
+select tests.authenticate_as(:'ada'::uuid);
+select is(gear.admin_add_type('Test Bear-Canister 2!'), 'test_bear_canister_2', 'other characters become one underscore');
+select throws_ok($$select gear.admin_add_type('test bear canister')$$, '23505', null, 'a name that gives a key already taken is refused');
+select throws_ok($$select gear.admin_add_type('   ')$$, '22023', null, 'a blank name is refused');
+select throws_ok($$select gear.admin_add_type('2 Test')$$, '22023', null, 'a name must start with a letter');
+select lives_ok($$select gear.admin_rename_type('test_bear_canister', 'Test Bear can')$$, 'an admin renames a type');
+select tests.clear_authentication();
+select is((select key || ',' || name from forge.type where name = 'Test Bear can'), 'test_bear_canister,Test Bear can',
+  'rename changes the name and keeps the key');
+
+-- Items keep their type through a rename, and the list counts them.
+select tests.authenticate_as(:'pat'::uuid);
+select forge.ensure_profile();
+select gear.save_item('TEST canister', 'test_bear_canister', '{"weight": 700}');
+select tests.clear_authentication();
+select tests.authenticate_as(:'ada'::uuid);
+select gear.admin_rename_type('test_bear_canister', 'Test Bear canister');
+select is((select name || ',' || item_count from gear.admin_list_types() where key = 'test_bear_canister'),
+  'Test Bear canister,1', 'the type list shows each type''s name and how many items have it');
+select is((select count(*) from gear.admin_list_types()), (select count(*) from forge.type),
+  'and lists every type');
+select throws_ok($$select gear.admin_rename_type('test_no_such_type', 'Nothing')$$, '22023', null, 'renaming an unknown type is refused');
+select throws_ok($$select gear.admin_rename_type('test_bear_canister', '')$$, '22023', null, 'renaming to a blank name is refused');
+select tests.clear_authentication();
+
+-- Only admins.
+select tests.authenticate_as(:'pat'::uuid);
+select throws_ok($$select gear.admin_add_type('Test sneaky')$$, '42501', null, 'a non-admin cannot add a type');
+select throws_ok($$select gear.admin_rename_type('tent', 'Test sneaky')$$, '42501', null, 'a non-admin cannot rename a type');
+select throws_ok($$select * from gear.admin_list_types()$$, '42501', null, 'a non-admin cannot list type counts');
+select tests.clear_authentication();
+select is((select name from forge.type where key = 'tent'), 'Tent', 'and the type is unchanged');
+
+select * from finish();
+rollback;
+~~~
+
+Create `supabase/tests/01900_gear_details.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.3 (spec 2026-11-27, sections 4 and 6): the purchase, condition, expiry
+-- and size details, as traits, each group offered by the types it fits.
+-- Looked up by key. Pat saves a tent with details; Ada is an app admin.
+begin;
+select plan(16);
+
+select results_eq(
+  $$select key::text, label::text, data_type::text, coalesce(unit, '')::text from forge.trait
+    where key in ('purchase_date', 'purchase_price', 'vendor', 'serial_number', 'warranty_until', 'condition',
+                  'manual_url', 'expires_on', 'material', 'length', 'packed_volume')
+    order by key collate "C"$$,
+  $$values ('condition'::text, 'Condition'::text, 'option'::text, ''::text),
+           ('expires_on', 'Expires on', 'date', ''),
+           ('length', 'Length', 'number', 'cm'),
+           ('manual_url', 'Manual or product page', 'text', ''),
+           ('material', 'Material', 'text', ''),
+           ('packed_volume', 'Packed volume', 'number', 'L'),
+           ('purchase_date', 'Purchase date', 'date', ''),
+           ('purchase_price', 'Purchase price', 'number', 'USD'),
+           ('serial_number', 'Serial number', 'text', ''),
+           ('vendor', 'Bought from', 'text', ''),
+           ('warranty_until', 'Warranty until', 'date', '')$$,
+  'the eleven detail traits exist with their labels, data types and units (length in centimetres)');
+
+select is(
+  (select string_agg(o.value, ',' order by o.sort_order) from forge.trait_option o join forge.trait tr on tr.id = o.trait_id
+   where tr.key = 'condition'),
+  'New,Good,Worn,Needs repair', 'condition offers New, Good, Worn and Needs repair, in that order');
+
+select is(
+  (select array_agg(ty.key::text order by ty.key collate "C") from forge.type ty
+   where (select string_agg(tr.key || ':' || tt.sort_order || ':' || tt.is_required, ',' order by tt.sort_order)
+          from forge.type_trait tt join forge.trait tr on tr.id = tt.trait_id
+          where tt.type_id = ty.id and tt.sort_order between 10 and 19)
+         is distinct from 'purchase_date:10:false,purchase_price:11:false,vendor:12:false,serial_number:13:false,warranty_until:14:false,condition:15:false,manual_url:16:false'),
+  null, 'every type offers the seven purchase and condition fields, at sort orders 10 to 16, none required');
+
+select is(
+  (select string_agg(ty.key, ',' order by ty.key collate "C") from forge.type_trait tt
+   join forge.trait tr on tr.id = tt.trait_id join forge.type ty on ty.id = tt.type_id
+   where tr.key = 'expires_on' and tt.sort_order = 20 and not tt.is_required),
+  'electronics,first_aid,food,fuel,toiletries', 'expiry is offered by food, fuel, first aid, toiletries and electronics');
+
+select is(
+  (select count(*) from forge.type_trait tt join forge.trait tr on tr.id = tt.trait_id where tr.key = 'expires_on'),
+  5::bigint, 'and by no other type');
+
+select results_eq(
+  $$select tr.key::text, string_agg(ty.key, ',' order by ty.key collate "C")::text from forge.type_trait tt
+    join forge.trait tr on tr.id = tt.trait_id join forge.type ty on ty.id = tt.type_id
+    where tr.key in ('material', 'length', 'packed_volume') and not tt.is_required
+      and tt.sort_order = case tr.key when 'material' then 30 when 'length' then 31 else 32 end
+    group by tr.key order by tr.key collate "C"$$,
+  $$values ('length'::text, 'backpack,boat,dry_bag,paddle,quilt,sleeping_bag,sleeping_pad,tarp,tent'::text),
+           ('material', 'backpack,boat,dry_bag,paddle,quilt,sleeping_bag,sleeping_pad,tarp,tent'),
+           ('packed_volume', 'backpack,boat,dry_bag,paddle,quilt,sleeping_bag,sleeping_pad,tarp,tent')$$,
+  'size and material are offered by the craft, shelter, pack and bag types, at sort orders 30 to 32');
+
+select is(
+  (select count(*) from forge.type_trait tt join forge.trait tr on tr.id = tt.trait_id
+   where tr.key in ('material', 'length', 'packed_volume')),
+  27::bigint, 'and by no other type');
+
+select is(
+  (select string_agg(tr.key, ',' order by tt.sort_order) from forge.type_trait tt
+   join forge.trait tr on tr.id = tt.trait_id join forge.type ty on ty.id = tt.type_id where ty.key = 'utensil'),
+  'weight,brand,model,consumable,purchase_date,purchase_price,vendor,serial_number,warranty_until,condition,manual_url',
+  'a utensil offers the standard fields and the purchase and condition fields only');
+
+select is(
+  (select string_agg(tr.key, ',' order by tt.sort_order) from forge.type_trait tt
+   join forge.trait tr on tr.id = tt.trait_id join forge.type ty on ty.id = tt.type_id where ty.key = 'food'),
+  'weight,brand,model,consumable,purchase_date,purchase_price,vendor,serial_number,warranty_until,condition,manual_url,expires_on',
+  'food adds expiry');
+
+select is(
+  (select string_agg(tr.key, ',' order by tt.sort_order) from forge.type_trait tt
+   join forge.trait tr on tr.id = tt.trait_id join forge.type ty on ty.id = tt.type_id where ty.key = 'tent'),
+  'weight,brand,model,consumable,purchase_date,purchase_price,vendor,serial_number,warranty_until,condition,manual_url,material,length,packed_volume',
+  'a tent adds size and material');
+
+-- Saving details through gear.save_item.
+select tests.create_user('gd-pat@example.test') as pat \gset
+insert into gear.profile_setting (profile_id) values (:'pat'::uuid);
+select tests.authenticate_as(:'pat'::uuid);
+select forge.ensure_profile();
+select gear.save_item('TEST tent', 'tent',
+  '{"weight": 1640, "purchase_date": "2025-05-01", "purchase_price": 549.99, "vendor": "TEST shop",
+    "condition": "Worn", "length": 254, "packed_volume": 4.5}') as tent \gset
+select tests.clear_authentication();
+
+select is(
+  (select string_agg(tr.key || '=' || coalesce(v.value_text, v.value_num::text, v.value_date::text, v.value_bool::text), ','
+                     order by tr.key collate "C")
+   from forge.item_trait v join forge.trait tr on tr.id = v.trait_id where v.item_id = :tent),
+  'condition=Worn,length=254,packed_volume=4.5,purchase_date=2025-05-01,purchase_price=549.99,vendor=TEST shop,weight=1640',
+  'a tent saves its details, each in the column for its data type');
+
+select tests.authenticate_as(:'pat'::uuid);
+select throws_ok(
+  format($$select gear.save_item('TEST tent', 'tent', '{"condition": "Broken"}', %s)$$, :tent),
+  '23514', null, 'a condition that is not one of the options is refused');
+select tests.clear_authentication();
+select is(
+  (select v.value_text from forge.item_trait v join forge.trait tr on tr.id = v.trait_id
+   where v.item_id = :tent and tr.key = 'condition'),
+  'Worn', 'and the item keeps its details');
+
+select tests.authenticate_as(:'pat'::uuid);
+select throws_ok(
+  format($$select gear.save_item('TEST tent', 'tent', '{"expires_on": "2027-01-31"}', %s)$$, :tent),
+  '22023', null, 'a tent has no expiry date to save');
+select is(
+  (select count(*) from forge.trait_option o join forge.trait tr on tr.id = o.trait_id where tr.key = 'condition'),
+  4::bigint, 'a signed-in person reads the condition options (the form needs them)');
+select tests.clear_authentication();
+
+-- A type an admin adds gets the purchase and condition fields, not expiry or size.
+select tests.create_user('gd-ada@example.test') as ada \gset
+update public.profile set is_admin = true where id = :'ada'::uuid;
+insert into gear.profile_setting (profile_id) values (:'ada'::uuid);
+select tests.authenticate_as(:'ada'::uuid);
+select gear.admin_add_type('Test canoe cart');
+select tests.clear_authentication();
+select is(
+  (select string_agg(tr.key, ',' order by tt.sort_order) from forge.type_trait tt
+   join forge.trait tr on tr.id = tt.trait_id join forge.type ty on ty.id = tt.type_id where ty.key = 'test_canoe_cart'),
+  'weight,brand,model,consumable,purchase_date,purchase_price,vendor,serial_number,warranty_until,condition,manual_url',
+  'a type an admin adds offers the standard fields and the purchase and condition fields');
+
+select * from finish();
+rollback;
+~~~
+
+- [ ] **Step 2: Write the detail fields on the gear form, `MeasureInput` and its Design.md entries, and the admin types page's help text**
+
+`measure.ts` converts lengths (centimetres stored; cm or inches shown, by the person's unit) and parses plain amounts. `MeasureInput` is a number field with its unit at the right edge, like WeightInput, which stays as it is. `vocabulary.ts` loads each option trait's options and names the field groups. The form shows the standard fields first, then each group the type offers under its own heading, a pick-list for Condition, the unit on Purchase price, Length and Packed volume, and an "Open link" under the manual field for a web address only. `Design.md` gains MeasureInput, the link out of GearForge and field groups, in this same step (style-task.md).
+
+Create `src/lib/measure.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+// Numbers on the gear form other than weight (spec 2026-11-27, section 5):
+// lengths, and plain amounts (a price, a packed volume). The database always
+// holds a length in centimetres; the person's unit (the same setting as for
+// weight) only changes what they see and type: centimetres, or inches.
+import type { WeightUnit } from '../auth/account.ts';
+
+export const CM_PER_INCH = 2.54;
+
+// What the length field shows at its right edge.
+export function lengthInputUnit(unit: WeightUnit): string {
+  return unit === 'metric' ? 'cm' : 'in';
+}
+
+// One decimal, without a trailing ".0".
+function oneDecimal(value: number): string {
+  return String(Math.round(value * 10) / 10);
+}
+
+// Centimetres as the person would type them: centimetres, or inches, to one decimal.
+export function cmToInput(cm: number | null, unit: WeightUnit): string {
+  if (cm === null) return '';
+  return oneDecimal(unit === 'metric' ? cm : cm / CM_PER_INCH);
+}
+
+// Typed text to a number of zero or more: null for empty, 'invalid' for anything else.
+export function inputToAmount(text: string): number | null | 'invalid' {
+  const trimmed = text.trim();
+  if (trimmed === '') return null;
+  const value = Number(trimmed);
+  if (!Number.isFinite(value) || value < 0) return 'invalid';
+  return value;
+}
+
+// Typed text to centimetres, to one decimal: null for empty, 'invalid' for
+// anything that isn't a number of zero or more.
+export function inputToCm(text: string, unit: WeightUnit): number | null | 'invalid' {
+  const value = inputToAmount(text);
+  if (value === null || value === 'invalid') return value;
+  return Math.round((unit === 'metric' ? value : value * CM_PER_INCH) * 10) / 10;
+}
+
+// A stored amount as the person would type it.
+export function amountToInput(value: number | null): string {
+  return value === null ? '' : String(value);
+}
+~~~
+
+Create `src/components/ui/MeasureInput.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useId, useState } from 'react';
+import { ERROR_CLASSES, HELP_CLASSES, LABEL_CLASSES, fieldClasses } from './fieldStyles.ts';
+
+type MeasureInputProps = {
+  label: string;
+  suffix: string;
+  initialText: string;
+  parse: (text: string) => number | null | 'invalid';
+  onChange: (value: { value: number | null; isValid: boolean }) => void;
+  help?: string;
+};
+
+// A number with its unit at the right edge (USD, L, cm or in), for any number
+// trait but weight (Design.md: MeasureInput). The person types in the unit
+// shown; parse (from src/lib/measure.ts) turns that into what is stored.
+export default function MeasureInput({ label, suffix, initialText, parse, onChange, help }: MeasureInputProps) {
+  const id = useId();
+  const [text, setText] = useState(initialText);
+  const error = parse(text) === 'invalid' ? 'Enter a number, such as 12.5, or leave it empty.' : null;
+
+  return (
+    <div>
+      <label htmlFor={id} className={LABEL_CLASSES}>
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          inputMode="decimal"
+          className={`${fieldClasses(Boolean(error))} pr-12 text-right tabular-nums`}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            const next = parse(e.target.value);
+            onChange(next === 'invalid' ? { value: null, isValid: false } : { value: next, isValid: true });
+          }}
+        />
+        <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-sm text-gray-500">
+          {suffix}
+        </span>
+      </div>
+      {error ? <p className={ERROR_CLASSES}>{error}</p> : help ? <p className={HELP_CLASSES}>{help}</p> : null}
+    </div>
+  );
+}
+~~~
+
+Create `docs/superpowers/Design.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~markdown
+# GearForge design system (v1 prototyping look)
+
+The visual source of truth for GearForge v1. Every component, whether written by hand or by the loop, follows this file. Nothing outside it adds new colours, spacing values or component patterns. If something isn't covered here, add it here first, then use it (see `style-task.md`).
+
+**Status: a prototyping look** (Shawn, 2026-11-15). It is dense and text-first, like a well-made spreadsheet. GearForge gets a fresh, real visual design of its own once the framework is built. Until then this file is binding.
+
+Based on MyGear's `Design.MD` (same palette, same four button variants), with three changes:
+- **Density:** the whitespace is tightened.
+- **Tailwind v4:** the tokens live in CSS.
+- **GearForge's own patterns:** lists, kits, trips and weights.
+
+**Stack:** React 19, TypeScript, Tailwind CSS v4 (`@tailwindcss/vite`).
+
+## Principles
+
+- **Dense, not cramped.** Tight rows and small gaps, so a trip with 40 items fits on one laptop screen without scrolling. Body text stays at `text-sm` (14px); nothing a person reads in running text is smaller.
+- **Neutral first, colour second.** The UI is mostly gray, white and black. Colour is for the one accent and for semantic states.
+- **Numbers line up.** Every weight, quantity and count is right-aligned, in `tabular-nums`.
+- **One way to do each thing.** One button, one input, one table, one list row. Never two components that do the same job differently.
+- **Boring is correct.** No gradients, no animation for its own sake, no shadows on everything.
+
+## Colour tokens
+
+In `src/index.css`, after `@import "tailwindcss";`. Tailwind v4 reads these as utilities (`bg-accent-600`, `text-gray-500`, …). The `gray` scale replaces Tailwind's default gray.
+
+```css
+@theme {
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f4f4f5;
+  --color-gray-200: #e4e4e7;
+  --color-gray-300: #d4d4d8;
+  --color-gray-400: #a1a1aa;
+  --color-gray-500: #71717a;
+  --color-gray-600: #52525b;
+  --color-gray-700: #3f3f46;
+  --color-gray-800: #27272a;
+  --color-gray-900: #18181b;
+
+  --color-accent-50: #eff6ff;
+  --color-accent-100: #dbeafe;
+  --color-accent-400: #60a5fa;
+  --color-accent-500: #3b82f6;
+  --color-accent-600: #2563eb;
+  --color-accent-700: #1d4ed8;
+
+  --color-success-50: #f0fdf4;
+  --color-success-100: #dcfce7;
+  --color-success-500: #22c55e;
+  --color-success-700: #15803d;
+  --color-warning-50: #fffbeb;
+  --color-warning-100: #fef3c7;
+  --color-warning-500: #f59e0b;
+  --color-warning-700: #b45309;
+  --color-danger-50: #fef2f2;
+  --color-danger-100: #fee2e2;
+  --color-danger-500: #ef4444;
+  --color-danger-700: #b91c1c;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+}
+```
+
+**Usage**
+- **Page background:** `bg-gray-50`. Content surfaces are `bg-white`.
+- **Text:** primary `text-gray-900`, body `text-gray-700`, muted `text-gray-500`.
+- **Borders and dividers:** `border-gray-200`.
+- **Primary actions and links:** `accent-600`, hover `accent-700`.
+- **Never** use a raw hex value or a Tailwind colour outside this palette (no `blue-500`, `red-400`, `bg-[#…]`).
+
+## Typography
+
+| Role | Classes |
+|---|---|
+| Page title (h1) | `text-xl font-semibold text-gray-900` |
+| Section title (h2) | `text-base font-semibold text-gray-900` |
+| Group heading (h3) | `text-sm font-semibold text-gray-900` |
+| Body text | `text-sm text-gray-700` |
+| Muted or help text | `text-sm text-gray-500` |
+| Form label | `text-sm font-medium text-gray-700` |
+| Table header, badge, small caption | `text-xs` (the only places `text-xs` is used) |
+| Numbers (weights, quantities, counts) | add `tabular-nums text-right` |
+
+Use Tailwind's default line height.
+
+## Spacing
+
+Use only Tailwind's default scale: `0.5` = 2px, `1` = 4px, `1.5` = 6px, `2` = 8px, `3` = 12px, `4` = 16px, `6` = 24px. **No arbitrary values** (`p-[13px]`).
+
+| Where | Classes |
+|---|---|
+| Page container | `max-w-6xl mx-auto px-3 sm:px-4 py-4` |
+| Between page sections | `space-y-4` |
+| Inside a card or panel | `p-3` |
+| Between form fields | `space-y-3` |
+| Label to input | `mb-1` |
+| Button | `px-3 py-1.5` |
+| Input | `px-2 py-1.5` |
+| Table cell | `px-2 py-1` |
+| Between inline items (chips, buttons) | `gap-2` |
+
+## Radius and elevation
+
+- `rounded` (4px) for buttons, inputs, cards and panels. `rounded-full` only for badges.
+- **No shadows**, except `shadow-lg` on the confirm dialog's panel, so it stands off the page.
+
+## Components
+
+All of these live in `src/components/ui/`, one component per file, and are the only way to draw these things. Pages compose them; pages never restyle them.
+
+### Button (`Button.tsx`)
+
+Four variants only. Prop `variant`: `primary` | `secondary` | `danger` | `ghost`. Prop `size` is not offered.
+
+```
+primary:   bg-accent-600 text-white hover:bg-accent-700
+secondary: bg-white text-gray-700 border border-gray-300 hover:bg-gray-50
+danger:    bg-white text-danger-700 border border-danger-500 hover:bg-danger-50
+ghost:     text-accent-600 hover:text-accent-700 hover:underline (no padding, border or background)
+all but ghost: px-3 py-1.5 rounded text-sm font-medium
+all:       disabled:opacity-50 disabled:cursor-not-allowed
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+```
+
+Use Primary for the one main action on a screen, Secondary for everything else, Danger for destructive actions (delete, remove), and Ghost for low-emphasis ones (cancel, "tick all").
+
+### Button link (`ButtonLink.tsx`)
+
+A react-router `Link` drawn exactly like a Button, with the same four variants (the classes live in `buttonStyles.ts`, shared by both). Use it whenever the action **goes to another page** ("Add item", "New kit", "← Back to kits"), and Button when it **does something** on this page. Navigation is always a real link, so every page can be reached by `<a href>` (the loop's console check follows links, never buttons).
+
+**A link out of GearForge** (only the manual link on the gear form) is a plain `<a href target="_blank" rel="noopener noreferrer">` with the ghost Button classes (`buttonClasses('ghost')`), labelled "Open link". It is shown only for an `http:` or `https:` address; any other value (a `javascript:` link, a bare word) shows no link.
+
+### Input, Select and Textarea (`Input.tsx`, `Select.tsx`, `Textarea.tsx`)
+
+```
+label:  block text-sm font-medium text-gray-700 mb-1
+field:  w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900
+        placeholder:text-gray-400
+        focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500
+error:  border-danger-500, and a text-sm text-danger-700 message below (mt-1)
+help:   text-sm text-gray-500 below (mt-1)
+```
+
+Each takes `label`, `error` and `help` props and wires `id`/`htmlFor` itself. Any field whose purpose isn't obvious from its label gets a `help` line: a hint at the point of use, never a paragraph.
+
+### WeightInput (`WeightInput.tsx`)
+
+A number field with the user's unit shown at its right edge (`g`, or `oz`). The user types in their unit; the component reports **grams** (an integer) to its parent. Same field classes as Input. Empty means "no weight".
+
+### MeasureInput (`MeasureInput.tsx`)
+
+A number field with its unit shown at its right edge, for every number trait except weight: `USD` (purchase price), `L` (packed volume), and `cm` or `in` for length, by the user's unit setting. Same markup and field classes as WeightInput (`pr-12` for the longer units). The parent gives the text to start with and a `parse` function from `src/lib/measure.ts`, which turns what the user typed into the stored number (a length always in **centimetres**, to one decimal) or `'invalid'`, shown as the same error line as WeightInput. Empty means "no value". Weight keeps WeightInput.
+
+### Checkbox (`Checkbox.tsx`)
+
+```
+wrapper: inline-flex items-center gap-2 text-sm text-gray-700
+box:     h-4 w-4 rounded border-gray-300 accent-accent-600
+         focus:outline-none focus:ring-2 focus:ring-accent-500
+```
+
+Always the shared `<Checkbox label="…" />`. A bare `<input type="checkbox">` is never written in a page.
+
+### Card (`Card.tsx`)
+
+`bg-white border border-gray-200 rounded p-3`. Use cards only where something must stand apart (a form, a summary). Lists and tables sit straight on a white panel, not in nested cards.
+
+### Table (`Table.tsx`: `Table`, `Th`, `Td`)
+
+```
+table:      w-full text-sm bg-white border border-gray-200 rounded
+header row: bg-gray-50 text-xs font-medium text-gray-500 uppercase tracking-wide
+cells:      px-2 py-1 text-left, numeric cells text-right tabular-nums
+rows:       divide-y divide-gray-200, hover:bg-gray-50
+```
+
+`Table.tsx` exports `Table`, `THead`, `TBody`, `Tr`, `Th`, `SortTh` and `Td`. `Th`, `SortTh` and `Td` take `numeric` to right-align. The table scrolls sideways inside its own `overflow-x-auto` wrapper at phone width; the page never does.
+
+**Sortable headers (`SortTh`, v1.2).** A column that sorts the table has `SortTh` in place of `Th`. Its label is a button in the header's own type (no padding, border or background), with an arrow after it:
+
+```
+button: inline-flex items-center gap-1 uppercase tracking-wide hover:text-gray-700
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+arrow:  ▲ ascending, ▼ descending, text-gray-700, aria-hidden; invisible when the column isn't sorted (so headers don't shift)
+```
+
+The sorted header carries `aria-sort` (`ascending` or `descending`); the others carry none. Clicking a header sorts by that column, ascending; clicking the sorted header reverses it. The sort lives in the address with the page's filter (My gear), so paging follows it. A sort is a button, never a link: it changes this page, it doesn't go to another one.
+
+### List row (`ListRow.tsx`)
+
+One item on a kit or trip. A single line at every width over 400px:
+
+```
+row:  flex items-center gap-2 px-2 py-1 text-sm hover:bg-gray-50
+      [checkbox, trip only] [name, flex-1, truncate] [quantity] [weight] [badges] [row action]
+```
+
+Quantity and weight are right-aligned and `tabular-nums`, in fixed-width columns (`w-10` and `w-20`), so the columns line up down the list.
+
+### Group header (`GroupHeader.tsx`)
+
+The heading over one kit's rows on a trip, or over "Trip only":
+
+```
+flex items-center gap-2 bg-gray-50 border-y border-gray-200 px-2 py-1
+  [name: text-sm font-semibold text-gray-900, flex-1] [ticked count "4/6": text-xs text-gray-500 tabular-nums]
+  [Tick all: Button ghost]
+```
+
+### Weight summary (`WeightSummary.tsx`)
+
+The totals strip at the top of a kit or trip:
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-gray-500, value font-semibold text-gray-900 tabular-nums
+  order: Total, Base, Worn, Consumables
+  if unweighed_count > 0: text-warning-700 "3 items have no weight"
+```
+
+Weights are formatted by one shared helper (`src/lib/weight.ts`):
+- **metric:** grams below 1,000 g ("850 g"), kilograms with one decimal from there ("11.4 kg");
+- **imperial:** ounces below 16 oz, with one decimal ("12.3 oz"), then pounds and ounces ("3 lb 4.1 oz").
+
+### Badge (`Badge.tsx`)
+
+`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium`. Tones:
+- `neutral` (`bg-gray-100 text-gray-700`) for **worn** and **archived**;
+- `accent` (`bg-accent-50 text-accent-700`) for **consumable**;
+- `warning` (`bg-warning-50 text-warning-700`) for **no weight**.
+
+On the admin pages (v1.1): `accent` for **admin** and a **pending** invite, `warning` for **suspended** and a **revoked** invite, `neutral` for a **used** invite.
+
+### Figures (`Figures.tsx`)
+
+A strip of labelled counts, laid out exactly like the weight summary: the admin report's totals (v1.1).
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-gray-500, value font-semibold text-gray-900 tabular-nums
+```
+
+Prop `figures`: a list of `{ label, value }`. Weights never go in it (they are the weight summary's).
+
+### Chip (`Chip.tsx`)
+
+A filter that is switched on or off, such as a type on My gear. A row of chips sits in `flex flex-wrap gap-2`, and one of them ("All") clears the filter.
+
+```
+base:     inline-flex items-center rounded-full border px-2 py-0.5 text-sm
+          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+on:       bg-accent-50 border-accent-500 text-accent-700
+off:      bg-white border-gray-300 text-gray-700 hover:bg-gray-50
+```
+
+It is a button with `aria-pressed`. Never use a chip for navigation (that is a ButtonLink) or for an action.
+
+### Alert (`Alert.tsx`)
+
+```
+base:    rounded border p-2 text-sm
+info:    bg-accent-50 border-accent-100 text-accent-700
+success: bg-success-50 border-success-100 text-success-700
+warning: bg-warning-50 border-warning-100 text-warning-700
+danger:  bg-danger-50 border-danger-100 text-danger-700
+```
+
+### Empty state (`EmptyState.tsx`)
+
+`py-6 text-center`, with the title in `text-sm font-medium text-gray-900` and the description in `text-sm text-gray-500 mt-1`. The action, if any, is a Button at `mt-3`. It always says what to do next ("No gear yet. Add your first item.").
+
+### Spinner (`Spinner.tsx`)
+
+One inline spinner, `h-4 w-4` in `text-gray-400`, with "Loading…" beside it in `text-sm text-gray-500`. There is no other loading pattern.
+
+### Confirm dialog (`ConfirmDialog.tsx`)
+
+```
+overlay: fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4
+panel:   w-full max-w-md rounded bg-white p-4 shadow-lg
+title:   text-base font-semibold text-gray-900
+body:    mt-2 text-sm text-gray-600
+actions: mt-4 flex justify-end gap-2: [Cancel: secondary] [Confirm]
+```
+
+Every delete confirms first and says what else is affected ("Delete Cook kit? It is used by 2 trips."). Confirm is Danger for destructive actions and Primary otherwise. Escape cancels. Never `window.confirm`.
+
+### Pager (`Pager.tsx`)
+
+Previous and next through a list, above an item's form (v1.1): "← Previous · 3 of 27 · Next →".
+
+```
+flex flex-wrap items-center gap-2 text-sm
+  [← Previous: ButtonLink ghost] [· text-gray-500] [3 of 27: text-gray-500 tabular-nums] [·] [Next →: ButtonLink ghost]
+```
+
+Previous and Next are links (so the console check can follow them). At either end that one is a disabled ghost Button instead: no wrap-around. The links keep the list's filter in the address, so paging follows the list the person came from.
+
+### Page header (`PageHeader.tsx`)
+
+The top of every signed-in page:
+
+```
+[back: optional "← Back to …" ButtonLink ghost, mb-1]
+flex flex-wrap items-center gap-2
+  [h1: flex-1 text-xl font-semibold text-gray-900] [actions: flex flex-wrap items-center gap-2]
+```
+
+Props: `title`, `back` and `actions`. The page's one Primary action goes in `actions`.
+
+### Nav (`Nav.tsx`)
+
+```
+bar:    bg-white border-b border-gray-200 h-11 flex items-center gap-4 px-3 sm:px-4
+title:  text-sm font-semibold text-gray-900 ("GearForge")
+links:  text-sm text-gray-600 hover:text-gray-900; active: text-gray-900 font-medium
+right:  the display name (text-sm text-gray-500) and Sign out (Button ghost)
+```
+
+Links: Gear, Kits, Trips, Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The authenticated layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own). A detail page also has a "← Back to …" ghost link above its title.
+
+## Layout
+
+- **Every signed-in page:** Nav, then the page container with the h1 at the top, and the page's main action (a Primary button) on the same line as the h1, at the right.
+- **Forms and settings:** single column, `max-w-md`.
+- **Field groups on a form:** fields that belong together (on the gear form: Purchase and condition, Expiry, Size and material) sit after the main fields in a `<section aria-labelledby>` with a Group heading (h3, Typography) and `space-y-3 pt-1`. A group with no fields shows no heading.
+- **Lists (gear, kits, trips):** full container width, a Table or a panel of List rows.
+- **Phone width:** everything stacks to one column. A table scrolls inside its wrapper, and the page body never scrolls sideways.
+
+## What not to do
+
+- No arbitrary Tailwind values (`p-[17px]`, `text-[15px]`, `bg-[#…]`).
+- No colours outside the palette, including Tailwind's defaults (`blue-500`, `red-400`).
+- No shadows other than the dialog's.
+- No `text-xs` for anything a person reads as body text.
+- No second component that does an existing component's job.
+~~~
+
+Create `src/lib/vocabulary.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { failOn } from './errors.ts';
+import { supabase } from './supabase.ts';
+
+// GearForge's vocabulary (a migration, not user data): gear types, the traits
+// each one offers (with an option trait's options, in order), and the two
+// list kinds. It doesn't change while the app runs, so it is loaded once.
+export type TraitDef = { id: number; key: string; label: string; dataType: string; unit: string | null; options: string[] };
+export type TypeDef = { id: number; key: string; name: string; traits: TraitDef[] };
+export type ListKind = 'kit' | 'trip';
+export type Vocabulary = {
+  types: TypeDef[];
+  traitIds: Map<string, number>;
+  listTypeIds: Record<ListKind, number>;
+};
+
+// The add form pre-ticks "consumable" for these types (spec section 3).
+export const CONSUMABLE_TYPE_KEYS = new Set(['fuel', 'food', 'water']);
+
+// The gear form's field groups (spec 2026-11-27, section 5), in order, each
+// under its own heading. A trait not named here goes with the standard
+// fields, under no heading.
+export const FIELD_GROUPS: readonly { title: string; keys: readonly string[] }[] = [
+  {
+    title: 'Purchase and condition',
+    keys: ['purchase_date', 'purchase_price', 'vendor', 'serial_number', 'warranty_until', 'condition', 'manual_url'],
+  },
+  { title: 'Expiry', keys: ['expires_on'] },
+  { title: 'Size and material', keys: ['material', 'length', 'packed_volume'] },
+];
+
+let cached: Promise<Vocabulary> | null = null;
+
+async function fetchVocabulary(): Promise<Vocabulary> {
+  const forge = supabase.schema('forge');
+  const [types, traits, listTypes] = await Promise.all([
+    forge.from('type').select('id, key, name, type_trait(sort_order, trait(id, key, label, data_type, unit, trait_option(value, sort_order)))'),
+    forge.from('trait').select('id, key'),
+    forge.from('collection_type').select('id, key').in('key', ['kit', 'trip']),
+  ]);
+  failOn(types.error);
+  failOn(traits.error);
+  failOn(listTypes.error);
+
+  const typeDefs: TypeDef[] = (types.data ?? []).map((t) => ({
+    id: t.id,
+    key: t.key,
+    name: t.name,
+    traits: [...t.type_trait]
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .flatMap((tt) =>
+        tt.trait
+          ? [
+              {
+                id: tt.trait.id,
+                key: tt.trait.key,
+                label: tt.trait.label,
+                dataType: tt.trait.data_type,
+                unit: tt.trait.unit,
+                options: [...tt.trait.trait_option]
+                  .sort((a, b) => a.sort_order - b.sort_order || (a.value < b.value ? -1 : a.value > b.value ? 1 : 0))
+                  .map((o) => o.value),
+              },
+            ]
+          : [],
+      ),
+  }));
+  // By name, with "Other" last.
+  typeDefs.sort((a, b) => (a.key === 'other' ? 1 : 0) - (b.key === 'other' ? 1 : 0) || a.name.localeCompare(b.name));
+
+  const ids = new Map((listTypes.data ?? []).map((c) => [c.key, c.id]));
+  const kit = ids.get('kit');
+  const trip = ids.get('trip');
+  if (kit === undefined || trip === undefined) throw new Error('The kit and trip list kinds are missing from the vocabulary.');
+
+  return {
+    types: typeDefs,
+    traitIds: new Map((traits.data ?? []).map((t) => [t.key, t.id])),
+    listTypeIds: { kit, trip },
+  };
+}
+
+export function loadVocabulary(): Promise<Vocabulary> {
+  if (!cached) {
+    cached = fetchVocabulary().catch((err: unknown) => {
+      cached = null;
+      throw err;
+    });
+  }
+  return cached;
+}
+
+export function traitId(vocabulary: Vocabulary, key: string): number {
+  const id = vocabulary.traitIds.get(key);
+  if (id === undefined) throw new Error(`The trait "${key}" is missing from the vocabulary.`);
+  return id;
+}
+
+// After an admin adds or renames a type, the next load fetches it again.
+export function forgetVocabulary(): void {
+  cached = null;
+}
+~~~
+
+Create `src/pages/gear/ItemFormPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useId, useState, type ReactNode } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useAccount, type WeightUnit } from '../../auth/account.ts';
+import Alert from '../../components/ui/Alert.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import Input from '../../components/ui/Input.tsx';
+import MeasureInput from '../../components/ui/MeasureInput.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Pager from '../../components/ui/Pager.tsx';
+import Select from '../../components/ui/Select.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import WeightInput from '../../components/ui/WeightInput.tsx';
+import { buttonClasses } from '../../components/ui/buttonStyles.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { filterQuery, pageOf, readFilter } from '../../lib/gearFilter.ts';
+import {
+  countItemEntries,
+  createItem,
+  deleteItem,
+  loadItem,
+  loadItems,
+  setItemArchived,
+  updateItem,
+  type GearItem,
+  type TraitValue,
+} from '../../lib/items.ts';
+import { amountToInput, cmToInput, inputToAmount, inputToCm, lengthInputUnit } from '../../lib/measure.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import {
+  CONSUMABLE_TYPE_KEYS,
+  FIELD_GROUPS,
+  loadVocabulary,
+  type TraitDef,
+  type Vocabulary,
+} from '../../lib/vocabulary.ts';
+
+// One-line hints at the point of use, by trait key.
+const HINTS: Record<string, string> = {
+  weight: 'Leave it empty if you haven’t weighed it yet.',
+  consumable: 'Used up on a trip, like food or fuel. It counts toward consumable weight, not base weight.',
+  condition: 'How it is now. Archive it when it’s out of use for good.',
+  expires_on: 'For food, fuel, first aid and batteries.',
+  manual_url: 'A link to the manual or the maker’s product page.',
+};
+
+// The manual field's value as a link, only for a web address (http or https),
+// never anything else a browser would follow, such as a javascript: link.
+function webAddress(value: TraitValue | null): string | null {
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function Back({ listPath }: { listPath: string }) {
+  return (
+    <ButtonLink to={listPath} variant="ghost">
+      ← Back to gear
+    </ButtonLink>
+  );
+}
+
+export default function ItemFormPage() {
+  const { itemId } = useParams();
+  const id = itemId === undefined ? null : Number(itemId);
+  // The gear list's filter comes along in the address: Previous and Next
+  // page through exactly that list, and every way back returns to it.
+  const [params] = useSearchParams();
+  const filter = readFilter(params);
+  const query = filterQuery(filter);
+  const listPath = `/gear${query}`;
+  const load = useCallback(async () => {
+    const vocabulary = await loadVocabulary();
+    const isExisting = id !== null && Number.isInteger(id);
+    const [item, items] = isExisting ? await Promise.all([loadItem(id), loadItems()]) : [null, []];
+    return { vocabulary, item, items };
+  }, [id]);
+  const { state } = useLoad(load);
+
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status === 'error') return <Alert tone="danger">This item couldn't be loaded: {state.error}</Alert>;
+  if (id !== null && !state.data.item) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Item not found" back={<Back listPath={listPath} />} />
+        <EmptyState title="There's no such item in your gear." description="Go back to your gear list and pick one from there." />
+      </div>
+    );
+  }
+  const page = state.data.item ? pageOf(state.data.items, filter, state.data.item.id) : null;
+  const pager = page && (
+    <Pager
+      position={page.position}
+      total={page.total}
+      previousTo={page.previousId === null ? null : `/gear/${page.previousId}${query}`}
+      nextTo={page.nextId === null ? null : `/gear/${page.nextId}${query}`}
+    />
+  );
+  return <ItemForm key={id ?? 'new'} vocabulary={state.data.vocabulary} item={state.data.item} listPath={listPath} pager={pager} />;
+}
+
+type FieldProps = {
+  trait: TraitDef;
+  value: TraitValue | null;
+  unit: WeightUnit;
+  onChange: (value: TraitValue | null, isValid?: boolean) => void;
+};
+
+// One trait's field, chosen by its data type (spec: the type's fields appear
+// once it is chosen).
+function TraitField({ trait, value, unit, onChange }: FieldProps) {
+  const hint = HINTS[trait.key];
+  if (trait.dataType === 'number' && trait.key === 'weight') {
+    return (
+      <WeightInput
+        label={trait.label}
+        unit={unit}
+        initialGrams={typeof value === 'number' ? value : null}
+        help={hint}
+        onChange={({ grams, isValid }) => onChange(grams, isValid)}
+      />
+    );
+  }
+  if (trait.dataType === 'number' && (trait.key === 'length' || trait.unit !== null)) {
+    const isLength = trait.key === 'length';
+    const stored = typeof value === 'number' ? value : null;
+    return (
+      <MeasureInput
+        label={trait.label}
+        suffix={isLength ? lengthInputUnit(unit) : (trait.unit ?? '')}
+        initialText={isLength ? cmToInput(stored, unit) : amountToInput(stored)}
+        parse={(text) => (isLength ? inputToCm(text, unit) : inputToAmount(text))}
+        help={hint}
+        onChange={(next) => onChange(next.value, next.isValid)}
+      />
+    );
+  }
+  if (trait.dataType === 'option') {
+    return (
+      <Select
+        label={trait.label}
+        placeholder="—"
+        options={trait.options.map((o) => ({ value: o, label: o }))}
+        value={typeof value === 'string' ? value : ''}
+        help={hint}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    );
+  }
+  if (trait.dataType === 'boolean') {
+    return (
+      <div>
+        <Checkbox label={trait.label} checked={value === true} onChange={(e) => onChange(e.target.checked)} />
+        {hint && <p className="mt-1 text-sm text-gray-500">{hint}</p>}
+      </div>
+    );
+  }
+  const input = (
+    <Input
+      label={trait.label}
+      type={trait.dataType === 'number' ? 'number' : trait.dataType === 'date' ? 'date' : 'text'}
+      value={value === null || typeof value === 'boolean' ? '' : String(value)}
+      help={hint}
+      onChange={(e) => {
+        const text = e.target.value;
+        if (trait.dataType !== 'number') onChange(text);
+        else onChange(text.trim() === '' ? null : Number(text), text.trim() === '' || Number.isFinite(Number(text)));
+      }}
+    />
+  );
+  const href = trait.key === 'manual_url' ? webAddress(value) : null;
+  if (href === null) return input;
+  return (
+    <div className="space-y-1">
+      {input}
+      <a href={href} target="_blank" rel="noopener noreferrer" className={buttonClasses('ghost')}>
+        Open link
+      </a>
+    </div>
+  );
+}
+
+type GroupProps = { title: string; children: ReactNode };
+
+// One group of fields under its heading (Design.md: Layout, field groups).
+function FieldGroup({ title, children }: GroupProps) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="space-y-3 pt-1">
+      <h3 id={id} className="text-sm font-semibold text-gray-900">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+type ItemFormProps = { vocabulary: Vocabulary; item: GearItem | null; listPath: string; pager: ReactNode };
+
+function ItemForm({ vocabulary, item, listPath, pager }: ItemFormProps) {
+  const { weightUnit } = useAccount();
+  const navigate = useNavigate();
+  const [typeId, setTypeId] = useState<number | null>(item?.typeId ?? null);
+  const [name, setName] = useState(item?.name ?? '');
+  const [values, setValues] = useState<Record<string, TraitValue | null>>(item?.values ?? {});
+  const [invalid, setInvalid] = useState<Set<string>>(new Set());
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState<number | null>(null);
+
+  const type = vocabulary.types.find((t) => t.id === typeId) ?? null;
+  const grouped = new Set(FIELD_GROUPS.flatMap((g) => g.keys));
+  const field = (trait: TraitDef) => (
+    <TraitField
+      key={trait.key}
+      trait={trait}
+      unit={weightUnit}
+      value={values[trait.key] ?? null}
+      onChange={(value, isValid) => setValue(trait.key, value, isValid)}
+    />
+  );
+  const canSave = type !== null && name.trim() !== '' && invalid.size === 0 && !busy;
+
+  function chooseType(next: string) {
+    const nextType = vocabulary.types.find((t) => String(t.id) === next) ?? null;
+    setTypeId(nextType?.id ?? null);
+    // The add form pre-ticks consumable for food, fuel and water.
+    if (!item && nextType) setValues((v) => ({ ...v, consumable: CONSUMABLE_TYPE_KEYS.has(nextType.key) }));
+  }
+
+  function setValue(key: string, value: TraitValue | null, isValid = true) {
+    setValues((v) => ({ ...v, [key]: value }));
+    setInvalid((s) => {
+      const next = new Set(s);
+      if (isValid) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  function save() {
+    if (!type) return;
+    void run(async () => {
+      const draft = { name, type, values };
+      if (item) await updateItem(item, draft);
+      else await createItem(draft);
+      navigate(listPath);
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title={item ? item.name : 'Add item'} back={<Back listPath={listPath} />} />
+      {pager}
+      <div className="max-w-md space-y-4">
+        <Card>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save();
+            }}
+          >
+            {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+            <Select
+              label="Type"
+              placeholder="Choose a type first"
+              options={vocabulary.types.map((t) => ({ value: String(t.id), label: t.name }))}
+              value={typeId === null ? '' : String(typeId)}
+              onChange={(e) => chooseType(e.target.value)}
+              help={type ? undefined : 'The type decides which fields the item has.'}
+            />
+            {type && (
+              <>
+                <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
+                {type.traits.filter((t) => !grouped.has(t.key)).map(field)}
+                {FIELD_GROUPS.map((group) => {
+                  const traits = type.traits.filter((t) => group.keys.includes(t.key));
+                  return traits.length === 0 ? null : (
+                    <FieldGroup key={group.title} title={group.title}>
+                      {traits.map(field)}
+                    </FieldGroup>
+                  );
+                })}
+              </>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" variant="primary" disabled={!canSave}>
+                {item ? 'Save' : 'Add item'}
+              </Button>
+              <ButtonLink to={listPath} variant="ghost">
+                Cancel
+              </ButtonLink>
+            </div>
+          </form>
+        </Card>
+        {item && (
+          <Card>
+            <div className="space-y-3">
+              <p className="text-sm text-gray-500">
+                {item.isActive
+                  ? 'Archived gear is kept but hidden, and drops out of every kit and trip, past trips included.'
+                  : 'This item is archived: it is hidden and is on no kit or trip.'}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      await setItemArchived(item.id, item.isActive);
+                      navigate(listPath);
+                    })
+                  }
+                >
+                  {item.isActive ? 'Archive' : 'Unarchive'}
+                </Button>
+                <Button
+                  variant="danger"
+                  disabled={busy}
+                  onClick={() =>
+                    void countItemEntries(item.id).then(setConfirming, (err: unknown) => setError(errorMessage(err)))
+                  }
+                >
+                  Delete
+                </Button>
+              </div>
+            </div>
+          </Card>
+        )}
+      </div>
+      {item && (
+        <ConfirmDialog
+          open={confirming !== null}
+          title={`Delete ${item.name}?`}
+          confirmLabel="Delete"
+          busy={busy}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() =>
+            void run(async () => {
+              await deleteItem(item.id);
+              navigate(listPath);
+            })
+          }
+        >
+          {confirming === 0
+            ? 'It isn’t on any kit or trip. This can’t be undone.'
+            : `It is on ${confirming} ${confirming === 1 ? 'kit or trip' : 'kits and trips'}, and will be removed from ${
+                confirming === 1 ? 'it' : 'them'
+              }. This can’t be undone.`}
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/admin/AdminTypesPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useState } from 'react';
+import Alert from '../../components/ui/Alert.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import Input from '../../components/ui/Input.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
+import { addType, loadAdminTypes, renameType, type AdminType } from '../../lib/admin.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { forgetVocabulary } from '../../lib/vocabulary.ts';
+
+const BACK = (
+  <ButtonLink to="/admin" variant="ghost">
+    ← Back to admin
+  </ButtonLink>
+);
+
+// Gear types (spec 2026-11-21, section 5): add one, or rename one. A new
+// type gets the standard fields (weight, brand, model, consumable) and the
+// purchase and condition fields (spec 2026-11-27, section 6). The key
+// is made from the name once and never changes. There is no delete.
+export default function AdminTypesPage() {
+  const { state, reload } = useLoad(loadAdminTypes);
+  const [name, setName] = useState('');
+  const [editing, setEditing] = useState<AdminType | null>(null);
+  const [newName, setNewName] = useState('');
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function run(action: () => Promise<string>) {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      setMessage(await action());
+      forgetVocabulary();
+      await reload();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Gear types" back={BACK} />
+      <div className="max-w-md">
+        <Card>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void run(async () => {
+                const key = await addType(name);
+                setName('');
+                return `Added, with the key ${key}.`;
+              });
+            }}
+          >
+            <Input
+              label="New type"
+              required
+              maxLength={60}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              help="It gets the standard fields (weight, brand, model and consumable) and the purchase and condition fields. Gear types are shared by every app on this project built on ForgeDB."
+            />
+            <Button type="submit" variant="primary" disabled={busy || name.trim() === ''}>
+              Add type
+            </Button>
+          </form>
+        </Card>
+      </div>
+      {message && <Alert tone="success">{message}</Alert>}
+      {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+      {state.status === 'loading' && <Spinner />}
+      {state.status === 'error' && <Alert tone="danger">The types couldn't be loaded: {state.error}</Alert>}
+      {state.status === 'ready' && (
+        <Table>
+          <THead>
+            <Th>Name</Th>
+            <Th>Key</Th>
+            <Th numeric>Items</Th>
+            <Th />
+          </THead>
+          <TBody>
+            {state.data.map((t) => (
+              <Tr key={t.key}>
+                <Td>
+                  {editing?.key === t.key ? (
+                    <form
+                      className="flex flex-wrap items-end gap-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void run(async () => {
+                          await renameType(t.key, newName);
+                          setEditing(null);
+                          return 'Renamed. The key stays the same.';
+                        });
+                      }}
+                    >
+                      <Input label={`New name for ${t.name}`} required maxLength={60} value={newName} onChange={(e) => setNewName(e.target.value)} />
+                      <Button type="submit" variant="primary" disabled={busy || newName.trim() === ''}>
+                        Save
+                      </Button>
+                      <Button variant="ghost" onClick={() => setEditing(null)}>
+                        Cancel
+                      </Button>
+                    </form>
+                  ) : (
+                    t.name
+                  )}
+                </Td>
+                <Td>{t.key}</Td>
+                <Td numeric>{t.itemCount}</Td>
+                <Td>
+                  {editing?.key !== t.key && (
+                    <Button
+                      disabled={busy}
+                      onClick={() => {
+                        setEditing(t);
+                        setNewName(t.name);
+                      }}
+                    >
+                      Rename
+                    </Button>
+                  )}
+                </Td>
+              </Tr>
+            ))}
+          </TBody>
+        </Table>
+      )}
+    </div>
+  );
+}
+~~~
+
+- [ ] **Step 3: Verify Task 15**
+
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The details check signs in as Pat, Sam and Ada, gives details to three seeded items (Pat's `Tent, 2P` and `Trail mix`, Sam's `Kayak paddle`) and adds one type (`check_canoe_cart`); it removes all of that at the end. v1's gear check (Task 5), v1.1's paging check (Task 12) and v1.2's sort check (Task 14), taken again from the plan on `main`, delete what they add. v1.1's admin check (Task 11) is **not** rerun: its "Add type" case counts the 4 fields a new type had then, and a new type now has 11 (decisions file, D48); `01700` and `01900` cover that function.
+
+```bash
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in supabase/migrations/20261127000100_add_gear_details.sql supabase/tests/01200_gear_vocabulary.test.sql supabase/tests/01700_admin_types.test.sql supabase/tests/01900_gear_details.test.sql src/lib/measure.ts src/components/ui/MeasureInput.tsx docs/superpowers/Design.md src/lib/vocabulary.ts src/pages/gear/ItemFormPage.tsx src/pages/admin/AdminTypesPage.tsx; do plan_match 15 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "10 MATCH"
+timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
+# expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | tail -n 1
+# expect: Result: PASS
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/01200_gear_vocabulary.test.sql supabase/tests/01700_admin_types.test.sql supabase/tests/01900_gear_details.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+'
+# expect: Files=3, Tests=39   (01200's 6, 01700's 17 and 01900's 16: the two replaced files keep their plan counts)
+git diff --name-status "$(git merge-base main HEAD)" -- supabase/migrations/ supabase/tests/ | grep -v '^A' | tr '\t' ' '
+# expect: exactly two lines: "M supabase/tests/01200_gear_vocabulary.test.sql", "M supabase/tests/01700_admin_types.test.sql"   (Global Constraints 4, v1.3: no other existing migration or test changed)
+git diff -U0 "$(git merge-base main HEAD)" -- supabase/tests/01200_gear_vocabulary.test.sql supabase/tests/01700_admin_types.test.sql | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]--' | grep -cE '^-'
+# expect: 4   (besides comments, each replaced file changes only its one assertion: 01200 loses two lines of test 4, 01700 two lines of test 3)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select count(*) from forge.type_trait"; { echo 'begin;'; cat supabase/migrations/20261127000100_add_gear_details.sql; echo 'select count(*) from forge.type_trait;'; echo 'rollback;'; } | timeout 60 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q -t -A
+# expect: two lines: 395, then 395   (33 types with 4 standard and 7 purchase fields, 5 with expiry, 9 with 3 size fields; running the migration again adds nothing)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select string_agg(p.proname || ':' || p.prosecdef || ':' || has_function_privilege('anon', p.oid, 'execute') || ':' || has_function_privilege('authenticated', p.oid, 'execute'), ',') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'gear' and p.proname = 'admin_add_type'"
+# expect: admin_add_type:true:false:true   (still security definer, still not for anon, still for authenticated)
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/details-check.mjs <<'EOF'
+// Task 15 check: the detail fields on the gear form (spec 2026-11-27, sections 4 to 6), as Pat (imperial), Sam (metric) and Ada (admin).
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
+const PAT = '9ea70000-0000-4000-8000-000000000002';
+const SAM = '9ea70000-0000-4000-8000-000000000003';
+const DETAILS = "('purchase_date', 'purchase_price', 'vendor', 'serial_number', 'warranty_until', 'condition', 'manual_url', 'expires_on', 'material', 'length', 'packed_volume')";
+const sql = (q) => execFileSync('psql', [process.env.DATABASE_URL, '-X', '-q', '-t', '-A', '-c', q], { encoding: 'utf8' }).trim();
+const results = [];
+const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+const id = (owner, name) => sql(`select i.id from forge.item i join forge.household_member m on m.household_id = i.household_id where m.profile_id = '${owner}' and i.name = '${name}'`);
+// An item's detail values, as "key=value" in key order.
+const saved = (itemId) => sql(`select coalesce(string_agg(tr.key || '=' || coalesce(v.value_text, v.value_num::text, v.value_date::text), ',' order by tr.key collate "C"), '') from forge.item_trait v join forge.trait tr on tr.id = v.trait_id where v.item_id = ${itemId} and tr.key in ${DETAILS}`);
+// The three seeded items this check gives details to (the seed gives them none), and the type it adds; all undone at the end.
+const touched = () => [id(PAT, 'Tent, 2P'), id(PAT, 'Trail mix'), id(SAM, 'Kayak paddle')].join(', ');
+const cleanUp = () => {
+  sql(`delete from forge.item_trait v using forge.trait tr where tr.id = v.trait_id and tr.key in ${DETAILS} and v.item_id in (${touched()})`);
+  sql("delete from forge.item where name like 'CHECK %'");
+  sql("delete from forge.type_trait tt using forge.type ty where ty.id = tt.type_id and ty.key like 'check_%'");
+  sql("delete from forge.type where key like 'check_%'");
+};
+async function signIn(browser, url, email, secret) {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto(`${url}/sign-in`);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(secret);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).waitFor({ timeout: 10000 });
+  return page;
+}
+async function openItem(page, url, itemId, name) {
+  await page.goto(`${url}/gear/${itemId}`);
+  await page.getByRole('heading', { level: 1, name }).waitFor({ timeout: 10000 });
+  await page.getByLabel('Name', { exact: true }).waitFor({ timeout: 10000 });
+}
+const headings = (page) => page.locator('form h3').allTextContents();
+const labelsIn = (page, group) => page.getByRole('region', { name: group }).locator('label').allTextContents();
+const suffix = (page, label) => page.getByLabel(label, { exact: true }).locator('xpath=following-sibling::span').textContent();
+const field = (page, label) => page.getByLabel(label, { exact: true });
+async function save(page) {
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.waitForURL((u) => u.pathname === '/gear', { timeout: 10000 }).catch(() => {});
+}
+const PURCHASE = ['Purchase date', 'Purchase price', 'Bought from', 'Serial number', 'Warranty until', 'Condition', 'Manual or product page'];
+cleanUp();
+ok('the three items start with no details', [id(PAT, 'Tent, 2P'), id(PAT, 'Trail mix'), id(SAM, 'Kayak paddle')].every((i) => saved(i) === ''));
+const { server, url } = await serveSpa('dist');
+const browser = await chromium.launch();
+try {
+  const pat = await signIn(browser, url, 'pat@gearforge.test', 'gearforge-pat');
+  const tent = id(PAT, 'Tent, 2P');
+  await openItem(pat, url, tent, 'Tent, 2P');
+  ok('a tent shows Purchase and condition, then Size and material, and no Expiry', (await headings(pat)).join('|') === 'Purchase and condition|Size and material',
+    (await headings(pat)).join('|'));
+  ok('the purchase and condition fields are under their heading, in order', (await labelsIn(pat, 'Purchase and condition')).join('|') === PURCHASE.join('|'),
+    (await labelsIn(pat, 'Purchase and condition')).join('|'));
+  ok('the size fields are under theirs', (await labelsIn(pat, 'Size and material')).join('|') === 'Material|Length|Packed volume',
+    (await labelsIn(pat, 'Size and material')).join('|'));
+  const standard = await pat.locator('form > div label').allTextContents();
+  ok('the standard fields stay first, under no heading', ['Type', 'Name', 'Weight', 'Brand', 'Model', 'Consumable'].every((l) => standard.includes(l)) &&
+    !standard.includes('Purchase date'), standard.join('|'));
+  const options = await field(pat, 'Condition').locator('option').allTextContents();
+  ok('Condition is a pick-list: blank, New, Good, Worn, Needs repair', options.join('|') === '—|New|Good|Worn|Needs repair', options.join('|'));
+  ok('the units show at the right: USD, in (imperial), L', `${await suffix(pat, 'Purchase price')} ${await suffix(pat, 'Length')} ${await suffix(pat, 'Packed volume')}` === 'USD in L',
+    `${await suffix(pat, 'Purchase price')} ${await suffix(pat, 'Length')} ${await suffix(pat, 'Packed volume')}`);
+
+  await field(pat, 'Length').fill('abc');
+  ok('a length that is not a number is an error, and Save is off', (await pat.getByText('Enter a number, such as 12.5, or leave it empty.').count()) === 1 &&
+    (await pat.getByRole('button', { name: 'Save', exact: true }).isDisabled()));
+  await field(pat, 'Purchase date').fill('2025-05-01');
+  await field(pat, 'Purchase price').fill('549.99');
+  await field(pat, 'Bought from').fill('CHECK shop');
+  await field(pat, 'Serial number').fill('CHECK-123');
+  await field(pat, 'Warranty until').fill('2030-05-01');
+  await field(pat, 'Condition').selectOption('Worn');
+  await field(pat, 'Manual or product page').fill('https://example.org/manual');
+  await field(pat, 'Material').fill('Nylon');
+  await field(pat, 'Length').fill('100');
+  await field(pat, 'Packed volume').fill('4.5');
+  await save(pat);
+  ok('the details save, with 100 in stored as 254 cm', saved(tent) ===
+    'condition=Worn,length=254,manual_url=https://example.org/manual,material=Nylon,packed_volume=4.5,purchase_date=2025-05-01,purchase_price=549.99,serial_number=CHECK-123,vendor=CHECK shop,warranty_until=2030-05-01',
+    saved(tent));
+  ok('and the weight, brand and model are as they were', sql(`select string_agg(tr.key || '=' || coalesce(v.value_text, v.value_num::text), ',' order by tr.key collate "C") from forge.item_trait v join forge.trait tr on tr.id = v.trait_id where v.item_id = ${tent} and tr.key in ('weight', 'brand', 'model')`) ===
+    'brand=Big Agnes,weight=1640');
+
+  await openItem(pat, url, tent, 'Tent, 2P');
+  ok('they show again when the item opens, the length in inches', `${await field(pat, 'Length').inputValue()} ${await field(pat, 'Condition').inputValue()} ${await field(pat, 'Purchase price').inputValue()}` === '100 Worn 549.99',
+    `${await field(pat, 'Length').inputValue()} ${await field(pat, 'Condition').inputValue()} ${await field(pat, 'Purchase price').inputValue()}`);
+  const link = pat.getByRole('link', { name: 'Open link' });
+  ok('a web address shows an Open link that opens in a new tab', (await link.count()) === 1 && (await link.getAttribute('href')) === 'https://example.org/manual' &&
+    (await link.getAttribute('target')) === '_blank' && (await link.getAttribute('rel')) === 'noopener noreferrer', String(await link.getAttribute('href')));
+  await field(pat, 'Manual or product page').fill('javascript:alert(1)');
+  ok('a javascript: link shows no link', (await link.count()) === 0);
+  await field(pat, 'Manual or product page').fill('example.org/manual');
+  ok('nor does an address without http or https', (await link.count()) === 0);
+  await field(pat, 'Manual or product page').fill('https://example.org/manual');
+  await field(pat, 'Condition').selectOption('');
+  await field(pat, 'Length').fill('');
+  await save(pat);
+  ok('clearing Condition and Length removes them', saved(tent) ===
+    'manual_url=https://example.org/manual,material=Nylon,packed_volume=4.5,purchase_date=2025-05-01,purchase_price=549.99,serial_number=CHECK-123,vendor=CHECK shop,warranty_until=2030-05-01',
+    saved(tent));
+
+  const mix = id(PAT, 'Trail mix');
+  await openItem(pat, url, mix, 'Trail mix');
+  ok('food shows Purchase and condition, then Expiry, and no Size', (await headings(pat)).join('|') === 'Purchase and condition|Expiry', (await headings(pat)).join('|'));
+  await field(pat, 'Expires on').fill('2027-01-31');
+  await save(pat);
+  ok('an expiry date saves', saved(mix) === 'expires_on=2027-01-31', saved(mix));
+  await openItem(pat, url, id(PAT, 'Spork'), 'Spork');
+  ok('a utensil shows only Purchase and condition', (await headings(pat)).join('|') === 'Purchase and condition', (await headings(pat)).join('|'));
+
+  const sam = await signIn(browser, url, 'sam@gearforge.test', 'gearforge-sam');
+  const paddle = id(SAM, 'Kayak paddle');
+  await openItem(sam, url, paddle, 'Kayak paddle');
+  ok('for a metric person, length is in cm', (await suffix(sam, 'Length')) === 'cm', await suffix(sam, 'Length'));
+  await field(sam, 'Length').fill('230.5');
+  await save(sam);
+  ok('and saves as typed', saved(paddle) === 'length=230.5', saved(paddle));
+  await openItem(pat, url, paddle, 'Item not found').catch(() => {});
+  ok('Pat cannot open Sam\'s paddle to see its details', (await pat.getByRole('heading', { level: 1, name: 'Item not found' }).count()) === 1);
+
+  const ada = await signIn(browser, url, 'admin@gearforge.test', 'gearforge-admin');
+  await ada.goto(`${url}/admin/types`);
+  await ada.getByLabel('New type').waitFor({ timeout: 10000 });
+  ok('the types page says a new type gets the purchase and condition fields',
+    (await ada.getByText('It gets the standard fields (weight, brand, model and consumable) and the purchase and condition fields.', { exact: false }).count()) === 1);
+  await ada.getByLabel('New type').fill('Check canoe cart');
+  await ada.getByRole('button', { name: 'Add type' }).click();
+  await ada.getByText('Added, with the key check_canoe_cart.').waitFor({ timeout: 10000 }).catch(() => {});
+  await ada.goto(`${url}/gear/new`);
+  await ada.getByLabel('Type').waitFor({ timeout: 10000 });
+  await ada.getByLabel('Type').selectOption({ label: 'Check canoe cart' });
+  ok('a type an admin adds shows the purchase and condition fields, and no other group', (await headings(ada)).join('|') === 'Purchase and condition' &&
+    (await labelsIn(ada, 'Purchase and condition')).join('|') === PURCHASE.join('|'), (await headings(ada)).join('|'));
+} catch (err) {
+  ok('the check ran', false, err.message.split('\n')[0]);
+} finally {
+  await browser.close();
+  server.close();
+  cleanUp();
+}
+console.log(results.join('\n'));
+process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
+EOF
+timeout 400 node /tmp/gf-checks/details-check.mjs; echo "details check exit $?"
+# expect: 23 PASS lines and no FAIL line, then "details check exit 0"
+mkdir -p /tmp/gf-checks && for n in gear-check paging-check sort-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check paging-check sort-check; do timeout 300 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; done
+# expect: three lines: "gear-check exit 0 12 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0"   (exit code, PASS count, FAIL count: v1's My gear check, v1.1's paging check and v1.2's sort check still pass with the new fields on the form)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from forge.item where name like 'CHECK %') || ',' || (select count(*) from forge.type where key like 'check_%') || ',' || (select count(*) from forge.item_trait v join forge.trait tr on tr.id = v.trait_id where tr.key in ('purchase_date', 'purchase_price', 'vendor', 'serial_number', 'warranty_until', 'condition', 'manual_url', 'expires_on', 'material', 'length', 'packed_volume'))"
+# expect: 0,0,0   (no item or type a check added is left, and no item has details: the seed gives none and the details check removes its own)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/seed.sql supabase/config.toml src/lib/database.types.ts src/lib/items.ts src/components/ui/WeightInput.tsx src/lib/weight.ts && echo SEED TYPES AND WEIGHT UNCHANGED
+# expect: SEED TYPES AND WEIGHT UNCHANGED   (no seed change, no schema change for the types, and weight works as before)
+grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
+# expect: only the line "private-details grep exit 1"
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
+grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
+# expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
+grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
+# expect: only the line "UI words grep exit 1"   (pages use CONTEXT.md's words; data access lives in src/lib/ and src/auth/)
+{ grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'
+  grep -rnE '\bshadow(-(sm|md|lg|xl|2xl|inner))?\b' src/ --include='*.tsx' | grep -v 'src/components/ui/ConfirmDialog.tsx'
+  grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'window\.confirm' src/; } ; echo "style self-check done"
+# expect: only the line "style self-check done"   (the six greps from docs/superpowers/style-task.md print nothing)
+grep -rnE 'service_role|auth\.admin' src/ --exclude=database.types.ts; echo "service-role grep exit $?"
+# expect: only the line "service-role grep exit 1"   (Global Constraints 18)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+# expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e supabase/migrations/20261127000100_add_gear_details.sql -e supabase/tests/01200_gear_vocabulary.test.sql -e supabase/tests/01700_admin_types.test.sql -e supabase/tests/01900_gear_details.test.sql -e src/lib/measure.ts -e src/components/ui/MeasureInput.tsx -e docs/superpowers/Design.md -e src/lib/vocabulary.ts -e src/pages/gear/ItemFormPage.tsx -e src/pages/admin/AdminTypesPage.tsx; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
+```
+
+- [ ] **Step 4: Commit Task 15**
+
+Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
+
+```bash
+git add supabase/migrations/20261127000100_add_gear_details.sql supabase/tests/01200_gear_vocabulary.test.sql supabase/tests/01700_admin_types.test.sql supabase/tests/01900_gear_details.test.sql src docs/superpowers/Design.md ralphloop/task.md
+git commit -m "Task 15: Purchase, condition, expiry and size details on gear"
+```
+
+**QC (for Shawn, in the browser):**
+- As Pat, open Tent, 2P: after Weight, Brand, Model and Consumable come **Purchase and condition** (seven fields) and **Size and material** (Material, Length in `in`, Packed volume in `L`); there's no Expiry. Condition is a pick-list: New, Good, Worn, Needs repair.
+- Type a length of 100 and a manual link starting `https`; save, reopen: the length still reads 100, and "Open link" opens the page in a new tab. Change the link to `javascript:alert(1)`: the link goes away.
+- Open Trail mix: Expiry is there, Size isn't. Open Spork: only Purchase and condition. As Sam, the Kayak paddle's length is in `cm`.
+- As the admin, add a gear type: its form shows Purchase and condition, and no other group.
+
+---
+
+## Self-Review Notes (v1.3)
+
+*(Architect's draft, 2026-11-27. Tasks 1 to 14 and their notes are unchanged; Task 15 comes after the v1.2 notes, so its section (which ratify reads) holds only its own notes. The only other edits are the title, the v1.3 lines in the header (the iteration paragraph, the spec and the goal), Global Constraints 4 and 7 (v1.3 sentences) and Review Focus 23.)*
+
+**How the code was checked.** Every file in Task 15 was written in a scratch copy of the repository at `main` (`214497f`, the v1.2 app), and this section was generated from those files, so each block is the tested file byte for byte.
+- **A throwaway Supabase stack** on the loop server: its own `project_id`, ports 55531 to 55538, and GearForge's, Campsites' and the other stacks untouched. `supabase start` applied every migration and the seed.
+- **Database:** `supabase test db` passes **568** tests (552 on `main`, plus `01900`'s 16; `01200` and `01700` keep 6 and 17). Running the migration a second time changes nothing (395 type links before and after). `supabase gen types` gives a `database.types.ts` identical to `main`'s.
+- **The app:** `ralphloop/app-check.sh` passes in `gearforge-claude-worker:latest` against that stack: lint, typecheck, `vite build` and the console check ("56 page loads, no console errors", the same crawl as v1.2: the new link only appears once a manual link is saved, and the seed saves none).
+- **Step 1 on its own:** the app builds and the console check passes with the new traits shown as plain fields (the existing `TraitField` falls through to a text, number or date input; an option trait shows as text until Step 2), and saving drops empty ones.
+- **Checks:** the details check passes all **23** cases; v1's gear check (12), v1.1's paging check (16) and v1.2's sort check (20) still pass on the Task 15 app.
+
+**Break-tests, database** (each change made in the migration, `supabase db reset` and `supabase test db` rerun and seen to fail, the change undone): no expiry links, 3 of `01900`'s 16; size and material on a utensil too, 3; condition as a text trait, 3; `admin_add_type` still linking only the standard four, every test in `01700` (its count check raises) and 1 in `01900`; the purchase group marked required, 1.
+
+**Break-tests, details check** (each change built, the check rerun and seen to fail, the change undone; failures out of 23): any link protocol allowed (`javascript:` too), 1; length never converted to inches, 2; Condition drawn as a text field, the check stops at its pick-list case (2 FAIL, the rest not reached); no `rel` on the link, 1; the group headings not headings (`<p>` for `<h3>`), 4.
+
+**Spec coverage (sections 4 to 6 → the checks).**
+- The eleven traits, their data types and units, the condition options in order: `01900` 1 and 2.
+- Purchase and condition on every type, at 10 to 16, none required: `01900` 3; Expiry on exactly five types: 4 and 5; Size and material on exactly nine: 6 and 7; whole lists for utensil, food and tent: 8 to 10.
+- Saving each data type, an option round trip, a non-option refused with nothing lost, a trait the type doesn't offer refused, options readable by a signed-in person: `01900` 11 to 15.
+- A type an admin adds gets 11 fields, not Expiry or Size: `01700` 3 and `01900` 16, and in the browser.
+- The form: headings and their order per type (tent, food, utensil, the admin's new type), labels under each heading, standard fields first with no heading, the pick-list, units (USD, in, L; cm for metric), an invalid length, the save and reopen round trip in inches, clearing a value, the link for `https` only with `target` and `rel`, nothing shown for `javascript:` or an address without a scheme: the details check.
+- Weight, brand and model unchanged by a save with details: details check case 10, `SEED TYPES AND WEIGHT UNCHANGED`, and the three rerun checks.
+
+**Why `01200` and `01700` are replaced (D46).** Both asserted that a type offers exactly the four standard fields. With this spec both fail by design, so each gets a new full version that changes only that one assertion: `01200` test 4 now looks only at sort orders 1 to 4 (the standard four, still in order and not required), and `01700` test 3 expects the eleven fields. Their plan counts don't change, `01900` checks everything else, and the Verify shows exactly those two files modified and four lines removed.
+
+**Task boundaries.** One task: the migration, its tests and the form change together, and Step 1 leaves a working app. A ratify proof run isn't needed: no grant, policy or definer check changes (the replaced function keeps its two checks first, its `security definer` and its grants, which `01000` tests 9 and 16 to 18 still judge, and the Verify reads its privileges).
+
+**Order check.** Step 1's migration comes before the tests that need it, in the same step (the gate runs after the step). `measure.ts` and `MeasureInput` come in Step 2 with their `Design.md` entry and their only caller.
