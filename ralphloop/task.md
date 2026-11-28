@@ -1,10 +1,11 @@
-# GearForge Implementation Plan (v1, v1.1, v1.2, then v1.3)
+# GearForge Implementation Plan (v1, v1.1, v1.2, v1.3, then v1.4)
 
 > For the loop: `doloop.sh` makes one worker call per unchecked step, in order, inside Task N's own worktree, and opens one PR per task after the gate has passed after every ticked step and ratify has written `RATIFIED: Task N`. The gate is `supabase db reset` and `supabase test db`, the dev seed, `supabase gen types` into `src/lib/database.types.ts`, then `ralphloop/app-check.sh` (lint, typecheck, `vite build`, and a headless Chromium crawl of the build that fails on any console error). Task 1 is manual infrastructure, checked off by hand; `doloop.sh` refuses it. **Tasks 2 and 3 run with `doloop.sh` only, one at a time, and Task 3 by hand with `ralphloop/ratify-proof.md` (ratify's proof run); `chain.sh` starts at Task 4,** because it has no way to stop before Task 3. **ForgeDB v0.2.0's files land on `main` after Task 3 merges and before Task 4 starts, never while a task is open** (decisions file, D1). Task 4 Step 1 blocks if the proof isn't recorded (and says how to recover), or if ForgeDB v0.2.0's files aren't on `main` byte for byte.
 > **v1.1, the second iteration (Tasks 9 to 13):** Tasks 1 to 8 are done and merged; `doloop.sh` and `chain.sh` start at Task 9, the first task with an unticked step. `chain.sh` may run Tasks 9 to 13 unattended. Task 9 is the database (invites, the beta gate on first-time setup, suspend, the admin functions); Task 10 the invite-only setup and the paused page; Task 11 the admin area; Task 12 paging through gear; Task 13 the README and a full regression pass. Between Task 9 and Task 10 merging, first-time setup on `main` doesn't work (the client insert is gone and the app doesn't call `gear.redeem_invite` yet); nobody sets up during the chain. Decisions: `docs/superpowers/reviews/2026-11-21-architect-decisions.md`.
 > **v1.2, the third iteration (Task 14):** Tasks 1 to 13 are done and merged; `doloop.sh` starts at Task 14, the first task with an unticked step, and runs it on its own (Shawn QCs and merges it). Task 14 sorts My gear by name, type, brand or weight from the column headers, with the sort in the address next to the filter, so paging follows it. It is front-end only: no migration, no test file, no seed change. Decisions: `docs/superpowers/reviews/2026-11-26-architect-decisions.md`.
 > **v1.3, the fourth iteration (Task 15):** Tasks 1 to 14 are done and merged; `doloop.sh` starts at Task 15, the first task with an unticked step, and runs it on its own (the planner merges it). Task 15 adds purchase, condition, expiry and size details to gear as traits, in three groups each offered by the types it fits, with a pick-list for condition and lengths shown in the person's unit. It adds one migration (vocabulary rows and a replaced `gear.admin_add_type`) and one test file, and replaces two of GearForge's own tests in one assertion each (Global Constraints 4). Decisions: `docs/superpowers/reviews/2026-11-27-architect-decisions.md`.
-> Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding), and for v1.1 `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (binding), and for v1.2 `docs/superpowers/specs/2026-11-26-gearforge-gear-sort-design.md` (binding), and for v1.3 `docs/superpowers/specs/2026-11-27-gearforge-gear-details-design.md` (binding). Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
+> **v1.4, the fifth iteration (Task 16):** Tasks 1 to 15 are done and merged; `doloop.sh` starts at Task 16, the first task with an unticked step, and runs it on its own (the planner merges it). Task 16 adds storage locations: a location is a collection of a new type `location`, nested like any collection, and an item's location is its one `item_collection` link to one, so ForgeDB doesn't change. A Locations page, a Location picker on the gear form and a Location column on My gear use two new `security invoker` functions. Decisions: `docs/superpowers/reviews/2026-11-28-architect-decisions.md`.
+> Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding), and for v1.1 `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (binding), and for v1.2 `docs/superpowers/specs/2026-11-26-gearforge-gear-sort-design.md` (binding), and for v1.3 `docs/superpowers/specs/2026-11-27-gearforge-gear-details-design.md` (binding), and for v1.4 `docs/superpowers/specs/2026-11-28-gearforge-storage-locations-design.md` (binding). Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
 
 **Goal:** Build GearForge v1 on ForgeDB v0.2.0: sign-in and first-time setup, a gear list, kits, and trips with check-off and weights, in a dense React and TypeScript app over Supabase. Everything app-specific lives in the `gear` schema and the app; ForgeDB's files stay byte for byte, and nothing goes in `public`.
 
@@ -13,6 +14,8 @@
 **Goal (v1.2):** Sort My gear by name, type, brand or weight from the column headers, ascending or descending, with blanks last, and keep that sort while paging through gear and coming back to the list.
 
 **Goal (v1.3):** Let a gear record hold its purchase details, condition, expiry date, size and material, and a manual link, each offered only by the gear types it fits, under its own heading on the gear form.
+
+**Goal (v1.4):** Answer "where is this piece of gear?" and "what is in this place?": nested storage locations, each item in at most one, on a Locations page, a picker on the gear form and a column on My gear.
 
 ## Global Constraints
 
@@ -25,7 +28,7 @@
 4. **Tests are never weakened.** Never edit, rename or delete an existing file in `supabase/tests/`, never lower a `plan(n)`, never change an expected value. A task's own new test files are written exactly as given, once. **The one exception (v1.1, decisions file D1 and D26):** Task 9 replaces four of GearForge's own tests with the full versions it gives: `01000_gear_conventions.test.sql` (test 9 names the only gear functions that may be `security definer`, and new tests 16 to 19 hold those to their checks and grants; 15 tests become 19), `01100_profile_setting.test.sql` (test 4 becomes "a person cannot insert their own setting", because setup now goes through `gear.redeem_invite`; the owner makes the fixture rows; still 19 tests, and tests 12 and 13 unchanged), and `01300_list_contents.test.sql` and `01400_save_item.test.sql` (one fixture statement each, which sets their two users up, because the gear functions now refuse anyone not set up; no assertion changes). Writing them is not a broken rule: don't log `BLOCKED:` for it, and ratify must not reject it, as long as plan-match prints `MATCH` for all four. No other existing test file may change, and these four never change again. **The v1.3 exception (decisions file, D46):** Task 15 replaces two more of GearForge's own tests with the full versions it gives, because each asserted that a type offers exactly the four standard fields: `01200_gear_vocabulary.test.sql` (test 4 now looks only at sort orders 1 to 4) and `01700_admin_types.test.sql` (test 3 expects the 11 fields a new type now gets). Each changes in that one assertion and its header comment, and keeps its `plan()` count (6 and 17). The same rules apply: plan-match must print `MATCH` for both, don't log `BLOCKED:` for writing them, ratify must not reject them, and no other existing test may change.
 5. **Migrations are applied by the gate, not by hand.** Workers have `psql` and `pg_prove` but no Supabase CLI and no Docker. To check a migration a step has just written, apply only that file inside a transaction that rolls back (`{ echo 'begin;'; cat <file>; echo 'rollback;'; } | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q`). After the gate, `$DATABASE_URL` holds this branch's migrations plus the seed; Verify steps read it and undo what they change.
 6. **Order, and the generated types.** Inside a task: migrations first, then the tests that need them, because the gate runs `supabase test db` after every step. `src/lib/database.types.ts` is written by the gate (`supabase gen types typescript --local --schema public,forge,gear`) after every ticked step, and committed with the checkpoint: **never create or edit it.** Its types for a new table or function appear only after the gate has run on the step that creates it, so app code that uses them comes in a later step (this plan is ordered that way).
-7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open. **v1.1:** `main` now has ForgeDB **v0.2.1** (tag `v0.2.1`, commit `e5b9203`: v0.2.0 plus `20261116000400_make_is_current_user_admin_use_is_app_admin.sql` and test `00800`), 32 files; Tasks 9 and 13 check their sha256 values (counts 15 and 17). v1.1 migrations start at `20261121000100`, its tests at `01500`. **v1.3:** its migration is `20261127000100`, its test `01900`.
+7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open. **v1.1:** `main` now has ForgeDB **v0.2.1** (tag `v0.2.1`, commit `e5b9203`: v0.2.0 plus `20261116000400_make_is_current_user_admin_use_is_app_admin.sql` and test `00800`), 32 files; Tasks 9 and 13 check their sha256 values (counts 15 and 17). v1.1 migrations start at `20261121000100`, its tests at `01500`. **v1.3:** its migration is `20261127000100`, its test `01900`. **v1.4:** its migration is `20261128000100`, its test `02000`.
 8. **Never touch** `supabase/config.toml` (the gate refuses a changed one), anything under `ralphloop/` except ticking boxes in `ralphloop/task.md` and appending to `ralphloop/activity.md`, `src/lib/database.types.ts`, any `.env` file, or any hosted Supabase project. Never call `mcp__claude_ai_Supabase__*` tools, `supabase link`, `db push` or `functions deploy`. **`npm install` runs exactly once, in Task 2 Step 1**, where it writes `package-lock.json`; after that, `package.json` changes only where a step gives it, and nobody adds a package.
 9. **Errors the model raises:** access refused is `42501`; an integrity rule broken (a kit inside itself, a bad `weight_unit`, a quantity under 1) is `23514`; vocabulary in use is `23503`; a bad argument to a check-off function is `22023`. Tests assert these codes. The app shows a plain sentence for the cycle case (`23514` from "+ Kit") and the database's message otherwise. **v1.1:** an admin function called by anyone but an app admin, a suspended caller of a gear function, a caller who never finished setup, an invite that is missing, used or revoked, and an admin changing their own admin or suspended flag are all `42501`; removing the last admin, suspending an admin and making a suspended person an admin are `23514`; a bad argument to an admin function (an unknown person or type, a blank name) is `22023`; a type key already taken is `23505`. Setup shows the invite-only message for `42501`.
 10. **Verification hygiene.** pgTAP files create their own users with `tests.create_user()` inside a transaction that rolls back, name their rows `TEST …`, look vocabulary up by key, and sort text with `collate "C"`; nothing a test creates survives it, and no test depends on seed rows. The browser checks in Verify are written to `/tmp/gf-checks/` (never into the repository), sign in as the seed's dev users, start and stop their own server (`ralphloop/serve-spa.mjs`), and undo every change they make; each ends with one `PASS`/`FAIL` line per case and exits 0 only if every case passes.
@@ -52,7 +55,7 @@
 14. **Every command finishes on its own.** Wrap anything that could hang in `timeout`. Run nothing that listens or waits for input: no `vite` dev server, no `npm run dev`, no `tail -f`.
 15. **Tick only your own step.** When you check off a step, change only that step's own line in `ralphloop/task.md`, in the current task's section. Every step line in this file is unique, so never use a replace-all edit or a `sed` that could match another line.
 16. **The app's contract with the loop.** `package.json` has the scripts `lint`, `typecheck` and `build`. Vite reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from `.env.local`, which `app-check.sh` and `review.sh` write and git ignores. The sign-in page is `/sign-in`, and supabase-js keeps its session in its default storage. The console check crawls `<a href>` links from `/`, signed out and as each dev user, and fails on any console error, so: navigation is always a link (`ButtonLink` or react-router's `Link`, never a button that calls `navigate()` to reach a page); sign-out is a Button labelled "Sign out"; reads by id use `.maybeSingle()` (`.single()` on no rows is an HTTP 406, which the browser logs as an error); and nothing selects `*` from `public.profile` (`is_admin` is hidden, so it is refused). **v1.1:** the admin pages are reached by links only (Nav's Admin link, for admins, then three ButtonLinks on `/admin`), so the admin's crawl reaches all four; Pat's and Sam's crawls never see `/admin`.
-17. **Where data access lives.** Every Supabase call is in `src/lib/*.ts` or `src/auth/*.ts`; pages and components call those functions. List entries, worn settings and trip dates are written with insert, update or delete, **never an upsert**: ForgeDB grants no update on key columns, and an API upsert updates every column it sends. Ticks go through `forge.set_item_checked`, one row at a time; nothing calls `forge.set_collection_checked` (spec section 7). An item is saved with one call to `gear.save_item` (Task 4), which writes its name, type and trait values in one transaction under the caller's row level security. **v1.1:** first-time setup is one call to `gear.redeem_invite` (never an insert into `gear.profile_setting`), and the admin pages call only the `gear.admin_*` functions, all from `src/lib/admin.ts`.
+17. **Where data access lives.** Every Supabase call is in `src/lib/*.ts` or `src/auth/*.ts`; pages and components call those functions. List entries, worn settings and trip dates are written with insert, update or delete, **never an upsert**: ForgeDB grants no update on key columns, and an API upsert updates every column it sends. Ticks go through `forge.set_item_checked`, one row at a time; nothing calls `forge.set_collection_checked` (spec section 7). An item is saved with one call to `gear.save_item` (Task 4), which writes its name, type and trait values in one transaction under the caller's row level security. **v1.1:** first-time setup is one call to `gear.redeem_invite` (never an insert into `gear.profile_setting`), and the admin pages call only the `gear.admin_*` functions, all from `src/lib/admin.ts`. **v1.4:** the gear form saves an item with one call to `gear.save_item_with_location` (Task 16), which calls `gear.save_item` and sets the item's one location in the same transaction; locations are added, renamed and moved with `gear.save_location`, and deleted directly, like kits; all from `src/lib/locations.ts` and `src/lib/items.ts`.
 18. **v1.1: definer functions, and no service role.** A `gear` function may be `security definer` only if `01000` test 9 names it; each admin one starts with `forge_private.is_app_admin()` and then the suspended check, before anything else (`01000` tests 16 and 17), and `execute` goes to `authenticated` only. Nothing uses Supabase's service role: no `service_role` key and no `auth.admin` call anywhere in `src/` (the service-role grep in each v1.1 Verify). The admin sees counts, dates, flags, emails and display names, never an item, kit or trip name (`01800`).
 
 ## Review Focus
@@ -81,6 +84,8 @@
 22. **A sort that paging, the address or the blanks disagree with (Task 14):** `filterItems` sorts, and `pageOf` pages through `filterItems`, so Previous / Next and "n of N" follow the list as sorted; the sort is in the address (`sort`, `desc`), so every way back keeps it. Rows equal on a column keep the name order in both directions, blanks (no type, brand or weight, or a brand of only spaces) go last in both, and Name descending keeps same-named items in id order. Weight compares grams as numbers; text compares by the type's name (not its key), case-insensitively, in a fixed locale (`'en'`), so the order doesn't depend on the browser. Two checks: the **sort check** (browser, Pat's seed plus a planted blank item) covers each column both ways, the address, the chips, the search and paging; the **sort rules check** (Node, made-up items, under a Swedish default locale) covers what the seed can't show: type name vs key, an all-spaces brand, case, the fixed locale, same-named items when Name is descending, and grams. Break-tested: in the browser check, weight as text, blanks following the direction, ties reversed when descending, a case-sensitive comparison, the sort not written to or not read from the address, a header that never reverses and a header without `aria-sort` give 6, 9, 6, 2, 12, 9, 4 and 11 failures; in the rules check, sorting by type key, no trim, a bare `localeCompare`, the browser's locale, the default sensitivity, a code-point comparison, a plain reverse for Name descending and weight as text give 1, 1, 2, 1, 1, 3, 2 and 1. v1's gear check and v1.1's paging check still pass (the Verify reruns both).
 
 23. **Detail fields on types they don't fit, or a link that runs code (Task 15):** each group is linked to exactly its types (`01900` 3 to 10: whole field lists for a utensil, food and a tent, and exact type lists for Expiry and Size), a type an admin adds gets only the standard and purchase fields (`01700` 3, `01900` 16), and a value that isn't a condition option is refused with nothing lost (`01900` 12 and 13). The form shows "Open link" only for an `http:` or `https:` address, with `rel="noopener noreferrer"`; the details check types a `javascript:` link and an address without a scheme and expects no link. A length is stored in centimetres whatever the person's unit (the check saves 100 in and reads 254 from the database). Break-tested: no expiry links, size on a utensil and condition as text each fail 3 of `01900`; `admin_add_type` linking only four fails all of `01700`; in the browser, any protocol allowed, length unconverted, no `rel` and headings that aren't headings fail 1, 2, 1 and 4 cases.
+
+24. **Gear in two locations, a location in the wrong place, or another household's locations (Task 16):** `gear.save_item_with_location` removes the item's location links before adding one, inside `gear.save_item`'s transaction (`02000` 20 and 21: never two), and leaves its kit and trip links alone (22); it refuses anything that isn't a location the caller can see (23, 29). `gear.save_location` refuses a parent that isn't a location (17, 27) and a location the caller can't see (28), and ForgeDB's cycle check refuses a move into itself or its insides (13, 14). Both are `security invoker`, so ForgeDB's RLS decides (`01000` test 9 lists the only definer functions), and both refuse suspended and never-set-up callers (31 to 33). The delete warning counts only kits and trips. In the browser, the locations check moves, renames, deletes and sets locations and reads the database each time, and Sam sees none of Pat's. Break-tested: keeping the old location, a kit taken as a location, the kit link removed, the parent unchecked and the refusals removed fail 2, 2, 1, 2 and 2 of `02000`; in the browser, the warning counting the location, Move offering a location's insides, the list showing the name instead of the path, and the form forgetting the location each fail 1 case.
 
 ## Task 1: Manual infrastructure (done by hand, before the loop)
 
@@ -15644,3 +15649,2308 @@ git commit -m "Task 15: Purchase, condition, expiry and size details on gear"
 **Task boundaries.** One task: the migration, its tests and the form change together, and Step 1 leaves a working app. A ratify proof run isn't needed: no grant, policy or definer check changes (the replaced function keeps its two checks first, its `security definer` and its grants, which `01000` tests 9 and 16 to 18 still judge, and the Verify reads its privileges).
 
 **Order check.** Step 1's migration comes before the tests that need it, in the same step (the gate runs after the step). `measure.ts` and `MeasureInput` come in Step 2 with their `Design.md` entry and their only caller.
+
+---
+
+## Task 16: Storage locations
+
+Gear gets a place it's kept (spec 2026-11-28): Garage, then Shelf 2 inside it, then Blue bin. A location is a ForgeDB collection of a new type `location`, and an item's location is its one `item_collection` link to one, so there's no ForgeDB change. A **Locations** page (`/locations`, in the nav) shows every location nested, each with the gear in it, and adds, renames, moves and deletes them. The gear form gets a **Location** picker right after Name, and My gear a **Location** column with the item's path. Writes go through two new `security invoker` functions: `gear.save_location`, and `gear.save_item_with_location`, which the gear form now saves with.
+
+**Files:** Create `supabase/migrations/20261128000100_create_locations.sql`, `supabase/tests/02000_locations.test.sql`, `src/lib/locations.ts` and `src/pages/locations/LocationsPage.tsx`. Replace `src/lib/vocabulary.ts`, `src/lib/items.ts`, `src/App.tsx`, `src/components/ui/Nav.tsx`, `src/pages/gear/ItemFormPage.tsx`, `src/pages/gear/GearListPage.tsx`, `docs/superpowers/Design.md` (the Nav's links, the location tree) and `CONTEXT.md` (location).
+
+**Interfaces:** Consumes: ForgeDB's collections (nesting by `parent_collection_id`, its same-household and cycle triggers, `23514`, and its reparent trigger on delete), `forge.item_collection`, and the collection policies (members add and edit, admins and owners delete); `gear.save_item`, `gear.is_caller_suspended()`, `gear.is_caller_set_up()` (Tasks 4 and 9); `loadVocabulary()`, `loadItems()`, `GearItem`, `ItemDraft`, `countItemEntries` (Tasks 4 and 5); `errorCode`, `errorMessage`; the UI components (Tasks 2 and 5) and the Task 15 form. Produces: collection type `location`; `gear.save_location(p_name text, p_parent_id int default null, p_location_id int default null) returns int`; `gear.save_item_with_location(p_name text, p_type_key text, p_values jsonb, p_location_id int, p_item_id int default null) returns int`; `Vocabulary.locationTypeId`; `ItemDraft.locationId: number | null`; `Location`, `Locations`, `PATH_SEPARATOR`, `loadLocations`, `locationOptions`, `locationAndInside`, `itemLocationPath`, `addLocation`, `saveLocation`, `deleteLocation` (locations.ts); `LocationsPage` at `/locations`.
+
+- [ ] **Step 1: Write the location type, `gear.save_location`, `gear.save_item_with_location` and their tests**
+
+The migration adds one vocabulary row and two new functions; it changes no table, grant or policy. Both functions are `security invoker` and start with the suspended and set-up refusals, like `gear.save_item`, so `01000`'s rules (only the named functions may be `security definer`; nothing for PUBLIC or `anon`) judge them as they stand. Nothing calls them until Step 2, so the app builds and behaves as before after this step (the gate also writes their types into `database.types.ts`, which Step 2 then uses).
+
+Create `supabase/migrations/20261128000100_create_locations.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.4 (spec 2026-11-28): storage locations. A location is a collection of
+-- type 'location' (Garage, then Shelf 2 inside it, then Blue bin): ForgeDB's
+-- collections already nest, refuse cycles and keep one household, and move
+-- their children up when deleted. An item's location is one item_collection
+-- row from the item to a location, the same link kits and trips use. No
+-- ForgeDB change: the type is vocabulary data, and the two functions below
+-- are GearForge's.
+--
+-- Both functions are security invoker, like gear.save_item, so ForgeDB's row
+-- level security decides what the caller may see and change, and they start
+-- with the same two refusals (42501): a suspended caller, and one who never
+-- finished setup.
+
+insert into forge.collection_type (key, name) values
+  ('location', 'Location')
+on conflict (key) do nothing;
+
+-- Adds a location (p_location_id null) or renames and moves one, and returns
+-- its id. The name is trimmed and has 1 to 60 characters; the parent is null
+-- (top level) or a location the caller can see. Refused (22023) for a bad
+-- name, a parent that isn't such a location, or a location the caller can't
+-- see. A move into itself, or into a location inside it, is refused by
+-- ForgeDB's cycle check (23514).
+create function gear.save_location(p_name text, p_parent_id int default null, p_location_id int default null)
+returns int
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_name text;
+  v_type_id int;
+  v_id int := p_location_id;
+begin
+  if gear.is_caller_suspended() then
+    raise exception 'your access to GearForge is paused' using errcode = '42501';
+  end if;
+  if not gear.is_caller_set_up() then
+    raise exception 'finish GearForge setup first (during the beta it needs an invite)' using errcode = '42501';
+  end if;
+  v_name := pg_catalog.btrim(coalesce(p_name, ''));
+  if v_name = '' or char_length(v_name) > 60 then
+    raise exception 'a location name has 1 to 60 characters' using errcode = '22023';
+  end if;
+  select t.id into v_type_id from forge.collection_type t where t.key = 'location';
+  if p_parent_id is not null and not exists (
+       select 1 from forge.collection c where c.id = p_parent_id and c.collection_type_id = v_type_id) then
+    raise exception 'there is no location % to put it in', p_parent_id using errcode = '22023';
+  end if;
+  if v_id is null then
+    insert into forge.collection (collection_type_id, parent_collection_id, name)
+    values (v_type_id, p_parent_id, v_name)
+    returning id into v_id;
+  else
+    -- Row level security hides other households' collections, so for them
+    -- this updates nothing.
+    update forge.collection c set name = v_name, parent_collection_id = p_parent_id
+    where c.id = v_id and c.collection_type_id = v_type_id;
+    if not found then
+      raise exception 'there is no location % to save', v_id using errcode = '22023';
+    end if;
+  end if;
+  return v_id;
+end;
+$$;
+revoke execute on function gear.save_location(text, int, int) from public, anon;
+grant execute on function gear.save_location(text, int, int) to authenticated;
+
+-- Saves an item exactly as gear.save_item does (its checks, its refusals,
+-- its one transaction), then gives it at most one location: it removes the
+-- item's links to locations and adds one to p_location_id (none when null).
+-- p_location_id must be a location the caller can see (22023 otherwise, and
+-- nothing of the save is kept). Returns the item's id.
+create function gear.save_item_with_location(p_name text, p_type_key text, p_values jsonb, p_location_id int,
+                                             p_item_id int default null)
+returns int
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_item_id int;
+  v_type_id int;
+begin
+  if gear.is_caller_suspended() then
+    raise exception 'your access to GearForge is paused' using errcode = '42501';
+  end if;
+  if not gear.is_caller_set_up() then
+    raise exception 'finish GearForge setup first (during the beta it needs an invite)' using errcode = '42501';
+  end if;
+  select t.id into v_type_id from forge.collection_type t where t.key = 'location';
+  if p_location_id is not null and not exists (
+       select 1 from forge.collection c where c.id = p_location_id and c.collection_type_id = v_type_id) then
+    raise exception 'there is no location %', p_location_id using errcode = '22023';
+  end if;
+  -- Saving an existing item updates its row first, which locks it until
+  -- commit, so two saves of one item can't both leave a location behind.
+  v_item_id := gear.save_item(p_name, p_type_key, p_values, p_item_id);
+  delete from forge.item_collection ic
+  using forge.collection c
+  where ic.item_id = v_item_id and c.id = ic.collection_id and c.collection_type_id = v_type_id;
+  if p_location_id is not null then
+    insert into forge.item_collection (item_id, collection_id) values (v_item_id, p_location_id);
+  end if;
+  return v_item_id;
+end;
+$$;
+revoke execute on function gear.save_item_with_location(text, text, jsonb, int, int) from public, anon;
+grant execute on function gear.save_item_with_location(text, text, jsonb, int, int) to authenticated;
+~~~
+
+Create `supabase/tests/02000_locations.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.4 (spec 2026-11-28, sections 4 and 5): storage locations. Pat builds
+-- Garage > Shelf 2 > Blue bin and keeps gear in them; Sam is in another
+-- household; Lee never finished setup; Sue is suspended.
+begin;
+select plan(35);
+
+select is((select name from forge.collection_type where key = 'location'), 'Location', 'the location collection type exists');
+
+select tests.create_user('loc-pat@example.test') as pat \gset
+select tests.create_user('loc-sam@example.test') as sam \gset
+select tests.create_user('loc-lee@example.test') as lee \gset
+select tests.create_user('loc-sue@example.test') as sue \gset
+insert into gear.profile_setting (profile_id) values (:'pat'::uuid), (:'sam'::uuid), (:'sue'::uuid);
+update gear.profile_setting set is_suspended = true where profile_id = :'sue'::uuid;
+
+-- Pat's locations.
+select tests.authenticate_as(:'pat'::uuid);
+select forge.ensure_profile();
+select gear.save_location('  TEST Garage ') as garage \gset
+select gear.save_location('TEST Shelf 2', :garage) as shelf \gset
+select gear.save_location('TEST Blue bin', :shelf) as bin \gset
+select gear.save_location('TEST Attic') as attic \gset
+select tests.clear_authentication();
+
+select is((select name || ':' || coalesce(parent_collection_id::text, 'top') from forge.collection where id = :garage),
+  'TEST Garage:top', 'a location is added at the top level, its name trimmed');
+select is((select parent_collection_id from forge.collection where id = :bin), :shelf, 'and inside another location');
+select is((select t.key from forge.collection c join forge.collection_type t on t.id = c.collection_type_id where c.id = :bin),
+  'location', 'as a collection of type location');
+select is((select household_id from forge.collection where id = :bin),
+  (select default_household_id from forge.profile_setting where profile_id = :'pat'::uuid), 'in Pat''s household');
+
+select tests.authenticate_as(:'pat'::uuid);
+select is(gear.save_location('TEST Blue tub', :shelf, :bin), :bin, 'a rename returns the same id');
+select is((select name from forge.collection where id = :bin), 'TEST Blue tub', 'and changes the name');
+select lives_ok(format($$select gear.save_location('TEST Shelf 2', %s, %s)$$, :attic, :shelf), 'a move puts it inside another location');
+select is((select parent_collection_id from forge.collection where id = :shelf), :attic, 'with its new parent');
+select is((select parent_collection_id from forge.collection where id = :bin), :shelf, 'and what is inside it moves with it');
+select lives_ok(format($$select gear.save_location('TEST Shelf 2', null, %s)$$, :shelf), 'a move to the top level');
+select is((select parent_collection_id from forge.collection where id = :shelf), null, 'clears the parent');
+select throws_ok(format($$select gear.save_location('TEST Shelf 2', %s, %s)$$, :bin, :shelf), '23514', null,
+  'a location cannot go inside a location inside it');
+select throws_ok(format($$select gear.save_location('TEST Shelf 2', %s, %s)$$, :shelf, :shelf), '23514', null,
+  'or inside itself');
+select throws_ok($$select gear.save_location('   ')$$, '22023', null, 'a blank name is refused');
+select throws_ok(format($$select gear.save_location(%L)$$, repeat('x', 61)), '22023', null, 'and one over 60 characters');
+select throws_ok(format($$select gear.save_location('TEST In a kit', %s)$$, :garage + 100000), '22023', null,
+  'a parent that is no location is refused');
+select tests.clear_authentication();
+
+-- Gear in a location.
+select tests.authenticate_as(:'pat'::uuid);
+select gear.save_item_with_location('TEST Rain jacket', 'rain_gear', '{"weight": 310}', :bin) as jacket \gset
+select tests.clear_authentication();
+select is(
+  (select string_agg(c.name, ',') from forge.item_collection ic join forge.collection c on c.id = ic.collection_id where ic.item_id = :jacket),
+  'TEST Blue tub', 'saving gear with a location puts it there');
+select is((select string_agg(tr.key || '=' || v.value_num, ',') from forge.item_trait v join forge.trait tr on tr.id = v.trait_id where v.item_id = :jacket),
+  'weight=310', 'and saves it exactly as gear.save_item does');
+
+select tests.authenticate_as(:'pat'::uuid);
+select is(gear.save_item_with_location('TEST Rain jacket', 'rain_gear', '{"weight": 310}', :garage, :jacket), :jacket,
+  'saving it again with another location');
+select tests.clear_authentication();
+select is(
+  (select string_agg(c.name, ',') from forge.item_collection ic join forge.collection c on c.id = ic.collection_id where ic.item_id = :jacket),
+  'TEST Garage', 'moves it: it is never in two locations');
+
+-- Kits and trips are left alone: put the jacket in a kit, then save it with no location.
+insert into forge.collection (household_id, collection_type_id, name)
+select (select default_household_id from forge.profile_setting where profile_id = :'pat'::uuid), t.id, 'TEST Day kit'
+from forge.collection_type t where t.key = 'kit'
+returning id as kit \gset
+insert into forge.item_collection (item_id, collection_id) values (:jacket, :kit);
+select tests.authenticate_as(:'pat'::uuid);
+select gear.save_item_with_location('TEST Rain jacket', 'rain_gear', '{"weight": 310}', null, :jacket);
+select tests.clear_authentication();
+select is(
+  (select string_agg(c.name, ',') from forge.item_collection ic join forge.collection c on c.id = ic.collection_id where ic.item_id = :jacket),
+  'TEST Day kit', 'no location clears it, and its kit stays');
+
+select tests.authenticate_as(:'pat'::uuid);
+select throws_ok(format($$select gear.save_item_with_location('TEST Renamed', 'rain_gear', '{}', %s, %s)$$, :kit, :jacket), '22023', null,
+  'a kit is not a location');
+select throws_ok(format($$select gear.save_item_with_location('TEST Renamed', 'rain_gear', '{"color": 1}', %s, %s)$$, :garage, :jacket), '22023', null,
+  'gear.save_item''s own refusals still apply');
+select tests.clear_authentication();
+select is((select name from forge.item where id = :jacket), 'TEST Rain jacket', 'and a refused save keeps nothing');
+
+-- Sam's household sees none of it and can use none of it.
+select tests.authenticate_as(:'sam'::uuid);
+select forge.ensure_profile();
+select is((select count(*) from forge.collection c join forge.collection_type t on t.id = c.collection_type_id where t.key = 'location'),
+  0::bigint, 'another household sees none of Pat''s locations');
+select throws_ok(format($$select gear.save_location('TEST Sneaky', %s)$$, :garage), '22023', null,
+  'cannot put a location inside one of Pat''s');
+select throws_ok(format($$select gear.save_location('TEST Sneaky', null, %s)$$, :garage), '22023', null,
+  'cannot rename one of Pat''s');
+select throws_ok(format($$select gear.save_item_with_location('TEST Sneaky', 'tent', '{}', %s)$$, :garage), '22023', null,
+  'cannot keep gear in one of Pat''s');
+select tests.clear_authentication();
+select is((select name from forge.collection where id = :garage), 'TEST Garage', 'and Pat''s location is unchanged');
+
+-- The usual refusals.
+select tests.authenticate_as(:'sue'::uuid);
+select forge.ensure_profile();
+select throws_ok($$select gear.save_location('TEST Shed')$$, '42501', null, 'a suspended person cannot add a location');
+select throws_ok($$select gear.save_item_with_location('TEST Shed', 'tent', '{}', null)$$, '42501', null, 'or save gear');
+select tests.clear_authentication();
+select tests.authenticate_as(:'lee'::uuid);
+select forge.ensure_profile();
+select throws_ok($$select gear.save_location('TEST Shed')$$, '42501', null, 'someone never set up cannot add a location');
+select tests.clear_authentication();
+
+-- Deleting a location: its gear keeps no location, and what is inside it moves up.
+select tests.authenticate_as(:'pat'::uuid);
+select gear.save_item_with_location('TEST Headlamp', 'headlamp', '{}', :shelf) as lamp \gset
+select gear.save_location('TEST Shelf 2', :garage, :shelf);
+delete from forge.collection where id = :shelf;
+select tests.clear_authentication();
+select is((select count(*) from forge.item_collection where item_id = :lamp), 0::bigint,
+  'deleting a location leaves its gear with no location');
+select is((select parent_collection_id from forge.collection where id = :bin), :garage, 'and moves the location inside it up a level');
+
+select * from finish();
+rollback;
+~~~
+
+- [ ] **Step 2: Write the Locations page, the Location picker on the gear form, the Location column on My gear, and their Design.md and CONTEXT.md entries**
+
+`locations.ts` loads the person's locations (one query, with their gear links), builds the tree in name order and each one's path, and writes through `gear.save_location` or a plain delete. `items.ts` saves through `gear.save_item_with_location` and counts only kits and trips for the delete warning. The Locations page, its route and its nav link, the gear form's picker and My gear's column use them. `Design.md` (Nav's links, the location tree) and `CONTEXT.md` (location) change in this same step (style-task.md).
+
+Create `src/lib/vocabulary.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { failOn } from './errors.ts';
+import { supabase } from './supabase.ts';
+
+// GearForge's vocabulary (a migration, not user data): gear types, the traits
+// each one offers (with an option trait's options, in order), the two list
+// kinds, and the location collection type (spec 2026-11-28). It doesn't
+// change while the app runs, so it is loaded once.
+export type TraitDef = { id: number; key: string; label: string; dataType: string; unit: string | null; options: string[] };
+export type TypeDef = { id: number; key: string; name: string; traits: TraitDef[] };
+export type ListKind = 'kit' | 'trip';
+export type Vocabulary = {
+  types: TypeDef[];
+  traitIds: Map<string, number>;
+  listTypeIds: Record<ListKind, number>;
+  locationTypeId: number;
+};
+
+// The add form pre-ticks "consumable" for these types (spec section 3).
+export const CONSUMABLE_TYPE_KEYS = new Set(['fuel', 'food', 'water']);
+
+// The gear form's field groups (spec 2026-11-27, section 5), in order, each
+// under its own heading. A trait not named here goes with the standard
+// fields, under no heading.
+export const FIELD_GROUPS: readonly { title: string; keys: readonly string[] }[] = [
+  {
+    title: 'Purchase and condition',
+    keys: ['purchase_date', 'purchase_price', 'vendor', 'serial_number', 'warranty_until', 'condition', 'manual_url'],
+  },
+  { title: 'Expiry', keys: ['expires_on'] },
+  { title: 'Size and material', keys: ['material', 'length', 'packed_volume'] },
+];
+
+let cached: Promise<Vocabulary> | null = null;
+
+async function fetchVocabulary(): Promise<Vocabulary> {
+  const forge = supabase.schema('forge');
+  const [types, traits, listTypes] = await Promise.all([
+    forge.from('type').select('id, key, name, type_trait(sort_order, trait(id, key, label, data_type, unit, trait_option(value, sort_order)))'),
+    forge.from('trait').select('id, key'),
+    forge.from('collection_type').select('id, key').in('key', ['kit', 'trip', 'location']),
+  ]);
+  failOn(types.error);
+  failOn(traits.error);
+  failOn(listTypes.error);
+
+  const typeDefs: TypeDef[] = (types.data ?? []).map((t) => ({
+    id: t.id,
+    key: t.key,
+    name: t.name,
+    traits: [...t.type_trait]
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .flatMap((tt) =>
+        tt.trait
+          ? [
+              {
+                id: tt.trait.id,
+                key: tt.trait.key,
+                label: tt.trait.label,
+                dataType: tt.trait.data_type,
+                unit: tt.trait.unit,
+                options: [...tt.trait.trait_option]
+                  .sort((a, b) => a.sort_order - b.sort_order || (a.value < b.value ? -1 : a.value > b.value ? 1 : 0))
+                  .map((o) => o.value),
+              },
+            ]
+          : [],
+      ),
+  }));
+  // By name, with "Other" last.
+  typeDefs.sort((a, b) => (a.key === 'other' ? 1 : 0) - (b.key === 'other' ? 1 : 0) || a.name.localeCompare(b.name));
+
+  const ids = new Map((listTypes.data ?? []).map((c) => [c.key, c.id]));
+  const kit = ids.get('kit');
+  const trip = ids.get('trip');
+  if (kit === undefined || trip === undefined) throw new Error('The kit and trip list kinds are missing from the vocabulary.');
+  const location = ids.get('location');
+  if (location === undefined) throw new Error('The location type is missing from the vocabulary.');
+
+  return {
+    types: typeDefs,
+    traitIds: new Map((traits.data ?? []).map((t) => [t.key, t.id])),
+    listTypeIds: { kit, trip },
+    locationTypeId: location,
+  };
+}
+
+export function loadVocabulary(): Promise<Vocabulary> {
+  if (!cached) {
+    cached = fetchVocabulary().catch((err: unknown) => {
+      cached = null;
+      throw err;
+    });
+  }
+  return cached;
+}
+
+export function traitId(vocabulary: Vocabulary, key: string): number {
+  const id = vocabulary.traitIds.get(key);
+  if (id === undefined) throw new Error(`The trait "${key}" is missing from the vocabulary.`);
+  return id;
+}
+
+// After an admin adds or renames a type, the next load fetches it again.
+export function forgetVocabulary(): void {
+  cached = null;
+}
+~~~
+
+Create `src/lib/locations.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { failOn } from './errors.ts';
+import { supabase } from './supabase.ts';
+import { loadVocabulary } from './vocabulary.ts';
+
+// Storage locations (spec 2026-11-28): Garage, then Shelf 2 inside it, then
+// Blue bin. A location is a collection of the location type; an item's
+// location is its one link to a location. Writes go through
+// gear.save_location (add, rename, move); a delete is a plain delete, after
+// which ForgeDB moves the locations inside it up a level and its gear keeps
+// no location.
+export type Location = {
+  id: number;
+  name: string;
+  parentId: number | null;
+  path: string; // "Garage › Shelf 2 › Blue bin"
+  depth: number; // 0 at the top level
+  itemIds: number[];
+};
+
+export type Locations = {
+  // Every location in tree order: each one, then the locations inside it, by name.
+  list: Location[];
+  byId: Map<number, Location>;
+  // Each item's location (the lowest id, if a crafted call ever gave it two).
+  ofItem: Map<number, number>;
+};
+
+export const PATH_SEPARATOR = ' › ';
+
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
+
+export async function loadLocations(): Promise<Locations> {
+  const vocabulary = await loadVocabulary();
+  const { data, error } = await supabase
+    .schema('forge')
+    .from('collection')
+    .select('id, name, parent_collection_id, item_collection(item_id)')
+    .eq('collection_type_id', vocabulary.locationTypeId)
+    .order('id');
+  failOn(error);
+  const rows = data ?? [];
+  const ids = new Set(rows.map((r) => r.id));
+  const children = new Map<number | null, typeof rows>();
+  for (const r of rows) {
+    // A parent that isn't a visible location reads as the top level.
+    const parent = r.parent_collection_id !== null && ids.has(r.parent_collection_id) ? r.parent_collection_id : null;
+    children.set(parent, [...(children.get(parent) ?? []), r]);
+  }
+  const list: Location[] = [];
+  const seen = new Set<number>();
+  function walk(parentId: number | null, prefix: string, depth: number) {
+    for (const r of [...(children.get(parentId) ?? [])].sort(byName)) {
+      if (seen.has(r.id)) continue;
+      seen.add(r.id);
+      const path = prefix === '' ? r.name : `${prefix}${PATH_SEPARATOR}${r.name}`;
+      list.push({ id: r.id, name: r.name, parentId, path, depth, itemIds: r.item_collection.map((ic) => ic.item_id) });
+      walk(r.id, path, depth + 1);
+    }
+  }
+  walk(null, '', 0);
+  const ofItem = new Map<number, number>();
+  for (const l of [...list].sort((a, b) => a.id - b.id)) {
+    for (const itemId of l.itemIds) if (!ofItem.has(itemId)) ofItem.set(itemId, l.id);
+  }
+  return { list, byId: new Map(list.map((l) => [l.id, l])), ofItem };
+}
+
+// Every location by path, for a picker.
+export function locationOptions(locations: Locations): { value: string; label: string }[] {
+  return [...locations.list]
+    .sort((a, b) => a.path.localeCompare(b.path, 'en', { sensitivity: 'base' }))
+    .map((l) => ({ value: String(l.id), label: l.path }));
+}
+
+// The location and every location inside it (a location can't move into these).
+export function locationAndInside(locations: Locations, id: number): Set<number> {
+  const out = new Set<number>([id]);
+  for (const l of locations.list) if (l.parentId !== null && out.has(l.parentId)) out.add(l.id);
+  return out;
+}
+
+export function itemLocationPath(locations: Locations, itemId: number): string | null {
+  const id = locations.ofItem.get(itemId);
+  return id === undefined ? null : (locations.byId.get(id)?.path ?? null);
+}
+
+export async function addLocation(name: string, parentId: number | null): Promise<number> {
+  const { data, error } = await supabase
+    .schema('gear')
+    .rpc('save_location', { p_name: name.trim(), p_parent_id: parentId ?? undefined });
+  failOn(error);
+  return data!;
+}
+
+// A rename or a move: gear.save_location takes the name and the parent together.
+// No parent (top level) is sent as no argument, which the function reads as null.
+export async function saveLocation(location: Location, name: string, parentId: number | null): Promise<void> {
+  const { error } = await supabase
+    .schema('gear')
+    .rpc('save_location', { p_name: name.trim(), p_parent_id: parentId ?? undefined, p_location_id: location.id });
+  failOn(error);
+}
+
+export async function deleteLocation(id: number): Promise<void> {
+  const { error } = await supabase.schema('forge').from('collection').delete().eq('id', id);
+  failOn(error);
+}
+~~~
+
+Create `src/lib/items.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { failOn } from './errors.ts';
+import { supabase } from './supabase.ts';
+import { loadVocabulary, type TypeDef } from './vocabulary.ts';
+
+// A piece of gear and its trait values, keyed by trait key (weight is grams).
+export type TraitValue = string | number | boolean;
+export type GearItem = {
+  id: number;
+  name: string;
+  isActive: boolean;
+  typeId: number | null;
+  typeKey: string | null;
+  typeName: string | null;
+  values: Record<string, TraitValue>;
+};
+
+// What the add and edit form saves: the name, the type, a value for each of
+// the type's traits (null or '' means none), and its location (null: none).
+export type ItemDraft = {
+  name: string;
+  type: TypeDef;
+  values: Record<string, TraitValue | null>;
+  locationId: number | null;
+};
+
+const ITEM_COLUMNS =
+  'id, name, is_active, item_type(is_primary, type(id, key, name)), item_trait(value_text, value_num, value_bool, value_date, trait(key))';
+
+type ItemRow = {
+  id: number;
+  name: string;
+  is_active: boolean;
+  item_type: { is_primary: boolean; type: { id: number; key: string; name: string } | null }[];
+  item_trait: {
+    value_text: string | null;
+    value_num: number | null;
+    value_bool: boolean | null;
+    value_date: string | null;
+    trait: { key: string } | null;
+  }[];
+};
+
+function toGearItem(row: ItemRow): GearItem {
+  const primary = row.item_type.find((t) => t.is_primary)?.type ?? null;
+  const values: Record<string, TraitValue> = {};
+  for (const v of row.item_trait) {
+    const value = v.value_text ?? v.value_num ?? v.value_bool ?? v.value_date;
+    if (v.trait && value !== null) values[v.trait.key] = value;
+  }
+  return {
+    id: row.id,
+    name: row.name,
+    isActive: row.is_active,
+    typeId: primary?.id ?? null,
+    typeKey: primary?.key ?? null,
+    typeName: primary?.name ?? null,
+    values,
+  };
+}
+
+export function itemWeight(item: GearItem): number | null {
+  return typeof item.values.weight === 'number' ? item.values.weight : null;
+}
+
+export function itemText(item: GearItem, key: string): string {
+  const value = item.values[key];
+  return typeof value === 'string' ? value : '';
+}
+
+export function isConsumable(item: GearItem): boolean {
+  return item.values.consumable === true;
+}
+
+// Every item of the person's household, by name, then by id, so two items
+// with the same name always come in the same order (paging relies on it).
+export async function loadItems(): Promise<GearItem[]> {
+  const { data, error } = await supabase.schema('forge').from('item').select(ITEM_COLUMNS).order('name').order('id');
+  failOn(error);
+  return ((data ?? []) as ItemRow[]).map(toGearItem);
+}
+
+export async function loadItem(id: number): Promise<GearItem | null> {
+  const { data, error } = await supabase.schema('forge').from('item').select(ITEM_COLUMNS).eq('id', id).maybeSingle();
+  failOn(error);
+  return data ? toGearItem(data as ItemRow) : null;
+}
+
+// The draft's values for the traits its type offers, without empty ones.
+function draftValues(draft: ItemDraft): Record<string, TraitValue> {
+  const values: Record<string, TraitValue> = {};
+  for (const trait of draft.type.traits) {
+    const value = draft.values[trait.key];
+    if (value !== null && value !== undefined && value !== '') values[trait.key] = value;
+  }
+  return values;
+}
+
+// p_location_id: null means no location. The generated types say number,
+// because a Postgres argument can't be marked not null.
+// One call, one transaction: gear.save_item_with_location writes the name,
+// the primary type and every trait value together (through gear.save_item),
+// then the item's one location, under the caller's row level security (a
+// false boolean is stored as no row). A new item goes to the person's default
+// household.
+export async function createItem(draft: ItemDraft): Promise<number> {
+  const { data, error } = await supabase.schema('gear').rpc('save_item_with_location', {
+    p_name: draft.name.trim(),
+    p_type_key: draft.type.key,
+    p_values: draftValues(draft),
+    p_location_id: draft.locationId as number,
+  });
+  failOn(error);
+  return data!;
+}
+
+export async function updateItem(item: GearItem, draft: ItemDraft): Promise<void> {
+  const { error } = await supabase.schema('gear').rpc('save_item_with_location', {
+    p_name: draft.name.trim(),
+    p_type_key: draft.type.key,
+    p_values: draftValues(draft),
+    p_location_id: draft.locationId as number,
+    p_item_id: item.id,
+  });
+  failOn(error);
+}
+
+export async function setItemArchived(id: number, isArchived: boolean): Promise<void> {
+  const { error } = await supabase.schema('forge').from('item').update({ is_active: !isArchived }).eq('id', id);
+  failOn(error);
+}
+
+// How many kits and trips list the item directly (for the delete dialog).
+// Only kits and trips: the item's location is an item_collection row too.
+export async function countItemEntries(id: number): Promise<number> {
+  const vocabulary = await loadVocabulary();
+  const { count, error } = await supabase
+    .schema('forge')
+    .from('item_collection')
+    .select('item_id, collection!inner(collection_type_id)', { count: 'exact', head: true })
+    .eq('item_id', id)
+    .in('collection.collection_type_id', [vocabulary.listTypeIds.kit, vocabulary.listTypeIds.trip]);
+  failOn(error);
+  return count ?? 0;
+}
+
+// Deleting an item removes it from every kit and trip; the lists survive.
+export async function deleteItem(id: number): Promise<void> {
+  const { error } = await supabase.schema('forge').from('item').delete().eq('id', id);
+  failOn(error);
+}
+~~~
+
+Create `src/pages/locations/LocationsPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useState } from 'react';
+import { Link } from 'react-router';
+import Alert from '../../components/ui/Alert.tsx';
+import Button from '../../components/ui/Button.tsx';
+import Card from '../../components/ui/Card.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import Input from '../../components/ui/Input.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Select from '../../components/ui/Select.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { errorCode, errorMessage } from '../../lib/errors.ts';
+import { loadItems, type GearItem } from '../../lib/items.ts';
+import {
+  addLocation,
+  deleteLocation,
+  locationAndInside,
+  locationOptions,
+  loadLocations,
+  saveLocation,
+  type Location,
+  type Locations,
+} from '../../lib/locations.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+
+// The Locations page (spec 2026-11-28, section 5): every location, nested,
+// each with the gear directly in it; add, rename, move and delete. Gear is
+// given a location on its own page.
+type Editing = { id: number; mode: 'rename' | 'move' } | null;
+
+function plainError(err: unknown): string {
+  return errorCode(err) === '23514' ? 'A location can’t go inside itself or a location inside it.' : errorMessage(err);
+}
+
+function itemsLabel(n: number): string {
+  return n === 1 ? '1 item' : `${n} items`;
+}
+
+export default function LocationsPage() {
+  const load = useCallback(async () => {
+    const [locations, items] = await Promise.all([loadLocations(), loadItems()]);
+    return { locations, items };
+  }, []);
+  const { state, reload } = useLoad(load);
+  const [name, setName] = useState('');
+  const [parentId, setParentId] = useState('');
+  const [editing, setEditing] = useState<Editing>(null);
+  const [draft, setDraft] = useState('');
+  const [deleting, setDeleting] = useState<Location | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      await reload();
+    } catch (err) {
+      setError(plainError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status === 'error') return <Alert tone="danger">Your locations couldn't be loaded: {state.error}</Alert>;
+  const { locations, items } = state.data;
+  const active = new Map(items.filter((i) => i.isActive).map((i) => [i.id, i]));
+  const options = locationOptions(locations);
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Locations" />
+      <div className="max-w-md">
+        <Card>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void run(async () => {
+                await addLocation(name, parentId === '' ? null : Number(parentId));
+                setName('');
+              });
+            }}
+          >
+            <Input label="Name" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+            <Select
+              label="Inside"
+              placeholder="Top level"
+              options={options}
+              value={parentId}
+              onChange={(e) => setParentId(e.target.value)}
+            />
+            <Button type="submit" variant="primary" disabled={busy || name.trim() === ''}>
+              Add location
+            </Button>
+          </form>
+        </Card>
+      </div>
+      {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+      {locations.list.length === 0 ? (
+        <EmptyState title="No locations yet." description="Add where you keep gear, like Garage, then Shelf 2 inside it." />
+      ) : (
+        <Tree
+          parentId={null}
+          locations={locations}
+          active={active}
+          editing={editing}
+          draft={draft}
+          busy={busy}
+          onDraft={setDraft}
+          onEdit={(location, mode) => {
+            setEditing({ id: location.id, mode });
+            setDraft(mode === 'rename' ? location.name : location.parentId === null ? '' : String(location.parentId));
+          }}
+          onCancel={() => setEditing(null)}
+          onSave={(location) =>
+            void run(async () => {
+              if (editing?.mode === 'rename') await saveLocation(location, draft, location.parentId);
+              else await saveLocation(location, location.name, draft === '' ? null : Number(draft));
+              setEditing(null);
+            })
+          }
+          onDelete={setDeleting}
+        />
+      )}
+      <ConfirmDialog
+        open={deleting !== null}
+        title={`Delete ${deleting?.name ?? ''}?`}
+        confirmLabel="Delete"
+        isDestructive
+        busy={busy}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() =>
+          void run(async () => {
+            if (deleting) await deleteLocation(deleting.id);
+            setDeleting(null);
+          })
+        }
+      >
+        {deleting && deleteText(deleting, locations, active)}
+      </ConfirmDialog>
+    </div>
+  );
+}
+
+function deleteText(location: Location, locations: Locations, active: Map<number, GearItem>): string {
+  const n = location.itemIds.filter((id) => active.has(id)).length;
+  const hasInside = locations.list.some((l) => l.parentId === location.id);
+  const gear = n === 0 ? 'No gear is in it.' : `The ${itemsLabel(n)} in it will have no location.`;
+  return hasInside ? `${gear} The locations inside it move up a level.` : gear;
+}
+
+type TreeProps = {
+  parentId: number | null;
+  locations: Locations;
+  active: Map<number, GearItem>;
+  editing: Editing;
+  draft: string;
+  busy: boolean;
+  onDraft: (value: string) => void;
+  onEdit: (location: Location, mode: 'rename' | 'move') => void;
+  onCancel: () => void;
+  onSave: (location: Location) => void;
+  onDelete: (location: Location) => void;
+};
+
+// One level of the tree: its locations by name, each with its gear, then the
+// level inside it (Design.md: Location tree).
+function Tree(props: TreeProps) {
+  const { parentId, locations, active, editing, draft, busy, onDraft, onEdit, onCancel, onSave, onDelete } = props;
+  const level = locations.list.filter((l) => l.parentId === parentId);
+  if (level.length === 0) return null;
+  return (
+    <ul className={parentId === null ? 'space-y-2' : 'mt-1 space-y-2 border-l border-gray-200 pl-4'}>
+      {level.map((location) => {
+        const gear = location.itemIds
+          .map((id) => active.get(id))
+          .filter((i): i is GearItem => i !== undefined)
+          .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
+        const isEditing = editing?.id === location.id;
+        const inside = locationAndInside(locations, location.id);
+        return (
+          <li key={location.id} aria-label={location.path}>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-semibold text-gray-900">{location.name}</h3>
+              <span className="text-sm text-gray-500 tabular-nums">{itemsLabel(gear.length)}</span>
+              {!isEditing && (
+                <>
+                  <Button variant="ghost" aria-label={`Rename ${location.path}`} disabled={busy} onClick={() => onEdit(location, 'rename')}>
+                    Rename
+                  </Button>
+                  <Button variant="ghost" aria-label={`Move ${location.path}`} disabled={busy} onClick={() => onEdit(location, 'move')}>
+                    Move
+                  </Button>
+                  <Button variant="ghost" aria-label={`Delete ${location.path}`} disabled={busy} onClick={() => onDelete(location)}>
+                    Delete
+                  </Button>
+                </>
+              )}
+            </div>
+            {isEditing && (
+              <form
+                className="mt-1 flex max-w-md flex-wrap items-end gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  onSave(location);
+                }}
+              >
+                <div className="flex-1">
+                  {editing.mode === 'rename' ? (
+                    <Input label={`New name for ${location.name}`} required maxLength={60} value={draft} onChange={(e) => onDraft(e.target.value)} />
+                  ) : (
+                    <Select
+                      label={`Move ${location.name} into`}
+                      placeholder="Top level"
+                      options={locationOptions(locations).filter((o) => !inside.has(Number(o.value)))}
+                      value={draft}
+                      onChange={(e) => onDraft(e.target.value)}
+                    />
+                  )}
+                </div>
+                <Button type="submit" variant="primary" disabled={busy || (editing.mode === 'rename' && draft.trim() === '')}>
+                  Save
+                </Button>
+                <Button variant="ghost" onClick={onCancel}>
+                  Cancel
+                </Button>
+              </form>
+            )}
+            {gear.length > 0 && (
+              <ul className="mt-1 space-y-0.5 pl-4">
+                {gear.map((item) => (
+                  <li key={item.id} className="text-sm text-gray-700">
+                    <Link to={`/gear/${item.id}`} className="text-accent-600 hover:text-accent-700 hover:underline">
+                      {item.name}
+                    </Link>
+                    {item.typeName && <span className="text-gray-500"> · {item.typeName}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Tree {...props} parentId={location.id} />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+~~~
+
+Create `src/App.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { Route, Routes } from 'react-router';
+import RequireAdmin from './components/auth/RequireAdmin.tsx';
+import RequireAuth from './components/auth/RequireAuth.tsx';
+import PublicLayout from './components/PublicLayout.tsx';
+import AdminInvitesPage from './pages/admin/AdminInvitesPage.tsx';
+import AdminPage from './pages/admin/AdminPage.tsx';
+import AdminTypesPage from './pages/admin/AdminTypesPage.tsx';
+import AdminUsersPage from './pages/admin/AdminUsersPage.tsx';
+import GearListPage from './pages/gear/GearListPage.tsx';
+import ItemFormPage from './pages/gear/ItemFormPage.tsx';
+import HomePage from './pages/HomePage.tsx';
+import KitDetailPage from './pages/kits/KitDetailPage.tsx';
+import KitListPage from './pages/kits/KitListPage.tsx';
+import NewKitPage from './pages/kits/NewKitPage.tsx';
+import NotFoundPage from './pages/NotFoundPage.tsx';
+import ProfilePage from './pages/ProfilePage.tsx';
+import SetupPage from './pages/SetupPage.tsx';
+import SignInPage from './pages/SignInPage.tsx';
+import SignUpPage from './pages/SignUpPage.tsx';
+import NewTripPage from './pages/trips/NewTripPage.tsx';
+import TripDetailPage from './pages/trips/TripDetailPage.tsx';
+import TripListPage from './pages/trips/TripListPage.tsx';
+import LocationsPage from './pages/locations/LocationsPage.tsx';
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<PublicLayout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/sign-in" element={<SignInPage />} />
+        <Route path="/sign-up" element={<SignUpPage />} />
+      </Route>
+      <Route element={<RequireAuth />}>
+        <Route path="/setup" element={<SetupPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/gear" element={<GearListPage />} />
+        <Route path="/gear/new" element={<ItemFormPage />} />
+        <Route path="/gear/:itemId" element={<ItemFormPage />} />
+        <Route path="/kits" element={<KitListPage />} />
+        <Route path="/kits/new" element={<NewKitPage />} />
+        <Route path="/kits/:kitId" element={<KitDetailPage />} />
+        <Route path="/trips" element={<TripListPage />} />
+        <Route path="/trips/new" element={<NewTripPage />} />
+        <Route path="/trips/:tripId" element={<TripDetailPage />} />
+        <Route path="/locations" element={<LocationsPage />} />
+        <Route element={<RequireAdmin />}>
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/invites" element={<AdminInvitesPage />} />
+          <Route path="/admin/types" element={<AdminTypesPage />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}
+~~~
+
+Create `src/components/ui/Nav.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { Link, NavLink } from 'react-router';
+import Button from './Button.tsx';
+
+const LINKS = [
+  { to: '/gear', label: 'Gear' },
+  { to: '/kits', label: 'Kits' },
+  { to: '/trips', label: 'Trips' },
+  { to: '/locations', label: 'Locations' },
+  { to: '/profile', label: 'Profile' },
+];
+
+function linkClass({ isActive }: { isActive: boolean }): string {
+  return isActive ? 'text-sm text-gray-900 font-medium' : 'text-sm text-gray-600 hover:text-gray-900';
+}
+
+type NavProps = {
+  displayName?: string | null;
+  isAdmin?: boolean;
+  onSignOut?: () => void;
+};
+
+// Rendered once by the signed-in layout for every signed-in page (Design.md:
+// Nav). App admins also get an Admin link.
+export default function Nav({ displayName, isAdmin = false, onSignOut }: NavProps) {
+  const links = isAdmin ? [...LINKS, { to: '/admin', label: 'Admin' }] : LINKS;
+  return (
+    <nav className="bg-white border-b border-gray-200 h-11 flex items-center gap-4 px-3 sm:px-4">
+      <Link to="/" className="text-sm font-semibold text-gray-900">
+        GearForge
+      </Link>
+      {links.map((l) => (
+        <NavLink key={l.to} to={l.to} className={linkClass}>
+          {l.label}
+        </NavLink>
+      ))}
+      <div className="ml-auto flex items-center gap-4">
+        {displayName && <span className="hidden sm:inline text-sm text-gray-500">{displayName}</span>}
+        {onSignOut && (
+          <Button variant="ghost" onClick={onSignOut}>
+            Sign out
+          </Button>
+        )}
+      </div>
+    </nav>
+  );
+}
+~~~
+
+Create `src/pages/gear/ItemFormPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useId, useState, type ReactNode } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useAccount, type WeightUnit } from '../../auth/account.ts';
+import Alert from '../../components/ui/Alert.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import Input from '../../components/ui/Input.tsx';
+import MeasureInput from '../../components/ui/MeasureInput.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Pager from '../../components/ui/Pager.tsx';
+import Select from '../../components/ui/Select.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import WeightInput from '../../components/ui/WeightInput.tsx';
+import { buttonClasses } from '../../components/ui/buttonStyles.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { filterQuery, pageOf, readFilter } from '../../lib/gearFilter.ts';
+import {
+  countItemEntries,
+  createItem,
+  deleteItem,
+  loadItem,
+  loadItems,
+  setItemArchived,
+  updateItem,
+  type GearItem,
+  type TraitValue,
+} from '../../lib/items.ts';
+import { loadLocations, locationOptions, type Locations } from '../../lib/locations.ts';
+import { amountToInput, cmToInput, inputToAmount, inputToCm, lengthInputUnit } from '../../lib/measure.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import {
+  CONSUMABLE_TYPE_KEYS,
+  FIELD_GROUPS,
+  loadVocabulary,
+  type TraitDef,
+  type Vocabulary,
+} from '../../lib/vocabulary.ts';
+
+// One-line hints at the point of use, by trait key.
+const HINTS: Record<string, string> = {
+  weight: 'Leave it empty if you haven’t weighed it yet.',
+  consumable: 'Used up on a trip, like food or fuel. It counts toward consumable weight, not base weight.',
+  condition: 'How it is now. Archive it when it’s out of use for good.',
+  expires_on: 'For food, fuel, first aid and batteries.',
+  manual_url: 'A link to the manual or the maker’s product page.',
+};
+
+// The manual field's value as a link, only for a web address (http or https),
+// never anything else a browser would follow, such as a javascript: link.
+function webAddress(value: TraitValue | null): string | null {
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function Back({ listPath }: { listPath: string }) {
+  return (
+    <ButtonLink to={listPath} variant="ghost">
+      ← Back to gear
+    </ButtonLink>
+  );
+}
+
+export default function ItemFormPage() {
+  const { itemId } = useParams();
+  const id = itemId === undefined ? null : Number(itemId);
+  // The gear list's filter comes along in the address: Previous and Next
+  // page through exactly that list, and every way back returns to it.
+  const [params] = useSearchParams();
+  const filter = readFilter(params);
+  const query = filterQuery(filter);
+  const listPath = `/gear${query}`;
+  const load = useCallback(async () => {
+    const [vocabulary, locations] = await Promise.all([loadVocabulary(), loadLocations()]);
+    const isExisting = id !== null && Number.isInteger(id);
+    const [item, items] = isExisting ? await Promise.all([loadItem(id), loadItems()]) : [null, []];
+    return { vocabulary, locations, item, items };
+  }, [id]);
+  const { state } = useLoad(load);
+
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status === 'error') return <Alert tone="danger">This item couldn't be loaded: {state.error}</Alert>;
+  if (id !== null && !state.data.item) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Item not found" back={<Back listPath={listPath} />} />
+        <EmptyState title="There's no such item in your gear." description="Go back to your gear list and pick one from there." />
+      </div>
+    );
+  }
+  const page = state.data.item ? pageOf(state.data.items, filter, state.data.item.id) : null;
+  const pager = page && (
+    <Pager
+      position={page.position}
+      total={page.total}
+      previousTo={page.previousId === null ? null : `/gear/${page.previousId}${query}`}
+      nextTo={page.nextId === null ? null : `/gear/${page.nextId}${query}`}
+    />
+  );
+  return (
+    <ItemForm
+      key={id ?? 'new'}
+      vocabulary={state.data.vocabulary}
+      locations={state.data.locations}
+      item={state.data.item}
+      listPath={listPath}
+      pager={pager}
+    />
+  );
+}
+
+type FieldProps = {
+  trait: TraitDef;
+  value: TraitValue | null;
+  unit: WeightUnit;
+  onChange: (value: TraitValue | null, isValid?: boolean) => void;
+};
+
+// One trait's field, chosen by its data type (spec: the type's fields appear
+// once it is chosen).
+function TraitField({ trait, value, unit, onChange }: FieldProps) {
+  const hint = HINTS[trait.key];
+  if (trait.dataType === 'number' && trait.key === 'weight') {
+    return (
+      <WeightInput
+        label={trait.label}
+        unit={unit}
+        initialGrams={typeof value === 'number' ? value : null}
+        help={hint}
+        onChange={({ grams, isValid }) => onChange(grams, isValid)}
+      />
+    );
+  }
+  if (trait.dataType === 'number' && (trait.key === 'length' || trait.unit !== null)) {
+    const isLength = trait.key === 'length';
+    const stored = typeof value === 'number' ? value : null;
+    return (
+      <MeasureInput
+        label={trait.label}
+        suffix={isLength ? lengthInputUnit(unit) : (trait.unit ?? '')}
+        initialText={isLength ? cmToInput(stored, unit) : amountToInput(stored)}
+        parse={(text) => (isLength ? inputToCm(text, unit) : inputToAmount(text))}
+        help={hint}
+        onChange={(next) => onChange(next.value, next.isValid)}
+      />
+    );
+  }
+  if (trait.dataType === 'option') {
+    return (
+      <Select
+        label={trait.label}
+        placeholder="—"
+        options={trait.options.map((o) => ({ value: o, label: o }))}
+        value={typeof value === 'string' ? value : ''}
+        help={hint}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    );
+  }
+  if (trait.dataType === 'boolean') {
+    return (
+      <div>
+        <Checkbox label={trait.label} checked={value === true} onChange={(e) => onChange(e.target.checked)} />
+        {hint && <p className="mt-1 text-sm text-gray-500">{hint}</p>}
+      </div>
+    );
+  }
+  const input = (
+    <Input
+      label={trait.label}
+      type={trait.dataType === 'number' ? 'number' : trait.dataType === 'date' ? 'date' : 'text'}
+      value={value === null || typeof value === 'boolean' ? '' : String(value)}
+      help={hint}
+      onChange={(e) => {
+        const text = e.target.value;
+        if (trait.dataType !== 'number') onChange(text);
+        else onChange(text.trim() === '' ? null : Number(text), text.trim() === '' || Number.isFinite(Number(text)));
+      }}
+    />
+  );
+  const href = trait.key === 'manual_url' ? webAddress(value) : null;
+  if (href === null) return input;
+  return (
+    <div className="space-y-1">
+      {input}
+      <a href={href} target="_blank" rel="noopener noreferrer" className={buttonClasses('ghost')}>
+        Open link
+      </a>
+    </div>
+  );
+}
+
+type GroupProps = { title: string; children: ReactNode };
+
+// One group of fields under its heading (Design.md: Layout, field groups).
+function FieldGroup({ title, children }: GroupProps) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="space-y-3 pt-1">
+      <h3 id={id} className="text-sm font-semibold text-gray-900">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+type ItemFormProps = { vocabulary: Vocabulary; locations: Locations; item: GearItem | null; listPath: string; pager: ReactNode };
+
+function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProps) {
+  const { weightUnit } = useAccount();
+  const navigate = useNavigate();
+  const [typeId, setTypeId] = useState<number | null>(item?.typeId ?? null);
+  const [name, setName] = useState(item?.name ?? '');
+  const [values, setValues] = useState<Record<string, TraitValue | null>>(item?.values ?? {});
+  // The item's one location (spec 2026-11-28); a new item starts with none.
+  const [locationId, setLocationId] = useState<number | null>(item ? (locations.ofItem.get(item.id) ?? null) : null);
+  const [invalid, setInvalid] = useState<Set<string>>(new Set());
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState<number | null>(null);
+
+  const type = vocabulary.types.find((t) => t.id === typeId) ?? null;
+  const grouped = new Set(FIELD_GROUPS.flatMap((g) => g.keys));
+  const field = (trait: TraitDef) => (
+    <TraitField
+      key={trait.key}
+      trait={trait}
+      unit={weightUnit}
+      value={values[trait.key] ?? null}
+      onChange={(value, isValid) => setValue(trait.key, value, isValid)}
+    />
+  );
+  // Only the chosen type's fields count: a field the type doesn't offer isn't shown, so its mark can't hold Save back.
+  const canSave = type !== null && name.trim() !== '' && type.traits.every((t) => !invalid.has(t.key)) && !busy;
+
+  function chooseType(next: string) {
+    const nextType = vocabulary.types.find((t) => String(t.id) === next) ?? null;
+    setTypeId(nextType?.id ?? null);
+    // A field the new type doesn't offer disappears, and so does its invalid mark: shown again later, it starts empty and valid.
+    setInvalid((s) => new Set([...s].filter((key) => nextType?.traits.some((t) => t.key === key))));
+    // The add form pre-ticks consumable for food, fuel and water.
+    if (!item && nextType) setValues((v) => ({ ...v, consumable: CONSUMABLE_TYPE_KEYS.has(nextType.key) }));
+  }
+
+  function setValue(key: string, value: TraitValue | null, isValid = true) {
+    setValues((v) => ({ ...v, [key]: value }));
+    setInvalid((s) => {
+      const next = new Set(s);
+      if (isValid) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  function save() {
+    if (!type) return;
+    void run(async () => {
+      const draft = { name, type, values, locationId };
+      if (item) await updateItem(item, draft);
+      else await createItem(draft);
+      navigate(listPath);
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title={item ? item.name : 'Add item'} back={<Back listPath={listPath} />} />
+      {pager}
+      <div className="max-w-md space-y-4">
+        <Card>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save();
+            }}
+          >
+            {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+            <Select
+              label="Type"
+              placeholder="Choose a type first"
+              options={vocabulary.types.map((t) => ({ value: String(t.id), label: t.name }))}
+              value={typeId === null ? '' : String(typeId)}
+              onChange={(e) => chooseType(e.target.value)}
+              help={type ? undefined : 'The type decides which fields the item has.'}
+            />
+            {type && (
+              <>
+                <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
+                <Select
+                  label="Location"
+                  placeholder="—"
+                  options={locationOptions(locations)}
+                  value={locationId === null ? '' : String(locationId)}
+                  help="Where it’s kept. Add locations on the Locations page."
+                  onChange={(e) => setLocationId(e.target.value === '' ? null : Number(e.target.value))}
+                />
+                {type.traits.filter((t) => !grouped.has(t.key)).map(field)}
+                {FIELD_GROUPS.map((group) => {
+                  const traits = type.traits.filter((t) => group.keys.includes(t.key));
+                  return traits.length === 0 ? null : (
+                    <FieldGroup key={group.title} title={group.title}>
+                      {traits.map(field)}
+                    </FieldGroup>
+                  );
+                })}
+              </>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" variant="primary" disabled={!canSave}>
+                {item ? 'Save' : 'Add item'}
+              </Button>
+              <ButtonLink to={listPath} variant="ghost">
+                Cancel
+              </ButtonLink>
+            </div>
+          </form>
+        </Card>
+        {item && (
+          <Card>
+            <div className="space-y-3">
+              <p className="text-sm text-gray-500">
+                {item.isActive
+                  ? 'Archived gear is kept but hidden, and drops out of every kit and trip, past trips included.'
+                  : 'This item is archived: it is hidden and is on no kit or trip.'}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      await setItemArchived(item.id, item.isActive);
+                      navigate(listPath);
+                    })
+                  }
+                >
+                  {item.isActive ? 'Archive' : 'Unarchive'}
+                </Button>
+                <Button
+                  variant="danger"
+                  disabled={busy}
+                  onClick={() =>
+                    void countItemEntries(item.id).then(setConfirming, (err: unknown) => setError(errorMessage(err)))
+                  }
+                >
+                  Delete
+                </Button>
+              </div>
+            </div>
+          </Card>
+        )}
+      </div>
+      {item && (
+        <ConfirmDialog
+          open={confirming !== null}
+          title={`Delete ${item.name}?`}
+          confirmLabel="Delete"
+          busy={busy}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() =>
+            void run(async () => {
+              await deleteItem(item.id);
+              navigate(listPath);
+            })
+          }
+        >
+          {confirming === 0
+            ? 'It isn’t on any kit or trip. This can’t be undone.'
+            : `It is on ${confirming} ${confirming === 1 ? 'kit or trip' : 'kits and trips'}, and will be removed from ${
+                confirming === 1 ? 'it' : 'them'
+              }. This can’t be undone.`}
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/gear/GearListPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { useAccount } from '../../auth/account.ts';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import Chip from '../../components/ui/Chip.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import Input from '../../components/ui/Input.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { SortTh, TBody, THead, Table, Td, Th, Tr, type SortDirection } from '../../components/ui/Table.tsx';
+import {
+  filterItems,
+  filterParams,
+  filterQuery,
+  readFilter,
+  shownItems,
+  type GearFilter,
+  type GearSort,
+} from '../../lib/gearFilter.ts';
+import { isConsumable, itemText, itemWeight, loadItems } from '../../lib/items.ts';
+import { itemLocationPath, loadLocations } from '../../lib/locations.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatWeight } from '../../lib/weight.ts';
+
+export default function GearListPage() {
+  const { weightUnit } = useAccount();
+  // The gear, and the locations for its Location column (spec 2026-11-28).
+  const load = useCallback(async () => {
+    const [items, locations] = await Promise.all([loadItems(), loadLocations()]);
+    return { items, locations };
+  }, []);
+  const { state } = useLoad(load);
+  // The filter and the sort are kept in the address too, so an item's page can page
+  // through the same list (Previous and Next) and the back link returns to
+  // it. The page reads it from state, so a chip or a keystroke shows at once
+  // (the address catches up a moment later); whenever the address changes,
+  // including some other way (the Gear link in the nav), the state follows it.
+  const [params, setParams] = useSearchParams();
+  const query = params.toString();
+  const [seenQuery, setSeenQuery] = useState(query);
+  const [filter, setFilterState] = useState<GearFilter>(() => readFilter(params));
+  if (seenQuery !== query) {
+    setSeenQuery(query);
+    setFilterState(readFilter(params));
+  }
+  const { typeKey, search, showArchived, sort, desc } = filter;
+  function setFilter(change: Partial<GearFilter>) {
+    const next = { ...filter, ...change };
+    setFilterState(next);
+    setParams(filterParams(next), { replace: true });
+  }
+  // A header sorts by its column, ascending; the sorted column's header
+  // reverses it. The filter stays as it is.
+  function sortedBy(column: GearSort): SortDirection | null {
+    if (sort !== column) return null;
+    return desc ? 'descending' : 'ascending';
+  }
+  function sortBy(column: GearSort) {
+    setFilter(sort === column ? { desc: !desc } : { sort: column, desc: false });
+  }
+
+  const items = state.status === 'ready' ? state.data.items : [];
+  const locations = state.status === 'ready' ? state.data.locations : null;
+  // One chip per type the shown gear uses, by name.
+  const byKey = new Map<string, string>();
+  for (const i of shownItems(items, filter)) if (i.typeKey && i.typeName) byKey.set(i.typeKey, i.typeName);
+  const types = [...byKey].sort((a, b) => a[1].localeCompare(b[1]));
+  const rows = filterItems(items, filter);
+  const itemQuery = filterQuery(filter);
+
+  const addItem = (
+    <ButtonLink to="/gear/new" variant="primary">
+      Add item
+    </ButtonLink>
+  );
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="My gear" actions={addItem} />
+      {state.status === 'loading' && <Spinner />}
+      {state.status === 'error' && <Alert tone="danger">Your gear couldn't be loaded: {state.error}</Alert>}
+      {state.status === 'ready' && items.length === 0 && (
+        <EmptyState title="No gear yet." description="Add your first item." action={addItem} />
+      )}
+      {state.status === 'ready' && items.length > 0 && (
+        <>
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="w-full sm:w-64">
+              <Input label="Search by name" type="search" value={search} onChange={(e) => setFilter({ search: e.target.value })} />
+            </div>
+            <Checkbox label="Show archived" checked={showArchived} onChange={(e) => setFilter({ showArchived: e.target.checked })} />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Chip selected={typeKey === null} onClick={() => setFilter({ typeKey: null })}>
+              All
+            </Chip>
+            {types.map(([key, name]) => (
+              <Chip key={key} selected={typeKey === key} onClick={() => setFilter({ typeKey: typeKey === key ? null : key })}>
+                {name}
+              </Chip>
+            ))}
+          </div>
+          {rows.length === 0 ? (
+            <EmptyState title="Nothing matches." description="Clear the search, or pick another type." />
+          ) : (
+            <Table>
+              <THead>
+                <SortTh sorted={sortedBy('name')} onSort={() => sortBy('name')}>
+                  Name
+                </SortTh>
+                <SortTh sorted={sortedBy('type')} onSort={() => sortBy('type')}>
+                  Type
+                </SortTh>
+                <SortTh sorted={sortedBy('brand')} onSort={() => sortBy('brand')}>
+                  Brand
+                </SortTh>
+                <Th>Location</Th>
+                <SortTh numeric sorted={sortedBy('weight')} onSort={() => sortBy('weight')}>
+                  Weight
+                </SortTh>
+                <Th />
+              </THead>
+              <TBody>
+                {rows.map((item) => (
+                  <Tr key={item.id}>
+                    <Td>
+                      <Link to={`/gear/${item.id}${itemQuery}`} className="text-accent-600 hover:text-accent-700 hover:underline">
+                        {item.name}
+                      </Link>
+                    </Td>
+                    <Td>{item.typeName ?? ''}</Td>
+                    <Td>{itemText(item, 'brand')}</Td>
+                    <Td>{(locations && itemLocationPath(locations, item.id)) ?? '—'}</Td>
+                    <Td numeric>{formatWeight(itemWeight(item), weightUnit)}</Td>
+                    <Td>
+                      <div className="flex flex-wrap gap-2">
+                        {isConsumable(item) && <Badge tone="accent">consumable</Badge>}
+                        {itemWeight(item) === null && <Badge tone="warning">no weight</Badge>}
+                        {!item.isActive && <Badge tone="neutral">archived</Badge>}
+                      </div>
+                    </Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `docs/superpowers/Design.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~markdown
+# GearForge design system (v1 prototyping look)
+
+The visual source of truth for GearForge v1. Every component, whether written by hand or by the loop, follows this file. Nothing outside it adds new colours, spacing values or component patterns. If something isn't covered here, add it here first, then use it (see `style-task.md`).
+
+**Status: a prototyping look** (Shawn, 2026-11-15). It is dense and text-first, like a well-made spreadsheet. GearForge gets a fresh, real visual design of its own once the framework is built. Until then this file is binding.
+
+Based on MyGear's `Design.MD` (same palette, same four button variants), with three changes:
+- **Density:** the whitespace is tightened.
+- **Tailwind v4:** the tokens live in CSS.
+- **GearForge's own patterns:** lists, kits, trips and weights.
+
+**Stack:** React 19, TypeScript, Tailwind CSS v4 (`@tailwindcss/vite`).
+
+## Principles
+
+- **Dense, not cramped.** Tight rows and small gaps, so a trip with 40 items fits on one laptop screen without scrolling. Body text stays at `text-sm` (14px); nothing a person reads in running text is smaller.
+- **Neutral first, colour second.** The UI is mostly gray, white and black. Colour is for the one accent and for semantic states.
+- **Numbers line up.** Every weight, quantity and count is right-aligned, in `tabular-nums`.
+- **One way to do each thing.** One button, one input, one table, one list row. Never two components that do the same job differently.
+- **Boring is correct.** No gradients, no animation for its own sake, no shadows on everything.
+
+## Colour tokens
+
+In `src/index.css`, after `@import "tailwindcss";`. Tailwind v4 reads these as utilities (`bg-accent-600`, `text-gray-500`, …). The `gray` scale replaces Tailwind's default gray.
+
+```css
+@theme {
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f4f4f5;
+  --color-gray-200: #e4e4e7;
+  --color-gray-300: #d4d4d8;
+  --color-gray-400: #a1a1aa;
+  --color-gray-500: #71717a;
+  --color-gray-600: #52525b;
+  --color-gray-700: #3f3f46;
+  --color-gray-800: #27272a;
+  --color-gray-900: #18181b;
+
+  --color-accent-50: #eff6ff;
+  --color-accent-100: #dbeafe;
+  --color-accent-400: #60a5fa;
+  --color-accent-500: #3b82f6;
+  --color-accent-600: #2563eb;
+  --color-accent-700: #1d4ed8;
+
+  --color-success-50: #f0fdf4;
+  --color-success-100: #dcfce7;
+  --color-success-500: #22c55e;
+  --color-success-700: #15803d;
+  --color-warning-50: #fffbeb;
+  --color-warning-100: #fef3c7;
+  --color-warning-500: #f59e0b;
+  --color-warning-700: #b45309;
+  --color-danger-50: #fef2f2;
+  --color-danger-100: #fee2e2;
+  --color-danger-500: #ef4444;
+  --color-danger-700: #b91c1c;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+}
+```
+
+**Usage**
+- **Page background:** `bg-gray-50`. Content surfaces are `bg-white`.
+- **Text:** primary `text-gray-900`, body `text-gray-700`, muted `text-gray-500`.
+- **Borders and dividers:** `border-gray-200`.
+- **Primary actions and links:** `accent-600`, hover `accent-700`.
+- **Never** use a raw hex value or a Tailwind colour outside this palette (no `blue-500`, `red-400`, `bg-[#…]`).
+
+## Typography
+
+| Role | Classes |
+|---|---|
+| Page title (h1) | `text-xl font-semibold text-gray-900` |
+| Section title (h2) | `text-base font-semibold text-gray-900` |
+| Group heading (h3) | `text-sm font-semibold text-gray-900` |
+| Body text | `text-sm text-gray-700` |
+| Muted or help text | `text-sm text-gray-500` |
+| Form label | `text-sm font-medium text-gray-700` |
+| Table header, badge, small caption | `text-xs` (the only places `text-xs` is used) |
+| Numbers (weights, quantities, counts) | add `tabular-nums text-right` |
+
+Use Tailwind's default line height.
+
+## Spacing
+
+Use only Tailwind's default scale: `0.5` = 2px, `1` = 4px, `1.5` = 6px, `2` = 8px, `3` = 12px, `4` = 16px, `6` = 24px. **No arbitrary values** (`p-[13px]`).
+
+| Where | Classes |
+|---|---|
+| Page container | `max-w-6xl mx-auto px-3 sm:px-4 py-4` |
+| Between page sections | `space-y-4` |
+| Inside a card or panel | `p-3` |
+| Between form fields | `space-y-3` |
+| Label to input | `mb-1` |
+| Button | `px-3 py-1.5` |
+| Input | `px-2 py-1.5` |
+| Table cell | `px-2 py-1` |
+| Between inline items (chips, buttons) | `gap-2` |
+
+## Radius and elevation
+
+- `rounded` (4px) for buttons, inputs, cards and panels. `rounded-full` only for badges.
+- **No shadows**, except `shadow-lg` on the confirm dialog's panel, so it stands off the page.
+
+## Components
+
+All of these live in `src/components/ui/`, one component per file, and are the only way to draw these things. Pages compose them; pages never restyle them.
+
+### Button (`Button.tsx`)
+
+Four variants only. Prop `variant`: `primary` | `secondary` | `danger` | `ghost`. Prop `size` is not offered.
+
+```
+primary:   bg-accent-600 text-white hover:bg-accent-700
+secondary: bg-white text-gray-700 border border-gray-300 hover:bg-gray-50
+danger:    bg-white text-danger-700 border border-danger-500 hover:bg-danger-50
+ghost:     text-accent-600 hover:text-accent-700 hover:underline (no padding, border or background)
+all but ghost: px-3 py-1.5 rounded text-sm font-medium
+all:       disabled:opacity-50 disabled:cursor-not-allowed
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+```
+
+Use Primary for the one main action on a screen, Secondary for everything else, Danger for destructive actions (delete, remove), and Ghost for low-emphasis ones (cancel, "tick all").
+
+### Button link (`ButtonLink.tsx`)
+
+A react-router `Link` drawn exactly like a Button, with the same four variants (the classes live in `buttonStyles.ts`, shared by both). Use it whenever the action **goes to another page** ("Add item", "New kit", "← Back to kits"), and Button when it **does something** on this page. Navigation is always a real link, so every page can be reached by `<a href>` (the loop's console check follows links, never buttons).
+
+**A link out of GearForge** (only the manual link on the gear form) is a plain `<a href target="_blank" rel="noopener noreferrer">` with the ghost Button classes (`buttonClasses('ghost')`), labelled "Open link". It is shown only for an `http:` or `https:` address; any other value (a `javascript:` link, a bare word) shows no link.
+
+### Input, Select and Textarea (`Input.tsx`, `Select.tsx`, `Textarea.tsx`)
+
+```
+label:  block text-sm font-medium text-gray-700 mb-1
+field:  w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900
+        placeholder:text-gray-400
+        focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500
+error:  border-danger-500, and a text-sm text-danger-700 message below (mt-1)
+help:   text-sm text-gray-500 below (mt-1)
+```
+
+Each takes `label`, `error` and `help` props and wires `id`/`htmlFor` itself. Any field whose purpose isn't obvious from its label gets a `help` line: a hint at the point of use, never a paragraph.
+
+### WeightInput (`WeightInput.tsx`)
+
+A number field with the user's unit shown at its right edge (`g`, or `oz`). The user types in their unit; the component reports **grams** (an integer) to its parent. Same field classes as Input. Empty means "no weight".
+
+### MeasureInput (`MeasureInput.tsx`)
+
+A number field with its unit shown at its right edge, for every number trait except weight: `USD` (purchase price), `L` (packed volume), and `cm` or `in` for length, by the user's unit setting. Same markup and field classes as WeightInput (`pr-12` for the longer units). The parent gives the text to start with and a `parse` function from `src/lib/measure.ts`, which turns what the user typed into the stored number (a length always in **centimetres**, to one decimal) or `'invalid'`, shown as the same error line as WeightInput. Empty means "no value". Weight keeps WeightInput.
+
+### Checkbox (`Checkbox.tsx`)
+
+```
+wrapper: inline-flex items-center gap-2 text-sm text-gray-700
+box:     h-4 w-4 rounded border-gray-300 accent-accent-600
+         focus:outline-none focus:ring-2 focus:ring-accent-500
+```
+
+Always the shared `<Checkbox label="…" />`. A bare `<input type="checkbox">` is never written in a page.
+
+### Card (`Card.tsx`)
+
+`bg-white border border-gray-200 rounded p-3`. Use cards only where something must stand apart (a form, a summary). Lists and tables sit straight on a white panel, not in nested cards.
+
+### Table (`Table.tsx`: `Table`, `Th`, `Td`)
+
+```
+table:      w-full text-sm bg-white border border-gray-200 rounded
+header row: bg-gray-50 text-xs font-medium text-gray-500 uppercase tracking-wide
+cells:      px-2 py-1 text-left, numeric cells text-right tabular-nums
+rows:       divide-y divide-gray-200, hover:bg-gray-50
+```
+
+`Table.tsx` exports `Table`, `THead`, `TBody`, `Tr`, `Th`, `SortTh` and `Td`. `Th`, `SortTh` and `Td` take `numeric` to right-align. The table scrolls sideways inside its own `overflow-x-auto` wrapper at phone width; the page never does.
+
+**Sortable headers (`SortTh`, v1.2).** A column that sorts the table has `SortTh` in place of `Th`. Its label is a button in the header's own type (no padding, border or background), with an arrow after it:
+
+```
+button: inline-flex items-center gap-1 uppercase tracking-wide hover:text-gray-700
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+arrow:  ▲ ascending, ▼ descending, text-gray-700, aria-hidden; invisible when the column isn't sorted (so headers don't shift)
+```
+
+The sorted header carries `aria-sort` (`ascending` or `descending`); the others carry none. Clicking a header sorts by that column, ascending; clicking the sorted header reverses it. The sort lives in the address with the page's filter (My gear), so paging follows it. A sort is a button, never a link: it changes this page, it doesn't go to another one.
+
+### List row (`ListRow.tsx`)
+
+One item on a kit or trip. A single line at every width over 400px:
+
+```
+row:  flex items-center gap-2 px-2 py-1 text-sm hover:bg-gray-50
+      [checkbox, trip only] [name, flex-1, truncate] [quantity] [weight] [badges] [row action]
+```
+
+Quantity and weight are right-aligned and `tabular-nums`, in fixed-width columns (`w-10` and `w-20`), so the columns line up down the list.
+
+### Location tree (on the Locations page)
+
+Locations nested as lists, one level inside another (v1.4):
+
+```
+level:     ul space-y-2; a nested level adds mt-1 border-l border-gray-200 pl-4
+location:  li aria-label="<its path>"
+  line:    flex flex-wrap items-center gap-2
+           [name: h3, Group heading] [count: text-sm text-gray-500 tabular-nums, "3 items"]
+           [Rename] [Move] [Delete]: Button ghost, each with aria-label "<action> <path>"
+  editing: an inline form (mt-1 flex max-w-md flex-wrap items-end gap-2): a name Input or an
+           "into" Select ("Top level" first), then Save (primary) and Cancel (ghost)
+  gear:    ul mt-1 space-y-0.5 pl-4; each item a link (the ghost link colours) and its type in text-gray-500
+```
+
+A path is the names from the top joined with " › " ("Garage › Shelf 2 › Blue bin"), and every picker lists locations by path. Deleting a location always asks first (Confirm dialog), saying what happens to its gear and to the locations inside it.
+
+### Group header (`GroupHeader.tsx`)
+
+The heading over one kit's rows on a trip, or over "Trip only":
+
+```
+flex items-center gap-2 bg-gray-50 border-y border-gray-200 px-2 py-1
+  [name: text-sm font-semibold text-gray-900, flex-1] [ticked count "4/6": text-xs text-gray-500 tabular-nums]
+  [Tick all: Button ghost]
+```
+
+### Weight summary (`WeightSummary.tsx`)
+
+The totals strip at the top of a kit or trip:
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-gray-500, value font-semibold text-gray-900 tabular-nums
+  order: Total, Base, Worn, Consumables
+  if unweighed_count > 0: text-warning-700 "3 items have no weight"
+```
+
+Weights are formatted by one shared helper (`src/lib/weight.ts`):
+- **metric:** grams below 1,000 g ("850 g"), kilograms with one decimal from there ("11.4 kg");
+- **imperial:** ounces below 16 oz, with one decimal ("12.3 oz"), then pounds and ounces ("3 lb 4.1 oz").
+
+### Badge (`Badge.tsx`)
+
+`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium`. Tones:
+- `neutral` (`bg-gray-100 text-gray-700`) for **worn** and **archived**;
+- `accent` (`bg-accent-50 text-accent-700`) for **consumable**;
+- `warning` (`bg-warning-50 text-warning-700`) for **no weight**.
+
+On the admin pages (v1.1): `accent` for **admin** and a **pending** invite, `warning` for **suspended** and a **revoked** invite, `neutral` for a **used** invite.
+
+### Figures (`Figures.tsx`)
+
+A strip of labelled counts, laid out exactly like the weight summary: the admin report's totals (v1.1).
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-gray-500, value font-semibold text-gray-900 tabular-nums
+```
+
+Prop `figures`: a list of `{ label, value }`. Weights never go in it (they are the weight summary's).
+
+### Chip (`Chip.tsx`)
+
+A filter that is switched on or off, such as a type on My gear. A row of chips sits in `flex flex-wrap gap-2`, and one of them ("All") clears the filter.
+
+```
+base:     inline-flex items-center rounded-full border px-2 py-0.5 text-sm
+          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+on:       bg-accent-50 border-accent-500 text-accent-700
+off:      bg-white border-gray-300 text-gray-700 hover:bg-gray-50
+```
+
+It is a button with `aria-pressed`. Never use a chip for navigation (that is a ButtonLink) or for an action.
+
+### Alert (`Alert.tsx`)
+
+```
+base:    rounded border p-2 text-sm
+info:    bg-accent-50 border-accent-100 text-accent-700
+success: bg-success-50 border-success-100 text-success-700
+warning: bg-warning-50 border-warning-100 text-warning-700
+danger:  bg-danger-50 border-danger-100 text-danger-700
+```
+
+### Empty state (`EmptyState.tsx`)
+
+`py-6 text-center`, with the title in `text-sm font-medium text-gray-900` and the description in `text-sm text-gray-500 mt-1`. The action, if any, is a Button at `mt-3`. It always says what to do next ("No gear yet. Add your first item.").
+
+### Spinner (`Spinner.tsx`)
+
+One inline spinner, `h-4 w-4` in `text-gray-400`, with "Loading…" beside it in `text-sm text-gray-500`. There is no other loading pattern.
+
+### Confirm dialog (`ConfirmDialog.tsx`)
+
+```
+overlay: fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4
+panel:   w-full max-w-md rounded bg-white p-4 shadow-lg
+title:   text-base font-semibold text-gray-900
+body:    mt-2 text-sm text-gray-600
+actions: mt-4 flex justify-end gap-2: [Cancel: secondary] [Confirm]
+```
+
+Every delete confirms first and says what else is affected ("Delete Cook kit? It is used by 2 trips."). Confirm is Danger for destructive actions and Primary otherwise. Escape cancels. Never `window.confirm`.
+
+### Pager (`Pager.tsx`)
+
+Previous and next through a list, above an item's form (v1.1): "← Previous · 3 of 27 · Next →".
+
+```
+flex flex-wrap items-center gap-2 text-sm
+  [← Previous: ButtonLink ghost] [· text-gray-500] [3 of 27: text-gray-500 tabular-nums] [·] [Next →: ButtonLink ghost]
+```
+
+Previous and Next are links (so the console check can follow them). At either end that one is a disabled ghost Button instead: no wrap-around. The links keep the list's filter in the address, so paging follows the list the person came from.
+
+### Page header (`PageHeader.tsx`)
+
+The top of every signed-in page:
+
+```
+[back: optional "← Back to …" ButtonLink ghost, mb-1]
+flex flex-wrap items-center gap-2
+  [h1: flex-1 text-xl font-semibold text-gray-900] [actions: flex flex-wrap items-center gap-2]
+```
+
+Props: `title`, `back` and `actions`. The page's one Primary action goes in `actions`.
+
+### Nav (`Nav.tsx`)
+
+```
+bar:    bg-white border-b border-gray-200 h-11 flex items-center gap-4 px-3 sm:px-4
+title:  text-sm font-semibold text-gray-900 ("GearForge")
+links:  text-sm text-gray-600 hover:text-gray-900; active: text-gray-900 font-medium
+right:  the display name (text-sm text-gray-500) and Sign out (Button ghost)
+```
+
+Links: Gear, Kits, Trips, Locations (v1.4), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The authenticated layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own). A detail page also has a "← Back to …" ghost link above its title.
+
+## Layout
+
+- **Every signed-in page:** Nav, then the page container with the h1 at the top, and the page's main action (a Primary button) on the same line as the h1, at the right.
+- **Forms and settings:** single column, `max-w-md`.
+- **Field groups on a form:** fields that belong together (on the gear form: Purchase and condition, Expiry, Size and material) sit after the main fields in a `<section aria-labelledby>` with a Group heading (h3, Typography) and `space-y-3 pt-1`. A group with no fields shows no heading.
+- **Lists (gear, kits, trips):** full container width, a Table or a panel of List rows.
+- **Phone width:** everything stacks to one column. A table scrolls inside its wrapper, and the page body never scrolls sideways.
+
+## What not to do
+
+- No arbitrary Tailwind values (`p-[17px]`, `text-[15px]`, `bg-[#…]`).
+- No colours outside the palette, including Tailwind's defaults (`blue-500`, `red-400`).
+- No shadows other than the dialog's.
+- No `text-xs` for anything a person reads as body text.
+- No second component that does an existing component's job.
+~~~
+
+Create `CONTEXT.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~markdown
+# GearForge
+
+A private, text-first gear list and trip packing planner for long-distance paddlers and backpackers, built on the ForgeDB item model. Each person keeps their own gear, groups it into kits, and plans trips from those kits.
+
+## Gear
+
+**Item**:
+One piece of gear a person owns, such as a tent, a stove or a bag of food.
+_Avoid_: product, equipment, gear piece
+
+**Type**:
+The kind of thing an item is (tent, stove, food). Every item has one main type.
+_Avoid_: category, item type
+
+**Trait**:
+A named property an item or list entry can carry, such as weight, brand, or worn. Users see traits as an item's fields.
+_Avoid_: attribute, field (in code and docs), spec
+
+**Vocabulary**:
+The fixed set of types, traits and list kinds GearForge ships with. Users don't edit it in v1.
+_Avoid_: taxonomy, categories
+
+**Consumable**:
+An item that gets used up on a trip, such as food, fuel or water. It belongs to the item, so it's the same on every list.
+_Avoid_: disposable, supplies
+
+**Archived**:
+An item or list that is kept but hidden. An archived item or kit drops out of every trip, past trips included.
+_Avoid_: deleted, inactive, retired
+
+**Location**:
+A place gear is kept: a garage, a shelf, a bin. Locations nest (Garage › Shelf 2 › Blue bin), and each item has at most one. Shown by its path.
+_Avoid_: place, storage, bin (as the general word), collection (outside ForgeDB code)
+
+## Lists
+
+**List**:
+Either a kit or a trip: a named group of items and kits.
+_Avoid_: collection (outside ForgeDB code)
+
+**Kit**:
+A reusable group of items and other kits that is packed together, such as a base kit or a cook kit. A kit is linked into trips, never copied, so changing a kit changes every trip that uses it.
+_Avoid_: set, bundle, loadout, template
+
+**Trip**:
+The packing list for one outing. It links kits and holds trip-only items. A trip never sits inside another list.
+_Avoid_: packing list, manifest, outing, plan
+
+**List entry**:
+One item's place on one list, with that place's quantity and its worn setting.
+_Avoid_: line, link, membership, row
+
+**Quantity**:
+How many of an item a list entry stands for, such as 2 fuel canisters. It is always at least 1.
+_Avoid_: count, amount
+
+**Worn**:
+A list entry for something carried on the body (boots, a rain jacket), so it doesn't count toward base weight. It belongs to the list entry, not the item.
+_Avoid_: on-body, wearing
+
+**Trip-only item**:
+An item added straight to a trip instead of coming from a kit. If the same item is also in one of the trip's kits, the trip-only entry wins for that trip.
+_Avoid_: extra, override, one-off
+
+## Packing
+
+**Ticked**:
+An item marked as packed on one particular trip. Ticking on one trip never affects another trip, even one that uses the same kit.
+_Avoid_: checked (in the UI), packed, done
+
+**Tick all**:
+Ticking every item shown under one kit's heading on a trip, all at once.
+_Avoid_: check kit, select all
+
+## Weight
+
+**Total weight**:
+Everything on a trip or kit: each entry's weight multiplied by its quantity.
+_Avoid_: pack weight, gross weight
+
+**Base weight**:
+Total weight minus worn weight and consumable weight. It's the number backpackers compare between setups.
+_Avoid_: dry weight, skin-out weight
+
+**Worn weight**:
+The weight of the worn entries.
+
+**Consumable weight**:
+The weight of consumable items that aren't worn. A worn consumable counts only as worn.
+
+**Unweighed item**:
+An item with no weight entered. It's counted on screen so totals are never silently short.
+_Avoid_: missing weight
+
+**Weight unit**:
+A person's display choice, metric (g, kg) or imperial (oz, lb). Weights are always stored the same way, whatever the setting.
+_Avoid_: units system
+
+## People
+
+**Household**:
+The owner of items and lists. In v1 each person has exactly one, created on first sign-in, and it's never shown in the app.
+_Avoid_: account, family, team, group
+
+**Profile**:
+A person's identity shared across Farmer-Forge outdoor apps: display name and the admin flag.
+_Avoid_: user record, account
+~~~
+
+- [ ] **Step 3: Verify Task 16**
+
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The locations check signs in as Pat and Sam, adds four locations named `CHECK …` to Pat's household, gives two of Pat's seeded items (Rain jacket and Headlamp) a location, and deletes all of it at the end. v1's gear check (Task 5), v1.1's paging check (Task 12) and v1.2's sort check (Task 14), taken again from the plan on `main`, delete what they add. v1.3's details check (Task 15) is **not** rerun: its first case asserts the gear form's exact field list, which now has Location after Name (decisions file, D59); the locations check asserts the new order.
+
+```bash
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in supabase/migrations/20261128000100_create_locations.sql supabase/tests/02000_locations.test.sql src/lib/vocabulary.ts src/lib/locations.ts src/lib/items.ts src/pages/locations/LocationsPage.tsx src/App.tsx src/components/ui/Nav.tsx src/pages/gear/ItemFormPage.tsx src/pages/gear/GearListPage.tsx docs/superpowers/Design.md CONTEXT.md; do plan_match 16 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "12 MATCH"
+timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
+# expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
+grep -E '^  (admin|pat|sam)@gearforge\.test: ' /tmp/gf-app-check.log | grep -c ' /locations '
+# expect: 3   (every dev user's crawl reaches the Locations page through the nav)
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | tail -n 1
+# expect: Result: PASS
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/02000_locations.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+'
+# expect: Files=1, Tests=35
+git diff --name-status "$(git merge-base main HEAD)" -- supabase/migrations/ supabase/tests/ | grep -v '^A'; echo "existing migrations and tests untouched exit $?"
+# expect: only the line "existing migrations and tests untouched exit 1"   (a task only adds migration and test files)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from forge.collection_type where key = 'location') || ' ' || (select string_agg(p.proname || ':' || p.prosecdef || ':' || has_function_privilege('anon', p.oid, 'execute') || ':' || has_function_privilege('authenticated', p.oid, 'execute'), ',' order by p.proname collate \"C\") from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'gear' and p.proname in ('save_location', 'save_item_with_location'))"
+# expect: 1 save_item_with_location:false:false:true,save_location:false:false:true   (one location type; both functions security invoker, not for anon, for authenticated)
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/locations-check.mjs <<'EOF'
+// Task 16 check: storage locations (spec 2026-11-28, section 5), in the production build, as Pat, with Sam for isolation.
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
+const PAT = '9ea70000-0000-4000-8000-000000000002';
+const SAM = '9ea70000-0000-4000-8000-000000000003';
+const sql = (q) => execFileSync('psql', [process.env.DATABASE_URL, '-X', '-q', '-t', '-A', '-c', q], { encoding: 'utf8' }).trim();
+const results = [];
+const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+const id = (owner, name) => sql(`select i.id from forge.item i join forge.household_member m on m.household_id = i.household_id where m.profile_id = '${owner}' and i.name = '${name}'`);
+const LOCATION = "(select id from forge.collection_type where key = 'location')";
+const loc = (name) => sql(`select id from forge.collection where collection_type_id = ${LOCATION} and name = '${name}'`);
+// An item's locations, by name (it should only ever have one).
+const homes = (itemId) => sql(`select coalesce(string_agg(c.name, ',' order by c.id), '') from forge.item_collection ic join forge.collection c on c.id = ic.collection_id where ic.item_id = ${itemId} and c.collection_type_id = ${LOCATION}`);
+const cleanUp = () => sql(`delete from forge.collection where collection_type_id = ${LOCATION} and name like 'CHECK %'`);
+async function signIn(browser, url, email, secret) {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto(`${url}/sign-in`);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(secret);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).waitFor({ timeout: 10000 });
+  return page;
+}
+async function openLocations(page, url) {
+  await page.goto(`${url}/locations`);
+  await page.getByRole('heading', { level: 1, name: 'Locations' }).waitFor({ timeout: 10000 });
+  await page.getByLabel('Inside', { exact: true }).waitFor({ timeout: 10000 });
+}
+async function openItem(page, url, itemId, name) {
+  await page.goto(`${url}/gear/${itemId}`);
+  await page.getByRole('heading', { level: 1, name }).waitFor({ timeout: 10000 });
+  await page.getByLabel('Location', { exact: true }).waitFor({ timeout: 10000 });
+}
+// The tree's locations by path, in page order.
+const tree = (page) => page.locator('li[aria-label]').evaluateAll((lis) => lis.map((li) => li.getAttribute('aria-label')).join('|'));
+async function treeBecomes(page, expected) {
+  let got = '';
+  for (let i = 0; i < 25; i++) {
+    got = await tree(page);
+    if (got === expected) break;
+    await page.waitForTimeout(200);
+  }
+  return got;
+}
+const optionsOf = async (page, label) => (await page.getByLabel(label, { exact: true }).locator('option').allTextContents()).join('|');
+async function add(page, name, inside) {
+  await page.getByLabel('Name', { exact: true }).fill(name);
+  await page.getByLabel('Inside', { exact: true }).selectOption({ label: inside });
+  await page.getByRole('button', { name: 'Add location' }).click();
+  await page.locator(`li[aria-label$="${name}"]`).first().waitFor({ timeout: 10000 });
+}
+async function save(page) {
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.waitForURL((u) => u.pathname === '/gear', { timeout: 10000 }).catch(() => {});
+  await page.getByRole('table').waitFor({ timeout: 10000 });
+}
+const row = (page, name) => page.getByRole('row', { name: new RegExp(`^${name}`) });
+const G = 'CHECK Garage';
+const S = 'CHECK Garage › CHECK Shelf 2';
+cleanUp();
+const { server, url } = await serveSpa('dist');
+const browser = await chromium.launch();
+try {
+  const pat = await signIn(browser, url, 'pat@gearforge.test', 'gearforge-pat');
+  ok('the nav has a Locations link', (await pat.getByRole('link', { name: 'Locations', exact: true }).getAttribute('href')) === '/locations');
+  await openLocations(pat, url);
+  ok('with no locations, the page says so', (await pat.getByText('No locations yet.').count()) === 1);
+
+  await add(pat, 'CHECK Garage', 'Top level');
+  await add(pat, 'CHECK Shelf 2', G);
+  await add(pat, 'CHECK Blue bin', S);
+  await add(pat, 'CHECK Attic', 'Top level');
+  ok('locations nest, each level by name', (await treeBecomes(pat, `CHECK Attic|${G}|${S}|${S} › CHECK Blue bin`)) === `CHECK Attic|${G}|${S}|${S} › CHECK Blue bin`,
+    await tree(pat));
+  ok('the database has them as nested locations of Pat\'s', sql(`select string_agg(c.name || '<' || coalesce(p.name, 'top'), ',' order by c.name) from forge.collection c left join forge.collection p on p.id = c.parent_collection_id join forge.profile_setting s on s.default_household_id = c.household_id where c.collection_type_id = ${LOCATION} and s.profile_id = '${PAT}'`) ===
+    'CHECK Attic<top,CHECK Blue bin<CHECK Shelf 2,CHECK Garage<top,CHECK Shelf 2<CHECK Garage');
+  ok('the Inside picker lists every location by path', (await optionsOf(pat, 'Inside')) === `Top level|CHECK Attic|${G}|${S}|${S} › CHECK Blue bin`, await optionsOf(pat, 'Inside'));
+
+  await pat.getByRole('button', { name: `Rename ${S} › CHECK Blue bin`, exact: true }).click();
+  await pat.getByLabel('New name for CHECK Blue bin').fill('CHECK Blue tub');
+  await pat.getByRole('button', { name: 'Save', exact: true }).click();
+  ok('Rename changes the name', (await treeBecomes(pat, `CHECK Attic|${G}|${S}|${S} › CHECK Blue tub`)) === `CHECK Attic|${G}|${S}|${S} › CHECK Blue tub`, await tree(pat));
+
+  await pat.getByRole('button', { name: `Move ${S}`, exact: true }).click();
+  ok('Move offers neither the location nor anything inside it', (await optionsOf(pat, 'Move CHECK Shelf 2 into')) === `Top level|CHECK Attic|${G}`, await optionsOf(pat, 'Move CHECK Shelf 2 into'));
+  await pat.getByLabel('Move CHECK Shelf 2 into').selectOption({ label: 'CHECK Attic' });
+  await pat.getByRole('button', { name: 'Save', exact: true }).click();
+  const moved = `CHECK Attic|CHECK Attic › CHECK Shelf 2|CHECK Attic › CHECK Shelf 2 › CHECK Blue tub|${G}`;
+  ok('Move puts it, and what is inside it, in the other location', (await treeBecomes(pat, moved)) === moved, await tree(pat));
+
+  const jacket = id(PAT, 'Rain jacket');
+  const TUB = 'CHECK Attic › CHECK Shelf 2 › CHECK Blue tub';
+  await openItem(pat, url, jacket, 'Rain jacket');
+  ok('the gear form has Location right after Name, with every location by path',
+    (await pat.locator('form label').allTextContents()).slice(0, 4).join('|') === 'Type|Name|Location|Weight' &&
+    (await optionsOf(pat, 'Location')) === `—|CHECK Attic|CHECK Attic › CHECK Shelf 2|${TUB}|${G}`,
+    `${(await pat.locator('form label').allTextContents()).slice(0, 4).join('|')} ${await optionsOf(pat, 'Location')}`);
+  await pat.getByLabel('Location', { exact: true }).selectOption({ label: TUB });
+  await save(pat);
+  ok('saving puts the gear in that location', homes(jacket) === 'CHECK Blue tub', homes(jacket));
+  ok('and My gear shows its path', ((await row(pat, 'Rain jacket').textContent()) ?? '').includes(TUB));
+  ok('gear with no location shows a dash', ((await row(pat, 'Tent, 2P').textContent()) ?? '').includes('—'));
+  ok('and the weight, brand and kits are as they were', sql(`select string_agg(tr.key || '=' || coalesce(v.value_text, v.value_num::text), ',' order by tr.key collate "C") from forge.item_trait v join forge.trait tr on tr.id = v.trait_id where v.item_id = ${jacket}`) ===
+    'brand=Outdoor Research,weight=310' && sql(`select count(*) from forge.item_collection where item_id = ${jacket}`) === '3');
+
+  await openLocations(pat, url);
+  const tub = pat.getByRole('listitem', { name: TUB, exact: true });
+  ok('the Locations page lists the gear in it, with a count', (await tub.getByRole('link', { name: 'Rain jacket' }).getAttribute('href')) === `/gear/${jacket}` &&
+    (await tub.getByText('1 item', { exact: true }).count()) === 1);
+
+  await openItem(pat, url, jacket, 'Rain jacket');
+  ok('the form shows the location it has', (await pat.getByLabel('Location', { exact: true }).inputValue()) === loc('CHECK Blue tub'));
+  await pat.getByLabel('Location', { exact: true }).selectOption({ label: G });
+  await save(pat);
+  ok('another location moves it: never in two', homes(jacket) === 'CHECK Garage', homes(jacket));
+
+  await openItem(pat, url, jacket, 'Rain jacket');
+  await pat.getByRole('button', { name: 'Delete', exact: true }).click();
+  const warning = (await pat.getByRole('alertdialog').textContent({ timeout: 10000 })) ?? '';
+  ok('the delete warning counts only its kits and trips, not its location', warning.includes('It is on 2 kits and trips'), warning.slice(0, 120));
+  await pat.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await pat.getByLabel('Location', { exact: true }).selectOption({ label: '—' });
+  await save(pat);
+  ok('— takes it out of every location, and its kits and trips stay', homes(jacket) === '' && sql(`select count(*) from forge.item_collection where item_id = ${jacket}`) === '2' &&
+    ((await row(pat, 'Rain jacket').textContent()) ?? '').includes('—'), homes(jacket));
+
+  const lamp = id(PAT, 'Headlamp');
+  await openItem(pat, url, lamp, 'Headlamp');
+  await pat.getByLabel('Location', { exact: true }).selectOption({ label: 'CHECK Attic › CHECK Shelf 2' });
+  await save(pat);
+  await openLocations(pat, url);
+  await pat.getByRole('button', { name: 'Delete CHECK Attic › CHECK Shelf 2', exact: true }).click();
+  const confirm = (await pat.getByRole('alertdialog').textContent({ timeout: 10000 })) ?? '';
+  ok('deleting asks first, saying what happens', confirm.includes('The 1 item in it will have no location. The locations inside it move up a level.'), confirm.slice(0, 160));
+  await pat.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  const after = `CHECK Attic|CHECK Attic › CHECK Blue tub|${G}`;
+  ok('after the delete, what was inside moves up a level', (await treeBecomes(pat, after)) === after, await tree(pat));
+  ok('and its gear has no location', homes(lamp) === '', homes(lamp));
+
+  await pat.goto(`${url}/gear/new`);
+  await pat.getByLabel('Type').waitFor({ timeout: 10000 });
+  await pat.getByLabel('Type').selectOption({ label: 'Tent' });
+  ok('a new item starts with no location', (await pat.getByLabel('Location', { exact: true }).inputValue()) === '');
+  await pat.goto(`${url}/kits`);
+  await pat.getByRole('heading', { level: 1, name: 'Kits' }).waitFor({ timeout: 10000 });
+  await pat.getByRole('table').waitFor({ timeout: 10000 });
+  const kits = (await pat.locator('body').textContent()) ?? '';
+  await pat.goto(`${url}/trips`);
+  await pat.getByRole('heading', { level: 1, name: 'Trips' }).waitFor({ timeout: 10000 });
+  await pat.getByRole('table').waitFor({ timeout: 10000 });
+  const trips = (await pat.locator('body').textContent()) ?? '';
+  ok('no location shows up as a kit or a trip', !kits.includes('CHECK') && !trips.includes('CHECK'));
+
+  const sam = await signIn(browser, url, 'sam@gearforge.test', 'gearforge-sam');
+  await openLocations(sam, url);
+  ok('another household sees none of Pat\'s locations', (await sam.getByText('No locations yet.').count()) === 1 && (await optionsOf(sam, 'Inside')) === 'Top level');
+  await openItem(sam, url, id(SAM, 'Day pack'), 'Day pack');
+  ok('nor in its gear form', (await optionsOf(sam, 'Location')) === '—', await optionsOf(sam, 'Location'));
+} catch (err) {
+  ok('the check ran', false, err.message.split('\n')[0]);
+} finally {
+  await browser.close();
+  server.close();
+  cleanUp();
+}
+console.log(results.join('\n'));
+process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
+EOF
+timeout 400 node /tmp/gf-checks/locations-check.mjs; echo "locations check exit $?"
+# expect: 25 PASS lines and no FAIL line, then "locations check exit 0"
+mkdir -p /tmp/gf-checks && for n in gear-check paging-check sort-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check paging-check sort-check; do timeout 300 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; done
+# expect: three lines: "gear-check exit 0 12 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0"   (exit code, PASS count, FAIL count: v1's My gear check, v1.1's paging check and v1.2's sort check still pass with the Location column and picker)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from forge.item where name like 'CHECK %') || ',' || (select count(*) from forge.collection where collection_type_id = (select id from forge.collection_type where key = 'location')) || ',' || (select count(*) from forge.item_collection ic join forge.collection c on c.id = ic.collection_id where c.collection_type_id = (select id from forge.collection_type where key = 'location'))"
+# expect: 0,0,0   (no item a check added is left, and no location or location link: the seed gives none and the locations check deletes its own)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/seed.sql supabase/config.toml src/lib/weight.ts src/components/ui/WeightInput.tsx src/lib/lists.ts && echo SEED WEIGHT AND LISTS UNCHANGED
+# expect: SEED WEIGHT AND LISTS UNCHANGED   (no seed change, and weights, kits and trips work as before)
+grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
+# expect: only the line "private-details grep exit 1"
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
+grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
+# expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
+grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
+# expect: only the line "UI words grep exit 1"   (pages use CONTEXT.md's words; data access lives in src/lib/ and src/auth/)
+{ grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'
+  grep -rnE '\bshadow(-(sm|md|lg|xl|2xl|inner))?\b' src/ --include='*.tsx' | grep -v 'src/components/ui/ConfirmDialog.tsx'
+  grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'window\.confirm' src/; } ; echo "style self-check done"
+# expect: only the line "style self-check done"   (the six greps from docs/superpowers/style-task.md print nothing)
+grep -rnE 'service_role|auth\.admin' src/ --exclude=database.types.ts; echo "service-role grep exit $?"
+# expect: only the line "service-role grep exit 1"   (Global Constraints 18)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+# expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e supabase/migrations/20261128000100_create_locations.sql -e supabase/tests/02000_locations.test.sql -e src/lib/vocabulary.ts -e src/lib/locations.ts -e src/lib/items.ts -e src/pages/locations/LocationsPage.tsx -e src/App.tsx -e src/components/ui/Nav.tsx -e src/pages/gear/ItemFormPage.tsx -e src/pages/gear/GearListPage.tsx -e docs/superpowers/Design.md -e CONTEXT.md; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
+```
+
+- [ ] **Step 4: Commit Task 16**
+
+Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
+
+```bash
+git add supabase/migrations/20261128000100_create_locations.sql supabase/tests/02000_locations.test.sql src docs/superpowers/Design.md CONTEXT.md ralphloop/task.md
+git commit -m "Task 16: Storage locations"
+```
+
+**QC (for Shawn, in the browser):**
+- As Pat, open Locations from the nav: "No locations yet." Add Garage, then Shelf 2 inside Garage, then Blue bin inside Shelf 2: they show nested, each with "0 items".
+- Open Rain jacket: Location sits right after Name. Pick "Garage › Shelf 2 › Blue bin" and save: My gear's Location column shows that path, and on Locations, Blue bin lists Rain jacket with "1 item".
+- Move Shelf 2 to the top level: Blue bin moves with it. Delete Shelf 2: it asks first, then Blue bin moves up, and Rain jacket keeps Blue bin.
+- Rain jacket's Delete still says "It is on 2 kits and trips" (its location doesn't count). Sam sees none of Pat's locations.
+
+---
+
+## Self-Review Notes (v1.4)
+
+*(Architect's draft, 2026-11-28. Tasks 1 to 15 and their notes are unchanged; Task 16 comes after the v1.3 notes, so its section (which ratify reads) holds only its own notes. The only other edits are the title, the v1.4 lines in the header (the iteration paragraph, the spec and the goal), Global Constraints 7 and 17 (v1.4 sentences) and Review Focus 24.)*
+
+**How the code was checked.** Every file in Task 16 was written in a scratch copy of the repository at `main` (`112e5e0`, the v1.3 app), and this section was generated from those files, so each block is the tested file byte for byte.
+- **A throwaway Supabase stack** on the loop server: its own `project_id`, ports 55531 to 55538, and GearForge's, Campsites' and the other stacks untouched. `supabase start` applied every migration and the seed.
+- **Database:** `supabase test db` passes **603** tests (568 on `main`, plus `02000`'s 35). `supabase gen types` adds exactly the two new functions to `database.types.ts`.
+- **The app:** `ralphloop/app-check.sh` passes in `gearforge-claude-worker:latest` against that stack: lint, typecheck, `vite build` and the console check ("58 page loads, no console errors"; every dev user's crawl now includes `/locations`; Pat's 25-page budget ends one item page earlier than before, and Sam's crawl still reaches item, kit and trip pages).
+- **Step 1 on its own:** nothing calls the new functions, so the app builds and behaves as before; Step 2's calls compile only against the types the gate writes after Step 1 (Global Constraints 6).
+- **Checks:** the locations check passes all **25** cases; v1's gear check (12), v1.1's paging check (16) and v1.2's sort check (20) still pass. v1.3's details check fails exactly one case (its exact field list, which now has Location), which is why it isn't rerun (D59).
+
+**Break-tests, database** (each change made in the migration, `supabase db reset` and `supabase test db` rerun and seen to fail, the change undone; failures out of `02000`'s 35): the old location kept when saving a new one, 2; a kit accepted as a location, 2; the kit link removed along with the location link, 1; the parent not checked to be a location, 2; `save_location` without the suspended and set-up refusals, 2.
+
+**Break-tests, locations check** (each change built, the check rerun and seen to fail, the change undone; failures out of 25): the delete warning counting the location link too, 1; Move offering the locations inside the one being moved, 1; My gear showing the location's name instead of its path, 1; the gear form not showing the item's location, 1.
+
+**Spec coverage (sections 4 and 5 → the checks).**
+- The location type; adding, nesting, renaming and moving (with what is inside), a move to the top level, a cycle refused (into itself, into a location inside it), name limits, a parent that isn't a location: `02000` 1 to 17.
+- Saving gear with a location, exactly as `gear.save_item` saves it; another location moves it (never two); no location clears it and keeps its kits; a kit isn't a location; `save_item`'s own refusals and nothing kept: `02000` 18 to 25.
+- Another household sees and can use none of it; suspended and never-set-up callers refused: `02000` 26 to 33. Deleting a location: its gear has none, what was inside moves up: 34 and 35.
+- The page: the nav link, the empty state, the nested tree by name, the Inside picker by path, Rename, Move without itself or its insides, the gear in each location with its count, Delete asking first with the right words and the tree after it: the locations check.
+- The gear form: Location after Name, every location by path, saving, showing, changing and clearing it, a new item starting with none; My gear's path and dash; the delete warning counting only kits and trips; no location as a kit or trip; Sam seeing none of Pat's: the locations check.
+
+**Task boundaries.** One task: the migration, its tests, the data module and the three screens change together, and Step 1 leaves a working app. No ratify proof run: no grant, policy or definer function changes; the two new functions are invoker, and `01000` already judges every gear function's security and grants.
+
+**Order check.** The migration and its tests come in Step 1; `locations.ts`, `items.ts` and the pages that call the new functions come in Step 2, after the gate has written their types. `Design.md` and `CONTEXT.md` change with the UI that uses them.
