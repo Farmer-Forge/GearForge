@@ -2,9 +2,9 @@ import { failOn } from './errors.ts';
 import { supabase } from './supabase.ts';
 
 // GearForge's vocabulary (a migration, not user data): gear types, the traits
-// each one offers, and the two list kinds. It doesn't change while the app
-// runs, so it is loaded once.
-export type TraitDef = { id: number; key: string; label: string; dataType: string; unit: string | null };
+// each one offers (with an option trait's options, in order), and the two
+// list kinds. It doesn't change while the app runs, so it is loaded once.
+export type TraitDef = { id: number; key: string; label: string; dataType: string; unit: string | null; options: string[] };
 export type TypeDef = { id: number; key: string; name: string; traits: TraitDef[] };
 export type ListKind = 'kit' | 'trip';
 export type Vocabulary = {
@@ -16,12 +16,24 @@ export type Vocabulary = {
 // The add form pre-ticks "consumable" for these types (spec section 3).
 export const CONSUMABLE_TYPE_KEYS = new Set(['fuel', 'food', 'water']);
 
+// The gear form's field groups (spec 2026-11-27, section 5), in order, each
+// under its own heading. A trait not named here goes with the standard
+// fields, under no heading.
+export const FIELD_GROUPS: readonly { title: string; keys: readonly string[] }[] = [
+  {
+    title: 'Purchase and condition',
+    keys: ['purchase_date', 'purchase_price', 'vendor', 'serial_number', 'warranty_until', 'condition', 'manual_url'],
+  },
+  { title: 'Expiry', keys: ['expires_on'] },
+  { title: 'Size and material', keys: ['material', 'length', 'packed_volume'] },
+];
+
 let cached: Promise<Vocabulary> | null = null;
 
 async function fetchVocabulary(): Promise<Vocabulary> {
   const forge = supabase.schema('forge');
   const [types, traits, listTypes] = await Promise.all([
-    forge.from('type').select('id, key, name, type_trait(sort_order, trait(id, key, label, data_type, unit))'),
+    forge.from('type').select('id, key, name, type_trait(sort_order, trait(id, key, label, data_type, unit, trait_option(value, sort_order)))'),
     forge.from('trait').select('id, key'),
     forge.from('collection_type').select('id, key').in('key', ['kit', 'trip']),
   ]);
@@ -37,7 +49,18 @@ async function fetchVocabulary(): Promise<Vocabulary> {
       .sort((a, b) => a.sort_order - b.sort_order)
       .flatMap((tt) =>
         tt.trait
-          ? [{ id: tt.trait.id, key: tt.trait.key, label: tt.trait.label, dataType: tt.trait.data_type, unit: tt.trait.unit }]
+          ? [
+              {
+                id: tt.trait.id,
+                key: tt.trait.key,
+                label: tt.trait.label,
+                dataType: tt.trait.data_type,
+                unit: tt.trait.unit,
+                options: [...tt.trait.trait_option]
+                  .sort((a, b) => a.sort_order - b.sort_order || (a.value < b.value ? -1 : a.value > b.value ? 1 : 0))
+                  .map((o) => o.value),
+              },
+            ]
           : [],
       ),
   }));

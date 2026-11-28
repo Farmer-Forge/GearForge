@@ -19,7 +19,8 @@ const BACK = (
 );
 
 // Gear types (spec 2026-11-21, section 5): add one, or rename one. A new
-// type gets the standard fields (weight, brand, model, consumable). The key
+// type gets the standard fields (weight, brand, model, consumable) and the
+// purchase and condition fields (spec 2026-11-27, section 6). The key
 // is made from the name once and never changes. There is no delete.
 export default function AdminTypesPage() {
   const { state, reload } = useLoad(loadAdminTypes);
@@ -67,7 +68,7 @@ export default function AdminTypesPage() {
               maxLength={60}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              help="It gets the standard fields: weight, brand, model and consumable. Gear types are shared by every app on this project built on ForgeDB."
+              help="It gets the standard fields (weight, brand, model and consumable) and the purchase and condition fields. Gear types are shared by every app on this project built on ForgeDB."
             />
             <Button type="submit" variant="primary" disabled={busy || name.trim() === ''}>
               Add type

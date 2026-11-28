@@ -13915,7 +13915,7 @@ Eleven new fields on a gear item, as traits, in three groups, each offered by th
 
 **Interfaces:** Consumes: ForgeDB's vocabulary tables and its option check (`forge_private.validate_trait_value`, `23514` for a value that isn't an option); `gear.save_item` (Task 4), which already stores option values as text and refuses a trait the type doesn't offer (`22023`); `gear.admin_add_type` (Task 9); `loadVocabulary()`, `TraitDef`, `TypeDef` (Task 4); `draftValues` in `items.ts`, which already drops empty values and traits the type doesn't offer (Task 4); `WeightUnit` (Task 3); the UI components and `buttonClasses` (Task 2). Produces: traits `purchase_date`, `purchase_price` (USD), `vendor`, `serial_number`, `warranty_until`, `condition` (option: New, Good, Worn, Needs repair), `manual_url`, `expires_on`, `material`, `length` (cm), `packed_volume` (L), linked to types at sort orders 10 to 16, 20 and 30 to 32; `gear.admin_add_type` giving a new type 11 fields; `TraitDef.options: string[]`; `FIELD_GROUPS` (vocabulary.ts); `lengthInputUnit`, `cmToInput`, `inputToCm`, `inputToAmount`, `amountToInput`, `CM_PER_INCH` (measure.ts); `MeasureInput({ label, suffix, initialText, parse, onChange, help })`.
 
-- [ ] **Step 1: Write the detail traits, their type links, the replaced `gear.admin_add_type`, and their tests**
+- [x] **Step 1: Write the detail traits, their type links, the replaced `gear.admin_add_type`, and their tests**
 
 The migration inserts vocabulary rows only (by key, skipping rows that exist) and replaces one function's body; it creates no table and changes no column, so the generated types don't change. Two existing tests expected exactly the four standard fields and are replaced with versions that differ in exactly that one assertion each (Global Constraints 4, v1.3); `01900` is new. The app needs no change for this step: the form already shows every trait its type offers (the new ones as plain fields until Step 2), and saving drops empty ones.
 
@@ -14289,7 +14289,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 2: Write the detail fields on the gear form, `MeasureInput` and its Design.md entries, and the admin types page's help text**
+- [x] **Step 2: Write the detail fields on the gear form, `MeasureInput` and its Design.md entries, and the admin types page's help text**
 
 `measure.ts` converts lengths (centimetres stored; cm or inches shown, by the person's unit) and parses plain amounts. `MeasureInput` is a number field with its unit at the right edge, like WeightInput, which stays as it is. `vocabulary.ts` loads each option trait's options and names the field groups. The form shows the standard fields first, then each group the type offers under its own heading, a pick-list for Condition, the unit on Purchase price, Length and Packed volume, and an "Open link" under the manual field for a web address only. `Design.md` gains MeasureInput, the link out of GearForge and field groups, in this same step (style-task.md).
 
@@ -15367,7 +15367,7 @@ export default function AdminTypesPage() {
 }
 ~~~
 
-- [ ] **Step 3: Verify Task 15**
+- [x] **Step 3: Verify Task 15**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The details check signs in as Pat, Sam and Ada, gives details to three seeded items (Pat's `Tent, 2P` and `Trail mix`, Sam's `Kayak paddle`) and adds one type (`check_canoe_cart`); it removes all of that at the end. v1's gear check (Task 5), v1.1's paging check (Task 12) and v1.2's sort check (Task 14), taken again from the plan on `main`, delete what they add. v1.1's admin check (Task 11) is **not** rerun: its "Add type" case counts the 4 fields a new type had then, and a new type now has 11 (decisions file, D48); `01700` and `01900` cover that function. A later task that wants the admin check back writes its new version under a **new file name** (the rerun above takes the first copy of a name it finds in the plan, which would be Task 11's).
 
@@ -15593,7 +15593,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 15**
+- [x] **Step 4: Commit Task 15**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
