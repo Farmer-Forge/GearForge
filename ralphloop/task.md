@@ -15921,7 +15921,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 2: Write the Locations page, the Location picker on the gear form, the Location column on My gear, and their Design.md and CONTEXT.md entries**
+- [x] **Step 2: Write the Locations page, the Location picker on the gear form, the Location column on My gear, and their Design.md and CONTEXT.md entries**
 
 `locations.ts` loads the person's locations (one query, with their gear links), builds the tree in name order and each one's path, and writes through `gear.save_location` or a plain delete. `items.ts` saves through `gear.save_item_with_location` and counts only kits and trips for the delete warning. The Locations page, its route and its nav link, the gear form's picker and My gear's column use them. `Design.md` (Nav's links, the location tree) and `CONTEXT.md` (location) change in this same step (style-task.md).
 

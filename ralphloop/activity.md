@@ -663,3 +663,6 @@ RATIFIED: Task 15
 
 ## Task 16, call 1
 Step 1: wrote migration 20261128000100_create_locations.sql and tests/02000_locations.test.sql verbatim from the plan. Applied the migration with psql (ok); ran 02000 in a transaction with pgtap created inside it: 38/38 ok, no not ok; 01000 conventions test 19/19 ok.
+
+## Task 16, call 2
+Step 2: extracted the 10 files (vocabulary.ts, locations.ts, items.ts, LocationsPage.tsx, App.tsx, Nav.tsx, ItemFormPage.tsx, GearListPage.tsx, Design.md, CONTEXT.md) byte-exact from the plan with awk (no python here). app-check.sh passes: 58 page loads, no console errors.

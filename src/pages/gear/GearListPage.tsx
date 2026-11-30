@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAccount } from '../../auth/account.ts';
 import Alert from '../../components/ui/Alert.tsx';
@@ -21,12 +21,18 @@ import {
   type GearSort,
 } from '../../lib/gearFilter.ts';
 import { isConsumable, itemText, itemWeight, loadItems } from '../../lib/items.ts';
+import { itemLocationPath, loadLocations } from '../../lib/locations.ts';
 import { useLoad } from '../../lib/useLoad.ts';
 import { formatWeight } from '../../lib/weight.ts';
 
 export default function GearListPage() {
   const { weightUnit } = useAccount();
-  const { state } = useLoad(loadItems);
+  // The gear, and the locations for its Location column (spec 2026-11-28).
+  const load = useCallback(async () => {
+    const [items, locations] = await Promise.all([loadItems(), loadLocations()]);
+    return { items, locations };
+  }, []);
+  const { state } = useLoad(load);
   // The filter and the sort are kept in the address too, so an item's page can page
   // through the same list (Previous and Next) and the back link returns to
   // it. The page reads it from state, so a chip or a keystroke shows at once
@@ -56,7 +62,8 @@ export default function GearListPage() {
     setFilter(sort === column ? { desc: !desc } : { sort: column, desc: false });
   }
 
-  const items = state.status === 'ready' ? state.data : [];
+  const items = state.status === 'ready' ? state.data.items : [];
+  const locations = state.status === 'ready' ? state.data.locations : null;
   // One chip per type the shown gear uses, by name.
   const byKey = new Map<string, string>();
   for (const i of shownItems(items, filter)) if (i.typeKey && i.typeName) byKey.set(i.typeKey, i.typeName);
@@ -110,6 +117,7 @@ export default function GearListPage() {
                 <SortTh sorted={sortedBy('brand')} onSort={() => sortBy('brand')}>
                   Brand
                 </SortTh>
+                <Th>Location</Th>
                 <SortTh numeric sorted={sortedBy('weight')} onSort={() => sortBy('weight')}>
                   Weight
                 </SortTh>
@@ -125,6 +133,7 @@ export default function GearListPage() {
                     </Td>
                     <Td>{item.typeName ?? ''}</Td>
                     <Td>{itemText(item, 'brand')}</Td>
+                    <Td>{(locations && itemLocationPath(locations, item.id)) ?? '—'}</Td>
                     <Td numeric>{formatWeight(itemWeight(item), weightUnit)}</Td>
                     <Td>
                       <div className="flex flex-wrap gap-2">
