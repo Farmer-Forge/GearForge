@@ -669,3 +669,7 @@ Step 2: extracted the 10 files (vocabulary.ts, locations.ts, items.ts, Locations
 
 ## Task 16, call 3
 Step 3: ran the whole Verify block; every expectation met (12 MATCH, app check 58 loads, pg_prove PASS, 38 tests, locations check 28 PASS, details check 27/1 expected D59 failure, gear 12/0, paging 16/0, sort 20/0, 0,0,0, all greps clean).
+
+## Task 16, call 4
+Step 4: Commit step. Checkpoint commits already hold the migration, test 02000, src files, Design.md, CONTEXT.md and task.md (confirmed in git log main..HEAD --stat); nothing to commit. Ticked.
+TASK 16 COMPLETE
