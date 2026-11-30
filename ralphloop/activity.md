@@ -666,3 +666,6 @@ Step 1: wrote migration 20261128000100_create_locations.sql and tests/02000_loca
 
 ## Task 16, call 2
 Step 2: extracted the 10 files (vocabulary.ts, locations.ts, items.ts, LocationsPage.tsx, App.tsx, Nav.tsx, ItemFormPage.tsx, GearListPage.tsx, Design.md, CONTEXT.md) byte-exact from the plan with awk (no python here). app-check.sh passes: 58 page loads, no console errors.
+
+## Task 16, call 3
+Step 3: ran the whole Verify block; every expectation met (12 MATCH, app check 58 loads, pg_prove PASS, 38 tests, locations check 28 PASS, details check 27/1 expected D59 failure, gear 12/0, paging 16/0, sort 20/0, 0,0,0, all greps clean).

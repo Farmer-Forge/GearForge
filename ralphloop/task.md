@@ -17704,7 +17704,7 @@ A person's identity shared across Farmer-Forge outdoor apps: display name and th
 _Avoid_: user record, account
 ~~~
 
-- [ ] **Step 3: Verify Task 16**
+- [x] **Step 3: Verify Task 16**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The locations check signs in as Pat and Sam, adds four locations named `CHECK …` to Pat's household, gives two of Pat's seeded items (Rain jacket and Headlamp) a location, and deletes all of it at the end. v1's gear check (Task 5), v1.1's paging check (Task 12) and v1.2's sort check (Task 14), taken again from the plan on `main`, delete what they add. v1.3's details check (Task 15), taken again from `main` too, is rerun and must fail **exactly one** case, the one that lists the gear form's exact fields, which now has Location after Name (decisions file, D59); every other case still saves and reads the detail fields through the new save call. The locations check asserts the new field order.
 
