@@ -660,3 +660,6 @@ One thing for the person merging (not caused by this task, so not a rejection): 
 Cleanup: I deleted the two item_trait rows my direct-insert probes created, and the details-check counts are back to 0. Tent and paddle keep their original weight and brand values, no evil_*/check_* types are left, and the repository is unchanged (git status shows only the pre-existing activity.md mark; .env.local and dist/ are gitignored outputs of app-check).
 
 RATIFIED: Task 15
+
+## Task 16, call 1
+Step 1: wrote migration 20261128000100_create_locations.sql and tests/02000_locations.test.sql verbatim from the plan. Applied the migration with psql (ok); ran 02000 in a transaction with pgtap created inside it: 38/38 ok, no not ok; 01000 conventions test 19/19 ok.

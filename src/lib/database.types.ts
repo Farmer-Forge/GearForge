@@ -893,6 +893,20 @@ export type Database = {
         }
         Returns: number
       }
+      save_item_with_location: {
+        Args: {
+          p_item_id?: number
+          p_location_id: number
+          p_name: string
+          p_type_key: string
+          p_values: Json
+        }
+        Returns: number
+      }
+      save_location: {
+        Args: { p_location_id?: number; p_name: string; p_parent_id?: number }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never
