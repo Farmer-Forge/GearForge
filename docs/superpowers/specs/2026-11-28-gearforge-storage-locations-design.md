@@ -57,7 +57,9 @@ ForgeDB was built for this: a collection is "a place, a container, a list", coll
 - Page header "Locations".
 - An add form (a card): **Name**, and **Inside** (a select: "Top level" then every location by path), and an **Add location** button. After adding, the form clears and the new location shows in the list.
 - The list: top-level locations by name, each with the gear directly in it (active items only, by name, each a link to its gear page), then the locations inside it, indented one step per level, by name. Each location's row shows its name, how many items are directly in it, and three buttons: **Rename** (inline: a name field, Save, Cancel), **Move** (inline: an "Inside" select without itself and the locations inside it, Save, Cancel), and **Delete**.
-- **Delete** asks first (ConfirmDialog): "Delete Blue bin? The 3 items in it will have no location, and the locations inside it move up a level." (wording adapts: no items, no locations inside).
+- **Delete** asks first (ConfirmDialog): "Delete Blue bin? The 3 items in it will have no location, and the locations inside it move up a level." (wording adapts: no items, no locations inside). It counts all the gear in it, archived too, since archived gear keeps its location and loses it here as well.
+- An **Inside** choice that has since been deleted reads as the top level. **(the planner's call, plan review)**
+- Same-named locations side by side are allowed. **(the planner's call, plan review, D64)**
 - No locations yet: an empty state, "No locations yet.", "Add where you keep gear, like Garage, then Shelf 2 inside it."
 - Errors show in an Alert; ForgeDB's cycle refusal shows "A location can't go inside itself or a location inside it."
 

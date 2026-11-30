@@ -85,7 +85,7 @@
 
 23. **Detail fields on types they don't fit, or a link that runs code (Task 15):** each group is linked to exactly its types (`01900` 3 to 10: whole field lists for a utensil, food and a tent, and exact type lists for Expiry and Size), a type an admin adds gets only the standard and purchase fields (`01700` 3, `01900` 16), and a value that isn't a condition option is refused with nothing lost (`01900` 12 and 13). The form shows "Open link" only for an `http:` or `https:` address, with `rel="noopener noreferrer"`; the details check types a `javascript:` link and an address without a scheme and expects no link. A length is stored in centimetres whatever the person's unit (the check saves 100 in and reads 254 from the database). Break-tested: no expiry links, size on a utensil and condition as text each fail 3 of `01900`; `admin_add_type` linking only four fails all of `01700`; in the browser, any protocol allowed, length unconverted, no `rel` and headings that aren't headings fail 1, 2, 1 and 4 cases.
 
-24. **Gear in two locations, a location in the wrong place, or another household's locations (Task 16):** `gear.save_item_with_location` removes the item's location links before adding one, inside `gear.save_item`'s transaction (`02000` 20 and 21: never two), and leaves its kit and trip links alone (22); it refuses anything that isn't a location the caller can see (23, 29). `gear.save_location` refuses a parent that isn't a location (17, 27) and a location the caller can't see (28), and ForgeDB's cycle check refuses a move into itself or its insides (13, 14). Both are `security invoker`, so ForgeDB's RLS decides (`01000` test 9 lists the only definer functions), and both refuse suspended and never-set-up callers (31 to 33). The delete warning counts only kits and trips. In the browser, the locations check moves, renames, deletes and sets locations and reads the database each time, and Sam sees none of Pat's. Break-tested: keeping the old location, a kit taken as a location, the kit link removed, the parent unchecked and the refusals removed fail 2, 2, 1, 2 and 2 of `02000`; in the browser, the warning counting the location, Move offering a location's insides, the list showing the name instead of the path, and the form forgetting the location each fail 1 case.
+24. **Gear in two locations, a location in the wrong place, or another household's locations (Task 16):** `gear.save_item_with_location` removes the item's location links before adding one, inside `gear.save_item`'s transaction (`02000` 20 and 21: never two), and leaves its kit and trip links alone (22); it refuses anything that isn't a location the caller can see (23, 29). `gear.save_location` refuses a parent that isn't a location (17, 27, and Pat's own kit: 36), a kit saved as a location (37) and a location the caller can't see (28), and ForgeDB's cycle check refuses a move into itself or its insides (13, 14). Both are `security invoker`, so ForgeDB's RLS decides (`01000` test 9 lists the only definer functions), and both refuse suspended and never-set-up callers (31 to 33, 38). The delete warning counts only kits and trips. In the browser, the locations check moves, renames, deletes and sets locations and reads the database each time, and Sam sees none of Pat's. Break-tested: keeping the old location, a kit taken as a location, the kit link removed, the parent unchecked, the refusals removed, and the parent's or saved row's type unchecked fail 2, 2, 1, 2, 2, 1 and 1 of `02000`; in the browser, the warning counting the location, Move offering a location's insides, the list showing the name instead of the path, the form forgetting the location, a stale Inside choice, a warning counting only active gear and the cycle refusal in the database's words each fail 1 case.
 
 ## Task 1: Manual infrastructure (done by hand, before the loop)
 
@@ -15785,7 +15785,7 @@ Create `supabase/tests/02000_locations.test.sql` with exactly this content (over
 -- Garage > Shelf 2 > Blue bin and keeps gear in them; Sam is in another
 -- household; Lee never finished setup; Sue is suspended.
 begin;
-select plan(35);
+select plan(38);
 
 select is((select name from forge.collection_type where key = 'location'), 'Location', 'the location collection type exists');
 
@@ -15904,6 +15904,18 @@ select tests.clear_authentication();
 select is((select count(*) from forge.item_collection where item_id = :lamp), 0::bigint,
   'deleting a location leaves its gear with no location');
 select is((select parent_collection_id from forge.collection where id = :bin), :garage, 'and moves the location inside it up a level');
+
+-- A kit is never treated as a location (Pat can see his own kit).
+select tests.authenticate_as(:'pat'::uuid);
+select throws_ok(format($$select gear.save_location('TEST In a kit', %s)$$, :kit), '22023', null,
+  'a location cannot go inside one of Pat''s own kits');
+select throws_ok(format($$select gear.save_location('TEST Renamed kit', null, %s)$$, :kit), '22023', null,
+  'and a kit cannot be renamed or moved as a location');
+select tests.clear_authentication();
+select tests.authenticate_as(:'lee'::uuid);
+select throws_ok($$select gear.save_item_with_location('TEST uninvited', 'tent', '{}', null)$$, '42501', null,
+  'someone never set up cannot save gear with a location');
+select tests.clear_authentication();
 
 select * from finish();
 rollback;
@@ -16364,6 +16376,8 @@ export default function LocationsPage() {
   const { locations, items } = state.data;
   const active = new Map(items.filter((i) => i.isActive).map((i) => [i.id, i]));
   const options = locationOptions(locations);
+  // A chosen parent that is gone (deleted since) reads as the top level.
+  const parentValue = locations.byId.has(Number(parentId)) ? parentId : '';
 
   return (
     <div className="space-y-4">
@@ -16375,7 +16389,7 @@ export default function LocationsPage() {
             onSubmit={(e) => {
               e.preventDefault();
               void run(async () => {
-                await addLocation(name, parentId === '' ? null : Number(parentId));
+                await addLocation(name, parentValue === '' ? null : Number(parentValue));
                 setName('');
               });
             }}
@@ -16385,7 +16399,7 @@ export default function LocationsPage() {
               label="Inside"
               placeholder="Top level"
               options={options}
-              value={parentId}
+              value={parentValue}
               onChange={(e) => setParentId(e.target.value)}
             />
             <Button type="submit" variant="primary" disabled={busy || name.trim() === ''}>
@@ -16435,17 +16449,19 @@ export default function LocationsPage() {
           })
         }
       >
-        {deleting && deleteText(deleting, locations, active)}
+        {deleting && deleteText(deleting, locations)}
       </ConfirmDialog>
     </div>
   );
 }
 
-function deleteText(location: Location, locations: Locations, active: Map<number, GearItem>): string {
-  const n = location.itemIds.filter((id) => active.has(id)).length;
+// One sentence on what the delete does. It counts all the gear in it,
+// archived too: archived gear keeps its location, so it loses it here as well.
+function deleteText(location: Location, locations: Locations): string {
+  const n = location.itemIds.length;
   const hasInside = locations.list.some((l) => l.parentId === location.id);
-  const gear = n === 0 ? 'No gear is in it.' : `The ${itemsLabel(n)} in it will have no location.`;
-  return hasInside ? `${gear} The locations inside it move up a level.` : gear;
+  const gear = n === 0 ? 'No gear is in it' : `The ${itemsLabel(n)} in it will have no location`;
+  return hasInside ? `${gear}, and the locations inside it move up a level.` : `${gear}.`;
 }
 
 type TreeProps = {
@@ -17690,7 +17706,7 @@ _Avoid_: user record, account
 
 - [ ] **Step 3: Verify Task 16**
 
-Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The locations check signs in as Pat and Sam, adds four locations named `CHECK …` to Pat's household, gives two of Pat's seeded items (Rain jacket and Headlamp) a location, and deletes all of it at the end. v1's gear check (Task 5), v1.1's paging check (Task 12) and v1.2's sort check (Task 14), taken again from the plan on `main`, delete what they add. v1.3's details check (Task 15) is **not** rerun: its first case asserts the gear form's exact field list, which now has Location after Name (decisions file, D59); the locations check asserts the new order.
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The locations check signs in as Pat and Sam, adds four locations named `CHECK …` to Pat's household, gives two of Pat's seeded items (Rain jacket and Headlamp) a location, and deletes all of it at the end. v1's gear check (Task 5), v1.1's paging check (Task 12) and v1.2's sort check (Task 14), taken again from the plan on `main`, delete what they add. v1.3's details check (Task 15), taken again from `main` too, is rerun and must fail **exactly one** case, the one that lists the gear form's exact fields, which now has Location after Name (decisions file, D59); every other case still saves and reads the detail fields through the new save call. The locations check asserts the new field order.
 
 ```bash
 plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in supabase/migrations/20261128000100_create_locations.sql supabase/tests/02000_locations.test.sql src/lib/vocabulary.ts src/lib/locations.ts src/lib/items.ts src/pages/locations/LocationsPage.tsx src/App.tsx src/components/ui/Nav.tsx src/pages/gear/ItemFormPage.tsx src/pages/gear/GearListPage.tsx docs/superpowers/Design.md CONTEXT.md; do plan_match 16 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
@@ -17702,7 +17718,7 @@ grep -E '^  (admin|pat|sam)@gearforge\.test: ' /tmp/gf-app-check.log | grep -c '
 timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | tail -n 1
 # expect: Result: PASS
 timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/02000_locations.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+'
-# expect: Files=1, Tests=35
+# expect: Files=1, Tests=38
 git diff --name-status "$(git merge-base main HEAD)" -- supabase/migrations/ supabase/tests/ | grep -v '^A'; echo "existing migrations and tests untouched exit $?"
 # expect: only the line "existing migrations and tests untouched exit 1"   (a task only adds migration and test files)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from forge.collection_type where key = 'location') || ' ' || (select string_agg(p.proname || ':' || p.prosecdef || ':' || has_function_privilege('anon', p.oid, 'execute') || ':' || has_function_privilege('authenticated', p.oid, 'execute'), ',' order by p.proname collate \"C\") from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'gear' and p.proname in ('save_location', 'save_item_with_location'))"
@@ -17724,7 +17740,11 @@ const LOCATION = "(select id from forge.collection_type where key = 'location')"
 const loc = (name) => sql(`select id from forge.collection where collection_type_id = ${LOCATION} and name = '${name}'`);
 // An item's locations, by name (it should only ever have one).
 const homes = (itemId) => sql(`select coalesce(string_agg(c.name, ',' order by c.id), '') from forge.item_collection ic join forge.collection c on c.id = ic.collection_id where ic.item_id = ${itemId} and c.collection_type_id = ${LOCATION}`);
-const cleanUp = () => sql(`delete from forge.collection where collection_type_id = ${LOCATION} and name like 'CHECK %'`);
+// Headlamp is archived for one case (its location counts in the delete warning); it is active in the seed.
+const cleanUp = () => {
+  sql(`delete from forge.collection where collection_type_id = ${LOCATION} and name like 'CHECK %'`);
+  sql(`update forge.item set is_active = true where id = ${id(PAT, 'Headlamp')}`);
+};
 async function signIn(browser, url, email, secret) {
   const page = await (await browser.newContext()).newPage();
   await page.goto(`${url}/sign-in`);
@@ -17801,6 +17821,17 @@ try {
   const moved = `CHECK Attic|CHECK Attic › CHECK Shelf 2|CHECK Attic › CHECK Shelf 2 › CHECK Blue tub|${G}`;
   ok('Move puts it, and what is inside it, in the other location', (await treeBecomes(pat, moved)) === moved, await tree(pat));
 
+  // A move that has become a cycle since the picker was drawn (Garage put inside Attic meanwhile) is refused plainly.
+  await pat.getByRole('button', { name: 'Move CHECK Attic', exact: true }).click();
+  await pat.getByLabel('Move CHECK Attic into').selectOption({ label: G });
+  sql(`update forge.collection set parent_collection_id = ${loc('CHECK Attic')} where id = ${loc('CHECK Garage')}`);
+  await pat.getByRole('button', { name: 'Save', exact: true }).click();
+  await pat.getByText('A location can’t go inside itself or a location inside it.').waitFor({ timeout: 10000 }).catch(() => {});
+  ok('a move into a location inside it is refused, in plain words', (await pat.getByText('A location can’t go inside itself or a location inside it.').count()) === 1 &&
+    sql(`select coalesce(parent_collection_id::text, 'top') from forge.collection where id = ${loc('CHECK Attic')}`) === 'top');
+  sql(`update forge.collection set parent_collection_id = null where id = ${loc('CHECK Garage')}`);
+  await openLocations(pat, url);
+
   const jacket = id(PAT, 'Rain jacket');
   const TUB = 'CHECK Attic › CHECK Shelf 2 › CHECK Blue tub';
   await openItem(pat, url, jacket, 'Rain jacket');
@@ -17819,7 +17850,7 @@ try {
   await openLocations(pat, url);
   const tub = pat.getByRole('listitem', { name: TUB, exact: true });
   ok('the Locations page lists the gear in it, with a count', (await tub.getByRole('link', { name: 'Rain jacket' }).getAttribute('href')) === `/gear/${jacket}` &&
-    (await tub.getByText('1 item', { exact: true }).count()) === 1);
+    ((await tub.locator(':scope > div').first().textContent()) ?? '').includes('1 item'));
 
   await openItem(pat, url, jacket, 'Rain jacket');
   ok('the form shows the location it has', (await pat.getByLabel('Location', { exact: true }).inputValue()) === loc('CHECK Blue tub'));
@@ -17841,14 +17872,22 @@ try {
   await openItem(pat, url, lamp, 'Headlamp');
   await pat.getByLabel('Location', { exact: true }).selectOption({ label: 'CHECK Attic › CHECK Shelf 2' });
   await save(pat);
+  sql(`update forge.item set is_active = false where id = ${lamp}`);
   await openLocations(pat, url);
+  ok('archived gear isn\'t listed in its location', (await pat.getByRole('listitem', { name: 'CHECK Attic › CHECK Shelf 2', exact: true }).locator(':scope > div').first().textContent())?.includes('0 items'));
+  await pat.getByLabel('Inside', { exact: true }).selectOption({ label: 'CHECK Attic › CHECK Shelf 2' });
   await pat.getByRole('button', { name: 'Delete CHECK Attic › CHECK Shelf 2', exact: true }).click();
   const confirm = (await pat.getByRole('alertdialog').textContent({ timeout: 10000 })) ?? '';
-  ok('deleting asks first, saying what happens', confirm.includes('The 1 item in it will have no location. The locations inside it move up a level.'), confirm.slice(0, 160));
+  ok('deleting asks first, in one sentence, counting archived gear too', confirm.includes('The 1 item in it will have no location, and the locations inside it move up a level.'), confirm.slice(0, 160));
   await pat.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
   const after = `CHECK Attic|CHECK Attic › CHECK Blue tub|${G}`;
   ok('after the delete, what was inside moves up a level', (await treeBecomes(pat, after)) === after, await tree(pat));
   ok('and its gear has no location', homes(lamp) === '', homes(lamp));
+  await pat.getByLabel('Name', { exact: true }).fill('CHECK Shed');
+  await pat.getByRole('button', { name: 'Add location' }).click();
+  const shed = `${after}|CHECK Shed`;
+  ok('an Inside choice that was deleted reads as the top level', (await treeBecomes(pat, shed)) === shed &&
+    (await pat.getByLabel('Inside', { exact: true }).inputValue()) === '' && (await pat.getByText('Couldn\'t save').count()) === 0, await tree(pat));
 
   await pat.goto(`${url}/gear/new`);
   await pat.getByLabel('Type').waitFor({ timeout: 10000 });
@@ -17880,7 +17919,9 @@ console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 400 node /tmp/gf-checks/locations-check.mjs; echo "locations check exit $?"
-# expect: 25 PASS lines and no FAIL line, then "locations check exit 0"
+# expect: 28 PASS lines and no FAIL line, then "locations check exit 0"
+mkdir -p /tmp/gf-checks && git show "$(git merge-base main HEAD):ralphloop/task.md" | awk 'index($0, "cat > /tmp/gf-checks/details-check.mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > /tmp/gf-checks/details-check.mjs; timeout 400 node /tmp/gf-checks/details-check.mjs > /tmp/gf-checks/details-check.log 2>/dev/null; echo "details-check exit $? $(grep -c '^PASS' /tmp/gf-checks/details-check.log) $(grep -c '^FAIL' /tmp/gf-checks/details-check.log)"; grep '^FAIL' /tmp/gf-checks/details-check.log | sed 's/ (.*//'
+# expect: two lines: "details-check exit 1 27 1", then "FAIL the standard fields come first, under no heading, then the groups in order"   (v1.3's details check, taken again from the plan on `main`, passes every case but the one that lists the form's exact fields, which now include Location: D59)
 mkdir -p /tmp/gf-checks && for n in gear-check paging-check sort-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check paging-check sort-check; do timeout 300 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; done
 # expect: three lines: "gear-check exit 0 12 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0"   (exit code, PASS count, FAIL count: v1's My gear check, v1.1's paging check and v1.2's sort check still pass with the Location column and picker)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from forge.item where name like 'CHECK %') || ',' || (select count(*) from forge.collection where collection_type_id = (select id from forge.collection_type where key = 'location')) || ',' || (select count(*) from forge.item_collection ic join forge.collection c on c.id = ic.collection_id where c.collection_type_id = (select id from forge.collection_type where key = 'location'))"
@@ -17935,20 +17976,28 @@ git commit -m "Task 16: Storage locations"
 
 **How the code was checked.** Every file in Task 16 was written in a scratch copy of the repository at `main` (`112e5e0`, the v1.3 app), and this section was generated from those files, so each block is the tested file byte for byte.
 - **A throwaway Supabase stack** on the loop server: its own `project_id`, ports 55531 to 55538, and GearForge's, Campsites' and the other stacks untouched. `supabase start` applied every migration and the seed.
-- **Database:** `supabase test db` passes **603** tests (568 on `main`, plus `02000`'s 35). `supabase gen types` adds exactly the two new functions to `database.types.ts`.
+- **Database:** `supabase test db` passes **606** tests (568 on `main`, plus `02000`'s 38). `supabase gen types` adds exactly the two new functions to `database.types.ts`.
 - **The app:** `ralphloop/app-check.sh` passes in `gearforge-claude-worker:latest` against that stack: lint, typecheck, `vite build` and the console check ("58 page loads, no console errors"; every dev user's crawl now includes `/locations`; Pat's 25-page budget ends one item page earlier than before, and Sam's crawl still reaches item, kit and trip pages).
 - **Step 1 on its own:** nothing calls the new functions, so the app builds and behaves as before; Step 2's calls compile only against the types the gate writes after Step 1 (Global Constraints 6).
-- **Checks:** the locations check passes all **25** cases; v1's gear check (12), v1.1's paging check (16) and v1.2's sort check (20) still pass. v1.3's details check fails exactly one case (its exact field list, which now has Location), which is why it isn't rerun (D59).
+- **Checks:** the locations check passes all **28** cases; v1's gear check (12), v1.1's paging check (16) and v1.2's sort check (20) still pass; v1.3's details check passes 27 of its 28 and fails only its exact-field-list case, which the Verify expects (D59).
 
-**Break-tests, database** (each change made in the migration, `supabase db reset` and `supabase test db` rerun and seen to fail, the change undone; failures out of `02000`'s 35): the old location kept when saving a new one, 2; a kit accepted as a location, 2; the kit link removed along with the location link, 1; the parent not checked to be a location, 2; `save_location` without the suspended and set-up refusals, 2.
+**Break-tests, database** (each change made in the migration, `supabase db reset` and `supabase test db` rerun and seen to fail, the change undone). Round 0, out of 35: the old location kept when saving a new one, 2; a kit accepted as a location, 2; the kit link removed along with the location link, 1; the parent not checked to exist as a location, 2; `save_location` without the suspended and set-up refusals, 2. Round 1, out of 38: the parent's type not checked (any visible collection allowed), 1 (test 36); the saved row's type not checked (a kit renamed as a location), 1 (test 37).
 
-**Break-tests, locations check** (each change built, the check rerun and seen to fail, the change undone; failures out of 25): the delete warning counting the location link too, 1; Move offering the locations inside the one being moved, 1; My gear showing the location's name instead of its path, 1; the gear form not showing the item's location, 1.
+**Break-tests, locations check** (each change built, the check rerun and seen to fail, the change undone). Round 0, out of 25: the delete warning counting the location link too, 1; Move offering the locations inside the one being moved, 1; My gear showing the location's name instead of its path, 1; the gear form not showing the item's location, 1. Round 1, out of 28: a deleted Inside choice still sent (F2), 1; the location's delete warning counting only active gear (F3), 1; the cycle refusal shown in the database's words (F4), 1.
+
+**Round 1 fixes** (plan-adversary round 1, 0 High, 3 Med, 3 Low: `docs/superpowers/specs/2026-11-28-gearforge-v1.4-plan-adversary-r1.md`).
+- **F1 (Med):** nothing failed if `gear.save_location` stopped checking that the parent, or the row saved, is a location, because the tests used an id that doesn't exist or another household's row. Three tests now use Pat's own kit (36, 37) and a never-set-up caller of `save_item_with_location` (38); `plan(38)`.
+- **F2 (Med):** the add form's Inside choice outlived a delete of that location, and the next Add was refused. A chosen parent that is gone now reads as the top level. A new case covers it.
+- **F3 (Med):** the location delete warning counted only active gear, but archived gear keeps its location (D58) and loses it too. It now counts all of it, in one sentence as the spec words it; the check archives Headlamp for that case.
+- **F4 (Low):** the cycle refusal's plain sentence was never shown in the browser. The check now makes a move a cycle after the picker is drawn and expects the sentence, with nothing moved.
+- **F5 (Low, D64):** same-named locations side by side are allowed; pickers show paths.
+- **F6 (Low, D59 revised):** v1.3's details check is rerun and expected to fail exactly its field-list case.
 
 **Spec coverage (sections 4 and 5 → the checks).**
 - The location type; adding, nesting, renaming and moving (with what is inside), a move to the top level, a cycle refused (into itself, into a location inside it), name limits, a parent that isn't a location: `02000` 1 to 17.
 - Saving gear with a location, exactly as `gear.save_item` saves it; another location moves it (never two); no location clears it and keeps its kits; a kit isn't a location; `save_item`'s own refusals and nothing kept: `02000` 18 to 25.
-- Another household sees and can use none of it; suspended and never-set-up callers refused: `02000` 26 to 33. Deleting a location: its gear has none, what was inside moves up: 34 and 35.
-- The page: the nav link, the empty state, the nested tree by name, the Inside picker by path, Rename, Move without itself or its insides, the gear in each location with its count, Delete asking first with the right words and the tree after it: the locations check.
+- Another household sees and can use none of it; suspended and never-set-up callers refused: `02000` 26 to 33 and 38. Deleting a location: its gear has none, what was inside moves up: 34 and 35. A kit is never a location's parent and is never saved as a location: 36 and 37.
+- The page: the nav link, the empty state, the nested tree by name, the Inside picker by path, Rename, Move without itself or its insides, a move that became a cycle refused in plain words, the gear in each location with its count (archived gear not listed), Delete asking first in one sentence counting archived gear, the tree after it, and a deleted Inside choice reading as the top level: the locations check.
 - The gear form: Location after Name, every location by path, saving, showing, changing and clearing it, a new item starting with none; My gear's path and dash; the delete warning counting only kits and trips; no location as a kit or trip; Sam seeing none of Pat's: the locations check.
 
 **Task boundaries.** One task: the migration, its tests, the data module and the three screens change together, and Step 1 leaves a working app. No ratify proof run: no grant, policy or definer function changes; the two new functions are invoker, and `01000` already judges every gear function's security and grants.
