@@ -1,6 +1,6 @@
 import { failOn } from './errors.ts';
 import { supabase } from './supabase.ts';
-import type { TypeDef } from './vocabulary.ts';
+import { loadVocabulary, type TypeDef } from './vocabulary.ts';
 
 // A piece of gear and its trait values, keyed by trait key (weight is grams).
 export type TraitValue = string | number | boolean;
@@ -14,12 +14,13 @@ export type GearItem = {
   values: Record<string, TraitValue>;
 };
 
-// What the add and edit form saves: the name, the type, and a value for each
-// of the type's traits (null or '' means none).
+// What the add and edit form saves: the name, the type, a value for each of
+// the type's traits (null or '' means none), and its location (null: none).
 export type ItemDraft = {
   name: string;
   type: TypeDef;
   values: Record<string, TraitValue | null>;
+  locationId: number | null;
 };
 
 const ITEM_COLUMNS =
@@ -94,23 +95,30 @@ function draftValues(draft: ItemDraft): Record<string, TraitValue> {
   return values;
 }
 
-// One call, one transaction: gear.save_item writes the name, the primary
-// type and every trait value together, under the caller's row level security
-// (a false boolean is stored as no row). A new item goes to the person's
-// default household.
+// p_location_id: null means no location. The generated types say number,
+// because a Postgres argument can't be marked not null.
+// One call, one transaction: gear.save_item_with_location writes the name,
+// the primary type and every trait value together (through gear.save_item),
+// then the item's one location, under the caller's row level security (a
+// false boolean is stored as no row). A new item goes to the person's default
+// household.
 export async function createItem(draft: ItemDraft): Promise<number> {
-  const { data, error } = await supabase
-    .schema('gear')
-    .rpc('save_item', { p_name: draft.name.trim(), p_type_key: draft.type.key, p_values: draftValues(draft) });
+  const { data, error } = await supabase.schema('gear').rpc('save_item_with_location', {
+    p_name: draft.name.trim(),
+    p_type_key: draft.type.key,
+    p_values: draftValues(draft),
+    p_location_id: draft.locationId as number,
+  });
   failOn(error);
   return data!;
 }
 
 export async function updateItem(item: GearItem, draft: ItemDraft): Promise<void> {
-  const { error } = await supabase.schema('gear').rpc('save_item', {
+  const { error } = await supabase.schema('gear').rpc('save_item_with_location', {
     p_name: draft.name.trim(),
     p_type_key: draft.type.key,
     p_values: draftValues(draft),
+    p_location_id: draft.locationId as number,
     p_item_id: item.id,
   });
   failOn(error);
@@ -122,12 +130,15 @@ export async function setItemArchived(id: number, isArchived: boolean): Promise<
 }
 
 // How many kits and trips list the item directly (for the delete dialog).
+// Only kits and trips: the item's location is an item_collection row too.
 export async function countItemEntries(id: number): Promise<number> {
+  const vocabulary = await loadVocabulary();
   const { count, error } = await supabase
     .schema('forge')
     .from('item_collection')
-    .select('item_id', { count: 'exact', head: true })
-    .eq('item_id', id);
+    .select('item_id, collection!inner(collection_type_id)', { count: 'exact', head: true })
+    .eq('item_id', id)
+    .in('collection.collection_type_id', [vocabulary.listTypeIds.kit, vocabulary.listTypeIds.trip]);
   failOn(error);
   return count ?? 0;
 }

@@ -196,6 +196,23 @@ row:  flex items-center gap-2 px-2 py-1 text-sm hover:bg-gray-50
 
 Quantity and weight are right-aligned and `tabular-nums`, in fixed-width columns (`w-10` and `w-20`), so the columns line up down the list.
 
+### Location tree (on the Locations page)
+
+Locations nested as lists, one level inside another (v1.4):
+
+```
+level:     ul space-y-2; a nested level adds mt-1 border-l border-gray-200 pl-4
+location:  li aria-label="<its path>"
+  line:    flex flex-wrap items-center gap-2
+           [name: h3, Group heading] [count: text-sm text-gray-500 tabular-nums, "3 items"]
+           [Rename] [Move] [Delete]: Button ghost, each with aria-label "<action> <path>"
+  editing: an inline form (mt-1 flex max-w-md flex-wrap items-end gap-2): a name Input or an
+           "into" Select ("Top level" first), then Save (primary) and Cancel (ghost)
+  gear:    ul mt-1 space-y-0.5 pl-4; each item a link (the ghost link colours) and its type in text-gray-500
+```
+
+A path is the names from the top joined with " › " ("Garage › Shelf 2 › Blue bin"), and every picker lists locations by path. Deleting a location always asks first (Confirm dialog), saying what happens to its gear and to the locations inside it.
+
 ### Group header (`GroupHeader.tsx`)
 
 The heading over one kit's rows on a trip, or over "Trip only":
@@ -316,7 +333,7 @@ links:  text-sm text-gray-600 hover:text-gray-900; active: text-gray-900 font-me
 right:  the display name (text-sm text-gray-500) and Sign out (Button ghost)
 ```
 
-Links: Gear, Kits, Trips, Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The authenticated layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own). A detail page also has a "← Back to …" ghost link above its title.
+Links: Gear, Kits, Trips, Locations (v1.4), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The authenticated layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own). A detail page also has a "← Back to …" ghost link above its title.
 
 ## Layout
 

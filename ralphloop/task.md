@@ -15660,7 +15660,7 @@ Gear gets a place it's kept (spec 2026-11-28): Garage, then Shelf 2 inside it, t
 
 **Interfaces:** Consumes: ForgeDB's collections (nesting by `parent_collection_id`, its same-household and cycle triggers, `23514`, and its reparent trigger on delete), `forge.item_collection`, and the collection policies (members add and edit, admins and owners delete); `gear.save_item`, `gear.is_caller_suspended()`, `gear.is_caller_set_up()` (Tasks 4 and 9); `loadVocabulary()`, `loadItems()`, `GearItem`, `ItemDraft`, `countItemEntries` (Tasks 4 and 5); `errorCode`, `errorMessage`; the UI components (Tasks 2 and 5) and the Task 15 form. Produces: collection type `location`; `gear.save_location(p_name text, p_parent_id int default null, p_location_id int default null) returns int`; `gear.save_item_with_location(p_name text, p_type_key text, p_values jsonb, p_location_id int, p_item_id int default null) returns int`; `Vocabulary.locationTypeId`; `ItemDraft.locationId: number | null`; `Location`, `Locations`, `PATH_SEPARATOR`, `loadLocations`, `locationOptions`, `locationAndInside`, `itemLocationPath`, `addLocation`, `saveLocation`, `deleteLocation` (locations.ts); `LocationsPage` at `/locations`.
 
-- [ ] **Step 1: Write the location type, `gear.save_location`, `gear.save_item_with_location` and their tests**
+- [x] **Step 1: Write the location type, `gear.save_location`, `gear.save_item_with_location` and their tests**
 
 The migration adds one vocabulary row and two new functions; it changes no table, grant or policy. Both functions are `security invoker` and start with the suspended and set-up refusals, like `gear.save_item`, so `01000`'s rules (only the named functions may be `security definer`; nothing for PUBLIC or `anon`) judge them as they stand. Nothing calls them until Step 2, so the app builds and behaves as before after this step (the gate also writes their types into `database.types.ts`, which Step 2 then uses).
 
@@ -15921,7 +15921,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 2: Write the Locations page, the Location picker on the gear form, the Location column on My gear, and their Design.md and CONTEXT.md entries**
+- [x] **Step 2: Write the Locations page, the Location picker on the gear form, the Location column on My gear, and their Design.md and CONTEXT.md entries**
 
 `locations.ts` loads the person's locations (one query, with their gear links), builds the tree in name order and each one's path, and writes through `gear.save_location` or a plain delete. `items.ts` saves through `gear.save_item_with_location` and counts only kits and trips for the delete warning. The Locations page, its route and its nav link, the gear form's picker and My gear's column use them. `Design.md` (Nav's links, the location tree) and `CONTEXT.md` (location) change in this same step (style-task.md).
 
@@ -17704,7 +17704,7 @@ A person's identity shared across Farmer-Forge outdoor apps: display name and th
 _Avoid_: user record, account
 ~~~
 
-- [ ] **Step 3: Verify Task 16**
+- [x] **Step 3: Verify Task 16**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The locations check signs in as Pat and Sam, adds four locations named `CHECK …` to Pat's household, gives two of Pat's seeded items (Rain jacket and Headlamp) a location, and deletes all of it at the end. v1's gear check (Task 5), v1.1's paging check (Task 12) and v1.2's sort check (Task 14), taken again from the plan on `main`, delete what they add. v1.3's details check (Task 15), taken again from `main` too, is rerun and must fail **exactly one** case, the one that lists the gear form's exact fields, which now has Location after Name (decisions file, D59); every other case still saves and reads the detail fields through the new save call. The locations check asserts the new field order.
 
@@ -17953,7 +17953,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 16**
+- [x] **Step 4: Commit Task 16**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

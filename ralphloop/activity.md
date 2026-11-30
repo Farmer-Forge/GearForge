@@ -660,3 +660,55 @@ One thing for the person merging (not caused by this task, so not a rejection): 
 Cleanup: I deleted the two item_trait rows my direct-insert probes created, and the details-check counts are back to 0. Tent and paddle keep their original weight and brand values, no evil_*/check_* types are left, and the repository is unchanged (git status shows only the pre-existing activity.md mark; .env.local and dist/ are gitignored outputs of app-check).
 
 RATIFIED: Task 15
+
+## Task 16, call 1
+Step 1: wrote migration 20261128000100_create_locations.sql and tests/02000_locations.test.sql verbatim from the plan. Applied the migration with psql (ok); ran 02000 in a transaction with pgtap created inside it: 38/38 ok, no not ok; 01000 conventions test 19/19 ok.
+
+## Task 16, call 2
+Step 2: extracted the 10 files (vocabulary.ts, locations.ts, items.ts, LocationsPage.tsx, App.tsx, Nav.tsx, ItemFormPage.tsx, GearListPage.tsx, Design.md, CONTEXT.md) byte-exact from the plan with awk (no python here). app-check.sh passes: 58 page loads, no console errors.
+
+## Task 16, call 3
+Step 3: ran the whole Verify block; every expectation met (12 MATCH, app check 58 loads, pg_prove PASS, 38 tests, locations check 28 PASS, details check 27/1 expected D59 failure, gear 12/0, paging 16/0, sort 20/0, 0,0,0, all greps clean).
+
+## Task 16, call 4
+Step 4: Commit step. Checkpoint commits already hold the migration, test 02000, src files, Design.md, CONTEXT.md and task.md (confirmed in git log main..HEAD --stat); nothing to commit. Ticked.
+TASK 16 COMPLETE
+
+## Task 16, call 5 — ended without completing a step (ratify: usage limit) at 2026-11-30 00:44 UTC
+
+## Task 16, ratify
+What I ran: Step 3 of task-section.md, every command in it as written, from the worktree root. All of them gave exactly the expected result:
+- 12 MATCH: every file the plan gives in full matches it byte for byte.
+- app check exit 0, "CONSOLE CHECK PASSED: 58 page loads, no console errors.", and 3 crawls reach /locations.
+- pg_prove over every test: Result: PASS. 02000 alone: Files=1, Tests=38.
+- No existing migration or test was changed.
+- One location type. Both functions are security invoker, not executable by anon, executable by authenticated.
+- The locations check: 28 PASS lines and no FAIL, exit 0.
+- The details check: "exit 1 27 1", failing only the expected field-list case (D59).
+- The gear, paging and sort checks: 12, 16 and 20 PASS, no FAIL.
+- The cleanup count is 0,0,0, and the seed, weight and lists files are unchanged.
+- The private-details, public-schema, source URL/key, UI-words, style, service-role, loop/config, task.md-ticks-only and unlisted-files greps all print only their expected lines.
+
+What I tried to break: REST calls with each user's token, with ids guessed from the database.
+- Anon calling gear.save_location: 42501.
+- Sam renaming Pat's location, nesting a new location under it, or moving one of Sam's own under it: 22023, because RLS hides Pat's location. Pat moving his own location under Sam's: 22023.
+- Sam saving Sam's own Day pack into Pat's location: 22023, nothing saved. Sam saving Pat's Rain jacket, with or without a location: 42501 from gear.save_item.
+- Pat using his own kit as a location (item save, and renaming it through save_location): 22023.
+- Sam reading locations sees only Sam's own. Sam deleting Pat's location: 0 rows. Sam inserting an item_collection row from Sam's item to Pat's location directly: 23514 (ForgeDB's same-household trigger). Admin can't see either household's test locations.
+
+Code read:
+- The kits and trips loaders filter by collection type, so a location can't show up as a kit or trip, and their weights are unaffected.
+- /locations sits beside /trips in the same route group.
+- countItemEntries counts only kit and trip links.
+- Shares can't be created by users (collection_share has no insert policy), so there is no cross-household path through can_read_collection.
+
+Diff review:
+- No ForgeDB file and no existing migration or test is touched. Nothing is created in public, and supabase/config.toml is unchanged.
+- In ralphloop/task.md, only this task's four step boxes are ticked.
+- database.types.ts gains only the two generated function signatures.
+- No .env file is committed, there are no URLs or keys in the source, and no catch was emptied or console call removed.
+
+Cleanup: every test location I created (RATIFY …) was deleted. Rain jacket still has its 2 kit/trip links and its traits (weight=310, brand=Outdoor Research), Headlamp is active, and no location rows are left. I changed no repository file. git status shows only ralphloop/activity.md modified, which it already was before I started; I never read it, and I never saw the log's text.
+
+For the person merging: nothing blocking. Same-named locations side by side are allowed by design (D64); the pickers show full paths so they can be told apart.
+RATIFIED: Task 16

@@ -29,6 +29,7 @@ import {
   type GearItem,
   type TraitValue,
 } from '../../lib/items.ts';
+import { loadLocations, locationOptions, type Locations } from '../../lib/locations.ts';
 import { amountToInput, cmToInput, inputToAmount, inputToCm, lengthInputUnit } from '../../lib/measure.ts';
 import { useLoad } from '../../lib/useLoad.ts';
 import {
@@ -78,10 +79,10 @@ export default function ItemFormPage() {
   const query = filterQuery(filter);
   const listPath = `/gear${query}`;
   const load = useCallback(async () => {
-    const vocabulary = await loadVocabulary();
+    const [vocabulary, locations] = await Promise.all([loadVocabulary(), loadLocations()]);
     const isExisting = id !== null && Number.isInteger(id);
     const [item, items] = isExisting ? await Promise.all([loadItem(id), loadItems()]) : [null, []];
-    return { vocabulary, item, items };
+    return { vocabulary, locations, item, items };
   }, [id]);
   const { state } = useLoad(load);
 
@@ -104,7 +105,16 @@ export default function ItemFormPage() {
       nextTo={page.nextId === null ? null : `/gear/${page.nextId}${query}`}
     />
   );
-  return <ItemForm key={id ?? 'new'} vocabulary={state.data.vocabulary} item={state.data.item} listPath={listPath} pager={pager} />;
+  return (
+    <ItemForm
+      key={id ?? 'new'}
+      vocabulary={state.data.vocabulary}
+      locations={state.data.locations}
+      item={state.data.item}
+      listPath={listPath}
+      pager={pager}
+    />
+  );
 }
 
 type FieldProps = {
@@ -203,14 +213,16 @@ function FieldGroup({ title, children }: GroupProps) {
   );
 }
 
-type ItemFormProps = { vocabulary: Vocabulary; item: GearItem | null; listPath: string; pager: ReactNode };
+type ItemFormProps = { vocabulary: Vocabulary; locations: Locations; item: GearItem | null; listPath: string; pager: ReactNode };
 
-function ItemForm({ vocabulary, item, listPath, pager }: ItemFormProps) {
+function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProps) {
   const { weightUnit } = useAccount();
   const navigate = useNavigate();
   const [typeId, setTypeId] = useState<number | null>(item?.typeId ?? null);
   const [name, setName] = useState(item?.name ?? '');
   const [values, setValues] = useState<Record<string, TraitValue | null>>(item?.values ?? {});
+  // The item's one location (spec 2026-11-28); a new item starts with none.
+  const [locationId, setLocationId] = useState<number | null>(item ? (locations.ofItem.get(item.id) ?? null) : null);
   const [invalid, setInvalid] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -263,7 +275,7 @@ function ItemForm({ vocabulary, item, listPath, pager }: ItemFormProps) {
   function save() {
     if (!type) return;
     void run(async () => {
-      const draft = { name, type, values };
+      const draft = { name, type, values, locationId };
       if (item) await updateItem(item, draft);
       else await createItem(draft);
       navigate(listPath);
@@ -295,6 +307,14 @@ function ItemForm({ vocabulary, item, listPath, pager }: ItemFormProps) {
             {type && (
               <>
                 <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
+                <Select
+                  label="Location"
+                  placeholder="—"
+                  options={locationOptions(locations)}
+                  value={locationId === null ? '' : String(locationId)}
+                  help="Where it’s kept. Add locations on the Locations page."
+                  onChange={(e) => setLocationId(e.target.value === '' ? null : Number(e.target.value))}
+                />
                 {type.traits.filter((t) => !grouped.has(t.key)).map(field)}
                 {FIELD_GROUPS.map((group) => {
                   const traits = type.traits.filter((t) => group.keys.includes(t.key));

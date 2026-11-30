@@ -28,6 +28,10 @@ _Avoid_: disposable, supplies
 An item or list that is kept but hidden. An archived item or kit drops out of every trip, past trips included.
 _Avoid_: deleted, inactive, retired
 
+**Location**:
+A place gear is kept: a garage, a shelf, a bin. Locations nest (Garage › Shelf 2 › Blue bin), and each item has at most one. Shown by its path.
+_Avoid_: place, storage, bin (as the general word), collection (outside ForgeDB code)
+
 ## Lists
 
 **List**:

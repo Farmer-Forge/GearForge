@@ -2,8 +2,9 @@ import { failOn } from './errors.ts';
 import { supabase } from './supabase.ts';
 
 // GearForge's vocabulary (a migration, not user data): gear types, the traits
-// each one offers (with an option trait's options, in order), and the two
-// list kinds. It doesn't change while the app runs, so it is loaded once.
+// each one offers (with an option trait's options, in order), the two list
+// kinds, and the location collection type (spec 2026-11-28). It doesn't
+// change while the app runs, so it is loaded once.
 export type TraitDef = { id: number; key: string; label: string; dataType: string; unit: string | null; options: string[] };
 export type TypeDef = { id: number; key: string; name: string; traits: TraitDef[] };
 export type ListKind = 'kit' | 'trip';
@@ -11,6 +12,7 @@ export type Vocabulary = {
   types: TypeDef[];
   traitIds: Map<string, number>;
   listTypeIds: Record<ListKind, number>;
+  locationTypeId: number;
 };
 
 // The add form pre-ticks "consumable" for these types (spec section 3).
@@ -35,7 +37,7 @@ async function fetchVocabulary(): Promise<Vocabulary> {
   const [types, traits, listTypes] = await Promise.all([
     forge.from('type').select('id, key, name, type_trait(sort_order, trait(id, key, label, data_type, unit, trait_option(value, sort_order)))'),
     forge.from('trait').select('id, key'),
-    forge.from('collection_type').select('id, key').in('key', ['kit', 'trip']),
+    forge.from('collection_type').select('id, key').in('key', ['kit', 'trip', 'location']),
   ]);
   failOn(types.error);
   failOn(traits.error);
@@ -71,11 +73,14 @@ async function fetchVocabulary(): Promise<Vocabulary> {
   const kit = ids.get('kit');
   const trip = ids.get('trip');
   if (kit === undefined || trip === undefined) throw new Error('The kit and trip list kinds are missing from the vocabulary.');
+  const location = ids.get('location');
+  if (location === undefined) throw new Error('The location type is missing from the vocabulary.');
 
   return {
     types: typeDefs,
     traitIds: new Map((traits.data ?? []).map((t) => [t.key, t.id])),
     listTypeIds: { kit, trip },
+    locationTypeId: location,
   };
 }
 
