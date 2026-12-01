@@ -21046,7 +21046,7 @@ import { useLoad } from '../../lib/useLoad.ts';
 import LogCareForm from '../gear/LogCareForm.tsx';
 
 // The Maintenance page (spec 2026-11-30, section 5): what is overdue, then
-// what comes due in the next 30 days, across all the household's gear, each
+// what comes due in the next 30 days, across all of the person's gear, each
 // with Log it.
 const key = (d: CareDue) => `${d.careTaskId}-${d.itemId}`;
 
