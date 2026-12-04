@@ -90,7 +90,7 @@
 
 24. **Gear in two locations, a location in the wrong place, or another household's locations (Task 16):** `gear.save_item_with_location` removes the item's location links before adding one, inside `gear.save_item`'s transaction (`02000` 20 and 21: never two), and leaves its kit and trip links alone (22); it refuses anything that isn't a location the caller can see (23, 29). `gear.save_location` refuses a parent that isn't a location (17, 27, and Pat's own kit: 36), a kit saved as a location (37) and a location the caller can't see (28), and ForgeDB's cycle check refuses a move into itself or its insides (13, 14). Both are `security invoker`, so ForgeDB's RLS decides (`01000` test 9 lists the only definer functions), and both refuse suspended and never-set-up callers (31 to 33, 38). The delete warning counts only kits and trips. In the browser, the locations check moves, renames, deletes and sets locations and reads the database each time, and Sam sees none of Pat's. Break-tested: keeping the old location, a kit taken as a location, the kit link removed, the parent unchecked, the refusals removed, and the parent's or saved row's type unchecked fail 2, 2, 1, 2, 2, 1 and 1 of `02000`; in the browser, the warning counting the location, Move offering a location's insides, the list showing the name instead of the path, the form forgetting the location, a stale Inside choice, a warning counting only active gear and the cycle refusal in the database's words each fail 1 case.
 
-25. **Another household's history or care, a task logged on the wrong gear, or a due date that lies (Tasks 17 and 18):** `gear.item_event` and `gear.care_task` are behind row level security (read: items the caller can reach, and their household's tasks; write: members of the household, set up and not suspended), with column grants that keep an event on its item and a task on its item or type (`02100` 1 to 18, 22 to 24; `02200` 7, 20 to 28). A trigger refuses an event tied to a task that doesn't cover its item (`02200` 13 to 15), and another keeps an item's task in the item's household (25). `gear.care_due` is `security_invoker`, covers only active items of the task's type in its household, and counts from the last time done, else the purchase date, else the day made (`02200` 8 to 12). Break-tested: a read policy of `true`, a missing household check, ignoring suspend, an updatable `item_id`, no task rule, no household rule, archived gear due, the purchase date ignored and a type task covering any type each fail 1 to 3 tests; in the browser, newest-first broken, the form open while saving, Log it untied, History not refreshing Care, and a badge on due-soon gear each fail their cases.
+25. **Another household's history or care, a task logged on the wrong gear, or a due date that lies (Tasks 17 and 18):** `gear.item_event` and `gear.care_task` are behind row level security (read: items the caller can reach, and their household's tasks; write: members of the household, set up and not suspended), with column grants that keep an event on its item and a task on its item or type (`02100` 1 to 24; `02200` 1 to 7, 21 to 27, 31 to 34, 38). A trigger refuses an event tied to a task that doesn't cover its item, in the task's household (`02200` 14 to 16, 26, 30), firing only when that link is made, so an event stays editable after its item changes type and a cascade clearing its author goes through (35, 36); another keeps an item's task in the item's household (25). `gear.care_due` is `security_invoker`, covers items of the task's type in the task's household only (29, with Pat in two households), marks archived gear (12), and counts from the last time done, else the purchase date, else the day the task starts in the person's own calendar (8 to 11). Break-tested: a read policy of `true`, a missing household check, ignoring suspend, an updatable `item_id`, no task rule, no household rule, archived gear due, the purchase date ignored, a type task covering any type, the task rule firing on every update, the household conditions dropped and `starts_on` ignored each fail 1 to 3 tests; in the browser, newest-first broken, the form open while saving, Log it untied, History not refreshing Care, the Care card redrawn instead of reloaded, and a badge on due-soon gear each fail their cases.
 
 ## Task 1: Manual infrastructure (done by hand, before the loop)
 
@@ -18021,7 +18021,7 @@ What happened to each piece of gear (spec 2026-11-30): a GearForge-only table `g
 
 - [ ] **Step 1: Write `gear.item_event`, its policies and grants, and its tests**
 
-The table follows `01000`'s rules (row level security, no `anon`, commented and indexed foreign keys, `created_at` and the touch trigger, singular name), so that test judges it as it stands. Nothing uses it until Step 2; the app builds and behaves as before after this step.
+The table follows `01000`'s rules (row level security, no `anon`, commented and indexed foreign keys, `created_at` and the touch trigger, singular name), so that test judges it as it stands. One deliberate difference from `forge/db-conventions.md`, a decision: `created_by` is a column default kept out of the grants, not ForgeDB's audit trigger (D78). Nothing uses it until Step 2; the app builds and behaves as before after this step.
 
 Create `supabase/migrations/20261130000100_create_item_event.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -19680,13 +19680,13 @@ git commit -m "Task 17: The event log"
 
 What gear needs, and when (spec 2026-11-30): `gear.care_task` (a task for one item, or a default for every item of a type in the household, with an optional interval), events tied to a task, and the `gear.care_due` view (when each task was last done and is next due, per item). A **Care** card on a gear item's page lists the tasks that cover it with their dates, adds, changes and deletes them, and logs them done (**Log it**); a **Maintenance** page lists what is overdue and due in the next 30 days; My gear marks gear with an overdue task **due**. ForgeDB doesn't change.
 
-**Files:** Create `supabase/migrations/20261130000200_create_care_task.sql`, `supabase/tests/02200_care_task.test.sql`, `src/lib/care.ts`, `src/pages/gear/LogCareForm.tsx`, `src/pages/gear/ItemCare.tsx` and `src/pages/maintenance/MaintenancePage.tsx`. Replace `src/pages/gear/ItemHistory.tsx` (`onChange`), `src/pages/gear/ItemFormPage.tsx` (the Care card), `src/App.tsx` (route), `src/components/ui/Nav.tsx` (link), `src/pages/gear/GearListPage.tsx` (due badge), `docs/superpowers/Design.md` (Care tasks, the Maintenance page, the due badge, Nav) and `CONTEXT.md` (care task, due).
+**Files:** Create `supabase/migrations/20261130000200_create_care_task.sql`, `supabase/tests/02200_care_task.test.sql`, `src/lib/care.ts`, `src/pages/gear/LogCareForm.tsx`, `src/pages/gear/ItemCare.tsx` and `src/pages/maintenance/MaintenancePage.tsx`. Replace `src/pages/gear/ItemHistory.tsx` (`refresh`, `onChange`), `src/pages/gear/ItemFormPage.tsx` (the Care card), `src/App.tsx` (route), `src/components/ui/Nav.tsx` (link), `src/pages/gear/GearListPage.tsx` (due badge), `docs/superpowers/Design.md` (Care tasks, the Maintenance page, the due badge, Nav) and `CONTEXT.md` (care task, due).
 
-**Interfaces:** Consumes: everything Task 17 produces; `forge.household`, `forge.type`, `forge.item_type`, `forge.item_trait` (`purchase_date`, Task 15), `forge_private.get_default_household_id`; `loadItems`, `loadLocations`, the gear list (Tasks 5, 14, 16). Produces: table `gear.care_task (id, household_id, item_id, type_id, title, instructions, interval_days, created_by, created_at, updated_at)`; `gear.item_event.care_task_id`; triggers `gear.check_care_task_household()` and `gear.check_item_event_care_task()` (`23514`); view `gear.care_due (care_task_id, item_id, item_name, title, interval_days, type_id, last_done_on, next_due_on)`; `CareTask`, `CareDue`, `CareDraft`, `DUE_SOON_DAYS`, `addDays`, `isOverdue`, `loadItemCare`, `loadDue`, `loadOverdueItemIds`, `addCareTask`, `updateCareTask`, `deleteCareTask`, `logCareDone`, `intervalLabel`, `inputToDays` (care.ts); `LogCareForm`, `ItemCare`, `MaintenancePage` at `/maintenance`; `ItemHistory({ itemId, onChange })`.
+**Interfaces:** Consumes: everything Task 17 produces; `forge.household`, `forge.type`, `forge.item_type`, `forge.item_trait` (`purchase_date`, Task 15), `forge_private.get_default_household_id`; `loadItems`, `loadLocations`, the gear list (Tasks 5, 14, 16). Produces: table `gear.care_task (id, household_id, item_id, type_id, title, instructions, interval_days, starts_on, created_by, created_at, updated_at)`; `gear.item_event.care_task_id`; triggers `gear.check_care_task_household()` and `gear.check_item_event_care_task()` (`23514`); view `gear.care_due (care_task_id, item_id, item_name, item_is_active, title, interval_days, type_id, last_done_on, next_due_on)`; `CareTask`, `CareDue`, `CareDraft`, `DUE_SOON_DAYS`, `addDays`, `isOverdue`, `loadItemCare`, `loadDue`, `loadOverdueItemIds`, `addCareTask`, `updateCareTask`, `deleteCareTask`, `logCareDone`, `intervalLabel`, `inputToDays` (care.ts); `LogCareForm`, `ItemCare({ itemId, typeId, typeName, refresh, onLogged })`, `MaintenancePage` at `/maintenance`; `ItemHistory({ itemId, refresh, onChange })`.
 
 - [ ] **Step 1: Write `gear.care_task`, the task link on events and its rule, `gear.care_due`, and their tests**
 
-The table and trigger functions follow `01000`'s rules (the two functions are `security invoker`, with `search_path` empty and no execute for PUBLIC or `anon`); `gear.care_due` is `security_invoker`, so row level security decides what it shows. Nothing uses them until Step 2.
+The table and trigger functions follow `01000`'s rules (the two functions are `security invoker`, with `search_path` empty and no execute for PUBLIC or `anon`; deliberately invoker, not definer, D77), and each trigger fires only when the columns it judges change; `gear.care_due` is `security_invoker`, so row level security decides what it shows, and it marks archived gear rather than leaving it out (D68). Nothing uses them until Step 2.
 
 Create `supabase/migrations/20261130000200_create_care_task.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -19711,6 +19711,9 @@ create table gear.care_task (
   title text not null check (pg_catalog.btrim(title) <> '' and char_length(title) <= 120),
   instructions text check (char_length(instructions) <= 4000),
   interval_days int check (interval_days between 1 and 3650),
+  -- The day the task starts, in the person's own calendar (the app sends
+  -- their local date): a task never done counts its first interval from here.
+  starts_on date not null default current_date,
   created_by uuid default auth.uid() references public.profile (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -19752,8 +19755,10 @@ begin
 end;
 $$;
 revoke execute on function gear.check_care_task_household() from public, anon;
+-- Only when what the task is for changes (never, through the API: no update
+-- grant), so a cascade that touches another column always goes through.
 create trigger care_task_check_household
-  before insert or update on gear.care_task
+  before insert or update of household_id, item_id on gear.care_task
   for each row execute function gear.check_care_task_household();
 
 alter table gear.care_task enable row level security;
@@ -19774,7 +19779,7 @@ create policy "members delete their household's care tasks" on gear.care_task
 
 -- What a task is for (its item or type, and household) is set once.
 grant select, delete on gear.care_task to authenticated;
-grant insert (household_id, item_id, type_id, title, instructions, interval_days) on gear.care_task to authenticated;
+grant insert (household_id, item_id, type_id, title, instructions, interval_days, starts_on) on gear.care_task to authenticated;
 grant update (title, instructions, interval_days) on gear.care_task to authenticated;
 grant all on gear.care_task to service_role;
 
@@ -19810,30 +19815,35 @@ begin
 end;
 $$;
 revoke execute on function gear.check_item_event_care_task() from public, anon;
+-- Only when the link is made (or, by hand, the item or task changes): an
+-- event logged before its item changed type stays editable, and a cascade
+-- (such as an account's deletion clearing created_by) always goes through.
 create trigger item_event_check_care_task
-  before insert or update on gear.item_event
+  before insert or update of care_task_id, item_id on gear.item_event
   for each row execute function gear.check_item_event_care_task();
 
--- One row per care task and each active item it covers. next_due_on counts
+-- One row per care task and each item it covers (item_is_active says
+-- whether the item is archived: the Maintenance page and the due badge leave
+-- archived gear out; its own page still shows its dates). next_due_on counts
 -- the interval from the last time it was done, else the item's purchase
--- date, else the day the task was made; null for an "as needed" task.
+-- date, else the day the task starts; null for an "as needed" task.
 -- security_invoker: the caller's row level security decides what it shows.
 create view gear.care_due with (security_invoker = true) as
 select
   t.id as care_task_id,
   i.id as item_id,
   i.name as item_name,
+  i.is_active as item_is_active,
   t.title,
   t.interval_days,
   t.type_id,
   last_done.occurred_on as last_done_on,
   case when t.interval_days is null then null
-       else coalesce(last_done.occurred_on, bought.value_date, (t.created_at at time zone 'utc')::date) + t.interval_days
+       else coalesce(last_done.occurred_on, bought.value_date, t.starts_on) + t.interval_days
   end as next_due_on
 from gear.care_task t
 join forge.item i
-  on i.is_active
- and (i.id = t.item_id
+  on (i.id = t.item_id
       or (t.type_id is not null and i.household_id = t.household_id
           and exists (select 1 from forge.item_type it where it.item_id = i.id and it.is_primary and it.type_id = t.type_id)))
 left join lateral (
@@ -19843,7 +19853,7 @@ left join lateral (
   select v.value_date from forge.item_trait v join forge.trait tr on tr.id = v.trait_id
   where v.item_id = i.id and tr.key = 'purchase_date'
 ) bought on true;
-comment on view gear.care_due is 'Each care task and active item it covers: when it was last done and when it is next due.';
+comment on view gear.care_due is 'Each care task and item it covers: when it was last done and when it is next due.';
 revoke all on gear.care_due from public, anon;
 grant select on gear.care_due to authenticated, service_role;
 ~~~
@@ -19852,14 +19862,15 @@ Create `supabase/tests/02200_care_task.test.sql` with exactly this content (over
 
 ~~~sql
 -- v1.5 (spec 2026-11-30, sections 4 and 5): care tasks and what's due. Pat
--- keeps two rain jackets and a tent; Sam is in another household; Sue is
--- suspended.
+-- keeps rain jackets and a tent; Sam is in another household (and, later,
+-- Pat joins it too); Sue is suspended; Lee never finished setup.
 begin;
-select plan(28);
+select plan(38);
 
 select tests.create_user('ct-pat@example.test') as pat \gset
 select tests.create_user('ct-sam@example.test') as sam \gset
 select tests.create_user('ct-sue@example.test') as sue \gset
+select tests.create_user('ct-lee@example.test') as lee \gset
 insert into gear.profile_setting (profile_id) values (:'pat'::uuid), (:'sam'::uuid), (:'sue'::uuid);
 
 select tests.authenticate_as(:'pat'::uuid);
@@ -19894,13 +19905,21 @@ select throws_ok(format($$update gear.care_task set item_id = %s where id = %s$$
 select results_eq(
   format($$select item_name::text, title::text, coalesce(last_done_on::text, '-'), coalesce(next_due_on::text, '-')
            from gear.care_due where care_task_id in (%s, %s, %s) order by item_name collate "C", title collate "C"$$, :dwr, :seams, :wash),
-  format($$values ('TEST Shell A'::text, 'TEST Re-apply DWR'::text, '-'::text, '2027-01-10'::text),
+  format($$values ('TEST Old shell'::text, 'TEST Re-apply DWR'::text, '-'::text, %L::text),
+                  ('TEST Shell A', 'TEST Re-apply DWR', '-', '2027-01-10'),
                   ('TEST Shell B', 'TEST Re-apply DWR', '-', %L),
                   ('TEST Tent', 'TEST Seal seams', '-', %L),
                   ('TEST Tent', 'TEST Wash', '-', '-')$$,
-         ((select (created_at at time zone 'utc')::date from gear.care_task where id = :dwr) + 365)::text,
-         ((select (created_at at time zone 'utc')::date from gear.care_task where id = :seams) + 180)::text),
-  'a type task covers each active item of the type; never done, it counts from the purchase date, else the day it was made; as needed is never due');
+         ((select starts_on from gear.care_task where id = :dwr) + 365)::text,
+         ((select starts_on from gear.care_task where id = :dwr) + 365)::text,
+         ((select starts_on from gear.care_task where id = :seams) + 180)::text),
+  'a type task covers each item of the type, archived too; never done, it counts from the purchase date, else the day it starts; as needed is never due');
+
+select tests.authenticate_as(:'pat'::uuid);
+insert into gear.care_task (item_id, title, interval_days, starts_on) values (:tent, 'TEST Check pegs', 30, '2026-06-01') returning id as pegs \gset
+select tests.clear_authentication();
+select is((select next_due_on::text from gear.care_due where care_task_id = :pegs), '2026-07-01',
+  'the app sends the person''s own date as the day it starts, and the first interval counts from it');
 
 insert into gear.item_event (item_id, care_task_id, occurred_on, title) values (:shell_b, :dwr, '2026-03-01', 'TEST Re-applied DWR');
 insert into gear.item_event (item_id, care_task_id, occurred_on, title) values (:shell_b, :dwr, '2025-03-01', 'TEST Older');
@@ -19908,7 +19927,8 @@ select is((select last_done_on::text || ' ' || next_due_on::text from gear.care_
   '2026-03-01 2027-03-01', 'doing it counts the interval from the last time');
 select is((select next_due_on::text from gear.care_due where care_task_id = :dwr and item_id = :shell_a), '2027-01-10',
   'and only for the item it was done on');
-select is((select count(*) from gear.care_due where item_id = :shell_old), 0::bigint, 'archived gear is never due');
+select is((select string_agg(item_is_active::text, ',') from gear.care_due where item_id = :shell_old), 'false',
+  'archived gear keeps its dates, marked archived (the Maintenance page and the due badge leave it out)');
 select is((select count(*) from gear.care_due where care_task_id = :dwr and item_id = :tent), 0::bigint, 'nor gear of another type');
 
 -- An event tied to a task is for an item the task covers.
@@ -19947,15 +19967,55 @@ delete from gear.care_task where id = :dwr;
 select tests.clear_authentication();
 select is((select title from gear.care_task where id = :dwr), 'TEST Re-apply DWR', 'nor change or delete one');
 
--- Suspended, and anon.
+-- Someone in two households: Pat joins Sam's. Pat's rain gear default
+-- still covers only gear in Pat's household, and can't be logged on Sam's.
+select default_household_id as sam_hh from forge.profile_setting where profile_id = :'sam'::uuid \gset
+insert into forge.household_member (household_id, profile_id, role) values (:sam_hh, :'pat'::uuid, 'member');
+select tests.authenticate_as(:'pat'::uuid);
+select is((select count(*) from forge.item where id = :sam_shell), 1::bigint, 'Pat, now in Sam''s household too, sees Sam''s rain gear');
+select is((select count(*) from gear.care_due where care_task_id = :dwr and item_id = :sam_shell), 0::bigint,
+  'but his own household''s default doesn''t cover it');
+select throws_ok(format($$insert into gear.item_event (item_id, care_task_id, title) values (%s, %s, 'TEST Wrong household')$$, :sam_shell, :dwr), '23514', null,
+  'and can''t be logged on it');
+select tests.clear_authentication();
+
+-- Suspended, never set up, and anon.
 select tests.authenticate_as(:'sue'::uuid);
 select forge.ensure_profile();
+insert into gear.care_task (type_id, title) values (:rain_gear, 'TEST Sue task') returning id as sue_task \gset
 select tests.clear_authentication();
 update gear.profile_setting set is_suspended = true where profile_id = :'sue'::uuid;
 select tests.authenticate_as(:'sue'::uuid);
 select throws_ok(format($$insert into gear.care_task (type_id, title) values (%s, 'TEST Blocked')$$, :rain_gear), '42501', null,
   'a suspended person cannot add a care task');
+select throws_ok(format($$update gear.care_task set title = 'TEST Blocked' where id = %s$$, :sue_task), '42501', null,
+  'nor change one');
+delete from gear.care_task where id = :sue_task;
 select tests.clear_authentication();
+select is((select title from gear.care_task where id = :sue_task), 'TEST Sue task', 'nor delete one');
+select tests.authenticate_as(:'lee'::uuid);
+select forge.ensure_profile();
+select throws_ok(format($$insert into gear.care_task (type_id, title) values (%s, 'TEST Uninvited')$$, :rain_gear), '42501', null,
+  'someone never set up cannot add a care task');
+select tests.clear_authentication();
+
+-- An event logged before its item changed type stays editable, and a cascade
+-- that touches it (an account deleted: created_by set null) goes through.
+update forge.item_type set type_id = :tent_type where item_id = :shell_b and is_primary;
+select tests.authenticate_as(:'pat'::uuid);
+select lives_ok(format($$update gear.item_event set notes = 'TEST noted later' where item_id = %s and title = 'TEST Re-applied DWR'$$, :shell_b),
+  'an event tied to a type task stays editable after its item changes type');
+select tests.clear_authentication();
+select lives_ok(format($$update gear.item_event set created_by = null where item_id = %s$$, :shell_b),
+  'and clearing its author (as deleting an account does) goes through');
+
+-- Deleting an item deletes its own tasks and its events.
+select tests.authenticate_as(:'pat'::uuid);
+insert into gear.item_event (item_id, care_task_id, title) values (:tent, :wash, 'TEST Washed');
+delete from forge.item where id = :tent;
+select tests.clear_authentication();
+select is((select count(*) from gear.care_task where item_id = :tent) + (select count(*) from gear.item_event where item_id = :tent), 0::bigint,
+  'deleting an item deletes its own care tasks and its events');
 select ok(not has_table_privilege('anon', 'gear.care_task', 'select') and not has_table_privilege('anon', 'gear.care_due', 'select'),
   'anon reads neither tasks nor what is due');
 
@@ -19965,7 +20025,7 @@ rollback;
 
 - [ ] **Step 2: Write the Care card, Log it, the Maintenance page, the due badge, and their Design.md and CONTEXT.md entries**
 
-`care.ts` reads and writes care tasks, reads `gear.care_due`, and logs a task done as a maintenance event tied to it. The item page shows the Care card above History, and the two cards redraw each other when one changes (D71). The Maintenance page and its nav link, and My gear's due badge, read `gear.care_due`.
+`care.ts` reads and writes care tasks, reads `gear.care_due`, and logs a task done as a maintenance event tied to it. The item page shows the Care card above History, and each card reloads its data when the other changes, keeping whatever is being typed (D71). The Maintenance page and its nav link, and My gear's due badge, read `gear.care_due`.
 
 Create `src/lib/care.ts` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -20052,13 +20112,15 @@ export async function loadItemCare(itemId: number, typeId: number | null): Promi
   return { tasks: (tasks.data ?? []).map(toTask), due: (due.data ?? []).map(toDue) };
 }
 
-// Everything due by the end of the next 30 days, overdue included, soonest first.
+// Everything due by the end of the next 30 days, overdue included, soonest
+// first, on active gear (archived gear is never due on this list).
 export async function loadDue(): Promise<CareDue[]> {
   const until = addDays(todayLocal(), DUE_SOON_DAYS);
   const { data, error } = await supabase
     .schema('gear')
     .from('care_due')
     .select('care_task_id, item_id, item_name, title, last_done_on, next_due_on')
+    .eq('item_is_active', true)
     .lte('next_due_on', until)
     .order('next_due_on')
     .order('item_name')
@@ -20067,9 +20129,14 @@ export async function loadDue(): Promise<CareDue[]> {
   return (data ?? []).map(toDue);
 }
 
-// The items with an overdue task (My gear's "due" badge).
+// The active items with an overdue task (My gear's "due" badge).
 export async function loadOverdueItemIds(): Promise<Set<number>> {
-  const { data, error } = await supabase.schema('gear').from('care_due').select('item_id').lt('next_due_on', todayLocal());
+  const { data, error } = await supabase
+    .schema('gear')
+    .from('care_due')
+    .select('item_id')
+    .eq('item_is_active', true)
+    .lt('next_due_on', todayLocal());
   failOn(error);
   return new Set((data ?? []).map((r) => r.item_id ?? 0));
 }
@@ -20080,6 +20147,7 @@ function blankToNull(text: string): string | null {
 }
 
 // A task for this item, or (forType) a default for every item of its type.
+// It starts today in the person's own calendar (the first interval counts from it).
 export async function addCareTask(draft: CareDraft, target: { itemId: number } | { typeId: number }): Promise<void> {
   const { error } = await supabase
     .schema('gear')
@@ -20089,6 +20157,7 @@ export async function addCareTask(draft: CareDraft, target: { itemId: number } |
       title: draft.title.trim(),
       instructions: blankToNull(draft.instructions),
       interval_days: draft.intervalDays,
+      starts_on: todayLocal(),
     });
   failOn(error);
 }
@@ -20186,7 +20255,7 @@ export default function LogCareForm({ title, busy, onLog, onCancel }: LogCareFor
 Create `src/pages/gear/ItemCare.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
 
 ~~~tsx
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Alert from '../../components/ui/Alert.tsx';
 import Badge from '../../components/ui/Badge.tsx';
 import Button from '../../components/ui/Button.tsx';
@@ -20216,6 +20285,7 @@ type ItemCareProps = {
   itemId: number;
   typeId: number | null;
   typeName: string | null;
+  refresh: number; // bumped when the history changes: the dates are read again
   onLogged: () => void; // a task was logged: the history shows a new event
 };
 
@@ -20225,11 +20295,14 @@ const EMPTY: Draft = { title: '', instructions: '', days: '', forType: false };
 // An item's care tasks (spec 2026-11-30, section 5): its own and its type's
 // defaults, each with its interval, when it was last done and when it is next
 // due; Log it, Edit, Delete; and the form that adds or changes one
-// (Design.md: Care tasks). The item page draws it afresh (a new key) when the
-// history changes, so its dates are read again.
-export default function ItemCare({ itemId, typeId, typeName, onLogged }: ItemCareProps) {
+// (Design.md: Care tasks). When the history changes, the item page bumps
+// refresh and the dates are read again, keeping whatever is being typed.
+export default function ItemCare({ itemId, typeId, typeName, refresh, onLogged }: ItemCareProps) {
   const load = useCallback(() => loadItemCare(itemId, typeId), [itemId, typeId]);
   const { state, reload } = useLoad(load);
+  useEffect(() => {
+    if (refresh > 0) void reload();
+  }, [refresh, reload]);
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [editing, setEditing] = useState<CareTask | null>(null);
   const [logging, setLogging] = useState<number | null>(null);
@@ -20410,7 +20483,7 @@ export default function ItemCare({ itemId, typeId, typeName, onLogged }: ItemCar
 Create `src/pages/gear/ItemHistory.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
 
 ~~~tsx
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Alert from '../../components/ui/Alert.tsx';
 import Badge from '../../components/ui/Badge.tsx';
 import Button from '../../components/ui/Button.tsx';
@@ -20455,10 +20528,17 @@ function toDraft(event: ItemEvent): EventDraft {
   };
 }
 
-// onChange: an event was logged, changed or deleted (the Care card's dates follow).
-export default function ItemHistory({ itemId, onChange }: { itemId: number; onChange?: () => void }) {
+// refresh: bumped when a care task is logged, so the list is read again
+// (keeping whatever is being typed). onChange: an event was logged, changed
+// or deleted (the Care card's dates follow).
+type ItemHistoryProps = { itemId: number; refresh?: number; onChange?: () => void };
+
+export default function ItemHistory({ itemId, refresh = 0, onChange }: ItemHistoryProps) {
   const load = useCallback(() => loadEvents(itemId), [itemId]);
   const { state, reload } = useLoad(load);
+  useEffect(() => {
+    if (refresh > 0) void reload();
+  }, [refresh, reload]);
   const [draft, setDraft] = useState<EventDraft>(emptyDraft);
   const [editingId, setEditingId] = useState<number | null>(null);
   // The form is drawn afresh (new key) after each save, so the cost field starts from the draft again.
@@ -20845,9 +20925,10 @@ function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProp
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState<number | null>(null);
   // The Care card and the History card read each other's changes: logging a
-  // task adds an event, and changing an event can move a due date.
-  const [careKey, setCareKey] = useState(0);
-  const [historyKey, setHistoryKey] = useState(0);
+  // task adds an event, and changing an event can move a due date. Each
+  // reloads its data when the other bumps its count; neither is redrawn.
+  const [careRefresh, setCareRefresh] = useState(0);
+  const [historyRefresh, setHistoryRefresh] = useState(0);
 
   const type = vocabulary.types.find((t) => t.id === typeId) ?? null;
   const grouped = new Set(FIELD_GROUPS.flatMap((g) => g.keys));
@@ -20993,14 +21074,14 @@ function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProp
         )}
         {item && (
           <ItemCare
-            key={`care-${careKey}`}
             itemId={item.id}
             typeId={item.typeId}
             typeName={item.typeName}
-            onLogged={() => setHistoryKey((k) => k + 1)}
+            refresh={careRefresh}
+            onLogged={() => setHistoryRefresh((k) => k + 1)}
           />
         )}
-        {item && <ItemHistory key={`history-${historyKey}`} itemId={item.id} onChange={() => setCareKey((k) => k + 1)} />}
+        {item && <ItemHistory itemId={item.id} refresh={historyRefresh} onChange={() => setCareRefresh((k) => k + 1)} />}
       </div>
       {item && (
         <ConfirmDialog
@@ -21952,7 +22033,7 @@ timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app 
 timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | tail -n 1
 # expect: Result: PASS
 timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/02200_care_task.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+'
-# expect: Files=1, Tests=28
+# expect: Files=1, Tests=38
 grep -E '^  (admin|pat|sam)@gearforge\.test: ' /tmp/gf-app-check.log | grep -c ' /maintenance '
 # expect: 3   (every dev user's crawl reaches the Maintenance page through the nav)
 git diff --name-status "$(git merge-base main HEAD)" -- supabase/migrations/ supabase/tests/ | grep -v '^A'; echo "existing migrations and tests untouched exit $?"
@@ -22059,6 +22140,16 @@ try {
   ok('and the History card shows the event', (await pat.getByRole('listitem', { name: 'Jan 1, 2026 CHECK Check zips', exact: true }).count()) === 1 &&
     sql(`select kind || ':' || notes from gear.item_event where title = 'CHECK Check zips' and item_id = ${jacket}`) === 'maintenance:All four');
 
+  await careForm(pat).getByLabel('Task', { exact: true }).fill('CHECK half typed');
+  const history = pat.getByRole('form', { name: 'Log an event' });
+  await history.getByLabel('What happened', { exact: true }).fill('CHECK unrelated');
+  await pat.getByRole('button', { name: 'Log event', exact: true }).click();
+  await pat.getByRole('listitem', { name: `${show(TODAY)} CHECK unrelated`, exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+  await pat.waitForTimeout(500);
+  ok('a half-typed care task survives a change in History', (await careForm(pat).getByLabel('Task', { exact: true }).inputValue()) === 'CHECK half typed' &&
+    (await pat.getByRole('listitem', { name: `${show(TODAY)} CHECK unrelated`, exact: true }).count()) === 1);
+  await careForm(pat).getByLabel('Task', { exact: true }).fill('');
+
   await pat.goto(`${url}/gear`);
   await pat.getByRole('table').waitFor({ timeout: 10000 });
   const dueRows = pat.locator('tbody tr').filter({ has: pat.getByText('due', { exact: true }) });
@@ -22122,7 +22213,7 @@ console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 400 node /tmp/gf-checks/care-check.mjs; echo "care check exit $?"
-# expect: 23 PASS lines and no FAIL line, then "care check exit 0"
+# expect: 24 PASS lines and no FAIL line, then "care check exit 0"
 mkdir -p /tmp/gf-checks && for n in events-check gear-check paging-check sort-check locations-check details-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > "/tmp/gf-checks/$n.mjs"; done; for n in events-check gear-check paging-check sort-check locations-check details-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done
 # expect: seven lines: "events-check exit 0 17 0", "gear-check exit 0 12 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order"   (exit code, PASS count, FAIL count, and the details check's one expected failure)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event)"
@@ -22177,7 +22268,7 @@ git commit -m "Task 18: Care tasks and what's due"
 **How the code was checked.** Every file in Tasks 17 and 18 was written in a scratch copy of the repository at `main` (`8376aa1`, the v1.4 app), Task 17 first and then Task 18 on top of it, and these sections were generated from those files, so each block is the tested file byte for byte.
 - **A throwaway Supabase stack** on the loop server: its own `project_id`, ports 55531 to 55538, and GearForge's, Campsites' and the other stacks untouched.
 - **Task 17 alone:** `supabase test db` passes **631** tests (606 on `main`, plus `02100`'s 25); the app check passes ("58 page loads, no console errors"); the events check passes all **17** cases; the gear (12), paging (16), sort (20) and locations (28) checks still pass; the details check fails exactly its one field-list case (D59).
-- **Task 18 on top:** **659** tests (plus `02200`'s 28); the app check passes ("60 page loads": `/maintenance` in every crawl); the care check passes all **23** cases; the events check still passes 17; the earlier checks as above.
+- **Task 18 on top:** **669** tests (plus `02200`'s 38); the app check passes ("60 page loads": `/maintenance` in every crawl); the care check passes all **24** cases; the events check still passes 17; the earlier checks as above.
 - **Each Step 1 on its own:** nothing calls the new tables until Step 2, so the app builds and behaves as before; Step 2's code compiles only against the types the gate writes after Step 1 (Global Constraints 6).
 
 **Found while testing.** The events check first stalled on its third entry: typing while the previous save was still running was wiped when the form started over. The forms now disable their fields while a save runs (D70), and the events check logs three entries back to back. The care task and its event first shared an "Edit" button name; the care task's buttons now say "Edit care task: …" and "Delete care task: …".
@@ -22186,9 +22277,19 @@ git commit -m "Task 18: Care tasks and what's due"
 
 **Break-tests, Task 17, events check** (each change built, the check rerun and seen to fail, the change undone; failures out of 17): oldest first, 3; ties oldest first, 2; a cost without its cents, 1; the form left open while saving, the check stops at its third entry; blank notes stored as empty text, 1.
 
-**Break-tests, Task 18, database** (failures out of `02200`'s 28): no rule tying an event's task to its item, 3; no rule keeping an item's task in its household, 1; archived gear due, 2; the purchase date ignored for the first due date, 2; insert ignoring suspend, 1; a type task covering any type's items, 1. A type task covering another household's gear can't be planted through a user, because both the task and the gear are behind row level security; the view's household condition is a second line of defence.
+**Break-tests, Task 18, database.** Round 0 (out of 28): no rule tying an event's task to its item, 3; no rule keeping an item's task in its household, 1; archived gear left out (round 0 tested it the other way), 2; the purchase date ignored for the first due date, 2; insert ignoring suspend, 1; a type task covering any type's items, 1. Round 1 (out of 38): the task rule firing on every update, 2 (35, 36); the view's household condition dropped, 1 (29, with Pat in two households); the task rule's household condition dropped, 1 (30); `starts_on` ignored, 1 (9).
 
-**Break-tests, Task 18, care check** (failures out of 23): Log it not tied to the task, 4; the History card not refreshing the Care card, 1; the due badge on due-soon gear too, 1; the "for every <Type> item" choice ignored, 3.
+**Break-tests, Task 18, care check** (failures out of 23, then 24): Log it not tied to the task, 4; the History card not refreshing the Care card, 1; the due badge on due-soon gear too, 1; the "for every <Type> item" choice ignored, 3; round 1: the Care card redrawn (a key) instead of reloaded, 1 (the half-typed task).
+
+**Round 1 fixes** (plan-adversary round 1, 0 High, 2 Med, 6 Low: `docs/superpowers/specs/2026-11-30-gearforge-v1.5-plan-adversary-r1.md`).
+- **F1 (Med):** the task rule on events fired on every update, so an event logged before its item changed type couldn't be edited, and a cascade clearing its author (an account deleted, from any app on the project) failed. Both triggers now fire only when the columns they judge change; tests 35 and 36.
+- **F2 (Med):** the household conditions weren't tested by anyone who could see both households. Pat now joins Sam's household (29, 30); also a never-set-up person (34), a suspended person changing and deleting a task (32, 33), and deleting an item with its own task and events (37).
+- **F3 (Low):** the cards were redrawn (a key), losing a half-typed form; they now reload their data. A care check case types a task, logs an event in History, and finds the task still typed.
+- **F4 (Low):** archived gear's own page said "Not done yet" after Log it; `gear.care_due` now covers it, marked `item_is_active`, and only the Maintenance page and the badge leave it out (D68).
+- **F5 (Low):** the first due date counted from the UTC creation date; it now counts from `starts_on`, the person's local date sent by the app (D67; test 9).
+- **F6 (Low):** the badge and the Maintenance page don't page past the API's row limit (D76).
+- **F7 (Low):** the labels follow the screens; the spec copy says so (D79).
+- **F8 (Low):** Review Focus 25's test numbers corrected; the invoker triggers and the `created_by` default are decisions (D77, D78).
 
 **Spec coverage (sections 4 and 5).**
 - Events: logged, read back, dated today by default as maintenance, with cost, who and notes; changed and deleted; the kinds, title and cost rules; never moved to another item; no writable times; another household, suspended, never set up and `anon` refused; deleted with their item: `02100`. In the browser: the empty state, the defaults, the eight kinds, newest first by date then entry, the shown line, an invalid cost, Edit, Cancel, Delete asking first, blank fields stored as none, the gear form still saving, no history on a new item, Sam's own empty history: the events check.
