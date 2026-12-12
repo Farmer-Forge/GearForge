@@ -18019,7 +18019,7 @@ What happened to each piece of gear (spec 2026-11-30): a GearForge-only table `g
 
 **Interfaces:** Consumes: `forge.item`, `forge_private.can_read_item`, `forge_private.is_household_member`, `forge_private.touch_updated_at`, `gear.is_caller_set_up()`, `gear.is_caller_suspended()` (ForgeDB, Task 9); `01000`'s rules for every gear table and function; the gear form (Tasks 5, 15, 16); `MeasureInput`, `amountToInput`, `inputToAmount` (Task 15); the UI components. Produces: table `gear.item_event (id, item_id, kind, occurred_on, title, notes, cost, performed_by, created_by, created_at, updated_at)`; `Textarea({ label, error, help, rows })`; `formatDate(date)`, `todayLocal()`; `EVENT_KINDS`, `KIND_LABELS`, `ItemEvent`, `EventDraft`, `loadEvents`, `addEvent`, `updateEvent`, `deleteEvent`, `formatCost` (events.ts); `ItemHistory({ itemId })`, shown under a saved item's form.
 
-- [ ] **Step 1: Write `gear.item_event`, its policies and grants, and its tests**
+- [x] **Step 1: Write `gear.item_event`, its policies and grants, and its tests**
 
 The table follows `01000`'s rules (row level security, no `anon`, commented and indexed foreign keys, `created_at` and the touch trigger, singular name), so that test judges it as it stands. One deliberate difference from `forge/db-conventions.md`, a decision: `created_by` is a column default kept out of the grants, not ForgeDB's audit trigger (D78). Nothing uses it until Step 2; the app builds and behaves as before after this step.
 
@@ -18198,7 +18198,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 2: Write the History card on a gear item's page, `Textarea`, the date helpers, and their Design.md and CONTEXT.md entries**
+- [x] **Step 2: Write the History card on a gear item's page, `Textarea`, the date helpers, and their Design.md and CONTEXT.md entries**
 
 `events.ts` reads and writes `gear.item_event`; `ItemHistory` lists an item's events and holds the form that logs or changes one, disabled while a save runs (D70). `Textarea` is built as `Design.md` has described it since v1 (D72). The gear form shows the History card under a saved item.
 
@@ -19481,7 +19481,7 @@ A person's identity shared across Farmer-Forge outdoor apps: display name and th
 _Avoid_: user record, account
 ~~~
 
-- [ ] **Step 3: Verify Task 17**
+- [x] **Step 3: Verify Task 17**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The events check signs in as Pat and Sam, logs events named `CHECK …` on Pat's `Tent, 2P`, and deletes them at the end. The earlier checks are taken again from the plan on `main` and delete what they add; v1.3's details check still fails exactly its one field-list case (D59, D73).
 
@@ -19661,7 +19661,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 17**
+- [x] **Step 4: Commit Task 17**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

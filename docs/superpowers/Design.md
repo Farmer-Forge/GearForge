@@ -213,6 +213,26 @@ location:  li aria-label="<its path>"
 
 A path is the names from the top joined with " › " ("Garage › Shelf 2 › Blue bin"), and every picker lists locations by path. Deleting a location always asks first (Confirm dialog), saying what happens to its gear and to the locations inside it.
 
+### Event history (on a gear item's page)
+
+The item's events in a Card under its form (v1.5):
+
+```
+title:    h2, Section title: "History"
+list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<date> <title>"
+  line:   flex flex-wrap items-center gap-2
+          [date: text-sm text-gray-500 tabular-nums, "May 1, 2026"] [kind: Badge neutral, lower case]
+          [title: text-sm font-medium text-gray-900] [cost: text-sm text-gray-700 tabular-nums, "$12.50"]
+          [who: text-sm text-gray-500, "by me"]
+  notes:  text-sm text-gray-700, line breaks kept
+  actions: Edit, Delete (Button ghost, aria-label "<action> <title>")
+none:     text-sm text-gray-500 "Nothing logged yet."
+form:     a Group heading (h3, outside the form, border-t border-gray-200 pt-3): "Log an event" or "Edit the event";
+          Date, Kind, What happened, Notes (Textarea), Cost (MeasureInput, USD), Done by; "Log event" or "Save event" (primary), Cancel (ghost) when editing
+```
+
+Newest first: by date, then the newest entry. Delete asks first (Confirm dialog). Dates are shown with `formatDate` from `src/lib/dates.ts`.
+
 ### Group header (`GroupHeader.tsx`)
 
 The heading over one kit's rows on a trip, or over "Trip only":
