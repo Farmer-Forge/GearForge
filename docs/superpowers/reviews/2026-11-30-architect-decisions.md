@@ -4,7 +4,7 @@ For `ralphloop/task.md`, Tasks 17 and 18, on the `plan/tasks-17-18` branch, revi
 
 The spec's own decisions (`docs/superpowers/specs/2026-11-30-gearforge-maintenance-design.md`) are recorded in `task.md` as facts, not repeated here: the tables in `gear`, not ForgeDB (Shawn's pick, A); a Maintenance page and a due badge (Shawn's pick); the event kinds; care tasks per item or per type in the household; Log it records a maintenance event tied to the task; two tasks.
 
-**Who decided:** Shawn approved the scope and approach (2026-11-30: "A", "your pick", then "continue the best you can using your own recommendations"), and the planner merges plans and tasks (owner, 2026-11-27). Every line below is the planner's call, for Shawn to check afterwards.
+**Who decided:** Shawn approved the scope and approach (2026-11-30: "A", "your pick", then "continue the best you can using your own recommendations"), and the planner merges plans and tasks (owner, 2026-11-27). Every line below is the planner's call. Since 2026-12-12 the Codex gate rules on them, not Shawn (he approves only deploys).
 
 ## Must answer before chain.sh
 
@@ -30,7 +30,7 @@ D72: `Textarea` is created in Task 17, exactly as `Design.md` has described it s
 
 D73: v1.3's details check and v1.4's locations check are rerun by both tasks; the details check still fails exactly its one field-list case (D59). Task 18 also reruns Task 17's events check.
 
-D74: Run with `chain.sh` for Tasks 17 and 18 (it merges each `RATIFIED` task in turn); the planner checks each merged PR (files byte-identical to the plan, own boxes only) and refreshes the review app.
+D74 (revised 2026-12-12): Run Tasks 17 and 18 with `doloop.sh`, one at a time. Each ends in a PR; the planner checks it (files byte-identical to the plan, own boxes only), gets a Codex gate `APPROVE`, merges, then refreshes the review app. `chain.sh` isn't used because it merges `RATIFIED` tasks itself, and since 2026-12-12 every merge needs the Codex gate first (Shawn).
 
 D75: No seed change: the review app starts with no events or care tasks; the checks make and remove their own.
 
