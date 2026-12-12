@@ -721,3 +721,8 @@ Step 2: wrote dates.ts, Textarea.tsx, events.ts, ItemHistory.tsx, ItemFormPage.t
 
 ## Task 17, call 3
 Step 3: ran every verify command (extracted to a script). All matched expectations: 9 MATCH, app check passed, pg_prove PASS, 25 tests, events check 17 PASS, earlier checks 12/16/20/28 and details 27 PASS + its one expected FAIL, event count 0, all greps clean.
+
+## Task 17, call 4
+Step 4: git commit says nothing to commit; the migration, test, src files, Design.md, CONTEXT.md and task.md all appear in git log main..HEAD --stat from the checkpoint commits. Step ticked.
+
+TASK 17 COMPLETE
