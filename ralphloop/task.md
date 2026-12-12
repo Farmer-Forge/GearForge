@@ -19699,8 +19699,10 @@ Create `supabase/migrations/20261130000200_create_care_task.sql` with exactly th
 -- next due. GearForge's own table and view, in gear (no ForgeDB change).
 --
 -- Who may do what: members of the task's household read, add, change and
--- delete its tasks (and anyone who can reach the item reads an item's task);
--- every write needs the caller set up and not suspended.
+-- delete its tasks; every write needs the caller set up and not suspended.
+-- Care tasks and events are the household's own record: nobody outside it
+-- reads them, a person one of its collections is shared with included (the
+-- spec's anti-goal), so this also narrows Task 17's read rule for events.
 
 create table gear.care_task (
   id int generated always as identity primary key,
@@ -19763,9 +19765,9 @@ create trigger care_task_check_household
 
 alter table gear.care_task enable row level security;
 
-create policy "people read the care tasks of their household and of items they can reach" on gear.care_task
+create policy "members read their household's care tasks" on gear.care_task
   for select to authenticated
-  using (forge_private.is_household_member(household_id) or (item_id is not null and forge_private.can_read_item(item_id)));
+  using (forge_private.is_household_member(household_id));
 create policy "members add care tasks to their household" on gear.care_task
   for insert to authenticated
   with check (gear.is_caller_set_up() and not gear.is_caller_suspended() and forge_private.is_household_member(household_id));
@@ -19790,6 +19792,13 @@ comment on constraint item_event_care_task_id_fkey on gear.item_event is
   'set null: deleting a care task keeps the history of what was done.';
 create index item_event_care_task_id_idx on gear.item_event (care_task_id, item_id, occurred_on desc);
 grant insert (care_task_id) on gear.item_event to authenticated;
+
+-- Events are read by the item's household only (Task 17 let anyone who can
+-- reach the item read them, a collection share included).
+drop policy "people read the events of items they can reach" on gear.item_event;
+create policy "members read their household's events" on gear.item_event
+  for select to authenticated
+  using (forge_private.is_household_member((select i.household_id from forge.item i where i.id = item_id)));
 
 -- An event tied to a task is for an item the task covers: the task's own
 -- item, or an item of the task's type in the task's household (23514).
@@ -19865,7 +19874,7 @@ Create `supabase/tests/02200_care_task.test.sql` with exactly this content (over
 -- keeps rain jackets and a tent; Sam is in another household (and, later,
 -- Pat joins it too); Sue is suspended; Lee never finished setup.
 begin;
-select plan(39);
+select plan(43);
 
 select tests.create_user('ct-pat@example.test') as pat \gset
 select tests.create_user('ct-sam@example.test') as sam \gset
@@ -20026,6 +20035,23 @@ insert into gear.item_event (item_id, care_task_id, title) values (:doomed_item,
 delete from forge.household where id = :doomed_hh;
 select is((select count(*) from gear.care_task where household_id = :doomed_hh) + (select count(*) from gear.item_event where item_id = :doomed_item), 0::bigint,
   'deleting a household deletes its care tasks and its items'' events');
+
+-- A collection share lets Vic, outside Pat's household, see Pat's pack, but
+-- not its care tasks, its events or what's due on it.
+select tests.create_user('ct-vic@example.test') as vic \gset
+insert into forge.item (household_id, name) values (:pat_hh, 'TEST Shared pack') returning id as pack \gset
+insert into forge.collection (household_id, collection_type_id, name)
+  select :pat_hh, id, 'TEST Shared kit' from forge.collection_type where key = 'kit' returning id as kit \gset
+insert into forge.item_collection (item_id, collection_id) values (:pack, :kit);
+insert into forge.collection_share (collection_id, profile_id, role) values (:kit, :'vic', 'viewer');
+insert into gear.care_task (household_id, item_id, title, interval_days) values (:pat_hh, :pack, 'TEST Seam-seal', 30) returning id as seal \gset
+insert into gear.item_event (item_id, care_task_id, title, occurred_on) values (:pack, :seal, 'TEST Sealed', '2026-01-01');
+select tests.authenticate_as(:'vic'::uuid);
+select is((select count(*) from forge.item where id = :pack), 1::bigint, 'Vic, shared a kit of Pat''s, sees the pack in it');
+select is((select count(*) from gear.care_task where item_id = :pack), 0::bigint, 'but not its care tasks');
+select is((select count(*) from gear.item_event where item_id = :pack), 0::bigint, 'nor its events');
+select is((select count(*) from gear.care_due where item_id = :pack), 0::bigint, 'nor anything due on it');
+select tests.clear_authentication();
 select ok(not has_table_privilege('anon', 'gear.care_task', 'select') and not has_table_privilege('anon', 'gear.care_due', 'select'),
   'anon reads neither tasks nor what is due');
 
@@ -22048,7 +22074,7 @@ timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app 
 timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | tail -n 1
 # expect: Result: PASS
 timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/02200_care_task.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+'
-# expect: Files=1, Tests=39
+# expect: Files=1, Tests=43
 grep -E '^  (admin|pat|sam)@gearforge\.test: ' /tmp/gf-app-check.log | grep -c ' /maintenance '
 # expect: 3   (every dev user's crawl reaches the Maintenance page through the nav)
 git diff --name-status "$(git merge-base main HEAD)" -- supabase/migrations/ supabase/tests/ | grep -v '^A'; echo "existing migrations and tests untouched exit $?"
@@ -22293,7 +22319,7 @@ git commit -m "Task 18: Care tasks and what's due"
 **How the code was checked.** Every file in Tasks 17 and 18 was written in a scratch copy of the repository at `main` (`8376aa1`, the v1.4 app), Task 17 first and then Task 18 on top of it, and these sections were generated from those files, so each block is the tested file byte for byte.
 - **A throwaway Supabase stack** on the loop server: its own `project_id`, ports 55531 to 55538, and GearForge's, Campsites' and the other stacks untouched.
 - **Task 17 alone:** `supabase test db` passes **631** tests (606 on `main`, plus `02100`'s 25); the app check passes ("58 page loads, no console errors"); the events check passes all **17** cases; the gear (12), paging (16), sort (20) and locations (28) checks still pass; the details check fails exactly its one field-list case (D59).
-- **Task 18 on top:** **670** tests (plus `02200`'s 39); the app check passes ("60 page loads": `/maintenance` in every crawl); the care check passes all **26** cases; the events check still passes 17; the earlier checks as above.
+- **Task 18 on top:** **674** tests (plus `02200`'s 43); the app check passes ("60 page loads": `/maintenance` in every crawl); the care check passes all **26** cases; the events check still passes 17; the earlier checks as above.
 - **Each Step 1 on its own:** nothing calls the new tables until Step 2, so the app builds and behaves as before; Step 2's code compiles only against the types the gate writes after Step 1 (Global Constraints 6).
 
 **Found while testing.** The events check first stalled on its third entry: typing while the previous save was still running was wiped when the form started over. The forms now disable their fields while a save runs (D70), and the events check logs three entries back to back. The care task and its event first shared an "Edit" button name; the care task's buttons now say "Edit care task: …" and "Delete care task: …".
@@ -22318,7 +22344,7 @@ git commit -m "Task 18: Care tasks and what's due"
 
 **Spec coverage (sections 4 and 5).**
 - Events: logged, read back, dated today by default as maintenance, with cost, who and notes; changed and deleted; the kinds, title and cost rules; never moved to another item; no writable times; another household, suspended, never set up and `anon` refused; deleted with their item: `02100`. In the browser: the empty state, the defaults, the eight kinds, newest first by date then entry, the shown line, an invalid cost, Edit, Cancel, Delete asking first, blank fields stored as none, the gear form still saving, no history on a new item, Sam's own empty history: the events check.
-- Care tasks: one item or one type, the interval and title rules, never moved; due dates from the last time done, else the purchase date, else the day made; as needed never due; archived gear and other types never covered; an event's task covers its item; changing the interval moves the due date; deleting keeps the history; another household, suspended and `anon` refused; a deleted household takes its tasks and events: `02200`. In the browser: the nav link, both empty states, Care before History, the days rule, the type option, the badge and dates, Log it from both pages with a past date, History showing the logged event, the due badge on overdue gear only (not due-soon gear), the Maintenance sections, deleting an event moving the due date back, an as-needed task leaving the page, deleting a type task asking first, Sam seeing none of it, someone in two households seeing only the item's own household's defaults: the care check.
+- Care tasks: one item or one type, the interval and title rules, never moved; due dates from the last time done, else the purchase date, else the day made; as needed never due; archived gear and other types never covered; an event's task covers its item; changing the interval moves the due date; deleting keeps the history; another household, suspended and `anon` refused; a deleted household takes its tasks and events; a person shared a collection sees its item but none of its tasks, events or due dates: `02200`. In the browser: the nav link, both empty states, Care before History, the days rule, the type option, the badge and dates, Log it from both pages with a past date, History showing the logged event, the due badge on overdue gear only (not due-soon gear), the Maintenance sections, deleting an event moving the due date back, an as-needed task leaving the page, deleting a type task asking first, Sam seeing none of it, someone in two households seeing only the item's own household's defaults: the care check.
 
 **Task boundaries.** Two tasks: the event log stands on its own (piece 4 builds on it) and care tasks build on it. Each Step 1 leaves a working app. No ratify proof run: no existing grant, policy or definer function changes; the new tables follow `01000`'s rules, and the two trigger functions are invoker.
 
