@@ -751,3 +751,6 @@ Reading the diff: it touches only the Files line's files, the four step ticks in
 
 For the person merging: updated_at only moves when an update happens in a later transaction, because the touch trigger is ForgeDB's and uses now(). Suspended people can still read events, as the plan's select policy intends. Neither is a defect. I did not see the worker's activity log.
 RATIFIED: Task 17
+
+## Task 18, call 1
+Step 1: wrote the care_task migration and 02200 test verbatim from task.md (line ranges). Applied the migration with psql. pg_prove (-d "$DATABASE_URL", PGOPTIONS search_path=public,extensions,tests, with 00000 helpers file first in the same run) passes 01000, 02100 and 02200 (93 tests). Afterwards dropped pgtap and the tests schema again; care_task has 0 rows. No app changes.
