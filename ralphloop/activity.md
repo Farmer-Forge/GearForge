@@ -712,3 +712,6 @@ Cleanup: every test location I created (RATIFY …) was deleted. Rain jacket sti
 
 For the person merging: nothing blocking. Same-named locations side by side are allowed by design (D64); the pickers show full paths so they can be told apart.
 RATIFIED: Task 16
+
+## Task 17, call 1
+Step 1: created the item_event migration and its test file, copied verbatim from task.md. Applied the migration to the local database with psql. pg_prove (with PGOPTIONS search_path=public,extensions,tests) passes the new test and 01000 conventions. No app changes.

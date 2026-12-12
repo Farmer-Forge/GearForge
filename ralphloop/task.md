@@ -18019,7 +18019,7 @@ What happened to each piece of gear (spec 2026-11-30): a GearForge-only table `g
 
 **Interfaces:** Consumes: `forge.item`, `forge_private.can_read_item`, `forge_private.is_household_member`, `forge_private.touch_updated_at`, `gear.is_caller_set_up()`, `gear.is_caller_suspended()` (ForgeDB, Task 9); `01000`'s rules for every gear table and function; the gear form (Tasks 5, 15, 16); `MeasureInput`, `amountToInput`, `inputToAmount` (Task 15); the UI components. Produces: table `gear.item_event (id, item_id, kind, occurred_on, title, notes, cost, performed_by, created_by, created_at, updated_at)`; `Textarea({ label, error, help, rows })`; `formatDate(date)`, `todayLocal()`; `EVENT_KINDS`, `KIND_LABELS`, `ItemEvent`, `EventDraft`, `loadEvents`, `addEvent`, `updateEvent`, `deleteEvent`, `formatCost` (events.ts); `ItemHistory({ itemId })`, shown under a saved item's form.
 
-- [ ] **Step 1: Write `gear.item_event`, its policies and grants, and its tests**
+- [x] **Step 1: Write `gear.item_event`, its policies and grants, and its tests**
 
 The table follows `01000`'s rules (row level security, no `anon`, commented and indexed foreign keys, `created_at` and the touch trigger, singular name), so that test judges it as it stands. One deliberate difference from `forge/db-conventions.md`, a decision: `created_by` is a column default kept out of the grants, not ForgeDB's audit trigger (D78). Nothing uses it until Step 2; the app builds and behaves as before after this step.
 

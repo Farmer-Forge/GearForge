@@ -755,6 +755,48 @@ export type Database = {
         }
         Relationships: []
       }
+      item_event: {
+        Row: {
+          cost: number | null
+          created_at: string
+          created_by: string | null
+          id: number
+          item_id: number
+          kind: string
+          notes: string | null
+          occurred_on: string
+          performed_by: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          cost?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          item_id: number
+          kind?: string
+          notes?: string | null
+          occurred_on?: string
+          performed_by?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          cost?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          item_id?: number
+          kind?: string
+          notes?: string | null
+          occurred_on?: string
+          performed_by?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profile_setting: {
         Row: {
           created_at: string
