@@ -757,3 +757,6 @@ Step 1: wrote the care_task migration and 02200 test verbatim from task.md (line
 
 ## Task 18, call 2
 Step 2: wrote care.ts, LogCareForm, ItemCare, ItemHistory, ItemFormPage, MaintenancePage (new dir), App, Nav, GearListPage, Design.md and CONTEXT.md verbatim from task.md (extracted by script). app-check.sh passes (60 page loads, no console errors).
+
+## Task 18, call 3
+Step 3: ran every verify command (extracted to a script). All matched: 13 MATCH, app check passed (60 page loads), pg_prove PASS, 02200 43 tests, /maintenance 3, care check 26 PASS, earlier checks 17/12/16/20/28 and details 27 + its one expected FAIL, 0,0 rows, all greps clean.
