@@ -726,3 +726,28 @@ Step 3: ran every verify command (extracted to a script). All matched expectatio
 Step 4: git commit says nothing to commit; the migration, test, src files, Design.md, CONTEXT.md and task.md all appear in git log main..HEAD --stat from the checkpoint commits. Step ticked.
 
 TASK 17 COMPLETE
+
+## Task 17, ratify
+What I ran: every command in Task 17 Step 3, as written, from the worktree root.
+- plan-match prints "9 MATCH". I also diffed all nine plan blocks against the files on disk with my own extractor: all identical.
+- app-check.sh exits 0, and its last line is "CONSOLE CHECK PASSED: 58 page loads, no console errors."
+- pg_prove on every test file prints "Result: PASS". The 02100 file prints "Files=1, Tests=25".
+- The "existing migrations and tests untouched" check exits 1, as expected.
+- events-check.mjs, extracted from the task section: 17 PASS lines, 0 FAIL, exit 0.
+- The earlier checks, taken from the merge-base plan: gear 0/12/0, paging 0/16/0, sort 0/20/0, locations 0/28/0, details 1/27/1. Details fails only its expected field-list case.
+- gear.item_event has 0 rows afterwards.
+- The seed, items, locations and weight files are unchanged. The private-details, public-schema, source, UI-words, six style and service-role greps all give their expected lines. The loop and config files are unchanged. task.md changes only the four step boxes. No unlisted files changed.
+
+What I tried to break, with the REST API and each seed user's token. Every write was cleaned up, and the table has 0 rows at the end.
+- Pat: insert with created_by forged to Sam is refused (42501, column grant). Insert with an explicit id is refused (428C9, generated always). Insert with created_at is refused (42501). An on_conflict=id merge-duplicates upsert that re-points an event at Sam's item is refused. Logging on Sam's Kayak paddle is refused (RLS 42501). PATCHing item_id to move an event to Sam's paddle is refused (no update grant). PATCHing updated_at is refused.
+- Sam, guessing Pat's event id: select by id, unfiltered select and a filter by item_id all return []. PATCH and DELETE affect 0 rows. Insert on Pat's tent is refused (RLS).
+- Admin: sees no events (consistent with GC18: the admin never sees item details) and can't change or delete Pat's event.
+- Anon: 401 "permission denied for schema gear" on both read and insert.
+- In a rolled-back transaction: created_by defaults to the caller, and Sam's JWT sees 0 rows.
+- Grants: column-level, as the plan gives them. No anon grant. The helper functions are ForgeDB's existing security definer helpers, unchanged. The task adds no new functions, so nothing can leak through a security invoker join.
+- The pgTAP file covers the suspended and never-set-up write paths, and it passes.
+
+Reading the diff: it touches only the Files line's files, the four step ticks in ralphloop/task.md, and the gate-generated database.types.ts. The new item_event block there matches the table. No ForgeDB file, existing migration or existing test was touched. Nothing is created in public; the only reference is the FK to public.profile, which the plan allows. No .env file is committed (.env.example predates the task). There is no URL or key in src, no silenced console error, and no out-of-scope feature.
+
+For the person merging: updated_at only moves when an update happens in a later transaction, because the touch trigger is ForgeDB's and uses now(). Suspended people can still read events, as the plan's select policy intends. Neither is a defect. I did not see the worker's activity log.
+RATIFIED: Task 17
