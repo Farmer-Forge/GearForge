@@ -19865,7 +19865,7 @@ Create `supabase/tests/02200_care_task.test.sql` with exactly this content (over
 -- keeps rain jackets and a tent; Sam is in another household (and, later,
 -- Pat joins it too); Sue is suspended; Lee never finished setup.
 begin;
-select plan(38);
+select plan(39);
 
 select tests.create_user('ct-pat@example.test') as pat \gset
 select tests.create_user('ct-sam@example.test') as sam \gset
@@ -20016,6 +20016,16 @@ delete from forge.item where id = :tent;
 select tests.clear_authentication();
 select is((select count(*) from gear.care_task where item_id = :tent) + (select count(*) from gear.item_event where item_id = :tent), 0::bigint,
   'deleting an item deletes its own care tasks and its events');
+
+-- Deleting a household deletes its care tasks, and its items' events with them.
+insert into forge.household (name) values ('TEST Doomed') returning id as doomed_hh \gset
+insert into forge.item (household_id, name) values (:doomed_hh, 'TEST Doomed pack') returning id as doomed_item \gset
+insert into gear.care_task (household_id, item_id, title) values (:doomed_hh, :doomed_item, 'TEST Doomed own') returning id as doomed_own \gset
+insert into gear.care_task (household_id, type_id, title) values (:doomed_hh, :rain_gear, 'TEST Doomed default');
+insert into gear.item_event (item_id, care_task_id, title) values (:doomed_item, :doomed_own, 'TEST Doomed event');
+delete from forge.household where id = :doomed_hh;
+select is((select count(*) from gear.care_task where household_id = :doomed_hh) + (select count(*) from gear.item_event where item_id = :doomed_item), 0::bigint,
+  'deleting a household deletes its care tasks and its items'' events');
 select ok(not has_table_privilege('anon', 'gear.care_task', 'select') and not has_table_privilege('anon', 'gear.care_due', 'select'),
   'anon reads neither tasks nor what is due');
 
@@ -20099,7 +20109,9 @@ export function isOverdue(due: CareDue, today = todayLocal()): boolean {
 }
 
 // The tasks that cover an item: its own, and its type's defaults in the
-// household (row level security shows only the caller's household's), by title.
+// item's household, by title. Someone in two households can read both
+// households' defaults, so a type task is kept only when care_due (which
+// applies the household rule) has a row for it on this item.
 export async function loadItemCare(itemId: number, typeId: number | null): Promise<{ tasks: CareTask[]; due: CareDue[] }> {
   const gear = supabase.schema('gear');
   const filter = typeId === null ? `item_id.eq.${itemId}` : `item_id.eq.${itemId},type_id.eq.${typeId}`;
@@ -20109,7 +20121,10 @@ export async function loadItemCare(itemId: number, typeId: number | null): Promi
   ]);
   failOn(tasks.error);
   failOn(due.error);
-  return { tasks: (tasks.data ?? []).map(toTask), due: (due.data ?? []).map(toDue) };
+  const dueRows = (due.data ?? []).map(toDue);
+  const covering = new Set(dueRows.map((d) => d.careTaskId));
+  const covers = (t: CareTask) => t.itemId === itemId || covering.has(t.id);
+  return { tasks: (tasks.data ?? []).map(toTask).filter(covers), due: dueRows };
 }
 
 // Everything due by the end of the next 30 days, overdue included, soonest
@@ -22033,7 +22048,7 @@ timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app 
 timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | tail -n 1
 # expect: Result: PASS
 timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/02200_care_task.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+'
-# expect: Files=1, Tests=38
+# expect: Files=1, Tests=39
 grep -E '^  (admin|pat|sam)@gearforge\.test: ' /tmp/gf-app-check.log | grep -c ' /maintenance '
 # expect: 3   (every dev user's crawl reaches the Maintenance page through the nav)
 git diff --name-status "$(git merge-base main HEAD)" -- supabase/migrations/ supabase/tests/ | grep -v '^A'; echo "existing migrations and tests untouched exit $?"
@@ -22054,6 +22069,7 @@ const id = (owner, name) => sql(`select i.id from forge.item i join forge.househ
 const cleanUp = () => {
   sql("delete from gear.care_task where title like 'CHECK %'");
   sql("delete from gear.item_event where title like 'CHECK %'");
+  sql(`delete from forge.household_member where profile_id = '${PAT}' and household_id = (select default_household_id from forge.profile_setting where profile_id = '${SAM}')`);
 };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const pad = (n) => String(n).padStart(2, '0');
@@ -22202,6 +22218,15 @@ try {
   ok('another household\'s rain gear has none of Pat\'s tasks', (await sam.getByText('No care tasks yet.').count()) === 1);
   await openMaintenance(sam, url);
   ok('and nothing due', (await sam.getByText('Nothing is due.').count()) === 1);
+
+  // Someone in two households: Pat joins Sam's, which keeps its own rain gear
+  // default. Sam's rain gear shows it; Pat's own rain jacket doesn't.
+  sql(`insert into forge.household_member (household_id, profile_id, role) select default_household_id, '${PAT}', 'member' from forge.profile_setting where profile_id = '${SAM}'`);
+  sql(`insert into gear.care_task (household_id, type_id, title, interval_days) select s.default_household_id, t.id, 'CHECK Sam reproof', 365 from forge.profile_setting s, forge.type t where s.profile_id = '${SAM}' and t.key = 'rain_gear'`);
+  await openItem(sam, url, id(SAM, 'Rain shell'), 'Rain shell');
+  ok('a household\'s own default shows on its rain gear', (await task(sam, 'CHECK Sam reproof').count()) === 1);
+  await openItem(pat, url, jacket, 'Rain jacket');
+  ok('but not on the rain gear of another household its member belongs to', (await task(pat, 'CHECK Sam reproof').count()) === 0);
 } catch (err) {
   ok('the check ran', false, err.message.split('\n')[0]);
 } finally {
@@ -22213,7 +22238,7 @@ console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 400 node /tmp/gf-checks/care-check.mjs; echo "care check exit $?"
-# expect: 24 PASS lines and no FAIL line, then "care check exit 0"
+# expect: 26 PASS lines and no FAIL line, then "care check exit 0"
 mkdir -p /tmp/gf-checks && for n in events-check gear-check paging-check sort-check locations-check details-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > "/tmp/gf-checks/$n.mjs"; done; for n in events-check gear-check paging-check sort-check locations-check details-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done
 # expect: seven lines: "events-check exit 0 17 0", "gear-check exit 0 12 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order"   (exit code, PASS count, FAIL count, and the details check's one expected failure)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event)"
@@ -22268,7 +22293,7 @@ git commit -m "Task 18: Care tasks and what's due"
 **How the code was checked.** Every file in Tasks 17 and 18 was written in a scratch copy of the repository at `main` (`8376aa1`, the v1.4 app), Task 17 first and then Task 18 on top of it, and these sections were generated from those files, so each block is the tested file byte for byte.
 - **A throwaway Supabase stack** on the loop server: its own `project_id`, ports 55531 to 55538, and GearForge's, Campsites' and the other stacks untouched.
 - **Task 17 alone:** `supabase test db` passes **631** tests (606 on `main`, plus `02100`'s 25); the app check passes ("58 page loads, no console errors"); the events check passes all **17** cases; the gear (12), paging (16), sort (20) and locations (28) checks still pass; the details check fails exactly its one field-list case (D59).
-- **Task 18 on top:** **669** tests (plus `02200`'s 38); the app check passes ("60 page loads": `/maintenance` in every crawl); the care check passes all **24** cases; the events check still passes 17; the earlier checks as above.
+- **Task 18 on top:** **670** tests (plus `02200`'s 39); the app check passes ("60 page loads": `/maintenance` in every crawl); the care check passes all **26** cases; the events check still passes 17; the earlier checks as above.
 - **Each Step 1 on its own:** nothing calls the new tables until Step 2, so the app builds and behaves as before; Step 2's code compiles only against the types the gate writes after Step 1 (Global Constraints 6).
 
 **Found while testing.** The events check first stalled on its third entry: typing while the previous save was still running was wiped when the form started over. The forms now disable their fields while a save runs (D70), and the events check logs three entries back to back. The care task and its event first shared an "Edit" button name; the care task's buttons now say "Edit care task: …" and "Delete care task: …".
@@ -22293,7 +22318,7 @@ git commit -m "Task 18: Care tasks and what's due"
 
 **Spec coverage (sections 4 and 5).**
 - Events: logged, read back, dated today by default as maintenance, with cost, who and notes; changed and deleted; the kinds, title and cost rules; never moved to another item; no writable times; another household, suspended, never set up and `anon` refused; deleted with their item: `02100`. In the browser: the empty state, the defaults, the eight kinds, newest first by date then entry, the shown line, an invalid cost, Edit, Cancel, Delete asking first, blank fields stored as none, the gear form still saving, no history on a new item, Sam's own empty history: the events check.
-- Care tasks: one item or one type, the interval and title rules, never moved; due dates from the last time done, else the purchase date, else the day made; as needed never due; archived gear and other types never covered; an event's task covers its item; changing the interval moves the due date; deleting keeps the history; another household, suspended and `anon` refused: `02200`. In the browser: the nav link, both empty states, Care before History, the days rule, the type option, the badge and dates, Log it from both pages with a past date, History showing the logged event, the due badge on overdue gear only (not due-soon gear), the Maintenance sections, deleting an event moving the due date back, an as-needed task leaving the page, deleting a type task asking first, Sam seeing none of it: the care check.
+- Care tasks: one item or one type, the interval and title rules, never moved; due dates from the last time done, else the purchase date, else the day made; as needed never due; archived gear and other types never covered; an event's task covers its item; changing the interval moves the due date; deleting keeps the history; another household, suspended and `anon` refused; a deleted household takes its tasks and events: `02200`. In the browser: the nav link, both empty states, Care before History, the days rule, the type option, the badge and dates, Log it from both pages with a past date, History showing the logged event, the due badge on overdue gear only (not due-soon gear), the Maintenance sections, deleting an event moving the due date back, an as-needed task leaving the page, deleting a type task asking first, Sam seeing none of it, someone in two households seeing only the item's own household's defaults: the care check.
 
 **Task boundaries.** Two tasks: the event log stands on its own (piece 4 builds on it) and care tasks build on it. Each Step 1 leaves a working app. No ratify proof run: no existing grant, policy or definer function changes; the new tables follow `01000`'s rules, and the two trigger functions are invoker.
 
