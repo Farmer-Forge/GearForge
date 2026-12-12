@@ -757,3 +757,6 @@ Step 1: wrote 20261130000200_create_care_task.sql and 02200_care_task.test.sql v
 
 ## Task 18, call 2
 Step 2: wrote care.ts, LogCareForm, ItemCare, ItemHistory, ItemFormPage, MaintenancePage, App.tsx, Nav.tsx, GearListPage, Design.md and CONTEXT.md verbatim from the plan (extracted by fence line ranges). bash ralphloop/app-check.sh passes (60 page loads, no console errors, /maintenance included). Step 3 is next.
+
+## Task 18, call 3
+Step 3: ran every verify command (extracted to a script). All matched: 13 MATCH, app check passed (60 loads), pg_prove PASS, 39 tests, 3 maintenance crawls, care check 26 PASS, earlier checks 17/12/16/20/28 and details 27 PASS + its one expected FAIL, 0,0 rows, all greps clean. Step 4 (Commit) is next.
