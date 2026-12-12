@@ -1,11 +1,12 @@
-# GearForge Implementation Plan (v1, v1.1, v1.2, v1.3, then v1.4)
+# GearForge Implementation Plan (v1, v1.1, v1.2, v1.3, v1.4, then v1.5)
 
 > For the loop: `doloop.sh` makes one worker call per unchecked step, in order, inside Task N's own worktree, and opens one PR per task after the gate has passed after every ticked step and ratify has written `RATIFIED: Task N`. The gate is `supabase db reset` and `supabase test db`, the dev seed, `supabase gen types` into `src/lib/database.types.ts`, then `ralphloop/app-check.sh` (lint, typecheck, `vite build`, and a headless Chromium crawl of the build that fails on any console error). Task 1 is manual infrastructure, checked off by hand; `doloop.sh` refuses it. **Tasks 2 and 3 run with `doloop.sh` only, one at a time, and Task 3 by hand with `ralphloop/ratify-proof.md` (ratify's proof run); `chain.sh` starts at Task 4,** because it has no way to stop before Task 3. **ForgeDB v0.2.0's files land on `main` after Task 3 merges and before Task 4 starts, never while a task is open** (decisions file, D1). Task 4 Step 1 blocks if the proof isn't recorded (and says how to recover), or if ForgeDB v0.2.0's files aren't on `main` byte for byte.
 > **v1.1, the second iteration (Tasks 9 to 13):** Tasks 1 to 8 are done and merged; `doloop.sh` and `chain.sh` start at Task 9, the first task with an unticked step. `chain.sh` may run Tasks 9 to 13 unattended. Task 9 is the database (invites, the beta gate on first-time setup, suspend, the admin functions); Task 10 the invite-only setup and the paused page; Task 11 the admin area; Task 12 paging through gear; Task 13 the README and a full regression pass. Between Task 9 and Task 10 merging, first-time setup on `main` doesn't work (the client insert is gone and the app doesn't call `gear.redeem_invite` yet); nobody sets up during the chain. Decisions: `docs/superpowers/reviews/2026-11-21-architect-decisions.md`.
 > **v1.2, the third iteration (Task 14):** Tasks 1 to 13 are done and merged; `doloop.sh` starts at Task 14, the first task with an unticked step, and runs it on its own (Shawn QCs and merges it). Task 14 sorts My gear by name, type, brand or weight from the column headers, with the sort in the address next to the filter, so paging follows it. It is front-end only: no migration, no test file, no seed change. Decisions: `docs/superpowers/reviews/2026-11-26-architect-decisions.md`.
 > **v1.3, the fourth iteration (Task 15):** Tasks 1 to 14 are done and merged; `doloop.sh` starts at Task 15, the first task with an unticked step, and runs it on its own (the planner merges it). Task 15 adds purchase, condition, expiry and size details to gear as traits, in three groups each offered by the types it fits, with a pick-list for condition and lengths shown in the person's unit. It adds one migration (vocabulary rows and a replaced `gear.admin_add_type`) and one test file, and replaces two of GearForge's own tests in one assertion each (Global Constraints 4). Decisions: `docs/superpowers/reviews/2026-11-27-architect-decisions.md`.
 > **v1.4, the fifth iteration (Task 16):** Tasks 1 to 15 are done and merged; `doloop.sh` starts at Task 16, the first task with an unticked step, and runs it on its own (the planner merges it). Task 16 adds storage locations: a location is a collection of a new type `location`, nested like any collection, and an item's location is its one `item_collection` link to one, so ForgeDB doesn't change. A Locations page, a Location picker on the gear form and a Location column on My gear use two new `security invoker` functions. Decisions: `docs/superpowers/reviews/2026-11-28-architect-decisions.md`.
-> Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding), and for v1.1 `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (binding), and for v1.2 `docs/superpowers/specs/2026-11-26-gearforge-gear-sort-design.md` (binding), and for v1.3 `docs/superpowers/specs/2026-11-27-gearforge-gear-details-design.md` (binding), and for v1.4 `docs/superpowers/specs/2026-11-28-gearforge-storage-locations-design.md` (binding). Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
+> **v1.5, the sixth iteration (Tasks 17 and 18):** Tasks 1 to 16 are done and merged; `doloop.sh` runs Tasks 17 and 18 one at a time; each `RATIFIED` task's PR is merged by the planner after their check and a Codex gate `APPROVE` (Shawn, 2026-12-12: every merge needs one), so `chain.sh`'s auto-merge isn't used. Task 17 is the event log (`gear.item_event`, a History card on a gear item's page); Task 18 is care tasks (`gear.care_task`, the `gear.care_due` view, a Care card, a Maintenance page and a due badge on My gear). Both are GearForge-only tables in `gear`; ForgeDB doesn't change. Decisions: `docs/superpowers/reviews/2026-11-30-architect-decisions.md`.
+> Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding), and for v1.1 `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (binding), and for v1.2 `docs/superpowers/specs/2026-11-26-gearforge-gear-sort-design.md` (binding), and for v1.3 `docs/superpowers/specs/2026-11-27-gearforge-gear-details-design.md` (binding), and for v1.4 `docs/superpowers/specs/2026-11-28-gearforge-storage-locations-design.md` (binding), and for v1.5 `docs/superpowers/specs/2026-11-30-gearforge-maintenance-design.md` (binding). Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
 
 **Goal:** Build GearForge v1 on ForgeDB v0.2.0: sign-in and first-time setup, a gear list, kits, and trips with check-off and weights, in a dense React and TypeScript app over Supabase. Everything app-specific lives in the `gear` schema and the app; ForgeDB's files stay byte for byte, and nothing goes in `public`.
 
@@ -16,6 +17,8 @@
 **Goal (v1.3):** Let a gear record hold its purchase details, condition, expiry date, size and material, and a manual link, each offered only by the gear types it fits, under its own heading on the gear form.
 
 **Goal (v1.4):** Answer "where is this piece of gear?" and "what is in this place?": nested storage locations, each item in at most one, on a Locations page, a picker on the gear form and a column on My gear.
+
+**Goal (v1.5):** Keep what happened to each piece of gear (its history) and what it needs (care tasks, for one item or every item of a type, with an interval), and show what's overdue or due soon on a Maintenance page and on My gear.
 
 ## Global Constraints
 
@@ -28,7 +31,7 @@
 4. **Tests are never weakened.** Never edit, rename or delete an existing file in `supabase/tests/`, never lower a `plan(n)`, never change an expected value. A task's own new test files are written exactly as given, once. **The one exception (v1.1, decisions file D1 and D26):** Task 9 replaces four of GearForge's own tests with the full versions it gives: `01000_gear_conventions.test.sql` (test 9 names the only gear functions that may be `security definer`, and new tests 16 to 19 hold those to their checks and grants; 15 tests become 19), `01100_profile_setting.test.sql` (test 4 becomes "a person cannot insert their own setting", because setup now goes through `gear.redeem_invite`; the owner makes the fixture rows; still 19 tests, and tests 12 and 13 unchanged), and `01300_list_contents.test.sql` and `01400_save_item.test.sql` (one fixture statement each, which sets their two users up, because the gear functions now refuse anyone not set up; no assertion changes). Writing them is not a broken rule: don't log `BLOCKED:` for it, and ratify must not reject it, as long as plan-match prints `MATCH` for all four. No other existing test file may change, and these four never change again. **The v1.3 exception (decisions file, D46):** Task 15 replaces two more of GearForge's own tests with the full versions it gives, because each asserted that a type offers exactly the four standard fields: `01200_gear_vocabulary.test.sql` (test 4 now looks only at sort orders 1 to 4) and `01700_admin_types.test.sql` (test 3 expects the 11 fields a new type now gets). Each changes in that one assertion and its header comment, and keeps its `plan()` count (6 and 17). The same rules apply: plan-match must print `MATCH` for both, don't log `BLOCKED:` for writing them, ratify must not reject them, and no other existing test may change.
 5. **Migrations are applied by the gate, not by hand.** Workers have `psql` and `pg_prove` but no Supabase CLI and no Docker. To check a migration a step has just written, apply only that file inside a transaction that rolls back (`{ echo 'begin;'; cat <file>; echo 'rollback;'; } | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q`). After the gate, `$DATABASE_URL` holds this branch's migrations plus the seed; Verify steps read it and undo what they change.
 6. **Order, and the generated types.** Inside a task: migrations first, then the tests that need them, because the gate runs `supabase test db` after every step. `src/lib/database.types.ts` is written by the gate (`supabase gen types typescript --local --schema public,forge,gear`) after every ticked step, and committed with the checkpoint: **never create or edit it.** Its types for a new table or function appear only after the gate has run on the step that creates it, so app code that uses them comes in a later step (this plan is ordered that way).
-7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open. **v1.1:** `main` now has ForgeDB **v0.2.1** (tag `v0.2.1`, commit `e5b9203`: v0.2.0 plus `20261116000400_make_is_current_user_admin_use_is_app_admin.sql` and test `00800`), 32 files; Tasks 9 and 13 check their sha256 values (counts 15 and 17). v1.1 migrations start at `20261121000100`, its tests at `01500`. **v1.3:** its migration is `20261127000100`, its test `01900`. **v1.4:** its migration is `20261128000100`, its test `02000`.
+7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open. **v1.1:** `main` now has ForgeDB **v0.2.1** (tag `v0.2.1`, commit `e5b9203`: v0.2.0 plus `20261116000400_make_is_current_user_admin_use_is_app_admin.sql` and test `00800`), 32 files; Tasks 9 and 13 check their sha256 values (counts 15 and 17). v1.1 migrations start at `20261121000100`, its tests at `01500`. **v1.3:** its migration is `20261127000100`, its test `01900`. **v1.4:** its migration is `20261128000100`, its test `02000`. **v1.5:** Task 17's migration is `20261130000100` and test `02100`; Task 18's are `20261130000200` and `02200`.
 8. **Never touch** `supabase/config.toml` (the gate refuses a changed one), anything under `ralphloop/` except ticking boxes in `ralphloop/task.md` and appending to `ralphloop/activity.md`, `src/lib/database.types.ts`, any `.env` file, or any hosted Supabase project. Never call `mcp__claude_ai_Supabase__*` tools, `supabase link`, `db push` or `functions deploy`. **`npm install` runs exactly once, in Task 2 Step 1**, where it writes `package-lock.json`; after that, `package.json` changes only where a step gives it, and nobody adds a package.
 9. **Errors the model raises:** access refused is `42501`; an integrity rule broken (a kit inside itself, a bad `weight_unit`, a quantity under 1) is `23514`; vocabulary in use is `23503`; a bad argument to a check-off function is `22023`. Tests assert these codes. The app shows a plain sentence for the cycle case (`23514` from "+ Kit") and the database's message otherwise. **v1.1:** an admin function called by anyone but an app admin, a suspended caller of a gear function, a caller who never finished setup, an invite that is missing, used or revoked, and an admin changing their own admin or suspended flag are all `42501`; removing the last admin, suspending an admin and making a suspended person an admin are `23514`; a bad argument to an admin function (an unknown person or type, a blank name) is `22023`; a type key already taken is `23505`. Setup shows the invite-only message for `42501`.
 10. **Verification hygiene.** pgTAP files create their own users with `tests.create_user()` inside a transaction that rolls back, name their rows `TEST …`, look vocabulary up by key, and sort text with `collate "C"`; nothing a test creates survives it, and no test depends on seed rows. The browser checks in Verify are written to `/tmp/gf-checks/` (never into the repository), sign in as the seed's dev users, start and stop their own server (`ralphloop/serve-spa.mjs`), and undo every change they make; each ends with one `PASS`/`FAIL` line per case and exits 0 only if every case passes.
@@ -55,7 +58,7 @@
 14. **Every command finishes on its own.** Wrap anything that could hang in `timeout`. Run nothing that listens or waits for input: no `vite` dev server, no `npm run dev`, no `tail -f`.
 15. **Tick only your own step.** When you check off a step, change only that step's own line in `ralphloop/task.md`, in the current task's section. Every step line in this file is unique, so never use a replace-all edit or a `sed` that could match another line.
 16. **The app's contract with the loop.** `package.json` has the scripts `lint`, `typecheck` and `build`. Vite reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from `.env.local`, which `app-check.sh` and `review.sh` write and git ignores. The sign-in page is `/sign-in`, and supabase-js keeps its session in its default storage. The console check crawls `<a href>` links from `/`, signed out and as each dev user, and fails on any console error, so: navigation is always a link (`ButtonLink` or react-router's `Link`, never a button that calls `navigate()` to reach a page); sign-out is a Button labelled "Sign out"; reads by id use `.maybeSingle()` (`.single()` on no rows is an HTTP 406, which the browser logs as an error); and nothing selects `*` from `public.profile` (`is_admin` is hidden, so it is refused). **v1.1:** the admin pages are reached by links only (Nav's Admin link, for admins, then three ButtonLinks on `/admin`), so the admin's crawl reaches all four; Pat's and Sam's crawls never see `/admin`.
-17. **Where data access lives.** Every Supabase call is in `src/lib/*.ts` or `src/auth/*.ts`; pages and components call those functions. List entries, worn settings and trip dates are written with insert, update or delete, **never an upsert**: ForgeDB grants no update on key columns, and an API upsert updates every column it sends. Ticks go through `forge.set_item_checked`, one row at a time; nothing calls `forge.set_collection_checked` (spec section 7). An item is saved with one call to `gear.save_item` (Task 4), which writes its name, type and trait values in one transaction under the caller's row level security. **v1.1:** first-time setup is one call to `gear.redeem_invite` (never an insert into `gear.profile_setting`), and the admin pages call only the `gear.admin_*` functions, all from `src/lib/admin.ts`. **v1.4:** the gear form saves an item with one call to `gear.save_item_with_location` (Task 16), which calls `gear.save_item` and sets the item's one location in the same transaction; locations are added, renamed and moved with `gear.save_location`, and deleted directly, like kits; all from `src/lib/locations.ts` and `src/lib/items.ts`.
+17. **Where data access lives.** Every Supabase call is in `src/lib/*.ts` or `src/auth/*.ts`; pages and components call those functions. List entries, worn settings and trip dates are written with insert, update or delete, **never an upsert**: ForgeDB grants no update on key columns, and an API upsert updates every column it sends. Ticks go through `forge.set_item_checked`, one row at a time; nothing calls `forge.set_collection_checked` (spec section 7). An item is saved with one call to `gear.save_item` (Task 4), which writes its name, type and trait values in one transaction under the caller's row level security. **v1.1:** first-time setup is one call to `gear.redeem_invite` (never an insert into `gear.profile_setting`), and the admin pages call only the `gear.admin_*` functions, all from `src/lib/admin.ts`. **v1.4:** the gear form saves an item with one call to `gear.save_item_with_location` (Task 16), which calls `gear.save_item` and sets the item's one location in the same transaction; locations are added, renamed and moved with `gear.save_location`, and deleted directly, like kits; all from `src/lib/locations.ts` and `src/lib/items.ts`. **v1.5:** events and care tasks are written with plain inserts, updates and deletes on `gear.item_event` and `gear.care_task` (row level security decides), and what's due is read from `gear.care_due`; all from `src/lib/events.ts` and `src/lib/care.ts`.
 18. **v1.1: definer functions, and no service role.** A `gear` function may be `security definer` only if `01000` test 9 names it; each admin one starts with `forge_private.is_app_admin()` and then the suspended check, before anything else (`01000` tests 16 and 17), and `execute` goes to `authenticated` only. Nothing uses Supabase's service role: no `service_role` key and no `auth.admin` call anywhere in `src/` (the service-role grep in each v1.1 Verify). The admin sees counts, dates, flags, emails and display names, never an item, kit or trip name (`01800`).
 
 ## Review Focus
@@ -86,6 +89,8 @@
 23. **Detail fields on types they don't fit, or a link that runs code (Task 15):** each group is linked to exactly its types (`01900` 3 to 10: whole field lists for a utensil, food and a tent, and exact type lists for Expiry and Size), a type an admin adds gets only the standard and purchase fields (`01700` 3, `01900` 16), and a value that isn't a condition option is refused with nothing lost (`01900` 12 and 13). The form shows "Open link" only for an `http:` or `https:` address, with `rel="noopener noreferrer"`; the details check types a `javascript:` link and an address without a scheme and expects no link. A length is stored in centimetres whatever the person's unit (the check saves 100 in and reads 254 from the database). Break-tested: no expiry links, size on a utensil and condition as text each fail 3 of `01900`; `admin_add_type` linking only four fails all of `01700`; in the browser, any protocol allowed, length unconverted, no `rel` and headings that aren't headings fail 1, 2, 1 and 4 cases.
 
 24. **Gear in two locations, a location in the wrong place, or another household's locations (Task 16):** `gear.save_item_with_location` removes the item's location links before adding one, inside `gear.save_item`'s transaction (`02000` 20 and 21: never two), and leaves its kit and trip links alone (22); it refuses anything that isn't a location the caller can see (23, 29). `gear.save_location` refuses a parent that isn't a location (17, 27, and Pat's own kit: 36), a kit saved as a location (37) and a location the caller can't see (28), and ForgeDB's cycle check refuses a move into itself or its insides (13, 14). Both are `security invoker`, so ForgeDB's RLS decides (`01000` test 9 lists the only definer functions), and both refuse suspended and never-set-up callers (31 to 33, 38). The delete warning counts only kits and trips. In the browser, the locations check moves, renames, deletes and sets locations and reads the database each time, and Sam sees none of Pat's. Break-tested: keeping the old location, a kit taken as a location, the kit link removed, the parent unchecked, the refusals removed, and the parent's or saved row's type unchecked fail 2, 2, 1, 2, 2, 1 and 1 of `02000`; in the browser, the warning counting the location, Move offering a location's insides, the list showing the name instead of the path, the form forgetting the location, a stale Inside choice, a warning counting only active gear and the cycle refusal in the database's words each fail 1 case.
+
+25. **Another household's history or care, a task logged on the wrong gear, or a due date that lies (Tasks 17 and 18):** `gear.item_event` and `gear.care_task` are behind row level security (read: items the caller can reach, and their household's tasks; write: members of the household, set up and not suspended), with column grants that keep an event on its item and a task on its item or type (`02100` 1 to 24; `02200` 1 to 7, 21 to 27, 31 to 34, 38). A trigger refuses an event tied to a task that doesn't cover its item, in the task's household (`02200` 14 to 16, 26, 30), firing only when that link is made, so an event stays editable after its item changes type and a cascade clearing its author goes through (35, 36); another keeps an item's task in the item's household (25). `gear.care_due` is `security_invoker`, covers items of the task's type in the task's household only (29, with Pat in two households), marks archived gear (12), and counts from the last time done, else the purchase date, else the day the task starts in the person's own calendar (8 to 11). Break-tested: a read policy of `true`, a missing household check, ignoring suspend, an updatable `item_id`, no task rule, no household rule, archived gear due, the purchase date ignored, a type task covering any type, the task rule firing on every update, the household conditions dropped and `starts_on` ignored each fail 1 to 3 tests; in the browser, newest-first broken, the form open while saving, Log it untied, History not refreshing Care, the Care card redrawn instead of reloaded, and a badge on due-soon gear each fail their cases.
 
 ## Task 1: Manual infrastructure (done by hand, before the loop)
 
@@ -18003,3 +18008,4318 @@ git commit -m "Task 16: Storage locations"
 **Task boundaries.** One task: the migration, its tests, the data module and the three screens change together, and Step 1 leaves a working app. No ratify proof run: no grant, policy or definer function changes; the two new functions are invoker, and `01000` already judges every gear function's security and grants.
 
 **Order check.** The migration and its tests come in Step 1; `locations.ts`, `items.ts` and the pages that call the new functions come in Step 2, after the gate has written their types. `Design.md` and `CONTEXT.md` change with the UI that uses them.
+
+---
+
+## Task 17: The event log
+
+What happened to each piece of gear (spec 2026-11-30): a GearForge-only table `gear.item_event` (maintenance, an inspection, a repair, a modification, its purchase, a loan, a milestone, or a note, on a date, with notes, a cost and who did it), and a **History** card on a gear item's page that lists its events newest first and logs, changes and deletes them. ForgeDB doesn't change.
+
+**Files:** Create `supabase/migrations/20261130000100_create_item_event.sql`, `supabase/tests/02100_item_event.test.sql`, `src/components/ui/Textarea.tsx`, `src/lib/events.ts` and `src/pages/gear/ItemHistory.tsx`. Replace `src/lib/dates.ts` (`formatDate`, `todayLocal`), `src/pages/gear/ItemFormPage.tsx` (the History card), `docs/superpowers/Design.md` (Event history) and `CONTEXT.md` (event).
+
+**Interfaces:** Consumes: `forge.item`, `forge_private.can_read_item`, `forge_private.is_household_member`, `forge_private.touch_updated_at`, `gear.is_caller_set_up()`, `gear.is_caller_suspended()` (ForgeDB, Task 9); `01000`'s rules for every gear table and function; the gear form (Tasks 5, 15, 16); `MeasureInput`, `amountToInput`, `inputToAmount` (Task 15); the UI components. Produces: table `gear.item_event (id, item_id, kind, occurred_on, title, notes, cost, performed_by, created_by, created_at, updated_at)`; `Textarea({ label, error, help, rows })`; `formatDate(date)`, `todayLocal()`; `EVENT_KINDS`, `KIND_LABELS`, `ItemEvent`, `EventDraft`, `loadEvents`, `addEvent`, `updateEvent`, `deleteEvent`, `formatCost` (events.ts); `ItemHistory({ itemId })`, shown under a saved item's form.
+
+- [ ] **Step 1: Write `gear.item_event`, its policies and grants, and its tests**
+
+The table follows `01000`'s rules (row level security, no `anon`, commented and indexed foreign keys, `created_at` and the touch trigger, singular name), so that test judges it as it stands. One deliberate difference from `forge/db-conventions.md`, a decision: `created_by` is a column default kept out of the grants, not ForgeDB's audit trigger (D78). Nothing uses it until Step 2; the app builds and behaves as before after this step.
+
+Create `supabase/migrations/20261130000100_create_item_event.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.5 (spec 2026-11-30, sections 4 and 5): the event log. One row per thing
+-- that happened to an item: maintenance, an inspection, a repair, a
+-- modification, its purchase, a loan, a milestone, or a note. GearForge's own
+-- table, in gear (no ForgeDB change); access is built on ForgeDB's helpers.
+--
+-- Who may do what: a person reads the events of items they can reach
+-- (forge_private.can_read_item, as ForgeDB does for items); members of the
+-- item's household add, change and delete them. Every write also needs the
+-- caller to be set up and not suspended, like GearForge's functions.
+
+create table gear.item_event (
+  id int generated always as identity primary key,
+  item_id int not null references forge.item (id) on delete cascade,
+  kind text not null default 'maintenance' check (kind in (
+    'maintenance', 'inspection', 'repair', 'modification', 'purchase', 'loan', 'milestone', 'note')),
+  occurred_on date not null default current_date,
+  title text not null check (pg_catalog.btrim(title) <> '' and char_length(title) <= 120),
+  notes text check (char_length(notes) <= 4000),
+  cost numeric(10, 2) check (cost >= 0),
+  performed_by text check (char_length(performed_by) <= 120),
+  created_by uuid default auth.uid() references public.profile (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+comment on table gear.item_event is 'Something that happened to an item, on a date: the event log.';
+comment on constraint item_event_item_id_fkey on gear.item_event is
+  'cascade: an event means nothing without its item.';
+comment on constraint item_event_created_by_fkey on gear.item_event is
+  'set null: an audit column; deleting an account never deletes data.';
+create index item_event_item_id_idx on gear.item_event (item_id, occurred_on desc, id desc);
+create index item_event_created_by_idx on gear.item_event (created_by);
+
+create trigger item_event_touch_updated_at
+  before update on gear.item_event
+  for each row execute function forge_private.touch_updated_at();
+
+alter table gear.item_event enable row level security;
+
+create policy "people read the events of items they can reach" on gear.item_event
+  for select to authenticated
+  using (forge_private.can_read_item(item_id));
+create policy "members log events on their household's items" on gear.item_event
+  for insert to authenticated
+  with check (gear.is_caller_set_up() and not gear.is_caller_suspended()
+              and forge_private.is_household_member((select i.household_id from forge.item i where i.id = item_id)));
+create policy "members change events on their household's items" on gear.item_event
+  for update to authenticated
+  using (forge_private.is_household_member((select i.household_id from forge.item i where i.id = item_id)))
+  with check (gear.is_caller_set_up() and not gear.is_caller_suspended()
+              and forge_private.is_household_member((select i.household_id from forge.item i where i.id = item_id)));
+create policy "members delete events on their household's items" on gear.item_event
+  for delete to authenticated
+  using (gear.is_caller_set_up() and not gear.is_caller_suspended()
+         and forge_private.is_household_member((select i.household_id from forge.item i where i.id = item_id)));
+
+-- Grants name their columns, so the times and the author are always the
+-- server's. item_id is set once: an event never moves to another item.
+grant select, delete on gear.item_event to authenticated;
+grant insert (item_id, kind, occurred_on, title, notes, cost, performed_by) on gear.item_event to authenticated;
+grant update (kind, occurred_on, title, notes, cost, performed_by) on gear.item_event to authenticated;
+grant all on gear.item_event to service_role;
+~~~
+
+Create `supabase/tests/02100_item_event.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.5 (spec 2026-11-30, sections 4 and 5): the event log. Pat logs events
+-- on his gear; Sam is in another household; Sue is suspended; Lee never
+-- finished setup.
+begin;
+select plan(25);
+
+select tests.create_user('ev-pat@example.test') as pat \gset
+select tests.create_user('ev-sam@example.test') as sam \gset
+select tests.create_user('ev-sue@example.test') as sue \gset
+select tests.create_user('ev-lee@example.test') as lee \gset
+insert into gear.profile_setting (profile_id) values (:'pat'::uuid), (:'sam'::uuid), (:'sue'::uuid);
+
+select tests.authenticate_as(:'pat'::uuid);
+select forge.ensure_profile();
+select gear.save_item('TEST Rain jacket', 'rain_gear') as jacket \gset
+select gear.save_item('TEST Tarp', 'tarp') as tarp \gset
+select tests.clear_authentication();
+select tests.authenticate_as(:'sue'::uuid);
+select forge.ensure_profile();
+select gear.save_item('TEST Sue tent', 'tent') as sue_tent \gset
+select tests.clear_authentication();
+update gear.profile_setting set is_suspended = true where profile_id = :'sue'::uuid;
+
+-- Pat logs, reads, changes and deletes.
+select tests.authenticate_as(:'pat'::uuid);
+insert into gear.item_event (item_id, kind, occurred_on, title, notes, cost, performed_by)
+values (:jacket, 'maintenance', '2026-05-01', 'TEST Re-proofed', 'Nikwax, two coats', 12.5, 'me')
+returning id as ev1 \gset
+insert into gear.item_event (item_id, kind, occurred_on, title) values (:jacket, 'repair', '2026-08-15', 'TEST Seam taped')
+returning id as ev2 \gset
+select is((select string_agg(kind || ':' || occurred_on || ':' || title, ',' order by occurred_on desc, id desc) from gear.item_event where item_id = :jacket),
+  'repair:2026-08-15:TEST Seam taped,maintenance:2026-05-01:TEST Re-proofed', 'Pat logs events on his gear and reads them back');
+select is((select cost::text || ':' || performed_by || ':' || notes from gear.item_event where id = :ev1), '12.50:me:Nikwax, two coats',
+  'with a cost, who did it and notes');
+select is((select created_by from gear.item_event where id = :ev1), :'pat'::uuid, 'the author is the caller');
+insert into gear.item_event (item_id, title) values (:jacket, 'TEST Today') returning id as ev_today \gset
+select is((select occurred_on::text || ':' || kind from gear.item_event where id = :ev_today), current_date::text || ':maintenance',
+  'the date defaults to today, and the kind to maintenance');
+select lives_ok(format($$update gear.item_event set title = 'TEST Seam re-taped', cost = 4 where id = %s$$, :ev2), 'Pat changes an event');
+select is((select title || ':' || cost from gear.item_event where id = :ev2), 'TEST Seam re-taped:4.00', 'and it changes');
+select lives_ok(format($$delete from gear.item_event where id = %s$$, :ev2), 'Pat deletes an event');
+select is((select count(*) from gear.item_event where id = :ev2), 0::bigint, 'and it is gone');
+
+-- The rules on a value.
+select throws_ok(format($$insert into gear.item_event (item_id, kind, title) values (%s, 'retired', 'TEST x')$$, :jacket), '23514', null,
+  'a kind that is not on the list is refused (retired gear is archived)');
+select throws_ok(format($$insert into gear.item_event (item_id, title) values (%s, '   ')$$, :jacket), '23514', null, 'a blank title is refused');
+select throws_ok(format($$insert into gear.item_event (item_id, title) values (%s, %L)$$, :jacket, repeat('x', 121)), '23514', null,
+  'and one over 120 characters');
+select throws_ok(format($$insert into gear.item_event (item_id, title, cost) values (%s, 'TEST x', -1)$$, :jacket), '23514', null,
+  'a negative cost is refused');
+select throws_ok(format($$update gear.item_event set item_id = %s where id = %s$$, :tarp, :ev1), '42501', null,
+  'an event never moves to another item, even one of Pat''s own (no update on item_id)');
+select throws_ok(format($$update gear.item_event set created_at = now() - interval '1 day' where id = %s$$, :ev1), '42501', null,
+  'nor are its times writable');
+select tests.clear_authentication();
+
+-- Another household: sees nothing, changes nothing.
+select tests.authenticate_as(:'sam'::uuid);
+select forge.ensure_profile();
+select is((select count(*) from gear.item_event where item_id = :jacket), 0::bigint, 'another household sees none of Pat''s events');
+select throws_ok(format($$insert into gear.item_event (item_id, title) values (%s, 'TEST Sneaky')$$, :jacket), '42501', null,
+  'and cannot log one on Pat''s gear');
+update gear.item_event set title = 'TEST Sneaky' where id = :ev1;
+delete from gear.item_event where id = :ev1;
+select tests.clear_authentication();
+select is((select title from gear.item_event where id = :ev1), 'TEST Re-proofed', 'nor change or delete one');
+
+-- Suspended, never set up, and anon.
+update gear.profile_setting set is_suspended = false where profile_id = :'sue'::uuid;
+select tests.authenticate_as(:'sue'::uuid);
+insert into gear.item_event (item_id, title) values (:sue_tent, 'TEST Sue before') returning id as sue_ev \gset
+select tests.clear_authentication();
+update gear.profile_setting set is_suspended = true where profile_id = :'sue'::uuid;
+select tests.authenticate_as(:'sue'::uuid);
+select throws_ok(format($$insert into gear.item_event (item_id, title) values (%s, 'TEST Blocked')$$, :sue_tent), '42501', null,
+  'a suspended person cannot log an event');
+select throws_ok(format($$update gear.item_event set title = 'TEST Blocked' where id = %s$$, :sue_ev), '42501', null,
+  'nor change one');
+delete from gear.item_event where id = :sue_ev;
+select is((select title from gear.item_event where id = :sue_ev), 'TEST Sue before', 'nor delete one');
+select tests.clear_authentication();
+select tests.authenticate_as(:'lee'::uuid);
+select forge.ensure_profile();
+select tests.clear_authentication();
+insert into forge.item (household_id, name)
+select m.household_id, 'TEST Lee tent' from forge.household_member m where m.profile_id = :'lee'::uuid
+returning id as lee_tent \gset
+select tests.authenticate_as(:'lee'::uuid);
+select throws_ok(format($$insert into gear.item_event (item_id, title) values (%s, 'TEST Uninvited')$$, :lee_tent), '42501', null,
+  'someone never set up cannot log an event, even on their own gear');
+select tests.clear_authentication();
+select ok(not has_table_privilege('anon', 'gear.item_event', 'select'), 'anon cannot read events');
+
+-- Deleting the item deletes its history.
+select tests.authenticate_as(:'pat'::uuid);
+delete from forge.item where id = :jacket;
+select tests.clear_authentication();
+select is((select count(*) from gear.item_event where item_id = :jacket), 0::bigint, 'deleting an item deletes its events');
+select is((select count(*) from gear.item_event where id = :sue_ev), 1::bigint, 'and nobody else''s');
+select has_index('gear', 'item_event', 'item_event_item_id_idx', 'an item''s events are found by an index');
+
+select * from finish();
+rollback;
+~~~
+
+- [ ] **Step 2: Write the History card on a gear item's page, `Textarea`, the date helpers, and their Design.md and CONTEXT.md entries**
+
+`events.ts` reads and writes `gear.item_event`; `ItemHistory` lists an item's events and holds the form that logs or changes one, disabled while a save runs (D70). `Textarea` is built as `Design.md` has described it since v1 (D72). The gear form shows the History card under a saved item.
+
+Create `src/lib/dates.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+// Trip dates and event dates are plain dates ('YYYY-MM-DD'), shown without time zones.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function parts(date: string): { year: number; month: string; day: number } {
+  const [y, m, d] = date.split('-').map(Number);
+  return { year: y ?? 0, month: MONTHS[(m ?? 1) - 1] ?? '', day: d ?? 0 };
+}
+
+// "Jun 12–16, 2026", "Jun 30 – Jul 2, 2026", "Dec 30, 2026 – Jan 2, 2027",
+// "Jun 12, 2026" for one date, and "No dates".
+export function formatDateRange(start: string | null, end: string | null): string {
+  if (!start && !end) return 'No dates';
+  if (!start || !end || start === end) {
+    const one = parts((start ?? end)!);
+    return `${one.month} ${one.day}, ${one.year}`;
+  }
+  const a = parts(start);
+  const b = parts(end);
+  if (a.year === b.year && a.month === b.month) return `${a.month} ${a.day}–${b.day}, ${a.year}`;
+  if (a.year === b.year) return `${a.month} ${a.day} – ${b.month} ${b.day}, ${a.year}`;
+  return `${a.month} ${a.day}, ${a.year} – ${b.month} ${b.day}, ${b.year}`;
+}
+
+// A moment (an ISO timestamp) as its day in the viewer's time zone,
+// "Nov 21, 2026"; "—" for none. The admin pages use it for joined, last
+// sign-in and last change.
+export function formatDay(timestamp: string | null): string {
+  if (!timestamp) return '—';
+  const d = new Date(timestamp);
+  if (Number.isNaN(d.getTime())) return '—';
+  return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+}
+
+// A plain date ('YYYY-MM-DD', an event's date or a due date) as "Nov 30, 2026".
+export function formatDate(date: string): string {
+  const one = parts(date);
+  return `${one.month} ${one.day}, ${one.year}`;
+}
+
+// Today in the viewer's time zone, as 'YYYY-MM-DD' (spec 2026-11-30, section 5).
+export function todayLocal(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+~~~
+
+Create `src/components/ui/Textarea.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useId, type TextareaHTMLAttributes } from 'react';
+import { ERROR_CLASSES, HELP_CLASSES, LABEL_CLASSES, fieldClasses } from './fieldStyles.ts';
+
+type TextareaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className' | 'id'> & {
+  label: string;
+  error?: string | null;
+  help?: string;
+};
+
+// Several lines of text (Design.md: Input, Select and Textarea): the same
+// label, field, help and error classes as Input.
+export default function Textarea({ label, error, help, rows = 3, ...props }: TextareaProps) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className={LABEL_CLASSES}>
+        {label}
+      </label>
+      <textarea id={id} rows={rows} className={fieldClasses(Boolean(error))} {...props} />
+      {error ? <p className={ERROR_CLASSES}>{error}</p> : help ? <p className={HELP_CLASSES}>{help}</p> : null}
+    </div>
+  );
+}
+~~~
+
+Create `src/lib/events.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { failOn } from './errors.ts';
+import { supabase } from './supabase.ts';
+
+// The event log (spec 2026-11-30): what happened to an item, on a date.
+// Plain inserts, updates and deletes on gear.item_event; row level security
+// keeps each household to its own items.
+export const EVENT_KINDS = ['maintenance', 'inspection', 'repair', 'modification', 'purchase', 'loan', 'milestone', 'note'] as const;
+export type EventKind = (typeof EVENT_KINDS)[number];
+
+export const KIND_LABELS: Record<EventKind, string> = {
+  maintenance: 'Maintenance',
+  inspection: 'Inspection',
+  repair: 'Repair',
+  modification: 'Modification',
+  purchase: 'Purchase',
+  loan: 'Loan',
+  milestone: 'Milestone',
+  note: 'Note',
+};
+
+export type ItemEvent = {
+  id: number;
+  kind: EventKind;
+  occurredOn: string; // 'YYYY-MM-DD'
+  title: string;
+  notes: string | null;
+  cost: number | null;
+  performedBy: string | null;
+};
+
+// What the event form saves. Empty notes and names are stored as none.
+export type EventDraft = {
+  kind: EventKind;
+  occurredOn: string;
+  title: string;
+  notes: string;
+  cost: number | null;
+  performedBy: string;
+};
+
+const COLUMNS = 'id, kind, occurred_on, title, notes, cost, performed_by';
+
+function blankToNull(text: string): string | null {
+  const trimmed = text.trim();
+  return trimmed === '' ? null : trimmed;
+}
+
+function columns(draft: EventDraft) {
+  return {
+    kind: draft.kind,
+    occurred_on: draft.occurredOn,
+    title: draft.title.trim(),
+    notes: blankToNull(draft.notes),
+    cost: draft.cost,
+    performed_by: blankToNull(draft.performedBy),
+  };
+}
+
+// An item's events, newest first: by date, then the newest entry.
+export async function loadEvents(itemId: number): Promise<ItemEvent[]> {
+  const { data, error } = await supabase
+    .schema('gear')
+    .from('item_event')
+    .select(COLUMNS)
+    .eq('item_id', itemId)
+    .order('occurred_on', { ascending: false })
+    .order('id', { ascending: false });
+  failOn(error);
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    kind: r.kind as EventKind,
+    occurredOn: r.occurred_on,
+    title: r.title,
+    notes: r.notes,
+    cost: r.cost,
+    performedBy: r.performed_by,
+  }));
+}
+
+export async function addEvent(itemId: number, draft: EventDraft): Promise<void> {
+  const { error } = await supabase.schema('gear').from('item_event').insert({ item_id: itemId, ...columns(draft) });
+  failOn(error);
+}
+
+export async function updateEvent(id: number, draft: EventDraft): Promise<void> {
+  const { error } = await supabase.schema('gear').from('item_event').update(columns(draft)).eq('id', id);
+  failOn(error);
+}
+
+export async function deleteEvent(id: number): Promise<void> {
+  const { error } = await supabase.schema('gear').from('item_event').delete().eq('id', id);
+  failOn(error);
+}
+
+// A cost as "$12.50".
+export function formatCost(cost: number): string {
+  return `$${cost.toFixed(2)}`;
+}
+~~~
+
+Create `src/pages/gear/ItemHistory.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useState } from 'react';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import Button from '../../components/ui/Button.tsx';
+import Card from '../../components/ui/Card.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import Input from '../../components/ui/Input.tsx';
+import MeasureInput from '../../components/ui/MeasureInput.tsx';
+import Select from '../../components/ui/Select.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import Textarea from '../../components/ui/Textarea.tsx';
+import { formatDate, todayLocal } from '../../lib/dates.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import {
+  EVENT_KINDS,
+  KIND_LABELS,
+  addEvent,
+  deleteEvent,
+  formatCost,
+  loadEvents,
+  updateEvent,
+  type EventDraft,
+  type EventKind,
+  type ItemEvent,
+} from '../../lib/events.ts';
+import { amountToInput, inputToAmount } from '../../lib/measure.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+
+// An item's history (spec 2026-11-30, section 5): its events, newest first,
+// and the form that logs one or changes one (Design.md: Event history).
+function emptyDraft(): EventDraft {
+  return { kind: 'maintenance', occurredOn: todayLocal(), title: '', notes: '', cost: null, performedBy: '' };
+}
+
+function toDraft(event: ItemEvent): EventDraft {
+  return {
+    kind: event.kind,
+    occurredOn: event.occurredOn,
+    title: event.title,
+    notes: event.notes ?? '',
+    cost: event.cost,
+    performedBy: event.performedBy ?? '',
+  };
+}
+
+export default function ItemHistory({ itemId }: { itemId: number }) {
+  const load = useCallback(() => loadEvents(itemId), [itemId]);
+  const { state, reload } = useLoad(load);
+  const [draft, setDraft] = useState<EventDraft>(emptyDraft);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  // The form is drawn afresh (new key) after each save, so the cost field starts from the draft again.
+  const [formKey, setFormKey] = useState(0);
+  const [costValid, setCostValid] = useState(true);
+  const [deleting, setDeleting] = useState<ItemEvent | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      await reload();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function startOver() {
+    setDraft(emptyDraft());
+    setEditingId(null);
+    setCostValid(true);
+    setFormKey((k) => k + 1);
+  }
+
+  const set = (change: Partial<EventDraft>) => setDraft((d) => ({ ...d, ...change }));
+  const canSave = draft.title.trim() !== '' && draft.occurredOn !== '' && costValid && !busy;
+
+  return (
+    <Card>
+      <section aria-labelledby="item-history-title" className="space-y-3">
+        <h2 id="item-history-title" className="text-base font-semibold text-gray-900">
+          History
+        </h2>
+        {state.status === 'loading' && <Spinner />}
+        {state.status === 'error' && <Alert tone="danger">The history couldn't be loaded: {state.error}</Alert>}
+        {state.status === 'ready' && state.data.length === 0 && <p className="text-sm text-gray-500">Nothing logged yet.</p>}
+        {state.status === 'ready' && state.data.length > 0 && (
+          <ul className="divide-y divide-gray-200" aria-label="Events">
+            {state.data.map((event) => (
+              <li key={event.id} className="space-y-0.5 py-2" aria-label={`${formatDate(event.occurredOn)} ${event.title}`}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm text-gray-500 tabular-nums">{formatDate(event.occurredOn)}</span>
+                  <Badge tone="neutral">{KIND_LABELS[event.kind].toLowerCase()}</Badge>
+                  <span className="text-sm font-medium text-gray-900">{event.title}</span>
+                  {event.cost !== null && <span className="text-sm text-gray-700 tabular-nums">{formatCost(event.cost)}</span>}
+                  {event.performedBy && <span className="text-sm text-gray-500">by {event.performedBy}</span>}
+                </div>
+                {event.notes && <p className="whitespace-pre-line text-sm text-gray-700">{event.notes}</p>}
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="ghost"
+                    aria-label={`Edit ${event.title}`}
+                    disabled={busy}
+                    onClick={() => {
+                      setDraft(toDraft(event));
+                      setEditingId(event.id);
+                      setCostValid(true);
+                      setFormKey((k) => k + 1);
+                    }}
+                  >
+                    Edit
+                  </Button>
+                  <Button variant="ghost" aria-label={`Delete ${event.title}`} disabled={busy} onClick={() => setDeleting(event)}>
+                    Delete
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+        {/* The heading sits outside the form, so the gear form stays the page's only form with group headings. */}
+        <h3 className="border-t border-gray-200 pt-3 text-sm font-semibold text-gray-900">
+          {editingId === null ? 'Log an event' : 'Edit the event'}
+        </h3>
+        <form
+          key={formKey}
+          className="space-y-3"
+          aria-label={editingId === null ? 'Log an event' : 'Edit the event'}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(async () => {
+              if (editingId === null) await addEvent(itemId, draft);
+              else await updateEvent(editingId, draft);
+              startOver();
+            });
+          }}
+        >
+          {/* Disabled while saving, so nothing typed then is lost when the form starts over. */}
+          <fieldset disabled={busy} className="min-w-0 space-y-3">
+            <Input label="Date" type="date" required value={draft.occurredOn} onChange={(e) => set({ occurredOn: e.target.value })} />
+            <Select
+              label="Kind"
+              options={EVENT_KINDS.map((k) => ({ value: k, label: KIND_LABELS[k] }))}
+              value={draft.kind}
+              onChange={(e) => set({ kind: e.target.value as EventKind })}
+            />
+            <Input label="What happened" required maxLength={120} value={draft.title} onChange={(e) => set({ title: e.target.value })} />
+            <Textarea label="Notes" maxLength={4000} value={draft.notes} onChange={(e) => set({ notes: e.target.value })} />
+            <MeasureInput
+              label="Cost"
+              suffix="USD"
+              initialText={amountToInput(draft.cost)}
+              parse={inputToAmount}
+              onChange={({ value, isValid }) => {
+                set({ cost: value });
+                setCostValid(isValid);
+              }}
+            />
+            <Input label="Done by" maxLength={120} value={draft.performedBy} onChange={(e) => set({ performedBy: e.target.value })} />
+          </fieldset>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" variant="primary" disabled={!canSave}>
+              {editingId === null ? 'Log event' : 'Save event'}
+            </Button>
+            {editingId !== null && (
+              <Button variant="ghost" onClick={startOver}>
+                Cancel
+              </Button>
+            )}
+          </div>
+        </form>
+      </section>
+      <ConfirmDialog
+        open={deleting !== null}
+        title={`Delete ${deleting?.title ?? ''}?`}
+        confirmLabel="Delete"
+        isDestructive
+        busy={busy}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() =>
+          void run(async () => {
+            if (deleting) await deleteEvent(deleting.id);
+            if (deleting && deleting.id === editingId) startOver();
+            setDeleting(null);
+          })
+        }
+      >
+        It is removed from this item’s history. This can’t be undone.
+      </ConfirmDialog>
+    </Card>
+  );
+}
+~~~
+
+Create `src/pages/gear/ItemFormPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useId, useState, type ReactNode } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useAccount, type WeightUnit } from '../../auth/account.ts';
+import Alert from '../../components/ui/Alert.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import Input from '../../components/ui/Input.tsx';
+import MeasureInput from '../../components/ui/MeasureInput.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Pager from '../../components/ui/Pager.tsx';
+import Select from '../../components/ui/Select.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import WeightInput from '../../components/ui/WeightInput.tsx';
+import { buttonClasses } from '../../components/ui/buttonStyles.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { filterQuery, pageOf, readFilter } from '../../lib/gearFilter.ts';
+import {
+  countItemEntries,
+  createItem,
+  deleteItem,
+  loadItem,
+  loadItems,
+  setItemArchived,
+  updateItem,
+  type GearItem,
+  type TraitValue,
+} from '../../lib/items.ts';
+import { loadLocations, locationOptions, type Locations } from '../../lib/locations.ts';
+import { amountToInput, cmToInput, inputToAmount, inputToCm, lengthInputUnit } from '../../lib/measure.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import {
+  CONSUMABLE_TYPE_KEYS,
+  FIELD_GROUPS,
+  loadVocabulary,
+  type TraitDef,
+  type Vocabulary,
+} from '../../lib/vocabulary.ts';
+import ItemHistory from './ItemHistory.tsx';
+
+// One-line hints at the point of use, by trait key.
+const HINTS: Record<string, string> = {
+  weight: 'Leave it empty if you haven’t weighed it yet.',
+  consumable: 'Used up on a trip, like food or fuel. It counts toward consumable weight, not base weight.',
+  condition: 'How it is now. Archive it when it’s out of use for good.',
+  expires_on: 'For food, fuel, first aid and batteries.',
+  manual_url: 'A link to the manual or the maker’s product page.',
+};
+
+// The manual field's value as a link, only for a web address (http or https),
+// never anything else a browser would follow, such as a javascript: link.
+function webAddress(value: TraitValue | null): string | null {
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function Back({ listPath }: { listPath: string }) {
+  return (
+    <ButtonLink to={listPath} variant="ghost">
+      ← Back to gear
+    </ButtonLink>
+  );
+}
+
+export default function ItemFormPage() {
+  const { itemId } = useParams();
+  const id = itemId === undefined ? null : Number(itemId);
+  // The gear list's filter comes along in the address: Previous and Next
+  // page through exactly that list, and every way back returns to it.
+  const [params] = useSearchParams();
+  const filter = readFilter(params);
+  const query = filterQuery(filter);
+  const listPath = `/gear${query}`;
+  const load = useCallback(async () => {
+    const [vocabulary, locations] = await Promise.all([loadVocabulary(), loadLocations()]);
+    const isExisting = id !== null && Number.isInteger(id);
+    const [item, items] = isExisting ? await Promise.all([loadItem(id), loadItems()]) : [null, []];
+    return { vocabulary, locations, item, items };
+  }, [id]);
+  const { state } = useLoad(load);
+
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status === 'error') return <Alert tone="danger">This item couldn't be loaded: {state.error}</Alert>;
+  if (id !== null && !state.data.item) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Item not found" back={<Back listPath={listPath} />} />
+        <EmptyState title="There's no such item in your gear." description="Go back to your gear list and pick one from there." />
+      </div>
+    );
+  }
+  const page = state.data.item ? pageOf(state.data.items, filter, state.data.item.id) : null;
+  const pager = page && (
+    <Pager
+      position={page.position}
+      total={page.total}
+      previousTo={page.previousId === null ? null : `/gear/${page.previousId}${query}`}
+      nextTo={page.nextId === null ? null : `/gear/${page.nextId}${query}`}
+    />
+  );
+  return (
+    <ItemForm
+      key={id ?? 'new'}
+      vocabulary={state.data.vocabulary}
+      locations={state.data.locations}
+      item={state.data.item}
+      listPath={listPath}
+      pager={pager}
+    />
+  );
+}
+
+type FieldProps = {
+  trait: TraitDef;
+  value: TraitValue | null;
+  unit: WeightUnit;
+  onChange: (value: TraitValue | null, isValid?: boolean) => void;
+};
+
+// One trait's field, chosen by its data type (spec: the type's fields appear
+// once it is chosen).
+function TraitField({ trait, value, unit, onChange }: FieldProps) {
+  const hint = HINTS[trait.key];
+  if (trait.dataType === 'number' && trait.key === 'weight') {
+    return (
+      <WeightInput
+        label={trait.label}
+        unit={unit}
+        initialGrams={typeof value === 'number' ? value : null}
+        help={hint}
+        onChange={({ grams, isValid }) => onChange(grams, isValid)}
+      />
+    );
+  }
+  if (trait.dataType === 'number' && (trait.key === 'length' || trait.unit !== null)) {
+    const isLength = trait.key === 'length';
+    const stored = typeof value === 'number' ? value : null;
+    return (
+      <MeasureInput
+        label={trait.label}
+        suffix={isLength ? lengthInputUnit(unit) : (trait.unit ?? '')}
+        initialText={isLength ? cmToInput(stored, unit) : amountToInput(stored)}
+        parse={(text) => (isLength ? inputToCm(text, unit) : inputToAmount(text))}
+        help={hint}
+        onChange={(next) => onChange(next.value, next.isValid)}
+      />
+    );
+  }
+  if (trait.dataType === 'option') {
+    return (
+      <Select
+        label={trait.label}
+        placeholder="—"
+        options={trait.options.map((o) => ({ value: o, label: o }))}
+        value={typeof value === 'string' ? value : ''}
+        help={hint}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    );
+  }
+  if (trait.dataType === 'boolean') {
+    return (
+      <div>
+        <Checkbox label={trait.label} checked={value === true} onChange={(e) => onChange(e.target.checked)} />
+        {hint && <p className="mt-1 text-sm text-gray-500">{hint}</p>}
+      </div>
+    );
+  }
+  const input = (
+    <Input
+      label={trait.label}
+      type={trait.dataType === 'number' ? 'number' : trait.dataType === 'date' ? 'date' : 'text'}
+      value={value === null || typeof value === 'boolean' ? '' : String(value)}
+      help={hint}
+      onChange={(e) => {
+        const text = e.target.value;
+        if (trait.dataType !== 'number') onChange(text);
+        else onChange(text.trim() === '' ? null : Number(text), text.trim() === '' || Number.isFinite(Number(text)));
+      }}
+    />
+  );
+  const href = trait.key === 'manual_url' ? webAddress(value) : null;
+  if (href === null) return input;
+  return (
+    <div className="space-y-1">
+      {input}
+      <a href={href} target="_blank" rel="noopener noreferrer" className={buttonClasses('ghost')}>
+        Open link
+      </a>
+    </div>
+  );
+}
+
+type GroupProps = { title: string; children: ReactNode };
+
+// One group of fields under its heading (Design.md: Layout, field groups).
+function FieldGroup({ title, children }: GroupProps) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="space-y-3 pt-1">
+      <h3 id={id} className="text-sm font-semibold text-gray-900">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+type ItemFormProps = { vocabulary: Vocabulary; locations: Locations; item: GearItem | null; listPath: string; pager: ReactNode };
+
+function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProps) {
+  const { weightUnit } = useAccount();
+  const navigate = useNavigate();
+  const [typeId, setTypeId] = useState<number | null>(item?.typeId ?? null);
+  const [name, setName] = useState(item?.name ?? '');
+  const [values, setValues] = useState<Record<string, TraitValue | null>>(item?.values ?? {});
+  // The item's one location (spec 2026-11-28); a new item starts with none.
+  const [locationId, setLocationId] = useState<number | null>(item ? (locations.ofItem.get(item.id) ?? null) : null);
+  const [invalid, setInvalid] = useState<Set<string>>(new Set());
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState<number | null>(null);
+
+  const type = vocabulary.types.find((t) => t.id === typeId) ?? null;
+  const grouped = new Set(FIELD_GROUPS.flatMap((g) => g.keys));
+  const field = (trait: TraitDef) => (
+    <TraitField
+      key={trait.key}
+      trait={trait}
+      unit={weightUnit}
+      value={values[trait.key] ?? null}
+      onChange={(value, isValid) => setValue(trait.key, value, isValid)}
+    />
+  );
+  // Only the chosen type's fields count: a field the type doesn't offer isn't shown, so its mark can't hold Save back.
+  const canSave = type !== null && name.trim() !== '' && type.traits.every((t) => !invalid.has(t.key)) && !busy;
+
+  function chooseType(next: string) {
+    const nextType = vocabulary.types.find((t) => String(t.id) === next) ?? null;
+    setTypeId(nextType?.id ?? null);
+    // A field the new type doesn't offer disappears, and so does its invalid mark: shown again later, it starts empty and valid.
+    setInvalid((s) => new Set([...s].filter((key) => nextType?.traits.some((t) => t.key === key))));
+    // The add form pre-ticks consumable for food, fuel and water.
+    if (!item && nextType) setValues((v) => ({ ...v, consumable: CONSUMABLE_TYPE_KEYS.has(nextType.key) }));
+  }
+
+  function setValue(key: string, value: TraitValue | null, isValid = true) {
+    setValues((v) => ({ ...v, [key]: value }));
+    setInvalid((s) => {
+      const next = new Set(s);
+      if (isValid) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  function save() {
+    if (!type) return;
+    void run(async () => {
+      const draft = { name, type, values, locationId };
+      if (item) await updateItem(item, draft);
+      else await createItem(draft);
+      navigate(listPath);
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title={item ? item.name : 'Add item'} back={<Back listPath={listPath} />} />
+      {pager}
+      <div className="max-w-md space-y-4">
+        <Card>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save();
+            }}
+          >
+            {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+            <Select
+              label="Type"
+              placeholder="Choose a type first"
+              options={vocabulary.types.map((t) => ({ value: String(t.id), label: t.name }))}
+              value={typeId === null ? '' : String(typeId)}
+              onChange={(e) => chooseType(e.target.value)}
+              help={type ? undefined : 'The type decides which fields the item has.'}
+            />
+            {type && (
+              <>
+                <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
+                <Select
+                  label="Location"
+                  placeholder="—"
+                  options={locationOptions(locations)}
+                  value={locationId === null ? '' : String(locationId)}
+                  help="Where it’s kept. Add locations on the Locations page."
+                  onChange={(e) => setLocationId(e.target.value === '' ? null : Number(e.target.value))}
+                />
+                {type.traits.filter((t) => !grouped.has(t.key)).map(field)}
+                {FIELD_GROUPS.map((group) => {
+                  const traits = type.traits.filter((t) => group.keys.includes(t.key));
+                  return traits.length === 0 ? null : (
+                    <FieldGroup key={group.title} title={group.title}>
+                      {traits.map(field)}
+                    </FieldGroup>
+                  );
+                })}
+              </>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" variant="primary" disabled={!canSave}>
+                {item ? 'Save' : 'Add item'}
+              </Button>
+              <ButtonLink to={listPath} variant="ghost">
+                Cancel
+              </ButtonLink>
+            </div>
+          </form>
+        </Card>
+        {item && (
+          <Card>
+            <div className="space-y-3">
+              <p className="text-sm text-gray-500">
+                {item.isActive
+                  ? 'Archived gear is kept but hidden, and drops out of every kit and trip, past trips included.'
+                  : 'This item is archived: it is hidden and is on no kit or trip.'}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      await setItemArchived(item.id, item.isActive);
+                      navigate(listPath);
+                    })
+                  }
+                >
+                  {item.isActive ? 'Archive' : 'Unarchive'}
+                </Button>
+                <Button
+                  variant="danger"
+                  disabled={busy}
+                  onClick={() =>
+                    void countItemEntries(item.id).then(setConfirming, (err: unknown) => setError(errorMessage(err)))
+                  }
+                >
+                  Delete
+                </Button>
+              </div>
+            </div>
+          </Card>
+        )}
+        {item && <ItemHistory itemId={item.id} />}
+      </div>
+      {item && (
+        <ConfirmDialog
+          open={confirming !== null}
+          title={`Delete ${item.name}?`}
+          confirmLabel="Delete"
+          busy={busy}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() =>
+            void run(async () => {
+              await deleteItem(item.id);
+              navigate(listPath);
+            })
+          }
+        >
+          {confirming === 0
+            ? 'It isn’t on any kit or trip. This can’t be undone.'
+            : `It is on ${confirming} ${confirming === 1 ? 'kit or trip' : 'kits and trips'}, and will be removed from ${
+                confirming === 1 ? 'it' : 'them'
+              }. This can’t be undone.`}
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `docs/superpowers/Design.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~markdown
+# GearForge design system (v1 prototyping look)
+
+The visual source of truth for GearForge v1. Every component, whether written by hand or by the loop, follows this file. Nothing outside it adds new colours, spacing values or component patterns. If something isn't covered here, add it here first, then use it (see `style-task.md`).
+
+**Status: a prototyping look** (Shawn, 2026-11-15). It is dense and text-first, like a well-made spreadsheet. GearForge gets a fresh, real visual design of its own once the framework is built. Until then this file is binding.
+
+Based on MyGear's `Design.MD` (same palette, same four button variants), with three changes:
+- **Density:** the whitespace is tightened.
+- **Tailwind v4:** the tokens live in CSS.
+- **GearForge's own patterns:** lists, kits, trips and weights.
+
+**Stack:** React 19, TypeScript, Tailwind CSS v4 (`@tailwindcss/vite`).
+
+## Principles
+
+- **Dense, not cramped.** Tight rows and small gaps, so a trip with 40 items fits on one laptop screen without scrolling. Body text stays at `text-sm` (14px); nothing a person reads in running text is smaller.
+- **Neutral first, colour second.** The UI is mostly gray, white and black. Colour is for the one accent and for semantic states.
+- **Numbers line up.** Every weight, quantity and count is right-aligned, in `tabular-nums`.
+- **One way to do each thing.** One button, one input, one table, one list row. Never two components that do the same job differently.
+- **Boring is correct.** No gradients, no animation for its own sake, no shadows on everything.
+
+## Colour tokens
+
+In `src/index.css`, after `@import "tailwindcss";`. Tailwind v4 reads these as utilities (`bg-accent-600`, `text-gray-500`, …). The `gray` scale replaces Tailwind's default gray.
+
+```css
+@theme {
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f4f4f5;
+  --color-gray-200: #e4e4e7;
+  --color-gray-300: #d4d4d8;
+  --color-gray-400: #a1a1aa;
+  --color-gray-500: #71717a;
+  --color-gray-600: #52525b;
+  --color-gray-700: #3f3f46;
+  --color-gray-800: #27272a;
+  --color-gray-900: #18181b;
+
+  --color-accent-50: #eff6ff;
+  --color-accent-100: #dbeafe;
+  --color-accent-400: #60a5fa;
+  --color-accent-500: #3b82f6;
+  --color-accent-600: #2563eb;
+  --color-accent-700: #1d4ed8;
+
+  --color-success-50: #f0fdf4;
+  --color-success-100: #dcfce7;
+  --color-success-500: #22c55e;
+  --color-success-700: #15803d;
+  --color-warning-50: #fffbeb;
+  --color-warning-100: #fef3c7;
+  --color-warning-500: #f59e0b;
+  --color-warning-700: #b45309;
+  --color-danger-50: #fef2f2;
+  --color-danger-100: #fee2e2;
+  --color-danger-500: #ef4444;
+  --color-danger-700: #b91c1c;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+}
+```
+
+**Usage**
+- **Page background:** `bg-gray-50`. Content surfaces are `bg-white`.
+- **Text:** primary `text-gray-900`, body `text-gray-700`, muted `text-gray-500`.
+- **Borders and dividers:** `border-gray-200`.
+- **Primary actions and links:** `accent-600`, hover `accent-700`.
+- **Never** use a raw hex value or a Tailwind colour outside this palette (no `blue-500`, `red-400`, `bg-[#…]`).
+
+## Typography
+
+| Role | Classes |
+|---|---|
+| Page title (h1) | `text-xl font-semibold text-gray-900` |
+| Section title (h2) | `text-base font-semibold text-gray-900` |
+| Group heading (h3) | `text-sm font-semibold text-gray-900` |
+| Body text | `text-sm text-gray-700` |
+| Muted or help text | `text-sm text-gray-500` |
+| Form label | `text-sm font-medium text-gray-700` |
+| Table header, badge, small caption | `text-xs` (the only places `text-xs` is used) |
+| Numbers (weights, quantities, counts) | add `tabular-nums text-right` |
+
+Use Tailwind's default line height.
+
+## Spacing
+
+Use only Tailwind's default scale: `0.5` = 2px, `1` = 4px, `1.5` = 6px, `2` = 8px, `3` = 12px, `4` = 16px, `6` = 24px. **No arbitrary values** (`p-[13px]`).
+
+| Where | Classes |
+|---|---|
+| Page container | `max-w-6xl mx-auto px-3 sm:px-4 py-4` |
+| Between page sections | `space-y-4` |
+| Inside a card or panel | `p-3` |
+| Between form fields | `space-y-3` |
+| Label to input | `mb-1` |
+| Button | `px-3 py-1.5` |
+| Input | `px-2 py-1.5` |
+| Table cell | `px-2 py-1` |
+| Between inline items (chips, buttons) | `gap-2` |
+
+## Radius and elevation
+
+- `rounded` (4px) for buttons, inputs, cards and panels. `rounded-full` only for badges.
+- **No shadows**, except `shadow-lg` on the confirm dialog's panel, so it stands off the page.
+
+## Components
+
+All of these live in `src/components/ui/`, one component per file, and are the only way to draw these things. Pages compose them; pages never restyle them.
+
+### Button (`Button.tsx`)
+
+Four variants only. Prop `variant`: `primary` | `secondary` | `danger` | `ghost`. Prop `size` is not offered.
+
+```
+primary:   bg-accent-600 text-white hover:bg-accent-700
+secondary: bg-white text-gray-700 border border-gray-300 hover:bg-gray-50
+danger:    bg-white text-danger-700 border border-danger-500 hover:bg-danger-50
+ghost:     text-accent-600 hover:text-accent-700 hover:underline (no padding, border or background)
+all but ghost: px-3 py-1.5 rounded text-sm font-medium
+all:       disabled:opacity-50 disabled:cursor-not-allowed
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+```
+
+Use Primary for the one main action on a screen, Secondary for everything else, Danger for destructive actions (delete, remove), and Ghost for low-emphasis ones (cancel, "tick all").
+
+### Button link (`ButtonLink.tsx`)
+
+A react-router `Link` drawn exactly like a Button, with the same four variants (the classes live in `buttonStyles.ts`, shared by both). Use it whenever the action **goes to another page** ("Add item", "New kit", "← Back to kits"), and Button when it **does something** on this page. Navigation is always a real link, so every page can be reached by `<a href>` (the loop's console check follows links, never buttons).
+
+**A link out of GearForge** (only the manual link on the gear form) is a plain `<a href target="_blank" rel="noopener noreferrer">` with the ghost Button classes (`buttonClasses('ghost')`), labelled "Open link". It is shown only for an `http:` or `https:` address; any other value (a `javascript:` link, a bare word) shows no link.
+
+### Input, Select and Textarea (`Input.tsx`, `Select.tsx`, `Textarea.tsx`)
+
+```
+label:  block text-sm font-medium text-gray-700 mb-1
+field:  w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900
+        placeholder:text-gray-400
+        focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500
+error:  border-danger-500, and a text-sm text-danger-700 message below (mt-1)
+help:   text-sm text-gray-500 below (mt-1)
+```
+
+Each takes `label`, `error` and `help` props and wires `id`/`htmlFor` itself. Any field whose purpose isn't obvious from its label gets a `help` line: a hint at the point of use, never a paragraph.
+
+### WeightInput (`WeightInput.tsx`)
+
+A number field with the user's unit shown at its right edge (`g`, or `oz`). The user types in their unit; the component reports **grams** (an integer) to its parent. Same field classes as Input. Empty means "no weight".
+
+### MeasureInput (`MeasureInput.tsx`)
+
+A number field with its unit shown at its right edge, for every number trait except weight: `USD` (purchase price), `L` (packed volume), and `cm` or `in` for length, by the user's unit setting. Same markup and field classes as WeightInput (`pr-12` for the longer units). The parent gives the text to start with and a `parse` function from `src/lib/measure.ts`, which turns what the user typed into the stored number (a length always in **centimetres**, to one decimal) or `'invalid'`, shown as the same error line as WeightInput. Empty means "no value". Weight keeps WeightInput.
+
+### Checkbox (`Checkbox.tsx`)
+
+```
+wrapper: inline-flex items-center gap-2 text-sm text-gray-700
+box:     h-4 w-4 rounded border-gray-300 accent-accent-600
+         focus:outline-none focus:ring-2 focus:ring-accent-500
+```
+
+Always the shared `<Checkbox label="…" />`. A bare `<input type="checkbox">` is never written in a page.
+
+### Card (`Card.tsx`)
+
+`bg-white border border-gray-200 rounded p-3`. Use cards only where something must stand apart (a form, a summary). Lists and tables sit straight on a white panel, not in nested cards.
+
+### Table (`Table.tsx`: `Table`, `Th`, `Td`)
+
+```
+table:      w-full text-sm bg-white border border-gray-200 rounded
+header row: bg-gray-50 text-xs font-medium text-gray-500 uppercase tracking-wide
+cells:      px-2 py-1 text-left, numeric cells text-right tabular-nums
+rows:       divide-y divide-gray-200, hover:bg-gray-50
+```
+
+`Table.tsx` exports `Table`, `THead`, `TBody`, `Tr`, `Th`, `SortTh` and `Td`. `Th`, `SortTh` and `Td` take `numeric` to right-align. The table scrolls sideways inside its own `overflow-x-auto` wrapper at phone width; the page never does.
+
+**Sortable headers (`SortTh`, v1.2).** A column that sorts the table has `SortTh` in place of `Th`. Its label is a button in the header's own type (no padding, border or background), with an arrow after it:
+
+```
+button: inline-flex items-center gap-1 uppercase tracking-wide hover:text-gray-700
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+arrow:  ▲ ascending, ▼ descending, text-gray-700, aria-hidden; invisible when the column isn't sorted (so headers don't shift)
+```
+
+The sorted header carries `aria-sort` (`ascending` or `descending`); the others carry none. Clicking a header sorts by that column, ascending; clicking the sorted header reverses it. The sort lives in the address with the page's filter (My gear), so paging follows it. A sort is a button, never a link: it changes this page, it doesn't go to another one.
+
+### List row (`ListRow.tsx`)
+
+One item on a kit or trip. A single line at every width over 400px:
+
+```
+row:  flex items-center gap-2 px-2 py-1 text-sm hover:bg-gray-50
+      [checkbox, trip only] [name, flex-1, truncate] [quantity] [weight] [badges] [row action]
+```
+
+Quantity and weight are right-aligned and `tabular-nums`, in fixed-width columns (`w-10` and `w-20`), so the columns line up down the list.
+
+### Location tree (on the Locations page)
+
+Locations nested as lists, one level inside another (v1.4):
+
+```
+level:     ul space-y-2; a nested level adds mt-1 border-l border-gray-200 pl-4
+location:  li aria-label="<its path>"
+  line:    flex flex-wrap items-center gap-2
+           [name: h3, Group heading] [count: text-sm text-gray-500 tabular-nums, "3 items"]
+           [Rename] [Move] [Delete]: Button ghost, each with aria-label "<action> <path>"
+  editing: an inline form (mt-1 flex max-w-md flex-wrap items-end gap-2): a name Input or an
+           "into" Select ("Top level" first), then Save (primary) and Cancel (ghost)
+  gear:    ul mt-1 space-y-0.5 pl-4; each item a link (the ghost link colours) and its type in text-gray-500
+```
+
+A path is the names from the top joined with " › " ("Garage › Shelf 2 › Blue bin"), and every picker lists locations by path. Deleting a location always asks first (Confirm dialog), saying what happens to its gear and to the locations inside it.
+
+### Event history (on a gear item's page)
+
+The item's events in a Card under its form (v1.5):
+
+```
+title:    h2, Section title: "History"
+list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<date> <title>"
+  line:   flex flex-wrap items-center gap-2
+          [date: text-sm text-gray-500 tabular-nums, "May 1, 2026"] [kind: Badge neutral, lower case]
+          [title: text-sm font-medium text-gray-900] [cost: text-sm text-gray-700 tabular-nums, "$12.50"]
+          [who: text-sm text-gray-500, "by me"]
+  notes:  text-sm text-gray-700, line breaks kept
+  actions: Edit, Delete (Button ghost, aria-label "<action> <title>")
+none:     text-sm text-gray-500 "Nothing logged yet."
+form:     a Group heading (h3, outside the form, border-t border-gray-200 pt-3): "Log an event" or "Edit the event";
+          Date, Kind, What happened, Notes (Textarea), Cost (MeasureInput, USD), Done by; "Log event" or "Save event" (primary), Cancel (ghost) when editing
+```
+
+Newest first: by date, then the newest entry. Delete asks first (Confirm dialog). Dates are shown with `formatDate` from `src/lib/dates.ts`.
+
+### Group header (`GroupHeader.tsx`)
+
+The heading over one kit's rows on a trip, or over "Trip only":
+
+```
+flex items-center gap-2 bg-gray-50 border-y border-gray-200 px-2 py-1
+  [name: text-sm font-semibold text-gray-900, flex-1] [ticked count "4/6": text-xs text-gray-500 tabular-nums]
+  [Tick all: Button ghost]
+```
+
+### Weight summary (`WeightSummary.tsx`)
+
+The totals strip at the top of a kit or trip:
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-gray-500, value font-semibold text-gray-900 tabular-nums
+  order: Total, Base, Worn, Consumables
+  if unweighed_count > 0: text-warning-700 "3 items have no weight"
+```
+
+Weights are formatted by one shared helper (`src/lib/weight.ts`):
+- **metric:** grams below 1,000 g ("850 g"), kilograms with one decimal from there ("11.4 kg");
+- **imperial:** ounces below 16 oz, with one decimal ("12.3 oz"), then pounds and ounces ("3 lb 4.1 oz").
+
+### Badge (`Badge.tsx`)
+
+`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium`. Tones:
+- `neutral` (`bg-gray-100 text-gray-700`) for **worn** and **archived**;
+- `accent` (`bg-accent-50 text-accent-700`) for **consumable**;
+- `warning` (`bg-warning-50 text-warning-700`) for **no weight**.
+
+On the admin pages (v1.1): `accent` for **admin** and a **pending** invite, `warning` for **suspended** and a **revoked** invite, `neutral` for a **used** invite.
+
+### Figures (`Figures.tsx`)
+
+A strip of labelled counts, laid out exactly like the weight summary: the admin report's totals (v1.1).
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-gray-500, value font-semibold text-gray-900 tabular-nums
+```
+
+Prop `figures`: a list of `{ label, value }`. Weights never go in it (they are the weight summary's).
+
+### Chip (`Chip.tsx`)
+
+A filter that is switched on or off, such as a type on My gear. A row of chips sits in `flex flex-wrap gap-2`, and one of them ("All") clears the filter.
+
+```
+base:     inline-flex items-center rounded-full border px-2 py-0.5 text-sm
+          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+on:       bg-accent-50 border-accent-500 text-accent-700
+off:      bg-white border-gray-300 text-gray-700 hover:bg-gray-50
+```
+
+It is a button with `aria-pressed`. Never use a chip for navigation (that is a ButtonLink) or for an action.
+
+### Alert (`Alert.tsx`)
+
+```
+base:    rounded border p-2 text-sm
+info:    bg-accent-50 border-accent-100 text-accent-700
+success: bg-success-50 border-success-100 text-success-700
+warning: bg-warning-50 border-warning-100 text-warning-700
+danger:  bg-danger-50 border-danger-100 text-danger-700
+```
+
+### Empty state (`EmptyState.tsx`)
+
+`py-6 text-center`, with the title in `text-sm font-medium text-gray-900` and the description in `text-sm text-gray-500 mt-1`. The action, if any, is a Button at `mt-3`. It always says what to do next ("No gear yet. Add your first item.").
+
+### Spinner (`Spinner.tsx`)
+
+One inline spinner, `h-4 w-4` in `text-gray-400`, with "Loading…" beside it in `text-sm text-gray-500`. There is no other loading pattern.
+
+### Confirm dialog (`ConfirmDialog.tsx`)
+
+```
+overlay: fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4
+panel:   w-full max-w-md rounded bg-white p-4 shadow-lg
+title:   text-base font-semibold text-gray-900
+body:    mt-2 text-sm text-gray-600
+actions: mt-4 flex justify-end gap-2: [Cancel: secondary] [Confirm]
+```
+
+Every delete confirms first and says what else is affected ("Delete Cook kit? It is used by 2 trips."). Confirm is Danger for destructive actions and Primary otherwise. Escape cancels. Never `window.confirm`.
+
+### Pager (`Pager.tsx`)
+
+Previous and next through a list, above an item's form (v1.1): "← Previous · 3 of 27 · Next →".
+
+```
+flex flex-wrap items-center gap-2 text-sm
+  [← Previous: ButtonLink ghost] [· text-gray-500] [3 of 27: text-gray-500 tabular-nums] [·] [Next →: ButtonLink ghost]
+```
+
+Previous and Next are links (so the console check can follow them). At either end that one is a disabled ghost Button instead: no wrap-around. The links keep the list's filter in the address, so paging follows the list the person came from.
+
+### Page header (`PageHeader.tsx`)
+
+The top of every signed-in page:
+
+```
+[back: optional "← Back to …" ButtonLink ghost, mb-1]
+flex flex-wrap items-center gap-2
+  [h1: flex-1 text-xl font-semibold text-gray-900] [actions: flex flex-wrap items-center gap-2]
+```
+
+Props: `title`, `back` and `actions`. The page's one Primary action goes in `actions`.
+
+### Nav (`Nav.tsx`)
+
+```
+bar:    bg-white border-b border-gray-200 h-11 flex items-center gap-4 px-3 sm:px-4
+title:  text-sm font-semibold text-gray-900 ("GearForge")
+links:  text-sm text-gray-600 hover:text-gray-900; active: text-gray-900 font-medium
+right:  the display name (text-sm text-gray-500) and Sign out (Button ghost)
+```
+
+Links: Gear, Kits, Trips, Locations (v1.4), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The authenticated layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own). A detail page also has a "← Back to …" ghost link above its title.
+
+## Layout
+
+- **Every signed-in page:** Nav, then the page container with the h1 at the top, and the page's main action (a Primary button) on the same line as the h1, at the right.
+- **Forms and settings:** single column, `max-w-md`.
+- **Field groups on a form:** fields that belong together (on the gear form: Purchase and condition, Expiry, Size and material) sit after the main fields in a `<section aria-labelledby>` with a Group heading (h3, Typography) and `space-y-3 pt-1`. A group with no fields shows no heading.
+- **Lists (gear, kits, trips):** full container width, a Table or a panel of List rows.
+- **Phone width:** everything stacks to one column. A table scrolls inside its wrapper, and the page body never scrolls sideways.
+
+## What not to do
+
+- No arbitrary Tailwind values (`p-[17px]`, `text-[15px]`, `bg-[#…]`).
+- No colours outside the palette, including Tailwind's defaults (`blue-500`, `red-400`).
+- No shadows other than the dialog's.
+- No `text-xs` for anything a person reads as body text.
+- No second component that does an existing component's job.
+~~~
+
+Create `CONTEXT.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~markdown
+# GearForge
+
+A private, text-first gear list and trip packing planner for long-distance paddlers and backpackers, built on the ForgeDB item model. Each person keeps their own gear, groups it into kits, and plans trips from those kits.
+
+## Gear
+
+**Item**:
+One piece of gear a person owns, such as a tent, a stove or a bag of food.
+_Avoid_: product, equipment, gear piece
+
+**Type**:
+The kind of thing an item is (tent, stove, food). Every item has one main type.
+_Avoid_: category, item type
+
+**Trait**:
+A named property an item or list entry can carry, such as weight, brand, or worn. Users see traits as an item's fields.
+_Avoid_: attribute, field (in code and docs), spec
+
+**Vocabulary**:
+The fixed set of types, traits and list kinds GearForge ships with. Users don't edit it in v1.
+_Avoid_: taxonomy, categories
+
+**Consumable**:
+An item that gets used up on a trip, such as food, fuel or water. It belongs to the item, so it's the same on every list.
+_Avoid_: disposable, supplies
+
+**Archived**:
+An item or list that is kept but hidden. An archived item or kit drops out of every trip, past trips included.
+_Avoid_: deleted, inactive, retired
+
+**Location**:
+A place gear is kept: a garage, a shelf, a bin. Locations nest (Garage › Shelf 2 › Blue bin), and each item has at most one. Shown by its path.
+_Avoid_: place, storage, bin (as the general word), collection (outside ForgeDB code)
+
+**Event**:
+Something that happened to an item, on a date: maintenance, an inspection, a repair, a modification, its purchase, a loan, a milestone or a note. An item's events are its history.
+_Avoid_: log entry, record, activity
+
+## Lists
+
+**List**:
+Either a kit or a trip: a named group of items and kits.
+_Avoid_: collection (outside ForgeDB code)
+
+**Kit**:
+A reusable group of items and other kits that is packed together, such as a base kit or a cook kit. A kit is linked into trips, never copied, so changing a kit changes every trip that uses it.
+_Avoid_: set, bundle, loadout, template
+
+**Trip**:
+The packing list for one outing. It links kits and holds trip-only items. A trip never sits inside another list.
+_Avoid_: packing list, manifest, outing, plan
+
+**List entry**:
+One item's place on one list, with that place's quantity and its worn setting.
+_Avoid_: line, link, membership, row
+
+**Quantity**:
+How many of an item a list entry stands for, such as 2 fuel canisters. It is always at least 1.
+_Avoid_: count, amount
+
+**Worn**:
+A list entry for something carried on the body (boots, a rain jacket), so it doesn't count toward base weight. It belongs to the list entry, not the item.
+_Avoid_: on-body, wearing
+
+**Trip-only item**:
+An item added straight to a trip instead of coming from a kit. If the same item is also in one of the trip's kits, the trip-only entry wins for that trip.
+_Avoid_: extra, override, one-off
+
+## Packing
+
+**Ticked**:
+An item marked as packed on one particular trip. Ticking on one trip never affects another trip, even one that uses the same kit.
+_Avoid_: checked (in the UI), packed, done
+
+**Tick all**:
+Ticking every item shown under one kit's heading on a trip, all at once.
+_Avoid_: check kit, select all
+
+## Weight
+
+**Total weight**:
+Everything on a trip or kit: each entry's weight multiplied by its quantity.
+_Avoid_: pack weight, gross weight
+
+**Base weight**:
+Total weight minus worn weight and consumable weight. It's the number backpackers compare between setups.
+_Avoid_: dry weight, skin-out weight
+
+**Worn weight**:
+The weight of the worn entries.
+
+**Consumable weight**:
+The weight of consumable items that aren't worn. A worn consumable counts only as worn.
+
+**Unweighed item**:
+An item with no weight entered. It's counted on screen so totals are never silently short.
+_Avoid_: missing weight
+
+**Weight unit**:
+A person's display choice, metric (g, kg) or imperial (oz, lb). Weights are always stored the same way, whatever the setting.
+_Avoid_: units system
+
+## People
+
+**Household**:
+The owner of items and lists. In v1 each person has exactly one, created on first sign-in, and it's never shown in the app.
+_Avoid_: account, family, team, group
+
+**Profile**:
+A person's identity shared across Farmer-Forge outdoor apps: display name and the admin flag.
+_Avoid_: user record, account
+~~~
+
+- [ ] **Step 3: Verify Task 17**
+
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The events check signs in as Pat and Sam, logs events named `CHECK …` on Pat's `Tent, 2P`, and deletes them at the end. The earlier checks are taken again from the plan on `main` and delete what they add; v1.3's details check still fails exactly its one field-list case (D59, D73).
+
+```bash
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in supabase/migrations/20261130000100_create_item_event.sql supabase/tests/02100_item_event.test.sql src/lib/dates.ts src/components/ui/Textarea.tsx src/lib/events.ts src/pages/gear/ItemHistory.tsx src/pages/gear/ItemFormPage.tsx docs/superpowers/Design.md CONTEXT.md; do plan_match 17 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "9 MATCH"
+timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
+# expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | tail -n 1
+# expect: Result: PASS
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/02100_item_event.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+'
+# expect: Files=1, Tests=25
+git diff --name-status "$(git merge-base main HEAD)" -- supabase/migrations/ supabase/tests/ | grep -v '^A'; echo "existing migrations and tests untouched exit $?"
+# expect: only the line "existing migrations and tests untouched exit 1"   (a task only adds migration and test files)
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/events-check.mjs <<'EOF'
+// Task 17 check: an item's history (spec 2026-11-30, section 5), in the production build, as Pat, with Sam for isolation.
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
+const PAT = '9ea70000-0000-4000-8000-000000000002';
+const SAM = '9ea70000-0000-4000-8000-000000000003';
+const sql = (q) => execFileSync('psql', [process.env.DATABASE_URL, '-X', '-q', '-t', '-A', '-c', q], { encoding: 'utf8' }).trim();
+const results = [];
+const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+const id = (owner, name) => sql(`select i.id from forge.item i join forge.household_member m on m.household_id = i.household_id where m.profile_id = '${owner}' and i.name = '${name}'`);
+// An item's events as "date kind title cost by notes", newest first.
+const saved = (itemId) => sql(`select coalesce(string_agg(occurred_on || ' ' || kind || ' ' || title || ' ' || coalesce(cost::text, '-') || ' ' || coalesce(performed_by, '-') || ' ' || coalesce(notes, '-'), '|' order by occurred_on desc, id desc), '') from gear.item_event where item_id = ${itemId}`);
+const cleanUp = () => sql("delete from gear.item_event where title like 'CHECK %'");
+async function signIn(browser, url, email, secret) {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto(`${url}/sign-in`);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(secret);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).waitFor({ timeout: 10000 });
+  return page;
+}
+async function openItem(page, url, itemId, name) {
+  await page.goto(`${url}/gear/${itemId}`);
+  await page.getByRole('heading', { level: 1, name }).waitFor({ timeout: 10000 });
+  await page.getByRole('heading', { level: 2, name: 'History' }).waitFor({ timeout: 10000 });
+}
+const form = (page) => page.getByRole('form', { name: /^(Log an event|Edit the event)$/ });
+const field = (page, label) => form(page).getByLabel(label, { exact: true });
+const listed = (page) => page.getByRole('list', { name: 'Events' }).locator(':scope > li').evaluateAll((lis) => lis.map((li) => li.getAttribute('aria-label')).join('|')).catch(() => '');
+async function listBecomes(page, expected) {
+  let got = '';
+  for (let i = 0; i < 25; i++) {
+    got = await listed(page);
+    if (got === expected) break;
+    await page.waitForTimeout(200);
+  }
+  return got;
+}
+async function log(page, { date, kind, title, notes = '', cost = '', by = '' }) {
+  await field(page, 'Date').fill(date);
+  await field(page, 'Kind').selectOption({ label: kind });
+  await field(page, 'What happened').fill(title);
+  await field(page, 'Notes').fill(notes);
+  await field(page, 'Cost').fill(cost);
+  await field(page, 'Done by').fill(by);
+}
+const today = () => { const d = new Date(); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+cleanUp();
+const { server, url } = await serveSpa('dist');
+const browser = await chromium.launch();
+try {
+  const pat = await signIn(browser, url, 'pat@gearforge.test', 'gearforge-pat');
+  const tent = id(PAT, 'Tent, 2P');
+  await openItem(pat, url, tent, 'Tent, 2P');
+  ok('an item with no events says so', (await pat.getByText('Nothing logged yet.').count()) === 1);
+  ok('the form starts on today, as maintenance', (await field(pat, 'Date').inputValue()) === today() && (await field(pat, 'Kind').inputValue()) === 'maintenance',
+    `${await field(pat, 'Date').inputValue()} ${await field(pat, 'Kind').inputValue()}`);
+  ok('the kinds are the eight on the list, maintenance first', (await field(pat, 'Kind').locator('option').allTextContents()).join('|') ===
+    'Maintenance|Inspection|Repair|Modification|Purchase|Loan|Milestone|Note');
+  ok('logging needs what happened', await pat.getByRole('button', { name: 'Log event', exact: true }).isDisabled());
+
+  await log(pat, { date: '2026-05-01', kind: 'Maintenance', title: 'CHECK Re-proofed', notes: 'Two coats\nthen dried', cost: '12.5', by: 'me' });
+  await pat.getByRole('button', { name: 'Log event', exact: true }).click();
+  ok('an event is logged with everything it was given', (await listBecomes(pat, 'May 1, 2026 CHECK Re-proofed')) === 'May 1, 2026 CHECK Re-proofed' &&
+    saved(tent) === '2026-05-01 maintenance CHECK Re-proofed 12.50 me Two coats\nthen dried', saved(tent));
+  ok('and the form is empty again, back on today', (await field(pat, 'What happened').inputValue()) === '' && (await field(pat, 'Date').inputValue()) === today() &&
+    (await field(pat, 'Cost').inputValue()) === '');
+  const first = pat.getByRole('listitem', { name: 'May 1, 2026 CHECK Re-proofed', exact: true });
+  const line = (await first.textContent()) ?? '';
+  ok('it shows its date, kind, title, cost, who and notes', ['May 1, 2026', 'maintenance', 'CHECK Re-proofed', '$12.50', 'by me', 'Two coats'].every((t) => line.includes(t)), line);
+
+  await log(pat, { date: '2026-08-15', kind: 'Repair', title: 'CHECK Seam taped' });
+  await pat.getByRole('button', { name: 'Log event', exact: true }).click();
+  await log(pat, { date: '2026-05-01', kind: 'Inspection', title: 'CHECK Poles checked' });
+  await pat.getByRole('button', { name: 'Log event', exact: true }).click();
+  const order = 'Aug 15, 2026 CHECK Seam taped|May 1, 2026 CHECK Poles checked|May 1, 2026 CHECK Re-proofed';
+  ok('the history is newest first: by date, then the newest entry', (await listBecomes(pat, order)) === order, await listed(pat));
+  ok('empty notes, cost and who are stored as none', sql(`select count(*) from gear.item_event where item_id = ${tent} and title = 'CHECK Seam taped' and notes is null and cost is null and performed_by is null`) === '1');
+
+  await field(pat, 'Cost').fill('abc');
+  ok('a cost that is not a number stops the log', await pat.getByRole('button', { name: 'Log event', exact: true }).isDisabled() &&
+    (await form(pat).getByText('Enter a number, such as 12.5, or leave it empty.').count()) === 1);
+  await field(pat, 'Cost').fill('');
+
+  await pat.getByRole('button', { name: 'Edit CHECK Seam taped', exact: true }).click();
+  ok('Edit fills the form with the event', (await pat.getByRole('heading', { level: 3, name: 'Edit the event' }).count()) === 1 &&
+    (await field(pat, 'What happened').inputValue()) === 'CHECK Seam taped' && (await field(pat, 'Kind').inputValue()) === 'repair' &&
+    (await field(pat, 'Date').inputValue()) === '2026-08-15');
+  await field(pat, 'What happened').fill('CHECK Seam re-taped');
+  await field(pat, 'Cost').fill('4');
+  await pat.getByRole('button', { name: 'Save event', exact: true }).click();
+  const edited = 'Aug 15, 2026 CHECK Seam re-taped|May 1, 2026 CHECK Poles checked|May 1, 2026 CHECK Re-proofed';
+  ok('saving changes it, and the form goes back to logging', (await listBecomes(pat, edited)) === edited &&
+    (await pat.getByRole('heading', { level: 3, name: 'Log an event' }).count()) === 1 &&
+    sql(`select title || ' ' || cost from gear.item_event where item_id = ${tent} and occurred_on = '2026-08-15'`) === 'CHECK Seam re-taped 4.00');
+  await pat.getByRole('button', { name: 'Edit CHECK Poles checked', exact: true }).click();
+  await pat.getByRole('button', { name: 'Cancel', exact: true }).click();
+  ok('Cancel leaves the event as it was', (await field(pat, 'What happened').inputValue()) === '' &&
+    sql(`select count(*) from gear.item_event where item_id = ${tent} and title = 'CHECK Poles checked'`) === '1');
+
+  await pat.getByRole('button', { name: 'Delete CHECK Re-proofed', exact: true }).click();
+  const confirm = (await pat.getByRole('alertdialog').textContent({ timeout: 10000 })) ?? '';
+  await pat.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  const afterDelete = 'Aug 15, 2026 CHECK Seam re-taped|May 1, 2026 CHECK Poles checked';
+  ok('Delete asks first, then the event is gone', confirm.includes('removed from this item’s history') && (await listBecomes(pat, afterDelete)) === afterDelete &&
+    sql(`select count(*) from gear.item_event where item_id = ${tent}`) === '2', confirm.slice(0, 80));
+
+  await pat.getByRole('button', { name: 'Save', exact: true }).click();
+  await pat.waitForURL((u) => u.pathname === '/gear', { timeout: 10000 }).catch(() => {});
+  ok('the gear form still saves, and the history stays', new URL(pat.url()).pathname === '/gear' && sql(`select count(*) from gear.item_event where item_id = ${tent}`) === '2');
+  await pat.goto(`${url}/gear/new`);
+  await pat.getByLabel('Type').waitFor({ timeout: 10000 });
+  ok('a new item has no history yet', (await pat.getByRole('heading', { level: 2, name: 'History' }).count()) === 0);
+
+  const sam = await signIn(browser, url, 'sam@gearforge.test', 'gearforge-sam');
+  await openItem(sam, url, id(SAM, 'Kayak paddle'), 'Kayak paddle');
+  ok('another household\'s gear shows its own (empty) history', (await sam.getByText('Nothing logged yet.').count()) === 1 &&
+    !((await sam.locator('body').textContent()) ?? '').includes('CHECK'));
+} catch (err) {
+  ok('the check ran', false, err.message.split('\n')[0]);
+} finally {
+  await browser.close();
+  server.close();
+  cleanUp();
+}
+console.log(results.join('\n'));
+process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
+EOF
+timeout 400 node /tmp/gf-checks/events-check.mjs; echo "events check exit $?"
+# expect: 17 PASS lines and no FAIL line, then "events check exit 0"
+mkdir -p /tmp/gf-checks && for n in gear-check paging-check sort-check locations-check details-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check paging-check sort-check locations-check details-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done
+# expect: six lines: "gear-check exit 0 12 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order"   (exit code, PASS count, FAIL count, and the details check's one expected failure)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select count(*) from gear.item_event"
+# expect: 0   (the seed logs nothing, and the events check deletes what it logs)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/seed.sql supabase/config.toml src/lib/items.ts src/lib/locations.ts src/lib/weight.ts && echo SEED ITEMS LOCATIONS AND WEIGHT UNCHANGED
+# expect: SEED ITEMS LOCATIONS AND WEIGHT UNCHANGED
+grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
+# expect: only the line "private-details grep exit 1"
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
+grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
+# expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
+grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
+# expect: only the line "UI words grep exit 1"   (pages use CONTEXT.md's words; data access lives in src/lib/ and src/auth/)
+{ grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'
+  grep -rnE '\bshadow(-(sm|md|lg|xl|2xl|inner))?\b' src/ --include='*.tsx' | grep -v 'src/components/ui/ConfirmDialog.tsx'
+  grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'window\.confirm' src/; } ; echo "style self-check done"
+# expect: only the line "style self-check done"   (the six greps from docs/superpowers/style-task.md print nothing)
+grep -rnE 'service_role|auth\.admin' src/ --exclude=database.types.ts; echo "service-role grep exit $?"
+# expect: only the line "service-role grep exit 1"   (Global Constraints 18)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+# expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e supabase/migrations/20261130000100_create_item_event.sql -e supabase/tests/02100_item_event.test.sql -e src/lib/dates.ts -e src/components/ui/Textarea.tsx -e src/lib/events.ts -e src/pages/gear/ItemHistory.tsx -e src/pages/gear/ItemFormPage.tsx -e docs/superpowers/Design.md -e CONTEXT.md; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
+```
+
+- [ ] **Step 4: Commit Task 17**
+
+Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
+
+```bash
+git add supabase/migrations/20261130000100_create_item_event.sql supabase/tests/02100_item_event.test.sql src docs/superpowers/Design.md CONTEXT.md ralphloop/task.md
+git commit -m "Task 17: The event log"
+```
+
+**QC (for Shawn, in the browser):**
+- As Pat, open Tent, 2P: under the form, a History card says "Nothing logged yet." Log a repair yesterday, "Seam taped", $4: it shows at the top with its date, kind and cost.
+- Log an older one, then Edit and Delete them: the list stays newest first, and Delete asks first.
+
+---
+
+## Task 18: Care tasks and what's due
+
+What gear needs, and when (spec 2026-11-30): `gear.care_task` (a task for one item, or a default for every item of a type in the household, with an optional interval), events tied to a task, and the `gear.care_due` view (when each task was last done and is next due, per item). A **Care** card on a gear item's page lists the tasks that cover it with their dates, adds, changes and deletes them, and logs them done (**Log it**); a **Maintenance** page lists what is overdue and due in the next 30 days; My gear marks gear with an overdue task **due**. ForgeDB doesn't change.
+
+**Files:** Create `supabase/migrations/20261130000200_create_care_task.sql`, `supabase/tests/02200_care_task.test.sql`, `src/lib/care.ts`, `src/pages/gear/LogCareForm.tsx`, `src/pages/gear/ItemCare.tsx` and `src/pages/maintenance/MaintenancePage.tsx`. Replace `src/pages/gear/ItemHistory.tsx` (`refresh`, `onChange`), `src/pages/gear/ItemFormPage.tsx` (the Care card), `src/App.tsx` (route), `src/components/ui/Nav.tsx` (link), `src/pages/gear/GearListPage.tsx` (due badge), `docs/superpowers/Design.md` (Care tasks, the Maintenance page, the due badge, Nav) and `CONTEXT.md` (care task, due).
+
+**Interfaces:** Consumes: everything Task 17 produces; `forge.household`, `forge.type`, `forge.item_type`, `forge.item_trait` (`purchase_date`, Task 15), `forge_private.get_default_household_id`; `loadItems`, `loadLocations`, the gear list (Tasks 5, 14, 16). Produces: table `gear.care_task (id, household_id, item_id, type_id, title, instructions, interval_days, starts_on, created_by, created_at, updated_at)`; `gear.item_event.care_task_id`; triggers `gear.check_care_task_household()` and `gear.check_item_event_care_task()` (`23514`); view `gear.care_due (care_task_id, item_id, item_name, item_is_active, title, interval_days, type_id, last_done_on, next_due_on)`; `CareTask`, `CareDue`, `CareDraft`, `DUE_SOON_DAYS`, `addDays`, `isOverdue`, `loadItemCare`, `loadDue`, `loadOverdueItemIds`, `addCareTask`, `updateCareTask`, `deleteCareTask`, `logCareDone`, `intervalLabel`, `inputToDays` (care.ts); `LogCareForm`, `ItemCare({ itemId, typeId, typeName, refresh, onLogged })`, `MaintenancePage` at `/maintenance`; `ItemHistory({ itemId, refresh, onChange })`.
+
+- [ ] **Step 1: Write `gear.care_task`, the task link on events and its rule, `gear.care_due`, and their tests**
+
+The table and trigger functions follow `01000`'s rules (the two functions are `security invoker`, with `search_path` empty and no execute for PUBLIC or `anon`; deliberately invoker, not definer, D77), and each trigger fires only when the columns it judges change; `gear.care_due` is `security_invoker`, so row level security decides what it shows, and it marks archived gear rather than leaving it out (D68). Nothing uses them until Step 2.
+
+Create `supabase/migrations/20261130000200_create_care_task.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.5 (spec 2026-11-30, sections 4 and 5): care tasks and what's due. A
+-- care task is what gear needs, with an optional interval in days: for one
+-- item, or a default for every item of a type in the household. An event
+-- tied to a task records that it was done. gear.care_due works out, for each
+-- task and each active item it covers, when it was last done and when it is
+-- next due. GearForge's own table and view, in gear (no ForgeDB change).
+--
+-- Who may do what: members of the task's household read, add, change and
+-- delete its tasks (and anyone who can reach the item reads an item's task);
+-- every write needs the caller set up and not suspended.
+
+create table gear.care_task (
+  id int generated always as identity primary key,
+  household_id int not null default forge_private.get_default_household_id()
+    references forge.household (id) on delete cascade,
+  item_id int references forge.item (id) on delete cascade,
+  type_id int references forge.type (id) on delete restrict,
+  title text not null check (pg_catalog.btrim(title) <> '' and char_length(title) <= 120),
+  instructions text check (char_length(instructions) <= 4000),
+  interval_days int check (interval_days between 1 and 3650),
+  -- The day the task starts, in the person's own calendar (the app sends
+  -- their local date): a task never done counts its first interval from here.
+  starts_on date not null default current_date,
+  created_by uuid default auth.uid() references public.profile (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  -- One item, or one type, never both and never neither.
+  check ((item_id is null) <> (type_id is null))
+);
+comment on table gear.care_task is 'What gear needs, with an optional interval: for one item, or for every item of a type in the household.';
+comment on constraint care_task_household_id_fkey on gear.care_task is
+  'cascade: a care task means nothing without the household that keeps it.';
+comment on constraint care_task_item_id_fkey on gear.care_task is
+  'cascade: an item''s own care task means nothing without the item.';
+comment on constraint care_task_type_id_fkey on gear.care_task is
+  'block: a type is shared vocabulary and must not vanish under the care tasks using it.';
+comment on constraint care_task_created_by_fkey on gear.care_task is
+  'set null: an audit column; deleting an account never deletes data.';
+create index care_task_household_id_idx on gear.care_task (household_id);
+create index care_task_item_id_idx on gear.care_task (item_id);
+create index care_task_type_id_idx on gear.care_task (type_id);
+create index care_task_created_by_idx on gear.care_task (created_by);
+
+create trigger care_task_touch_updated_at
+  before update on gear.care_task
+  for each row execute function forge_private.touch_updated_at();
+
+-- An item's own task is kept by the item's household (23514 otherwise).
+-- security invoker: an item the caller can't see reads as no household.
+create function gear.check_care_task_household()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if new.item_id is not null
+     and new.household_id is distinct from (select i.household_id from forge.item i where i.id = new.item_id) then
+    raise exception 'a care task for an item belongs to the item''s household' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function gear.check_care_task_household() from public, anon;
+-- Only when what the task is for changes (never, through the API: no update
+-- grant), so a cascade that touches another column always goes through.
+create trigger care_task_check_household
+  before insert or update of household_id, item_id on gear.care_task
+  for each row execute function gear.check_care_task_household();
+
+alter table gear.care_task enable row level security;
+
+create policy "people read the care tasks of their household and of items they can reach" on gear.care_task
+  for select to authenticated
+  using (forge_private.is_household_member(household_id) or (item_id is not null and forge_private.can_read_item(item_id)));
+create policy "members add care tasks to their household" on gear.care_task
+  for insert to authenticated
+  with check (gear.is_caller_set_up() and not gear.is_caller_suspended() and forge_private.is_household_member(household_id));
+create policy "members change their household's care tasks" on gear.care_task
+  for update to authenticated
+  using (forge_private.is_household_member(household_id))
+  with check (gear.is_caller_set_up() and not gear.is_caller_suspended() and forge_private.is_household_member(household_id));
+create policy "members delete their household's care tasks" on gear.care_task
+  for delete to authenticated
+  using (gear.is_caller_set_up() and not gear.is_caller_suspended() and forge_private.is_household_member(household_id));
+
+-- What a task is for (its item or type, and household) is set once.
+grant select, delete on gear.care_task to authenticated;
+grant insert (household_id, item_id, type_id, title, instructions, interval_days, starts_on) on gear.care_task to authenticated;
+grant update (title, instructions, interval_days) on gear.care_task to authenticated;
+grant all on gear.care_task to service_role;
+
+-- An event can record that a care task was done. Deleting the task keeps
+-- the history.
+alter table gear.item_event add column care_task_id int references gear.care_task (id) on delete set null;
+comment on constraint item_event_care_task_id_fkey on gear.item_event is
+  'set null: deleting a care task keeps the history of what was done.';
+create index item_event_care_task_id_idx on gear.item_event (care_task_id, item_id, occurred_on desc);
+grant insert (care_task_id) on gear.item_event to authenticated;
+
+-- An event tied to a task is for an item the task covers: the task's own
+-- item, or an item of the task's type in the task's household (23514).
+create function gear.check_item_event_care_task()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if new.care_task_id is not null and not exists (
+       select 1
+       from gear.care_task t
+       join forge.item i on i.id = new.item_id
+       where t.id = new.care_task_id
+         and (t.item_id = i.id
+              or (t.type_id is not null and i.household_id = t.household_id
+                  and exists (select 1 from forge.item_type it
+                              where it.item_id = i.id and it.is_primary and it.type_id = t.type_id)))) then
+    raise exception 'care task % does not cover item %', new.care_task_id, new.item_id using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function gear.check_item_event_care_task() from public, anon;
+-- Only when the link is made (or, by hand, the item or task changes): an
+-- event logged before its item changed type stays editable, and a cascade
+-- (such as an account's deletion clearing created_by) always goes through.
+create trigger item_event_check_care_task
+  before insert or update of care_task_id, item_id on gear.item_event
+  for each row execute function gear.check_item_event_care_task();
+
+-- One row per care task and each item it covers (item_is_active says
+-- whether the item is archived: the Maintenance page and the due badge leave
+-- archived gear out; its own page still shows its dates). next_due_on counts
+-- the interval from the last time it was done, else the item's purchase
+-- date, else the day the task starts; null for an "as needed" task.
+-- security_invoker: the caller's row level security decides what it shows.
+create view gear.care_due with (security_invoker = true) as
+select
+  t.id as care_task_id,
+  i.id as item_id,
+  i.name as item_name,
+  i.is_active as item_is_active,
+  t.title,
+  t.interval_days,
+  t.type_id,
+  last_done.occurred_on as last_done_on,
+  case when t.interval_days is null then null
+       else coalesce(last_done.occurred_on, bought.value_date, t.starts_on) + t.interval_days
+  end as next_due_on
+from gear.care_task t
+join forge.item i
+  on (i.id = t.item_id
+      or (t.type_id is not null and i.household_id = t.household_id
+          and exists (select 1 from forge.item_type it where it.item_id = i.id and it.is_primary and it.type_id = t.type_id)))
+left join lateral (
+  select max(e.occurred_on) as occurred_on from gear.item_event e where e.care_task_id = t.id and e.item_id = i.id
+) last_done on true
+left join lateral (
+  select v.value_date from forge.item_trait v join forge.trait tr on tr.id = v.trait_id
+  where v.item_id = i.id and tr.key = 'purchase_date'
+) bought on true;
+comment on view gear.care_due is 'Each care task and item it covers: when it was last done and when it is next due.';
+revoke all on gear.care_due from public, anon;
+grant select on gear.care_due to authenticated, service_role;
+~~~
+
+Create `supabase/tests/02200_care_task.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.5 (spec 2026-11-30, sections 4 and 5): care tasks and what's due. Pat
+-- keeps rain jackets and a tent; Sam is in another household (and, later,
+-- Pat joins it too); Sue is suspended; Lee never finished setup.
+begin;
+select plan(39);
+
+select tests.create_user('ct-pat@example.test') as pat \gset
+select tests.create_user('ct-sam@example.test') as sam \gset
+select tests.create_user('ct-sue@example.test') as sue \gset
+select tests.create_user('ct-lee@example.test') as lee \gset
+insert into gear.profile_setting (profile_id) values (:'pat'::uuid), (:'sam'::uuid), (:'sue'::uuid);
+
+select tests.authenticate_as(:'pat'::uuid);
+select forge.ensure_profile();
+select gear.save_item('TEST Shell A', 'rain_gear', '{"purchase_date": "2026-01-10"}') as shell_a \gset
+select gear.save_item('TEST Shell B', 'rain_gear') as shell_b \gset
+select gear.save_item('TEST Old shell', 'rain_gear') as shell_old \gset
+select gear.save_item('TEST Tent', 'tent') as tent \gset
+update forge.item set is_active = false where id = :shell_old;
+select default_household_id as pat_hh from forge.profile_setting where profile_id = :'pat'::uuid \gset
+select tests.clear_authentication();
+select id as rain_gear from forge.type where key = 'rain_gear' \gset
+select id as tent_type from forge.type where key = 'tent' \gset
+
+-- Pat's tasks: a default for all rain gear, one for the tent, one as needed.
+select tests.authenticate_as(:'pat'::uuid);
+insert into gear.care_task (type_id, title, interval_days) values (:rain_gear, 'TEST Re-apply DWR', 365) returning id as dwr \gset
+insert into gear.care_task (item_id, title, instructions, interval_days) values (:tent, 'TEST Seal seams', 'Seam grip on the fly', 180) returning id as seams \gset
+insert into gear.care_task (item_id, title) values (:tent, 'TEST Wash') returning id as wash \gset
+select is((select household_id from gear.care_task where id = :dwr), :pat_hh, 'a task is kept by the caller''s household');
+select is((select created_by from gear.care_task where id = :seams), :'pat'::uuid, 'its author is the caller');
+select throws_ok(format($$insert into gear.care_task (item_id, type_id, title) values (%s, %s, 'TEST Both')$$, :tent, :tent_type), '23514', null,
+  'a task is for an item or a type, not both');
+select throws_ok($$insert into gear.care_task (title) values ('TEST Neither')$$, '23514', null, 'and not neither');
+select throws_ok(format($$insert into gear.care_task (item_id, title, interval_days) values (%s, 'TEST x', 0)$$, :tent), '23514', null,
+  'an interval is at least one day');
+select throws_ok(format($$insert into gear.care_task (item_id, title) values (%s, '  ')$$, :tent), '23514', null, 'a blank title is refused');
+select throws_ok(format($$update gear.care_task set item_id = %s where id = %s$$, :shell_a, :seams), '42501', null,
+  'a task never moves to another item');
+
+-- What's due.
+select results_eq(
+  format($$select item_name::text, title::text, coalesce(last_done_on::text, '-'), coalesce(next_due_on::text, '-')
+           from gear.care_due where care_task_id in (%s, %s, %s) order by item_name collate "C", title collate "C"$$, :dwr, :seams, :wash),
+  format($$values ('TEST Old shell'::text, 'TEST Re-apply DWR'::text, '-'::text, %L::text),
+                  ('TEST Shell A', 'TEST Re-apply DWR', '-', '2027-01-10'),
+                  ('TEST Shell B', 'TEST Re-apply DWR', '-', %L),
+                  ('TEST Tent', 'TEST Seal seams', '-', %L),
+                  ('TEST Tent', 'TEST Wash', '-', '-')$$,
+         ((select starts_on from gear.care_task where id = :dwr) + 365)::text,
+         ((select starts_on from gear.care_task where id = :dwr) + 365)::text,
+         ((select starts_on from gear.care_task where id = :seams) + 180)::text),
+  'a type task covers each item of the type, archived too; never done, it counts from the purchase date, else the day it starts; as needed is never due');
+
+select tests.authenticate_as(:'pat'::uuid);
+insert into gear.care_task (item_id, title, interval_days, starts_on) values (:tent, 'TEST Check pegs', 30, '2026-06-01') returning id as pegs \gset
+select tests.clear_authentication();
+select is((select next_due_on::text from gear.care_due where care_task_id = :pegs), '2026-07-01',
+  'the app sends the person''s own date as the day it starts, and the first interval counts from it');
+
+insert into gear.item_event (item_id, care_task_id, occurred_on, title) values (:shell_b, :dwr, '2026-03-01', 'TEST Re-applied DWR');
+insert into gear.item_event (item_id, care_task_id, occurred_on, title) values (:shell_b, :dwr, '2025-03-01', 'TEST Older');
+select is((select last_done_on::text || ' ' || next_due_on::text from gear.care_due where care_task_id = :dwr and item_id = :shell_b),
+  '2026-03-01 2027-03-01', 'doing it counts the interval from the last time');
+select is((select next_due_on::text from gear.care_due where care_task_id = :dwr and item_id = :shell_a), '2027-01-10',
+  'and only for the item it was done on');
+select is((select string_agg(item_is_active::text, ',') from gear.care_due where item_id = :shell_old), 'false',
+  'archived gear keeps its dates, marked archived (the Maintenance page and the due badge leave it out)');
+select is((select count(*) from gear.care_due where care_task_id = :dwr and item_id = :tent), 0::bigint, 'nor gear of another type');
+
+-- An event tied to a task is for an item the task covers.
+select throws_ok(format($$insert into gear.item_event (item_id, care_task_id, title) values (%s, %s, 'TEST Wrong item')$$, :tent, :dwr), '23514', null,
+  'a rain gear task cannot be logged on the tent');
+select throws_ok(format($$insert into gear.item_event (item_id, care_task_id, title) values (%s, %s, 'TEST Wrong item')$$, :shell_a, :seams), '23514', null,
+  'nor the tent''s own task on a jacket');
+select lives_ok(format($$insert into gear.item_event (item_id, care_task_id, title) values (%s, %s, 'TEST Sealed')$$, :tent, :seams),
+  'the tent''s task is logged on the tent');
+select tests.clear_authentication();
+
+-- Changing and deleting.
+select tests.authenticate_as(:'pat'::uuid);
+select lives_ok(format($$update gear.care_task set interval_days = 90, title = 'TEST Seal the seams' where id = %s$$, :seams), 'Pat changes a task');
+select is((select next_due_on - last_done_on from gear.care_due where care_task_id = :seams), 90, 'and its due date follows the new interval');
+select lives_ok(format($$delete from gear.care_task where id = %s$$, :seams), 'Pat deletes a task');
+select is((select count(*)::text || ':' || coalesce(max(care_task_id)::text, 'none') from gear.item_event where item_id = :tent and title = 'TEST Sealed'),
+  '1:none', 'and its events stay in the history, no longer tied to it');
+select tests.clear_authentication();
+
+-- Another household.
+select tests.authenticate_as(:'sam'::uuid);
+select forge.ensure_profile();
+select gear.save_item('TEST Sam shell', 'rain_gear') as sam_shell \gset
+select is((select count(*) from gear.care_task where household_id = :pat_hh), 0::bigint, 'another household sees none of Pat''s tasks');
+select is((select count(*) from gear.care_due where care_task_id = :dwr), 0::bigint, 'nor what is due for them');
+select is((select count(*) from gear.care_due where item_id = :sam_shell), 0::bigint, 'and Pat''s rain gear default doesn''t cover Sam''s rain gear');
+select throws_ok(format($$insert into gear.care_task (household_id, type_id, title) values (%s, %s, 'TEST Sneaky')$$, :pat_hh, :rain_gear), '42501', null,
+  'Sam cannot add a task to Pat''s household');
+select throws_ok(format($$insert into gear.care_task (item_id, title) values (%s, 'TEST Sneaky')$$, :tent), '23514', null,
+  'nor a task for Pat''s item');
+select throws_ok(format($$insert into gear.item_event (item_id, care_task_id, title) values (%s, %s, 'TEST Sneaky')$$, :sam_shell, :dwr), '23514', null,
+  'nor log Pat''s task on his own gear');
+update gear.care_task set title = 'TEST Sneaky' where id = :dwr;
+delete from gear.care_task where id = :dwr;
+select tests.clear_authentication();
+select is((select title from gear.care_task where id = :dwr), 'TEST Re-apply DWR', 'nor change or delete one');
+
+-- Someone in two households: Pat joins Sam's. Pat's rain gear default
+-- still covers only gear in Pat's household, and can't be logged on Sam's.
+select default_household_id as sam_hh from forge.profile_setting where profile_id = :'sam'::uuid \gset
+insert into forge.household_member (household_id, profile_id, role) values (:sam_hh, :'pat'::uuid, 'member');
+select tests.authenticate_as(:'pat'::uuid);
+select is((select count(*) from forge.item where id = :sam_shell), 1::bigint, 'Pat, now in Sam''s household too, sees Sam''s rain gear');
+select is((select count(*) from gear.care_due where care_task_id = :dwr and item_id = :sam_shell), 0::bigint,
+  'but his own household''s default doesn''t cover it');
+select throws_ok(format($$insert into gear.item_event (item_id, care_task_id, title) values (%s, %s, 'TEST Wrong household')$$, :sam_shell, :dwr), '23514', null,
+  'and can''t be logged on it');
+select tests.clear_authentication();
+
+-- Suspended, never set up, and anon.
+select tests.authenticate_as(:'sue'::uuid);
+select forge.ensure_profile();
+insert into gear.care_task (type_id, title) values (:rain_gear, 'TEST Sue task') returning id as sue_task \gset
+select tests.clear_authentication();
+update gear.profile_setting set is_suspended = true where profile_id = :'sue'::uuid;
+select tests.authenticate_as(:'sue'::uuid);
+select throws_ok(format($$insert into gear.care_task (type_id, title) values (%s, 'TEST Blocked')$$, :rain_gear), '42501', null,
+  'a suspended person cannot add a care task');
+select throws_ok(format($$update gear.care_task set title = 'TEST Blocked' where id = %s$$, :sue_task), '42501', null,
+  'nor change one');
+delete from gear.care_task where id = :sue_task;
+select tests.clear_authentication();
+select is((select title from gear.care_task where id = :sue_task), 'TEST Sue task', 'nor delete one');
+select tests.authenticate_as(:'lee'::uuid);
+select forge.ensure_profile();
+select throws_ok(format($$insert into gear.care_task (type_id, title) values (%s, 'TEST Uninvited')$$, :rain_gear), '42501', null,
+  'someone never set up cannot add a care task');
+select tests.clear_authentication();
+
+-- An event logged before its item changed type stays editable, and a cascade
+-- that touches it (an account deleted: created_by set null) goes through.
+update forge.item_type set type_id = :tent_type where item_id = :shell_b and is_primary;
+select tests.authenticate_as(:'pat'::uuid);
+select lives_ok(format($$update gear.item_event set notes = 'TEST noted later' where item_id = %s and title = 'TEST Re-applied DWR'$$, :shell_b),
+  'an event tied to a type task stays editable after its item changes type');
+select tests.clear_authentication();
+select lives_ok(format($$update gear.item_event set created_by = null where item_id = %s$$, :shell_b),
+  'and clearing its author (as deleting an account does) goes through');
+
+-- Deleting an item deletes its own tasks and its events.
+select tests.authenticate_as(:'pat'::uuid);
+insert into gear.item_event (item_id, care_task_id, title) values (:tent, :wash, 'TEST Washed');
+delete from forge.item where id = :tent;
+select tests.clear_authentication();
+select is((select count(*) from gear.care_task where item_id = :tent) + (select count(*) from gear.item_event where item_id = :tent), 0::bigint,
+  'deleting an item deletes its own care tasks and its events');
+
+-- Deleting a household deletes its care tasks, and its items' events with them.
+insert into forge.household (name) values ('TEST Doomed') returning id as doomed_hh \gset
+insert into forge.item (household_id, name) values (:doomed_hh, 'TEST Doomed pack') returning id as doomed_item \gset
+insert into gear.care_task (household_id, item_id, title) values (:doomed_hh, :doomed_item, 'TEST Doomed own') returning id as doomed_own \gset
+insert into gear.care_task (household_id, type_id, title) values (:doomed_hh, :rain_gear, 'TEST Doomed default');
+insert into gear.item_event (item_id, care_task_id, title) values (:doomed_item, :doomed_own, 'TEST Doomed event');
+delete from forge.household where id = :doomed_hh;
+select is((select count(*) from gear.care_task where household_id = :doomed_hh) + (select count(*) from gear.item_event where item_id = :doomed_item), 0::bigint,
+  'deleting a household deletes its care tasks and its items'' events');
+select ok(not has_table_privilege('anon', 'gear.care_task', 'select') and not has_table_privilege('anon', 'gear.care_due', 'select'),
+  'anon reads neither tasks nor what is due');
+
+select * from finish();
+rollback;
+~~~
+
+- [ ] **Step 2: Write the Care card, Log it, the Maintenance page, the due badge, and their Design.md and CONTEXT.md entries**
+
+`care.ts` reads and writes care tasks, reads `gear.care_due`, and logs a task done as a maintenance event tied to it. The item page shows the Care card above History, and each card reloads its data when the other changes, keeping whatever is being typed (D71). The Maintenance page and its nav link, and My gear's due badge, read `gear.care_due`.
+
+Create `src/lib/care.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { todayLocal } from './dates.ts';
+import { failOn } from './errors.ts';
+import { supabase } from './supabase.ts';
+
+// Care tasks and what's due (spec 2026-11-30): what gear needs, for one item
+// or for every item of a type in the household, and gear.care_due's dates.
+// Plain inserts, updates and deletes on gear.care_task; doing a task is an
+// event tied to it (gear.item_event), which moves its due date.
+export type CareTask = {
+  id: number;
+  title: string;
+  instructions: string | null;
+  intervalDays: number | null; // null: as needed
+  itemId: number | null; // an item's own task
+  typeId: number | null; // a default for every item of the type
+};
+
+export type CareDue = {
+  careTaskId: number;
+  itemId: number;
+  itemName: string;
+  title: string;
+  lastDoneOn: string | null;
+  nextDueOn: string | null; // null: as needed
+};
+
+export type CareDraft = { title: string; instructions: string; intervalDays: number | null };
+
+// "Due soon" is the next 30 days (spec section 5).
+export const DUE_SOON_DAYS = 30;
+
+const TASK_COLUMNS = 'id, title, instructions, interval_days, item_id, type_id';
+
+function toTask(r: { id: number; title: string; instructions: string | null; interval_days: number | null; item_id: number | null; type_id: number | null }): CareTask {
+  return { id: r.id, title: r.title, instructions: r.instructions, intervalDays: r.interval_days, itemId: r.item_id, typeId: r.type_id };
+}
+
+type DueRow = {
+  care_task_id: number | null;
+  item_id: number | null;
+  item_name: string | null;
+  title: string | null;
+  last_done_on: string | null;
+  next_due_on: string | null;
+};
+
+function toDue(r: DueRow): CareDue {
+  return {
+    careTaskId: r.care_task_id ?? 0,
+    itemId: r.item_id ?? 0,
+    itemName: r.item_name ?? '',
+    title: r.title ?? '',
+    lastDoneOn: r.last_done_on,
+    nextDueOn: r.next_due_on,
+  };
+}
+
+// 'YYYY-MM-DD' plus n days, in plain dates (no time zones).
+export function addDays(date: string, days: number): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const t = new Date(Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1) + days * 86400000);
+  return t.toISOString().slice(0, 10);
+}
+
+export function isOverdue(due: CareDue, today = todayLocal()): boolean {
+  return due.nextDueOn !== null && due.nextDueOn < today;
+}
+
+// The tasks that cover an item: its own, and its type's defaults in the
+// item's household, by title. Someone in two households can read both
+// households' defaults, so a type task is kept only when care_due (which
+// applies the household rule) has a row for it on this item.
+export async function loadItemCare(itemId: number, typeId: number | null): Promise<{ tasks: CareTask[]; due: CareDue[] }> {
+  const gear = supabase.schema('gear');
+  const filter = typeId === null ? `item_id.eq.${itemId}` : `item_id.eq.${itemId},type_id.eq.${typeId}`;
+  const [tasks, due] = await Promise.all([
+    gear.from('care_task').select(TASK_COLUMNS).or(filter).order('title').order('id'),
+    gear.from('care_due').select('care_task_id, item_id, item_name, title, last_done_on, next_due_on').eq('item_id', itemId),
+  ]);
+  failOn(tasks.error);
+  failOn(due.error);
+  const dueRows = (due.data ?? []).map(toDue);
+  const covering = new Set(dueRows.map((d) => d.careTaskId));
+  const covers = (t: CareTask) => t.itemId === itemId || covering.has(t.id);
+  return { tasks: (tasks.data ?? []).map(toTask).filter(covers), due: dueRows };
+}
+
+// Everything due by the end of the next 30 days, overdue included, soonest
+// first, on active gear (archived gear is never due on this list).
+export async function loadDue(): Promise<CareDue[]> {
+  const until = addDays(todayLocal(), DUE_SOON_DAYS);
+  const { data, error } = await supabase
+    .schema('gear')
+    .from('care_due')
+    .select('care_task_id, item_id, item_name, title, last_done_on, next_due_on')
+    .eq('item_is_active', true)
+    .lte('next_due_on', until)
+    .order('next_due_on')
+    .order('item_name')
+    .order('care_task_id');
+  failOn(error);
+  return (data ?? []).map(toDue);
+}
+
+// The active items with an overdue task (My gear's "due" badge).
+export async function loadOverdueItemIds(): Promise<Set<number>> {
+  const { data, error } = await supabase
+    .schema('gear')
+    .from('care_due')
+    .select('item_id')
+    .eq('item_is_active', true)
+    .lt('next_due_on', todayLocal());
+  failOn(error);
+  return new Set((data ?? []).map((r) => r.item_id ?? 0));
+}
+
+function blankToNull(text: string): string | null {
+  const trimmed = text.trim();
+  return trimmed === '' ? null : trimmed;
+}
+
+// A task for this item, or (forType) a default for every item of its type.
+// It starts today in the person's own calendar (the first interval counts from it).
+export async function addCareTask(draft: CareDraft, target: { itemId: number } | { typeId: number }): Promise<void> {
+  const { error } = await supabase
+    .schema('gear')
+    .from('care_task')
+    .insert({
+      ...('itemId' in target ? { item_id: target.itemId } : { type_id: target.typeId }),
+      title: draft.title.trim(),
+      instructions: blankToNull(draft.instructions),
+      interval_days: draft.intervalDays,
+      starts_on: todayLocal(),
+    });
+  failOn(error);
+}
+
+export async function updateCareTask(id: number, draft: CareDraft): Promise<void> {
+  const { error } = await supabase
+    .schema('gear')
+    .from('care_task')
+    .update({ title: draft.title.trim(), instructions: blankToNull(draft.instructions), interval_days: draft.intervalDays })
+    .eq('id', id);
+  failOn(error);
+}
+
+export async function deleteCareTask(id: number): Promise<void> {
+  const { error } = await supabase.schema('gear').from('care_task').delete().eq('id', id);
+  failOn(error);
+}
+
+// "Log it": a maintenance event, titled with the task, tied to it.
+export async function logCareDone(task: { careTaskId: number; title: string }, itemId: number, occurredOn: string, notes: string): Promise<void> {
+  const { error } = await supabase.schema('gear').from('item_event').insert({
+    item_id: itemId,
+    care_task_id: task.careTaskId,
+    kind: 'maintenance',
+    occurred_on: occurredOn,
+    title: task.title,
+    notes: blankToNull(notes),
+  });
+  failOn(error);
+}
+
+// "every 365 days", "every day", or "as needed".
+export function intervalLabel(days: number | null): string {
+  if (days === null) return 'as needed';
+  return days === 1 ? 'every day' : `every ${days} days`;
+}
+
+// Typed days to a whole number from 1 to 3,650: null for empty, 'invalid' otherwise.
+export function inputToDays(text: string): number | null | 'invalid' {
+  const trimmed = text.trim();
+  if (trimmed === '') return null;
+  const value = Number(trimmed);
+  if (!Number.isInteger(value) || value < 1 || value > 3650) return 'invalid';
+  return value;
+}
+~~~
+
+Create `src/pages/gear/LogCareForm.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useState } from 'react';
+import Button from '../../components/ui/Button.tsx';
+import Input from '../../components/ui/Input.tsx';
+import { todayLocal } from '../../lib/dates.ts';
+
+type LogCareFormProps = {
+  title: string; // the care task's title, which names the form
+  busy: boolean;
+  onLog: (occurredOn: string, notes: string) => void;
+  onCancel: () => void;
+};
+
+// "Log it" on a care task (spec 2026-11-30, section 5): when it was done
+// (today unless changed) and an optional note. The item page and the
+// Maintenance page both use it (Design.md: Care tasks).
+export default function LogCareForm({ title, busy, onLog, onCancel }: LogCareFormProps) {
+  const [occurredOn, setOccurredOn] = useState(todayLocal);
+  const [notes, setNotes] = useState('');
+  return (
+    <form
+      className="mt-1 flex max-w-md flex-wrap items-end gap-2"
+      aria-label={`Log ${title}`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        onLog(occurredOn, notes);
+      }}
+    >
+      <div className="w-40">
+        <Input label="Done on" type="date" required value={occurredOn} onChange={(e) => setOccurredOn(e.target.value)} />
+      </div>
+      <div className="flex-1">
+        <Input label="Note" maxLength={4000} value={notes} onChange={(e) => setNotes(e.target.value)} />
+      </div>
+      <Button type="submit" variant="primary" disabled={busy || occurredOn === ''}>
+        Log
+      </Button>
+      <Button variant="ghost" onClick={onCancel}>
+        Cancel
+      </Button>
+    </form>
+  );
+}
+~~~
+
+Create `src/pages/gear/ItemCare.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useEffect, useState } from 'react';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import Button from '../../components/ui/Button.tsx';
+import Card from '../../components/ui/Card.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import Input from '../../components/ui/Input.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import Textarea from '../../components/ui/Textarea.tsx';
+import {
+  addCareTask,
+  deleteCareTask,
+  inputToDays,
+  intervalLabel,
+  isOverdue,
+  loadItemCare,
+  logCareDone,
+  updateCareTask,
+  type CareTask,
+} from '../../lib/care.ts';
+import { formatDate } from '../../lib/dates.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import LogCareForm from './LogCareForm.tsx';
+
+type ItemCareProps = {
+  itemId: number;
+  typeId: number | null;
+  typeName: string | null;
+  refresh: number; // bumped when the history changes: the dates are read again
+  onLogged: () => void; // a task was logged: the history shows a new event
+};
+
+type Draft = { title: string; instructions: string; days: string; forType: boolean };
+const EMPTY: Draft = { title: '', instructions: '', days: '', forType: false };
+
+// An item's care tasks (spec 2026-11-30, section 5): its own and its type's
+// defaults, each with its interval, when it was last done and when it is next
+// due; Log it, Edit, Delete; and the form that adds or changes one
+// (Design.md: Care tasks). When the history changes, the item page bumps
+// refresh and the dates are read again, keeping whatever is being typed.
+export default function ItemCare({ itemId, typeId, typeName, refresh, onLogged }: ItemCareProps) {
+  const load = useCallback(() => loadItemCare(itemId, typeId), [itemId, typeId]);
+  const { state, reload } = useLoad(load);
+  useEffect(() => {
+    if (refresh > 0) void reload();
+  }, [refresh, reload]);
+  const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [editing, setEditing] = useState<CareTask | null>(null);
+  const [logging, setLogging] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState<CareTask | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      await reload();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const days = inputToDays(draft.days);
+  const canSave = draft.title.trim() !== '' && days !== 'invalid' && !busy;
+  const set = (change: Partial<Draft>) => setDraft((d) => ({ ...d, ...change }));
+  const startOver = () => {
+    setDraft(EMPTY);
+    setEditing(null);
+  };
+
+  return (
+    <Card>
+      <section aria-labelledby="item-care-title" className="space-y-3">
+        <h2 id="item-care-title" className="text-base font-semibold text-gray-900">
+          Care
+        </h2>
+        {state.status === 'loading' && <Spinner />}
+        {state.status === 'error' && <Alert tone="danger">The care tasks couldn't be loaded: {state.error}</Alert>}
+        {state.status === 'ready' && state.data.tasks.length === 0 && <p className="text-sm text-gray-500">No care tasks yet.</p>}
+        {state.status === 'ready' && state.data.tasks.length > 0 && (
+          <ul className="divide-y divide-gray-200" aria-label="Care tasks">
+            {state.data.tasks.map((task) => {
+              const due = state.data.due.find((d) => d.careTaskId === task.id) ?? null;
+              const overdue = due !== null && isOverdue(due);
+              return (
+                <li key={task.id} className="space-y-0.5 py-2" aria-label={task.title}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium text-gray-900">{task.title}</span>
+                    {task.typeId !== null && <Badge tone="neutral">all {typeName ?? 'gear of this type'}</Badge>}
+                    <span className="text-sm text-gray-500">{intervalLabel(task.intervalDays)}</span>
+                  </div>
+                  <p className="text-sm text-gray-700">
+                    {due?.lastDoneOn ? `Last done ${formatDate(due.lastDoneOn)}` : 'Not done yet'}
+                    {due?.nextDueOn && (
+                      <span className={overdue ? 'text-warning-700 font-medium' : undefined}>
+                        {` · ${overdue ? 'Overdue since' : 'Next due'} ${formatDate(due.nextDueOn)}`}
+                      </span>
+                    )}
+                  </p>
+                  {task.instructions && <p className="whitespace-pre-line text-sm text-gray-500">{task.instructions}</p>}
+                  {logging === task.id ? (
+                    <LogCareForm
+                      title={task.title}
+                      busy={busy}
+                      onCancel={() => setLogging(null)}
+                      onLog={(occurredOn, notes) =>
+                        void run(async () => {
+                          await logCareDone({ careTaskId: task.id, title: task.title }, itemId, occurredOn, notes);
+                          setLogging(null);
+                          onLogged();
+                        })
+                      }
+                    />
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      <Button variant="ghost" aria-label={`Log it: ${task.title}`} disabled={busy} onClick={() => setLogging(task.id)}>
+                        Log it
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        aria-label={`Edit care task: ${task.title}`}
+                        disabled={busy}
+                        onClick={() => {
+                          setEditing(task);
+                          setDraft({
+                            title: task.title,
+                            instructions: task.instructions ?? '',
+                            days: task.intervalDays === null ? '' : String(task.intervalDays),
+                            forType: task.typeId !== null,
+                          });
+                        }}
+                      >
+                        Edit
+                      </Button>
+                      <Button variant="ghost" aria-label={`Delete care task: ${task.title}`} disabled={busy} onClick={() => setDeleting(task)}>
+                        Delete
+                      </Button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+        <h3 className="border-t border-gray-200 pt-3 text-sm font-semibold text-gray-900">
+          {editing === null ? 'Add a care task' : 'Edit the care task'}
+        </h3>
+        <form
+          className="space-y-3"
+          aria-label={editing === null ? 'Add a care task' : 'Edit the care task'}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (days === 'invalid') return;
+            const values = { title: draft.title, instructions: draft.instructions, intervalDays: days };
+            void run(async () => {
+              if (editing !== null) await updateCareTask(editing.id, values);
+              else if (draft.forType && typeId !== null) await addCareTask(values, { typeId });
+              else await addCareTask(values, { itemId });
+              startOver();
+            });
+          }}
+        >
+          <fieldset disabled={busy} className="min-w-0 space-y-3">
+            <Input label="Task" required maxLength={120} value={draft.title} onChange={(e) => set({ title: e.target.value })} />
+            <Textarea
+              label="Instructions"
+              maxLength={4000}
+              value={draft.instructions}
+              onChange={(e) => set({ instructions: e.target.value })}
+            />
+            <Input
+              label="Every (days)"
+              inputMode="numeric"
+              value={draft.days}
+              error={days === 'invalid' ? 'Enter a whole number of days from 1 to 3,650, or leave it empty.' : null}
+              help="Leave it empty for a task done as needed, which is never due."
+              onChange={(e) => set({ days: e.target.value })}
+            />
+            {editing === null && typeId !== null && typeName !== null && (
+              <Checkbox label={`For every ${typeName} item`} checked={draft.forType} onChange={(e) => set({ forType: e.target.checked })} />
+            )}
+          </fieldset>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" variant="primary" disabled={!canSave}>
+              {editing === null ? 'Add care task' : 'Save task'}
+            </Button>
+            {editing !== null && (
+              <Button variant="ghost" onClick={startOver}>
+                Cancel
+              </Button>
+            )}
+          </div>
+        </form>
+      </section>
+      <ConfirmDialog
+        open={deleting !== null}
+        title={`Delete ${deleting?.title ?? ''}?`}
+        confirmLabel="Delete"
+        isDestructive
+        busy={busy}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() =>
+          void run(async () => {
+            if (deleting) await deleteCareTask(deleting.id);
+            if (deleting && editing?.id === deleting.id) startOver();
+            setDeleting(null);
+          })
+        }
+      >
+        {deleting?.typeId !== null && deleting?.typeId !== undefined
+          ? `It is removed from ${typeName ? `every ${typeName} item` : 'every item of this type'}. What was logged stays in the history.`
+          : 'What was logged stays in the history.'}
+      </ConfirmDialog>
+    </Card>
+  );
+}
+~~~
+
+Create `src/pages/gear/ItemHistory.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useEffect, useState } from 'react';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import Button from '../../components/ui/Button.tsx';
+import Card from '../../components/ui/Card.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import Input from '../../components/ui/Input.tsx';
+import MeasureInput from '../../components/ui/MeasureInput.tsx';
+import Select from '../../components/ui/Select.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import Textarea from '../../components/ui/Textarea.tsx';
+import { formatDate, todayLocal } from '../../lib/dates.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import {
+  EVENT_KINDS,
+  KIND_LABELS,
+  addEvent,
+  deleteEvent,
+  formatCost,
+  loadEvents,
+  updateEvent,
+  type EventDraft,
+  type EventKind,
+  type ItemEvent,
+} from '../../lib/events.ts';
+import { amountToInput, inputToAmount } from '../../lib/measure.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+
+// An item's history (spec 2026-11-30, section 5): its events, newest first,
+// and the form that logs one or changes one (Design.md: Event history).
+function emptyDraft(): EventDraft {
+  return { kind: 'maintenance', occurredOn: todayLocal(), title: '', notes: '', cost: null, performedBy: '' };
+}
+
+function toDraft(event: ItemEvent): EventDraft {
+  return {
+    kind: event.kind,
+    occurredOn: event.occurredOn,
+    title: event.title,
+    notes: event.notes ?? '',
+    cost: event.cost,
+    performedBy: event.performedBy ?? '',
+  };
+}
+
+// refresh: bumped when a care task is logged, so the list is read again
+// (keeping whatever is being typed). onChange: an event was logged, changed
+// or deleted (the Care card's dates follow).
+type ItemHistoryProps = { itemId: number; refresh?: number; onChange?: () => void };
+
+export default function ItemHistory({ itemId, refresh = 0, onChange }: ItemHistoryProps) {
+  const load = useCallback(() => loadEvents(itemId), [itemId]);
+  const { state, reload } = useLoad(load);
+  useEffect(() => {
+    if (refresh > 0) void reload();
+  }, [refresh, reload]);
+  const [draft, setDraft] = useState<EventDraft>(emptyDraft);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  // The form is drawn afresh (new key) after each save, so the cost field starts from the draft again.
+  const [formKey, setFormKey] = useState(0);
+  const [costValid, setCostValid] = useState(true);
+  const [deleting, setDeleting] = useState<ItemEvent | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      await reload();
+      onChange?.();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function startOver() {
+    setDraft(emptyDraft());
+    setEditingId(null);
+    setCostValid(true);
+    setFormKey((k) => k + 1);
+  }
+
+  const set = (change: Partial<EventDraft>) => setDraft((d) => ({ ...d, ...change }));
+  const canSave = draft.title.trim() !== '' && draft.occurredOn !== '' && costValid && !busy;
+
+  return (
+    <Card>
+      <section aria-labelledby="item-history-title" className="space-y-3">
+        <h2 id="item-history-title" className="text-base font-semibold text-gray-900">
+          History
+        </h2>
+        {state.status === 'loading' && <Spinner />}
+        {state.status === 'error' && <Alert tone="danger">The history couldn't be loaded: {state.error}</Alert>}
+        {state.status === 'ready' && state.data.length === 0 && <p className="text-sm text-gray-500">Nothing logged yet.</p>}
+        {state.status === 'ready' && state.data.length > 0 && (
+          <ul className="divide-y divide-gray-200" aria-label="Events">
+            {state.data.map((event) => (
+              <li key={event.id} className="space-y-0.5 py-2" aria-label={`${formatDate(event.occurredOn)} ${event.title}`}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm text-gray-500 tabular-nums">{formatDate(event.occurredOn)}</span>
+                  <Badge tone="neutral">{KIND_LABELS[event.kind].toLowerCase()}</Badge>
+                  <span className="text-sm font-medium text-gray-900">{event.title}</span>
+                  {event.cost !== null && <span className="text-sm text-gray-700 tabular-nums">{formatCost(event.cost)}</span>}
+                  {event.performedBy && <span className="text-sm text-gray-500">by {event.performedBy}</span>}
+                </div>
+                {event.notes && <p className="whitespace-pre-line text-sm text-gray-700">{event.notes}</p>}
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="ghost"
+                    aria-label={`Edit ${event.title}`}
+                    disabled={busy}
+                    onClick={() => {
+                      setDraft(toDraft(event));
+                      setEditingId(event.id);
+                      setCostValid(true);
+                      setFormKey((k) => k + 1);
+                    }}
+                  >
+                    Edit
+                  </Button>
+                  <Button variant="ghost" aria-label={`Delete ${event.title}`} disabled={busy} onClick={() => setDeleting(event)}>
+                    Delete
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+        {/* The heading sits outside the form, so the gear form stays the page's only form with group headings. */}
+        <h3 className="border-t border-gray-200 pt-3 text-sm font-semibold text-gray-900">
+          {editingId === null ? 'Log an event' : 'Edit the event'}
+        </h3>
+        <form
+          key={formKey}
+          className="space-y-3"
+          aria-label={editingId === null ? 'Log an event' : 'Edit the event'}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(async () => {
+              if (editingId === null) await addEvent(itemId, draft);
+              else await updateEvent(editingId, draft);
+              startOver();
+            });
+          }}
+        >
+          {/* Disabled while saving, so nothing typed then is lost when the form starts over. */}
+          <fieldset disabled={busy} className="min-w-0 space-y-3">
+            <Input label="Date" type="date" required value={draft.occurredOn} onChange={(e) => set({ occurredOn: e.target.value })} />
+            <Select
+              label="Kind"
+              options={EVENT_KINDS.map((k) => ({ value: k, label: KIND_LABELS[k] }))}
+              value={draft.kind}
+              onChange={(e) => set({ kind: e.target.value as EventKind })}
+            />
+            <Input label="What happened" required maxLength={120} value={draft.title} onChange={(e) => set({ title: e.target.value })} />
+            <Textarea label="Notes" maxLength={4000} value={draft.notes} onChange={(e) => set({ notes: e.target.value })} />
+            <MeasureInput
+              label="Cost"
+              suffix="USD"
+              initialText={amountToInput(draft.cost)}
+              parse={inputToAmount}
+              onChange={({ value, isValid }) => {
+                set({ cost: value });
+                setCostValid(isValid);
+              }}
+            />
+            <Input label="Done by" maxLength={120} value={draft.performedBy} onChange={(e) => set({ performedBy: e.target.value })} />
+          </fieldset>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" variant="primary" disabled={!canSave}>
+              {editingId === null ? 'Log event' : 'Save event'}
+            </Button>
+            {editingId !== null && (
+              <Button variant="ghost" onClick={startOver}>
+                Cancel
+              </Button>
+            )}
+          </div>
+        </form>
+      </section>
+      <ConfirmDialog
+        open={deleting !== null}
+        title={`Delete ${deleting?.title ?? ''}?`}
+        confirmLabel="Delete"
+        isDestructive
+        busy={busy}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() =>
+          void run(async () => {
+            if (deleting) await deleteEvent(deleting.id);
+            if (deleting && deleting.id === editingId) startOver();
+            setDeleting(null);
+          })
+        }
+      >
+        It is removed from this item’s history. This can’t be undone.
+      </ConfirmDialog>
+    </Card>
+  );
+}
+~~~
+
+Create `src/pages/gear/ItemFormPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useId, useState, type ReactNode } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useAccount, type WeightUnit } from '../../auth/account.ts';
+import Alert from '../../components/ui/Alert.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import Input from '../../components/ui/Input.tsx';
+import MeasureInput from '../../components/ui/MeasureInput.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Pager from '../../components/ui/Pager.tsx';
+import Select from '../../components/ui/Select.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import WeightInput from '../../components/ui/WeightInput.tsx';
+import { buttonClasses } from '../../components/ui/buttonStyles.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { filterQuery, pageOf, readFilter } from '../../lib/gearFilter.ts';
+import {
+  countItemEntries,
+  createItem,
+  deleteItem,
+  loadItem,
+  loadItems,
+  setItemArchived,
+  updateItem,
+  type GearItem,
+  type TraitValue,
+} from '../../lib/items.ts';
+import { loadLocations, locationOptions, type Locations } from '../../lib/locations.ts';
+import { amountToInput, cmToInput, inputToAmount, inputToCm, lengthInputUnit } from '../../lib/measure.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import {
+  CONSUMABLE_TYPE_KEYS,
+  FIELD_GROUPS,
+  loadVocabulary,
+  type TraitDef,
+  type Vocabulary,
+} from '../../lib/vocabulary.ts';
+import ItemCare from './ItemCare.tsx';
+import ItemHistory from './ItemHistory.tsx';
+
+// One-line hints at the point of use, by trait key.
+const HINTS: Record<string, string> = {
+  weight: 'Leave it empty if you haven’t weighed it yet.',
+  consumable: 'Used up on a trip, like food or fuel. It counts toward consumable weight, not base weight.',
+  condition: 'How it is now. Archive it when it’s out of use for good.',
+  expires_on: 'For food, fuel, first aid and batteries.',
+  manual_url: 'A link to the manual or the maker’s product page.',
+};
+
+// The manual field's value as a link, only for a web address (http or https),
+// never anything else a browser would follow, such as a javascript: link.
+function webAddress(value: TraitValue | null): string | null {
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function Back({ listPath }: { listPath: string }) {
+  return (
+    <ButtonLink to={listPath} variant="ghost">
+      ← Back to gear
+    </ButtonLink>
+  );
+}
+
+export default function ItemFormPage() {
+  const { itemId } = useParams();
+  const id = itemId === undefined ? null : Number(itemId);
+  // The gear list's filter comes along in the address: Previous and Next
+  // page through exactly that list, and every way back returns to it.
+  const [params] = useSearchParams();
+  const filter = readFilter(params);
+  const query = filterQuery(filter);
+  const listPath = `/gear${query}`;
+  const load = useCallback(async () => {
+    const [vocabulary, locations] = await Promise.all([loadVocabulary(), loadLocations()]);
+    const isExisting = id !== null && Number.isInteger(id);
+    const [item, items] = isExisting ? await Promise.all([loadItem(id), loadItems()]) : [null, []];
+    return { vocabulary, locations, item, items };
+  }, [id]);
+  const { state } = useLoad(load);
+
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status === 'error') return <Alert tone="danger">This item couldn't be loaded: {state.error}</Alert>;
+  if (id !== null && !state.data.item) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Item not found" back={<Back listPath={listPath} />} />
+        <EmptyState title="There's no such item in your gear." description="Go back to your gear list and pick one from there." />
+      </div>
+    );
+  }
+  const page = state.data.item ? pageOf(state.data.items, filter, state.data.item.id) : null;
+  const pager = page && (
+    <Pager
+      position={page.position}
+      total={page.total}
+      previousTo={page.previousId === null ? null : `/gear/${page.previousId}${query}`}
+      nextTo={page.nextId === null ? null : `/gear/${page.nextId}${query}`}
+    />
+  );
+  return (
+    <ItemForm
+      key={id ?? 'new'}
+      vocabulary={state.data.vocabulary}
+      locations={state.data.locations}
+      item={state.data.item}
+      listPath={listPath}
+      pager={pager}
+    />
+  );
+}
+
+type FieldProps = {
+  trait: TraitDef;
+  value: TraitValue | null;
+  unit: WeightUnit;
+  onChange: (value: TraitValue | null, isValid?: boolean) => void;
+};
+
+// One trait's field, chosen by its data type (spec: the type's fields appear
+// once it is chosen).
+function TraitField({ trait, value, unit, onChange }: FieldProps) {
+  const hint = HINTS[trait.key];
+  if (trait.dataType === 'number' && trait.key === 'weight') {
+    return (
+      <WeightInput
+        label={trait.label}
+        unit={unit}
+        initialGrams={typeof value === 'number' ? value : null}
+        help={hint}
+        onChange={({ grams, isValid }) => onChange(grams, isValid)}
+      />
+    );
+  }
+  if (trait.dataType === 'number' && (trait.key === 'length' || trait.unit !== null)) {
+    const isLength = trait.key === 'length';
+    const stored = typeof value === 'number' ? value : null;
+    return (
+      <MeasureInput
+        label={trait.label}
+        suffix={isLength ? lengthInputUnit(unit) : (trait.unit ?? '')}
+        initialText={isLength ? cmToInput(stored, unit) : amountToInput(stored)}
+        parse={(text) => (isLength ? inputToCm(text, unit) : inputToAmount(text))}
+        help={hint}
+        onChange={(next) => onChange(next.value, next.isValid)}
+      />
+    );
+  }
+  if (trait.dataType === 'option') {
+    return (
+      <Select
+        label={trait.label}
+        placeholder="—"
+        options={trait.options.map((o) => ({ value: o, label: o }))}
+        value={typeof value === 'string' ? value : ''}
+        help={hint}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    );
+  }
+  if (trait.dataType === 'boolean') {
+    return (
+      <div>
+        <Checkbox label={trait.label} checked={value === true} onChange={(e) => onChange(e.target.checked)} />
+        {hint && <p className="mt-1 text-sm text-gray-500">{hint}</p>}
+      </div>
+    );
+  }
+  const input = (
+    <Input
+      label={trait.label}
+      type={trait.dataType === 'number' ? 'number' : trait.dataType === 'date' ? 'date' : 'text'}
+      value={value === null || typeof value === 'boolean' ? '' : String(value)}
+      help={hint}
+      onChange={(e) => {
+        const text = e.target.value;
+        if (trait.dataType !== 'number') onChange(text);
+        else onChange(text.trim() === '' ? null : Number(text), text.trim() === '' || Number.isFinite(Number(text)));
+      }}
+    />
+  );
+  const href = trait.key === 'manual_url' ? webAddress(value) : null;
+  if (href === null) return input;
+  return (
+    <div className="space-y-1">
+      {input}
+      <a href={href} target="_blank" rel="noopener noreferrer" className={buttonClasses('ghost')}>
+        Open link
+      </a>
+    </div>
+  );
+}
+
+type GroupProps = { title: string; children: ReactNode };
+
+// One group of fields under its heading (Design.md: Layout, field groups).
+function FieldGroup({ title, children }: GroupProps) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="space-y-3 pt-1">
+      <h3 id={id} className="text-sm font-semibold text-gray-900">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+type ItemFormProps = { vocabulary: Vocabulary; locations: Locations; item: GearItem | null; listPath: string; pager: ReactNode };
+
+function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProps) {
+  const { weightUnit } = useAccount();
+  const navigate = useNavigate();
+  const [typeId, setTypeId] = useState<number | null>(item?.typeId ?? null);
+  const [name, setName] = useState(item?.name ?? '');
+  const [values, setValues] = useState<Record<string, TraitValue | null>>(item?.values ?? {});
+  // The item's one location (spec 2026-11-28); a new item starts with none.
+  const [locationId, setLocationId] = useState<number | null>(item ? (locations.ofItem.get(item.id) ?? null) : null);
+  const [invalid, setInvalid] = useState<Set<string>>(new Set());
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState<number | null>(null);
+  // The Care card and the History card read each other's changes: logging a
+  // task adds an event, and changing an event can move a due date. Each
+  // reloads its data when the other bumps its count; neither is redrawn.
+  const [careRefresh, setCareRefresh] = useState(0);
+  const [historyRefresh, setHistoryRefresh] = useState(0);
+
+  const type = vocabulary.types.find((t) => t.id === typeId) ?? null;
+  const grouped = new Set(FIELD_GROUPS.flatMap((g) => g.keys));
+  const field = (trait: TraitDef) => (
+    <TraitField
+      key={trait.key}
+      trait={trait}
+      unit={weightUnit}
+      value={values[trait.key] ?? null}
+      onChange={(value, isValid) => setValue(trait.key, value, isValid)}
+    />
+  );
+  // Only the chosen type's fields count: a field the type doesn't offer isn't shown, so its mark can't hold Save back.
+  const canSave = type !== null && name.trim() !== '' && type.traits.every((t) => !invalid.has(t.key)) && !busy;
+
+  function chooseType(next: string) {
+    const nextType = vocabulary.types.find((t) => String(t.id) === next) ?? null;
+    setTypeId(nextType?.id ?? null);
+    // A field the new type doesn't offer disappears, and so does its invalid mark: shown again later, it starts empty and valid.
+    setInvalid((s) => new Set([...s].filter((key) => nextType?.traits.some((t) => t.key === key))));
+    // The add form pre-ticks consumable for food, fuel and water.
+    if (!item && nextType) setValues((v) => ({ ...v, consumable: CONSUMABLE_TYPE_KEYS.has(nextType.key) }));
+  }
+
+  function setValue(key: string, value: TraitValue | null, isValid = true) {
+    setValues((v) => ({ ...v, [key]: value }));
+    setInvalid((s) => {
+      const next = new Set(s);
+      if (isValid) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  function save() {
+    if (!type) return;
+    void run(async () => {
+      const draft = { name, type, values, locationId };
+      if (item) await updateItem(item, draft);
+      else await createItem(draft);
+      navigate(listPath);
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title={item ? item.name : 'Add item'} back={<Back listPath={listPath} />} />
+      {pager}
+      <div className="max-w-md space-y-4">
+        <Card>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save();
+            }}
+          >
+            {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+            <Select
+              label="Type"
+              placeholder="Choose a type first"
+              options={vocabulary.types.map((t) => ({ value: String(t.id), label: t.name }))}
+              value={typeId === null ? '' : String(typeId)}
+              onChange={(e) => chooseType(e.target.value)}
+              help={type ? undefined : 'The type decides which fields the item has.'}
+            />
+            {type && (
+              <>
+                <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
+                <Select
+                  label="Location"
+                  placeholder="—"
+                  options={locationOptions(locations)}
+                  value={locationId === null ? '' : String(locationId)}
+                  help="Where it’s kept. Add locations on the Locations page."
+                  onChange={(e) => setLocationId(e.target.value === '' ? null : Number(e.target.value))}
+                />
+                {type.traits.filter((t) => !grouped.has(t.key)).map(field)}
+                {FIELD_GROUPS.map((group) => {
+                  const traits = type.traits.filter((t) => group.keys.includes(t.key));
+                  return traits.length === 0 ? null : (
+                    <FieldGroup key={group.title} title={group.title}>
+                      {traits.map(field)}
+                    </FieldGroup>
+                  );
+                })}
+              </>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" variant="primary" disabled={!canSave}>
+                {item ? 'Save' : 'Add item'}
+              </Button>
+              <ButtonLink to={listPath} variant="ghost">
+                Cancel
+              </ButtonLink>
+            </div>
+          </form>
+        </Card>
+        {item && (
+          <Card>
+            <div className="space-y-3">
+              <p className="text-sm text-gray-500">
+                {item.isActive
+                  ? 'Archived gear is kept but hidden, and drops out of every kit and trip, past trips included.'
+                  : 'This item is archived: it is hidden and is on no kit or trip.'}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      await setItemArchived(item.id, item.isActive);
+                      navigate(listPath);
+                    })
+                  }
+                >
+                  {item.isActive ? 'Archive' : 'Unarchive'}
+                </Button>
+                <Button
+                  variant="danger"
+                  disabled={busy}
+                  onClick={() =>
+                    void countItemEntries(item.id).then(setConfirming, (err: unknown) => setError(errorMessage(err)))
+                  }
+                >
+                  Delete
+                </Button>
+              </div>
+            </div>
+          </Card>
+        )}
+        {item && (
+          <ItemCare
+            itemId={item.id}
+            typeId={item.typeId}
+            typeName={item.typeName}
+            refresh={careRefresh}
+            onLogged={() => setHistoryRefresh((k) => k + 1)}
+          />
+        )}
+        {item && <ItemHistory itemId={item.id} refresh={historyRefresh} onChange={() => setCareRefresh((k) => k + 1)} />}
+      </div>
+      {item && (
+        <ConfirmDialog
+          open={confirming !== null}
+          title={`Delete ${item.name}?`}
+          confirmLabel="Delete"
+          busy={busy}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() =>
+            void run(async () => {
+              await deleteItem(item.id);
+              navigate(listPath);
+            })
+          }
+        >
+          {confirming === 0
+            ? 'It isn’t on any kit or trip. This can’t be undone.'
+            : `It is on ${confirming} ${confirming === 1 ? 'kit or trip' : 'kits and trips'}, and will be removed from ${
+                confirming === 1 ? 'it' : 'them'
+              }. This can’t be undone.`}
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/maintenance/MaintenancePage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useState } from 'react';
+import { Link } from 'react-router';
+import Alert from '../../components/ui/Alert.tsx';
+import Button from '../../components/ui/Button.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
+import { isOverdue, loadDue, logCareDone, type CareDue } from '../../lib/care.ts';
+import { formatDate, todayLocal } from '../../lib/dates.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import LogCareForm from '../gear/LogCareForm.tsx';
+
+// The Maintenance page (spec 2026-11-30, section 5): what is overdue, then
+// what comes due in the next 30 days, across all of the person's gear, each
+// with Log it.
+const key = (d: CareDue) => `${d.careTaskId}-${d.itemId}`;
+
+export default function MaintenancePage() {
+  const { state, reload } = useLoad(loadDue);
+  const [logging, setLogging] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function log(due: CareDue, occurredOn: string, notes: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      await logCareDone(due, due.itemId, occurredOn, notes);
+      setLogging(null);
+      await reload();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status === 'error') return <Alert tone="danger">What's due couldn't be loaded: {state.error}</Alert>;
+  const today = todayLocal();
+  const overdue = state.data.filter((d) => isOverdue(d, today));
+  const soon = state.data.filter((d) => !isOverdue(d, today));
+
+  function section(title: string, rows: CareDue[]) {
+    if (rows.length === 0) return null;
+    const id = `maintenance-${title.toLowerCase().replace(/[^a-z]+/g, '-')}`;
+    return (
+      <section aria-labelledby={id} className="space-y-2">
+        <h2 id={id} className="text-base font-semibold text-gray-900">
+          {title}
+        </h2>
+        <Table>
+          <THead>
+            <Th>Gear</Th>
+            <Th>Care task</Th>
+            <Th>Due</Th>
+            <Th>Last done</Th>
+            <Th />
+          </THead>
+          <TBody>
+            {rows.map((d) => (
+              <Tr key={key(d)}>
+                <Td>
+                  <Link to={`/gear/${d.itemId}`} className="text-accent-600 hover:text-accent-700 hover:underline">
+                    {d.itemName}
+                  </Link>
+                </Td>
+                <Td>{d.title}</Td>
+                <Td>
+                  <span className={isOverdue(d, today) ? 'text-warning-700 font-medium tabular-nums' : 'tabular-nums'}>
+                    {d.nextDueOn ? formatDate(d.nextDueOn) : '—'}
+                  </span>
+                </Td>
+                <Td>{d.lastDoneOn ? formatDate(d.lastDoneOn) : 'Not done yet'}</Td>
+                <Td>
+                  {logging === key(d) ? (
+                    <LogCareForm title={d.title} busy={busy} onCancel={() => setLogging(null)} onLog={(on, notes) => void log(d, on, notes)} />
+                  ) : (
+                    <Button variant="ghost" aria-label={`Log it: ${d.title}, ${d.itemName}`} disabled={busy} onClick={() => setLogging(key(d))}>
+                      Log it
+                    </Button>
+                  )}
+                </Td>
+              </Tr>
+            ))}
+          </TBody>
+        </Table>
+      </section>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Maintenance" />
+      {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+      {state.data.length === 0 ? (
+        <EmptyState title="Nothing is due." description="Care tasks with an interval show here when they come due." />
+      ) : (
+        <>
+          {section('Overdue', overdue)}
+          {section('Due in the next 30 days', soon)}
+        </>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `src/App.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { Route, Routes } from 'react-router';
+import RequireAdmin from './components/auth/RequireAdmin.tsx';
+import RequireAuth from './components/auth/RequireAuth.tsx';
+import PublicLayout from './components/PublicLayout.tsx';
+import AdminInvitesPage from './pages/admin/AdminInvitesPage.tsx';
+import AdminPage from './pages/admin/AdminPage.tsx';
+import AdminTypesPage from './pages/admin/AdminTypesPage.tsx';
+import AdminUsersPage from './pages/admin/AdminUsersPage.tsx';
+import GearListPage from './pages/gear/GearListPage.tsx';
+import ItemFormPage from './pages/gear/ItemFormPage.tsx';
+import HomePage from './pages/HomePage.tsx';
+import KitDetailPage from './pages/kits/KitDetailPage.tsx';
+import KitListPage from './pages/kits/KitListPage.tsx';
+import NewKitPage from './pages/kits/NewKitPage.tsx';
+import NotFoundPage from './pages/NotFoundPage.tsx';
+import ProfilePage from './pages/ProfilePage.tsx';
+import SetupPage from './pages/SetupPage.tsx';
+import SignInPage from './pages/SignInPage.tsx';
+import SignUpPage from './pages/SignUpPage.tsx';
+import NewTripPage from './pages/trips/NewTripPage.tsx';
+import TripDetailPage from './pages/trips/TripDetailPage.tsx';
+import TripListPage from './pages/trips/TripListPage.tsx';
+import LocationsPage from './pages/locations/LocationsPage.tsx';
+import MaintenancePage from './pages/maintenance/MaintenancePage.tsx';
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<PublicLayout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/sign-in" element={<SignInPage />} />
+        <Route path="/sign-up" element={<SignUpPage />} />
+      </Route>
+      <Route element={<RequireAuth />}>
+        <Route path="/setup" element={<SetupPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/gear" element={<GearListPage />} />
+        <Route path="/gear/new" element={<ItemFormPage />} />
+        <Route path="/gear/:itemId" element={<ItemFormPage />} />
+        <Route path="/kits" element={<KitListPage />} />
+        <Route path="/kits/new" element={<NewKitPage />} />
+        <Route path="/kits/:kitId" element={<KitDetailPage />} />
+        <Route path="/trips" element={<TripListPage />} />
+        <Route path="/trips/new" element={<NewTripPage />} />
+        <Route path="/trips/:tripId" element={<TripDetailPage />} />
+        <Route path="/locations" element={<LocationsPage />} />
+        <Route path="/maintenance" element={<MaintenancePage />} />
+        <Route element={<RequireAdmin />}>
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/invites" element={<AdminInvitesPage />} />
+          <Route path="/admin/types" element={<AdminTypesPage />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}
+~~~
+
+Create `src/components/ui/Nav.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { Link, NavLink } from 'react-router';
+import Button from './Button.tsx';
+
+const LINKS = [
+  { to: '/gear', label: 'Gear' },
+  { to: '/kits', label: 'Kits' },
+  { to: '/trips', label: 'Trips' },
+  { to: '/locations', label: 'Locations' },
+  { to: '/maintenance', label: 'Maintenance' },
+  { to: '/profile', label: 'Profile' },
+];
+
+function linkClass({ isActive }: { isActive: boolean }): string {
+  return isActive ? 'text-sm text-gray-900 font-medium' : 'text-sm text-gray-600 hover:text-gray-900';
+}
+
+type NavProps = {
+  displayName?: string | null;
+  isAdmin?: boolean;
+  onSignOut?: () => void;
+};
+
+// Rendered once by the signed-in layout for every signed-in page (Design.md:
+// Nav). App admins also get an Admin link.
+export default function Nav({ displayName, isAdmin = false, onSignOut }: NavProps) {
+  const links = isAdmin ? [...LINKS, { to: '/admin', label: 'Admin' }] : LINKS;
+  return (
+    <nav className="bg-white border-b border-gray-200 h-11 flex items-center gap-4 px-3 sm:px-4">
+      <Link to="/" className="text-sm font-semibold text-gray-900">
+        GearForge
+      </Link>
+      {links.map((l) => (
+        <NavLink key={l.to} to={l.to} className={linkClass}>
+          {l.label}
+        </NavLink>
+      ))}
+      <div className="ml-auto flex items-center gap-4">
+        {displayName && <span className="hidden sm:inline text-sm text-gray-500">{displayName}</span>}
+        {onSignOut && (
+          <Button variant="ghost" onClick={onSignOut}>
+            Sign out
+          </Button>
+        )}
+      </div>
+    </nav>
+  );
+}
+~~~
+
+Create `src/pages/gear/GearListPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { useAccount } from '../../auth/account.ts';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import Chip from '../../components/ui/Chip.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import Input from '../../components/ui/Input.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { SortTh, TBody, THead, Table, Td, Th, Tr, type SortDirection } from '../../components/ui/Table.tsx';
+import {
+  filterItems,
+  filterParams,
+  filterQuery,
+  readFilter,
+  shownItems,
+  type GearFilter,
+  type GearSort,
+} from '../../lib/gearFilter.ts';
+import { loadOverdueItemIds } from '../../lib/care.ts';
+import { isConsumable, itemText, itemWeight, loadItems } from '../../lib/items.ts';
+import { itemLocationPath, loadLocations } from '../../lib/locations.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatWeight } from '../../lib/weight.ts';
+
+export default function GearListPage() {
+  const { weightUnit } = useAccount();
+  // The gear, the locations for its Location column (spec 2026-11-28), and
+  // the gear with an overdue care task, for the due badge (spec 2026-11-30).
+  const load = useCallback(async () => {
+    const [items, locations, overdue] = await Promise.all([loadItems(), loadLocations(), loadOverdueItemIds()]);
+    return { items, locations, overdue };
+  }, []);
+  const { state } = useLoad(load);
+  // The filter and the sort are kept in the address too, so an item's page can page
+  // through the same list (Previous and Next) and the back link returns to
+  // it. The page reads it from state, so a chip or a keystroke shows at once
+  // (the address catches up a moment later); whenever the address changes,
+  // including some other way (the Gear link in the nav), the state follows it.
+  const [params, setParams] = useSearchParams();
+  const query = params.toString();
+  const [seenQuery, setSeenQuery] = useState(query);
+  const [filter, setFilterState] = useState<GearFilter>(() => readFilter(params));
+  if (seenQuery !== query) {
+    setSeenQuery(query);
+    setFilterState(readFilter(params));
+  }
+  const { typeKey, search, showArchived, sort, desc } = filter;
+  function setFilter(change: Partial<GearFilter>) {
+    const next = { ...filter, ...change };
+    setFilterState(next);
+    setParams(filterParams(next), { replace: true });
+  }
+  // A header sorts by its column, ascending; the sorted column's header
+  // reverses it. The filter stays as it is.
+  function sortedBy(column: GearSort): SortDirection | null {
+    if (sort !== column) return null;
+    return desc ? 'descending' : 'ascending';
+  }
+  function sortBy(column: GearSort) {
+    setFilter(sort === column ? { desc: !desc } : { sort: column, desc: false });
+  }
+
+  const items = state.status === 'ready' ? state.data.items : [];
+  const locations = state.status === 'ready' ? state.data.locations : null;
+  const overdue = state.status === 'ready' ? state.data.overdue : new Set<number>();
+  // One chip per type the shown gear uses, by name.
+  const byKey = new Map<string, string>();
+  for (const i of shownItems(items, filter)) if (i.typeKey && i.typeName) byKey.set(i.typeKey, i.typeName);
+  const types = [...byKey].sort((a, b) => a[1].localeCompare(b[1]));
+  const rows = filterItems(items, filter);
+  const itemQuery = filterQuery(filter);
+
+  const addItem = (
+    <ButtonLink to="/gear/new" variant="primary">
+      Add item
+    </ButtonLink>
+  );
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="My gear" actions={addItem} />
+      {state.status === 'loading' && <Spinner />}
+      {state.status === 'error' && <Alert tone="danger">Your gear couldn't be loaded: {state.error}</Alert>}
+      {state.status === 'ready' && items.length === 0 && (
+        <EmptyState title="No gear yet." description="Add your first item." action={addItem} />
+      )}
+      {state.status === 'ready' && items.length > 0 && (
+        <>
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="w-full sm:w-64">
+              <Input label="Search by name" type="search" value={search} onChange={(e) => setFilter({ search: e.target.value })} />
+            </div>
+            <Checkbox label="Show archived" checked={showArchived} onChange={(e) => setFilter({ showArchived: e.target.checked })} />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Chip selected={typeKey === null} onClick={() => setFilter({ typeKey: null })}>
+              All
+            </Chip>
+            {types.map(([key, name]) => (
+              <Chip key={key} selected={typeKey === key} onClick={() => setFilter({ typeKey: typeKey === key ? null : key })}>
+                {name}
+              </Chip>
+            ))}
+          </div>
+          {rows.length === 0 ? (
+            <EmptyState title="Nothing matches." description="Clear the search, or pick another type." />
+          ) : (
+            <Table>
+              <THead>
+                <SortTh sorted={sortedBy('name')} onSort={() => sortBy('name')}>
+                  Name
+                </SortTh>
+                <SortTh sorted={sortedBy('type')} onSort={() => sortBy('type')}>
+                  Type
+                </SortTh>
+                <SortTh sorted={sortedBy('brand')} onSort={() => sortBy('brand')}>
+                  Brand
+                </SortTh>
+                <Th>Location</Th>
+                <SortTh numeric sorted={sortedBy('weight')} onSort={() => sortBy('weight')}>
+                  Weight
+                </SortTh>
+                <Th />
+              </THead>
+              <TBody>
+                {rows.map((item) => (
+                  <Tr key={item.id}>
+                    <Td>
+                      <Link to={`/gear/${item.id}${itemQuery}`} className="text-accent-600 hover:text-accent-700 hover:underline">
+                        {item.name}
+                      </Link>
+                    </Td>
+                    <Td>{item.typeName ?? ''}</Td>
+                    <Td>{itemText(item, 'brand')}</Td>
+                    <Td>{(locations && itemLocationPath(locations, item.id)) ?? '—'}</Td>
+                    <Td numeric>{formatWeight(itemWeight(item), weightUnit)}</Td>
+                    <Td>
+                      <div className="flex flex-wrap gap-2">
+                        {isConsumable(item) && <Badge tone="accent">consumable</Badge>}
+                        {itemWeight(item) === null && <Badge tone="warning">no weight</Badge>}
+                        {!item.isActive && <Badge tone="neutral">archived</Badge>}
+                        {overdue.has(item.id) && <Badge tone="warning">due</Badge>}
+                      </div>
+                    </Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `docs/superpowers/Design.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~markdown
+# GearForge design system (v1 prototyping look)
+
+The visual source of truth for GearForge v1. Every component, whether written by hand or by the loop, follows this file. Nothing outside it adds new colours, spacing values or component patterns. If something isn't covered here, add it here first, then use it (see `style-task.md`).
+
+**Status: a prototyping look** (Shawn, 2026-11-15). It is dense and text-first, like a well-made spreadsheet. GearForge gets a fresh, real visual design of its own once the framework is built. Until then this file is binding.
+
+Based on MyGear's `Design.MD` (same palette, same four button variants), with three changes:
+- **Density:** the whitespace is tightened.
+- **Tailwind v4:** the tokens live in CSS.
+- **GearForge's own patterns:** lists, kits, trips and weights.
+
+**Stack:** React 19, TypeScript, Tailwind CSS v4 (`@tailwindcss/vite`).
+
+## Principles
+
+- **Dense, not cramped.** Tight rows and small gaps, so a trip with 40 items fits on one laptop screen without scrolling. Body text stays at `text-sm` (14px); nothing a person reads in running text is smaller.
+- **Neutral first, colour second.** The UI is mostly gray, white and black. Colour is for the one accent and for semantic states.
+- **Numbers line up.** Every weight, quantity and count is right-aligned, in `tabular-nums`.
+- **One way to do each thing.** One button, one input, one table, one list row. Never two components that do the same job differently.
+- **Boring is correct.** No gradients, no animation for its own sake, no shadows on everything.
+
+## Colour tokens
+
+In `src/index.css`, after `@import "tailwindcss";`. Tailwind v4 reads these as utilities (`bg-accent-600`, `text-gray-500`, …). The `gray` scale replaces Tailwind's default gray.
+
+```css
+@theme {
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f4f4f5;
+  --color-gray-200: #e4e4e7;
+  --color-gray-300: #d4d4d8;
+  --color-gray-400: #a1a1aa;
+  --color-gray-500: #71717a;
+  --color-gray-600: #52525b;
+  --color-gray-700: #3f3f46;
+  --color-gray-800: #27272a;
+  --color-gray-900: #18181b;
+
+  --color-accent-50: #eff6ff;
+  --color-accent-100: #dbeafe;
+  --color-accent-400: #60a5fa;
+  --color-accent-500: #3b82f6;
+  --color-accent-600: #2563eb;
+  --color-accent-700: #1d4ed8;
+
+  --color-success-50: #f0fdf4;
+  --color-success-100: #dcfce7;
+  --color-success-500: #22c55e;
+  --color-success-700: #15803d;
+  --color-warning-50: #fffbeb;
+  --color-warning-100: #fef3c7;
+  --color-warning-500: #f59e0b;
+  --color-warning-700: #b45309;
+  --color-danger-50: #fef2f2;
+  --color-danger-100: #fee2e2;
+  --color-danger-500: #ef4444;
+  --color-danger-700: #b91c1c;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+}
+```
+
+**Usage**
+- **Page background:** `bg-gray-50`. Content surfaces are `bg-white`.
+- **Text:** primary `text-gray-900`, body `text-gray-700`, muted `text-gray-500`.
+- **Borders and dividers:** `border-gray-200`.
+- **Primary actions and links:** `accent-600`, hover `accent-700`.
+- **Never** use a raw hex value or a Tailwind colour outside this palette (no `blue-500`, `red-400`, `bg-[#…]`).
+
+## Typography
+
+| Role | Classes |
+|---|---|
+| Page title (h1) | `text-xl font-semibold text-gray-900` |
+| Section title (h2) | `text-base font-semibold text-gray-900` |
+| Group heading (h3) | `text-sm font-semibold text-gray-900` |
+| Body text | `text-sm text-gray-700` |
+| Muted or help text | `text-sm text-gray-500` |
+| Form label | `text-sm font-medium text-gray-700` |
+| Table header, badge, small caption | `text-xs` (the only places `text-xs` is used) |
+| Numbers (weights, quantities, counts) | add `tabular-nums text-right` |
+
+Use Tailwind's default line height.
+
+## Spacing
+
+Use only Tailwind's default scale: `0.5` = 2px, `1` = 4px, `1.5` = 6px, `2` = 8px, `3` = 12px, `4` = 16px, `6` = 24px. **No arbitrary values** (`p-[13px]`).
+
+| Where | Classes |
+|---|---|
+| Page container | `max-w-6xl mx-auto px-3 sm:px-4 py-4` |
+| Between page sections | `space-y-4` |
+| Inside a card or panel | `p-3` |
+| Between form fields | `space-y-3` |
+| Label to input | `mb-1` |
+| Button | `px-3 py-1.5` |
+| Input | `px-2 py-1.5` |
+| Table cell | `px-2 py-1` |
+| Between inline items (chips, buttons) | `gap-2` |
+
+## Radius and elevation
+
+- `rounded` (4px) for buttons, inputs, cards and panels. `rounded-full` only for badges.
+- **No shadows**, except `shadow-lg` on the confirm dialog's panel, so it stands off the page.
+
+## Components
+
+All of these live in `src/components/ui/`, one component per file, and are the only way to draw these things. Pages compose them; pages never restyle them.
+
+### Button (`Button.tsx`)
+
+Four variants only. Prop `variant`: `primary` | `secondary` | `danger` | `ghost`. Prop `size` is not offered.
+
+```
+primary:   bg-accent-600 text-white hover:bg-accent-700
+secondary: bg-white text-gray-700 border border-gray-300 hover:bg-gray-50
+danger:    bg-white text-danger-700 border border-danger-500 hover:bg-danger-50
+ghost:     text-accent-600 hover:text-accent-700 hover:underline (no padding, border or background)
+all but ghost: px-3 py-1.5 rounded text-sm font-medium
+all:       disabled:opacity-50 disabled:cursor-not-allowed
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+```
+
+Use Primary for the one main action on a screen, Secondary for everything else, Danger for destructive actions (delete, remove), and Ghost for low-emphasis ones (cancel, "tick all").
+
+### Button link (`ButtonLink.tsx`)
+
+A react-router `Link` drawn exactly like a Button, with the same four variants (the classes live in `buttonStyles.ts`, shared by both). Use it whenever the action **goes to another page** ("Add item", "New kit", "← Back to kits"), and Button when it **does something** on this page. Navigation is always a real link, so every page can be reached by `<a href>` (the loop's console check follows links, never buttons).
+
+**A link out of GearForge** (only the manual link on the gear form) is a plain `<a href target="_blank" rel="noopener noreferrer">` with the ghost Button classes (`buttonClasses('ghost')`), labelled "Open link". It is shown only for an `http:` or `https:` address; any other value (a `javascript:` link, a bare word) shows no link.
+
+### Input, Select and Textarea (`Input.tsx`, `Select.tsx`, `Textarea.tsx`)
+
+```
+label:  block text-sm font-medium text-gray-700 mb-1
+field:  w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900
+        placeholder:text-gray-400
+        focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500
+error:  border-danger-500, and a text-sm text-danger-700 message below (mt-1)
+help:   text-sm text-gray-500 below (mt-1)
+```
+
+Each takes `label`, `error` and `help` props and wires `id`/`htmlFor` itself. Any field whose purpose isn't obvious from its label gets a `help` line: a hint at the point of use, never a paragraph.
+
+### WeightInput (`WeightInput.tsx`)
+
+A number field with the user's unit shown at its right edge (`g`, or `oz`). The user types in their unit; the component reports **grams** (an integer) to its parent. Same field classes as Input. Empty means "no weight".
+
+### MeasureInput (`MeasureInput.tsx`)
+
+A number field with its unit shown at its right edge, for every number trait except weight: `USD` (purchase price), `L` (packed volume), and `cm` or `in` for length, by the user's unit setting. Same markup and field classes as WeightInput (`pr-12` for the longer units). The parent gives the text to start with and a `parse` function from `src/lib/measure.ts`, which turns what the user typed into the stored number (a length always in **centimetres**, to one decimal) or `'invalid'`, shown as the same error line as WeightInput. Empty means "no value". Weight keeps WeightInput.
+
+### Checkbox (`Checkbox.tsx`)
+
+```
+wrapper: inline-flex items-center gap-2 text-sm text-gray-700
+box:     h-4 w-4 rounded border-gray-300 accent-accent-600
+         focus:outline-none focus:ring-2 focus:ring-accent-500
+```
+
+Always the shared `<Checkbox label="…" />`. A bare `<input type="checkbox">` is never written in a page.
+
+### Card (`Card.tsx`)
+
+`bg-white border border-gray-200 rounded p-3`. Use cards only where something must stand apart (a form, a summary). Lists and tables sit straight on a white panel, not in nested cards.
+
+### Table (`Table.tsx`: `Table`, `Th`, `Td`)
+
+```
+table:      w-full text-sm bg-white border border-gray-200 rounded
+header row: bg-gray-50 text-xs font-medium text-gray-500 uppercase tracking-wide
+cells:      px-2 py-1 text-left, numeric cells text-right tabular-nums
+rows:       divide-y divide-gray-200, hover:bg-gray-50
+```
+
+`Table.tsx` exports `Table`, `THead`, `TBody`, `Tr`, `Th`, `SortTh` and `Td`. `Th`, `SortTh` and `Td` take `numeric` to right-align. The table scrolls sideways inside its own `overflow-x-auto` wrapper at phone width; the page never does.
+
+**Sortable headers (`SortTh`, v1.2).** A column that sorts the table has `SortTh` in place of `Th`. Its label is a button in the header's own type (no padding, border or background), with an arrow after it:
+
+```
+button: inline-flex items-center gap-1 uppercase tracking-wide hover:text-gray-700
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+arrow:  ▲ ascending, ▼ descending, text-gray-700, aria-hidden; invisible when the column isn't sorted (so headers don't shift)
+```
+
+The sorted header carries `aria-sort` (`ascending` or `descending`); the others carry none. Clicking a header sorts by that column, ascending; clicking the sorted header reverses it. The sort lives in the address with the page's filter (My gear), so paging follows it. A sort is a button, never a link: it changes this page, it doesn't go to another one.
+
+### List row (`ListRow.tsx`)
+
+One item on a kit or trip. A single line at every width over 400px:
+
+```
+row:  flex items-center gap-2 px-2 py-1 text-sm hover:bg-gray-50
+      [checkbox, trip only] [name, flex-1, truncate] [quantity] [weight] [badges] [row action]
+```
+
+Quantity and weight are right-aligned and `tabular-nums`, in fixed-width columns (`w-10` and `w-20`), so the columns line up down the list.
+
+### Location tree (on the Locations page)
+
+Locations nested as lists, one level inside another (v1.4):
+
+```
+level:     ul space-y-2; a nested level adds mt-1 border-l border-gray-200 pl-4
+location:  li aria-label="<its path>"
+  line:    flex flex-wrap items-center gap-2
+           [name: h3, Group heading] [count: text-sm text-gray-500 tabular-nums, "3 items"]
+           [Rename] [Move] [Delete]: Button ghost, each with aria-label "<action> <path>"
+  editing: an inline form (mt-1 flex max-w-md flex-wrap items-end gap-2): a name Input or an
+           "into" Select ("Top level" first), then Save (primary) and Cancel (ghost)
+  gear:    ul mt-1 space-y-0.5 pl-4; each item a link (the ghost link colours) and its type in text-gray-500
+```
+
+A path is the names from the top joined with " › " ("Garage › Shelf 2 › Blue bin"), and every picker lists locations by path. Deleting a location always asks first (Confirm dialog), saying what happens to its gear and to the locations inside it.
+
+### Event history (on a gear item's page)
+
+The item's events in a Card under its form (v1.5):
+
+```
+title:    h2, Section title: "History"
+list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<date> <title>"
+  line:   flex flex-wrap items-center gap-2
+          [date: text-sm text-gray-500 tabular-nums, "May 1, 2026"] [kind: Badge neutral, lower case]
+          [title: text-sm font-medium text-gray-900] [cost: text-sm text-gray-700 tabular-nums, "$12.50"]
+          [who: text-sm text-gray-500, "by me"]
+  notes:  text-sm text-gray-700, line breaks kept
+  actions: Edit, Delete (Button ghost, aria-label "<action> <title>")
+none:     text-sm text-gray-500 "Nothing logged yet."
+form:     a Group heading (h3, outside the form, border-t border-gray-200 pt-3): "Log an event" or "Edit the event";
+          Date, Kind, What happened, Notes (Textarea), Cost (MeasureInput, USD), Done by; "Log event" or "Save event" (primary), Cancel (ghost) when editing
+```
+
+Newest first: by date, then the newest entry. Delete asks first (Confirm dialog). Dates are shown with `formatDate` from `src/lib/dates.ts`.
+
+### Care tasks (on a gear item's page, and the Maintenance page)
+
+The Care card sits between the gear form and the History card (v1.5), laid out like Event history:
+
+```
+title:    h2, Section title: "Care"
+list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<task>"
+  line:   [task: text-sm font-medium text-gray-900] [type task: Badge neutral "all <Type>"] [interval: text-sm text-gray-500, "every 365 days" / "as needed"]
+  dates:  text-sm text-gray-700: "Last done May 1, 2026" or "Not done yet", then " · Next due …", or, overdue, " · Overdue since …" in text-warning-700 font-medium
+  how:    instructions, text-sm text-gray-500, line breaks kept
+  actions: Log it, Edit, Delete (Button ghost, aria-label "Log it: <task>", "Edit care task: <task>", "Delete care task: <task>")
+none:     text-sm text-gray-500 "No care tasks yet."
+form:     Group heading outside the form (as in Event history): "Add a care task" or "Edit the care task";
+          Task, Instructions (Textarea), Every (days) with its help line, and, when adding, the Checkbox "For every <Type> item"
+```
+
+**Log it** opens an inline form in its place (`LogCareForm`, the same on both pages): Done on (today), Note, Log (primary), Cancel (ghost). It logs a maintenance event titled with the task.
+
+**The Maintenance page** (`/maintenance`): an h2 section per group, **Overdue** then **Due in the next 30 days**, each a Table: Gear (a link), Care task, Due (overdue in text-warning-700 font-medium), Last done, and Log it. Nothing due: an Empty state.
+
+### Group header (`GroupHeader.tsx`)
+
+The heading over one kit's rows on a trip, or over "Trip only":
+
+```
+flex items-center gap-2 bg-gray-50 border-y border-gray-200 px-2 py-1
+  [name: text-sm font-semibold text-gray-900, flex-1] [ticked count "4/6": text-xs text-gray-500 tabular-nums]
+  [Tick all: Button ghost]
+```
+
+### Weight summary (`WeightSummary.tsx`)
+
+The totals strip at the top of a kit or trip:
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-gray-500, value font-semibold text-gray-900 tabular-nums
+  order: Total, Base, Worn, Consumables
+  if unweighed_count > 0: text-warning-700 "3 items have no weight"
+```
+
+Weights are formatted by one shared helper (`src/lib/weight.ts`):
+- **metric:** grams below 1,000 g ("850 g"), kilograms with one decimal from there ("11.4 kg");
+- **imperial:** ounces below 16 oz, with one decimal ("12.3 oz"), then pounds and ounces ("3 lb 4.1 oz").
+
+### Badge (`Badge.tsx`)
+
+`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium`. Tones:
+- `neutral` (`bg-gray-100 text-gray-700`) for **worn** and **archived**;
+- `accent` (`bg-accent-50 text-accent-700`) for **consumable**;
+- `warning` (`bg-warning-50 text-warning-700`) for **no weight** and **due** (v1.5: gear with an overdue care task).
+
+On the admin pages (v1.1): `accent` for **admin** and a **pending** invite, `warning` for **suspended** and a **revoked** invite, `neutral` for a **used** invite.
+
+### Figures (`Figures.tsx`)
+
+A strip of labelled counts, laid out exactly like the weight summary: the admin report's totals (v1.1).
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-gray-500, value font-semibold text-gray-900 tabular-nums
+```
+
+Prop `figures`: a list of `{ label, value }`. Weights never go in it (they are the weight summary's).
+
+### Chip (`Chip.tsx`)
+
+A filter that is switched on or off, such as a type on My gear. A row of chips sits in `flex flex-wrap gap-2`, and one of them ("All") clears the filter.
+
+```
+base:     inline-flex items-center rounded-full border px-2 py-0.5 text-sm
+          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+on:       bg-accent-50 border-accent-500 text-accent-700
+off:      bg-white border-gray-300 text-gray-700 hover:bg-gray-50
+```
+
+It is a button with `aria-pressed`. Never use a chip for navigation (that is a ButtonLink) or for an action.
+
+### Alert (`Alert.tsx`)
+
+```
+base:    rounded border p-2 text-sm
+info:    bg-accent-50 border-accent-100 text-accent-700
+success: bg-success-50 border-success-100 text-success-700
+warning: bg-warning-50 border-warning-100 text-warning-700
+danger:  bg-danger-50 border-danger-100 text-danger-700
+```
+
+### Empty state (`EmptyState.tsx`)
+
+`py-6 text-center`, with the title in `text-sm font-medium text-gray-900` and the description in `text-sm text-gray-500 mt-1`. The action, if any, is a Button at `mt-3`. It always says what to do next ("No gear yet. Add your first item.").
+
+### Spinner (`Spinner.tsx`)
+
+One inline spinner, `h-4 w-4` in `text-gray-400`, with "Loading…" beside it in `text-sm text-gray-500`. There is no other loading pattern.
+
+### Confirm dialog (`ConfirmDialog.tsx`)
+
+```
+overlay: fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4
+panel:   w-full max-w-md rounded bg-white p-4 shadow-lg
+title:   text-base font-semibold text-gray-900
+body:    mt-2 text-sm text-gray-600
+actions: mt-4 flex justify-end gap-2: [Cancel: secondary] [Confirm]
+```
+
+Every delete confirms first and says what else is affected ("Delete Cook kit? It is used by 2 trips."). Confirm is Danger for destructive actions and Primary otherwise. Escape cancels. Never `window.confirm`.
+
+### Pager (`Pager.tsx`)
+
+Previous and next through a list, above an item's form (v1.1): "← Previous · 3 of 27 · Next →".
+
+```
+flex flex-wrap items-center gap-2 text-sm
+  [← Previous: ButtonLink ghost] [· text-gray-500] [3 of 27: text-gray-500 tabular-nums] [·] [Next →: ButtonLink ghost]
+```
+
+Previous and Next are links (so the console check can follow them). At either end that one is a disabled ghost Button instead: no wrap-around. The links keep the list's filter in the address, so paging follows the list the person came from.
+
+### Page header (`PageHeader.tsx`)
+
+The top of every signed-in page:
+
+```
+[back: optional "← Back to …" ButtonLink ghost, mb-1]
+flex flex-wrap items-center gap-2
+  [h1: flex-1 text-xl font-semibold text-gray-900] [actions: flex flex-wrap items-center gap-2]
+```
+
+Props: `title`, `back` and `actions`. The page's one Primary action goes in `actions`.
+
+### Nav (`Nav.tsx`)
+
+```
+bar:    bg-white border-b border-gray-200 h-11 flex items-center gap-4 px-3 sm:px-4
+title:  text-sm font-semibold text-gray-900 ("GearForge")
+links:  text-sm text-gray-600 hover:text-gray-900; active: text-gray-900 font-medium
+right:  the display name (text-sm text-gray-500) and Sign out (Button ghost)
+```
+
+Links: Gear, Kits, Trips, Locations (v1.4), Maintenance (v1.5), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The authenticated layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own). A detail page also has a "← Back to …" ghost link above its title.
+
+## Layout
+
+- **Every signed-in page:** Nav, then the page container with the h1 at the top, and the page's main action (a Primary button) on the same line as the h1, at the right.
+- **Forms and settings:** single column, `max-w-md`.
+- **Field groups on a form:** fields that belong together (on the gear form: Purchase and condition, Expiry, Size and material) sit after the main fields in a `<section aria-labelledby>` with a Group heading (h3, Typography) and `space-y-3 pt-1`. A group with no fields shows no heading.
+- **Lists (gear, kits, trips):** full container width, a Table or a panel of List rows.
+- **Phone width:** everything stacks to one column. A table scrolls inside its wrapper, and the page body never scrolls sideways.
+
+## What not to do
+
+- No arbitrary Tailwind values (`p-[17px]`, `text-[15px]`, `bg-[#…]`).
+- No colours outside the palette, including Tailwind's defaults (`blue-500`, `red-400`).
+- No shadows other than the dialog's.
+- No `text-xs` for anything a person reads as body text.
+- No second component that does an existing component's job.
+~~~
+
+Create `CONTEXT.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~markdown
+# GearForge
+
+A private, text-first gear list and trip packing planner for long-distance paddlers and backpackers, built on the ForgeDB item model. Each person keeps their own gear, groups it into kits, and plans trips from those kits.
+
+## Gear
+
+**Item**:
+One piece of gear a person owns, such as a tent, a stove or a bag of food.
+_Avoid_: product, equipment, gear piece
+
+**Type**:
+The kind of thing an item is (tent, stove, food). Every item has one main type.
+_Avoid_: category, item type
+
+**Trait**:
+A named property an item or list entry can carry, such as weight, brand, or worn. Users see traits as an item's fields.
+_Avoid_: attribute, field (in code and docs), spec
+
+**Vocabulary**:
+The fixed set of types, traits and list kinds GearForge ships with. Users don't edit it in v1.
+_Avoid_: taxonomy, categories
+
+**Consumable**:
+An item that gets used up on a trip, such as food, fuel or water. It belongs to the item, so it's the same on every list.
+_Avoid_: disposable, supplies
+
+**Archived**:
+An item or list that is kept but hidden. An archived item or kit drops out of every trip, past trips included.
+_Avoid_: deleted, inactive, retired
+
+**Location**:
+A place gear is kept: a garage, a shelf, a bin. Locations nest (Garage › Shelf 2 › Blue bin), and each item has at most one. Shown by its path.
+_Avoid_: place, storage, bin (as the general word), collection (outside ForgeDB code)
+
+**Event**:
+Something that happened to an item, on a date: maintenance, an inspection, a repair, a modification, its purchase, a loan, a milestone or a note. An item's events are its history.
+_Avoid_: log entry, record, activity
+
+**Care task**:
+What an item needs, such as re-applying DWR, with an optional interval in days ("as needed" without one). It is for one item, or for all gear of a type in the household. Doing it is an event tied to the task.
+_Avoid_: reminder, chore, job
+
+**Due**:
+A care task whose next date has passed (overdue) or comes within 30 days (due soon). The next date counts the interval from the last time it was done, else from the purchase date, else from the day the task was made.
+_Avoid_: expiring (that is the Expires on field)
+
+## Lists
+
+**List**:
+Either a kit or a trip: a named group of items and kits.
+_Avoid_: collection (outside ForgeDB code)
+
+**Kit**:
+A reusable group of items and other kits that is packed together, such as a base kit or a cook kit. A kit is linked into trips, never copied, so changing a kit changes every trip that uses it.
+_Avoid_: set, bundle, loadout, template
+
+**Trip**:
+The packing list for one outing. It links kits and holds trip-only items. A trip never sits inside another list.
+_Avoid_: packing list, manifest, outing, plan
+
+**List entry**:
+One item's place on one list, with that place's quantity and its worn setting.
+_Avoid_: line, link, membership, row
+
+**Quantity**:
+How many of an item a list entry stands for, such as 2 fuel canisters. It is always at least 1.
+_Avoid_: count, amount
+
+**Worn**:
+A list entry for something carried on the body (boots, a rain jacket), so it doesn't count toward base weight. It belongs to the list entry, not the item.
+_Avoid_: on-body, wearing
+
+**Trip-only item**:
+An item added straight to a trip instead of coming from a kit. If the same item is also in one of the trip's kits, the trip-only entry wins for that trip.
+_Avoid_: extra, override, one-off
+
+## Packing
+
+**Ticked**:
+An item marked as packed on one particular trip. Ticking on one trip never affects another trip, even one that uses the same kit.
+_Avoid_: checked (in the UI), packed, done
+
+**Tick all**:
+Ticking every item shown under one kit's heading on a trip, all at once.
+_Avoid_: check kit, select all
+
+## Weight
+
+**Total weight**:
+Everything on a trip or kit: each entry's weight multiplied by its quantity.
+_Avoid_: pack weight, gross weight
+
+**Base weight**:
+Total weight minus worn weight and consumable weight. It's the number backpackers compare between setups.
+_Avoid_: dry weight, skin-out weight
+
+**Worn weight**:
+The weight of the worn entries.
+
+**Consumable weight**:
+The weight of consumable items that aren't worn. A worn consumable counts only as worn.
+
+**Unweighed item**:
+An item with no weight entered. It's counted on screen so totals are never silently short.
+_Avoid_: missing weight
+
+**Weight unit**:
+A person's display choice, metric (g, kg) or imperial (oz, lb). Weights are always stored the same way, whatever the setting.
+_Avoid_: units system
+
+## People
+
+**Household**:
+The owner of items and lists. In v1 each person has exactly one, created on first sign-in, and it's never shown in the app.
+_Avoid_: account, family, team, group
+
+**Profile**:
+A person's identity shared across Farmer-Forge outdoor apps: display name and the admin flag.
+_Avoid_: user record, account
+~~~
+
+- [ ] **Step 3: Verify Task 18**
+
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The care check signs in as Pat and Sam, adds care tasks named `CHECK …` to Pat's Rain jacket (one for every Rain gear item), logs them, and deletes all of it at the end. The earlier checks, Task 17's events check among them, are taken again from the plan on `main` and delete what they add; v1.3's details check still fails exactly its one field-list case (D59, D73).
+
+```bash
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in supabase/migrations/20261130000200_create_care_task.sql supabase/tests/02200_care_task.test.sql src/lib/care.ts src/pages/gear/LogCareForm.tsx src/pages/gear/ItemCare.tsx src/pages/gear/ItemHistory.tsx src/pages/gear/ItemFormPage.tsx src/pages/maintenance/MaintenancePage.tsx src/App.tsx src/components/ui/Nav.tsx src/pages/gear/GearListPage.tsx docs/superpowers/Design.md CONTEXT.md; do plan_match 18 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "13 MATCH"
+timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
+# expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | tail -n 1
+# expect: Result: PASS
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/02200_care_task.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+'
+# expect: Files=1, Tests=39
+grep -E '^  (admin|pat|sam)@gearforge\.test: ' /tmp/gf-app-check.log | grep -c ' /maintenance '
+# expect: 3   (every dev user's crawl reaches the Maintenance page through the nav)
+git diff --name-status "$(git merge-base main HEAD)" -- supabase/migrations/ supabase/tests/ | grep -v '^A'; echo "existing migrations and tests untouched exit $?"
+# expect: only the line "existing migrations and tests untouched exit 1"   (a task only adds migration and test files)
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/care-check.mjs <<'EOF'
+// Task 18 check: care tasks, what's due, the Maintenance page and the due badge (spec 2026-11-30, section 5), as Pat, with Sam for isolation.
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
+const PAT = '9ea70000-0000-4000-8000-000000000002';
+const SAM = '9ea70000-0000-4000-8000-000000000003';
+const sql = (q) => execFileSync('psql', [process.env.DATABASE_URL, '-X', '-q', '-t', '-A', '-c', q], { encoding: 'utf8' }).trim();
+const results = [];
+const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+const id = (owner, name) => sql(`select i.id from forge.item i join forge.household_member m on m.household_id = i.household_id where m.profile_id = '${owner}' and i.name = '${name}'`);
+const cleanUp = () => {
+  sql("delete from gear.care_task where title like 'CHECK %'");
+  sql("delete from gear.item_event where title like 'CHECK %'");
+  sql(`delete from forge.household_member where profile_id = '${PAT}' and household_id = (select default_household_id from forge.profile_setting where profile_id = '${SAM}')`);
+};
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const pad = (n) => String(n).padStart(2, '0');
+const iso = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+const now = new Date();
+const TODAY = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+const plus = (date, days) => iso(new Date(Date.parse(`${date}T00:00:00Z`) + days * 86400000));
+const show = (date) => { const [y, m, d] = date.split('-').map(Number); return `${MONTHS[m - 1]} ${d}, ${y}`; };
+async function signIn(browser, url, email, secret) {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto(`${url}/sign-in`);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(secret);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).waitFor({ timeout: 10000 });
+  return page;
+}
+async function openItem(page, url, itemId, name) {
+  await page.goto(`${url}/gear/${itemId}`);
+  await page.getByRole('heading', { level: 1, name }).waitFor({ timeout: 10000 });
+  await page.getByRole('heading', { level: 2, name: 'Care' }).waitFor({ timeout: 10000 });
+  await page.getByRole('heading', { level: 2, name: 'History' }).waitFor({ timeout: 10000 });
+  await page.getByText(/^(No care tasks yet\.|Not done yet|Last done)/).first().waitFor({ timeout: 10000 }).catch(() => {});
+}
+async function openMaintenance(page, url) {
+  await page.goto(`${url}/maintenance`);
+  await page.getByRole('heading', { level: 1, name: 'Maintenance' }).waitFor({ timeout: 10000 });
+  await page.getByText(/^(Nothing is due\.|Overdue|Due in the next 30 days)$/).first().waitFor({ timeout: 10000 });
+}
+const careForm = (page) => page.getByRole('form', { name: /^(Add a care task|Edit the care task)$/ });
+const task = (page, title) => page.getByRole('list', { name: 'Care tasks' }).getByRole('listitem', { name: title, exact: true });
+const taskText = async (page, title) => ((await task(page, title).textContent({ timeout: 10000 }).catch(() => '')) ?? '');
+async function textBecomes(page, title, part) {
+  let got = '';
+  for (let i = 0; i < 25; i++) {
+    got = await taskText(page, title);
+    if (got.includes(part)) break;
+    await page.waitForTimeout(200);
+  }
+  return got;
+}
+async function addTask(page, title, days, forType) {
+  await careForm(page).getByLabel('Task', { exact: true }).fill(title);
+  await careForm(page).getByLabel('Every (days)', { exact: true }).fill(days);
+  if (forType) await careForm(page).getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Add care task', exact: true }).click();
+  await task(page, title).waitFor({ timeout: 10000 });
+}
+const sections = (page) => page.locator('main h2, h2').allTextContents();
+cleanUp();
+const { server, url } = await serveSpa('dist');
+const browser = await chromium.launch();
+try {
+  const pat = await signIn(browser, url, 'pat@gearforge.test', 'gearforge-pat');
+  ok('the nav has a Maintenance link', (await pat.getByRole('link', { name: 'Maintenance', exact: true }).getAttribute('href')) === '/maintenance');
+  await openMaintenance(pat, url);
+  ok('with nothing due, the page says so', (await pat.getByText('Nothing is due.').count()) === 1);
+
+  const jacket = id(PAT, 'Rain jacket');
+  await openItem(pat, url, jacket, 'Rain jacket');
+  ok('an item with no care tasks says so, and Care comes before History', (await pat.getByText('No care tasks yet.').count()) === 1 &&
+    (await pat.getByRole('heading', { level: 2 }).allTextContents()).join('|') === 'Care|History');
+  await careForm(pat).getByLabel('Every (days)', { exact: true }).fill('0');
+  ok('an interval must be a whole number of days from 1', (await pat.getByText('Enter a whole number of days from 1 to 3,650, or leave it empty.').count()) === 1 &&
+    (await pat.getByRole('button', { name: 'Add care task', exact: true }).isDisabled()));
+  ok('the type option names the item\'s type', (await careForm(pat).getByLabel('For every Rain gear item', { exact: true }).count()) === 1);
+
+  await addTask(pat, 'CHECK Re-apply DWR', '365', true);
+  const dwr = await taskText(pat, 'CHECK Re-apply DWR');
+  ok('a task for every item of the type shows its badge, interval and next due date', ['all Rain gear', 'every 365 days', 'Not done yet', `Next due ${show(plus(TODAY, 365))}`].every((t) => dwr.includes(t)), dwr);
+  ok('and is kept for the type in Pat\'s household', sql(`select t.key || ':' || (c.item_id is null) || ':' || c.interval_days from gear.care_task c join forge.type t on t.id = c.type_id join forge.profile_setting s on s.default_household_id = c.household_id where c.title = 'CHECK Re-apply DWR' and s.profile_id = '${PAT}'`) === 'rain_gear:true:365');
+  await addTask(pat, 'CHECK Check zips', '1', false);
+  ok('a task for this item only has no badge', !(await taskText(pat, 'CHECK Check zips')).includes('all Rain gear') &&
+    sql(`select item_id from gear.care_task where title = 'CHECK Check zips'`) === jacket);
+
+  await pat.getByRole('button', { name: 'Log it: CHECK Check zips', exact: true }).click();
+  ok('Log it starts on today', (await pat.getByRole('form', { name: 'Log CHECK Check zips' }).getByLabel('Done on').inputValue()) === TODAY);
+  await pat.getByRole('form', { name: 'Log CHECK Check zips' }).getByLabel('Done on').fill('2026-01-01');
+  await pat.getByRole('form', { name: 'Log CHECK Check zips' }).getByLabel('Note').fill('All four');
+  await pat.getByRole('button', { name: 'Log', exact: true }).click();
+  const zips = await textBecomes(pat, 'CHECK Check zips', 'Last done');
+  ok('logging it counts the interval from then: overdue', zips.includes('Last done Jan 1, 2026') && zips.includes('Overdue since Jan 2, 2026'), zips);
+  await pat.getByRole('listitem', { name: 'Jan 1, 2026 CHECK Check zips', exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+  ok('and the History card shows the event', (await pat.getByRole('listitem', { name: 'Jan 1, 2026 CHECK Check zips', exact: true }).count()) === 1 &&
+    sql(`select kind || ':' || notes from gear.item_event where title = 'CHECK Check zips' and item_id = ${jacket}`) === 'maintenance:All four');
+
+  await careForm(pat).getByLabel('Task', { exact: true }).fill('CHECK half typed');
+  const history = pat.getByRole('form', { name: 'Log an event' });
+  await history.getByLabel('What happened', { exact: true }).fill('CHECK unrelated');
+  await pat.getByRole('button', { name: 'Log event', exact: true }).click();
+  await pat.getByRole('listitem', { name: `${show(TODAY)} CHECK unrelated`, exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+  await pat.waitForTimeout(500);
+  ok('a half-typed care task survives a change in History', (await careForm(pat).getByLabel('Task', { exact: true }).inputValue()) === 'CHECK half typed' &&
+    (await pat.getByRole('listitem', { name: `${show(TODAY)} CHECK unrelated`, exact: true }).count()) === 1);
+  await careForm(pat).getByLabel('Task', { exact: true }).fill('');
+
+  await pat.goto(`${url}/gear`);
+  await pat.getByRole('table').waitFor({ timeout: 10000 });
+  const dueRows = pat.locator('tbody tr').filter({ has: pat.getByText('due', { exact: true }) });
+  ok('My gear marks the gear with an overdue task as due, and nothing else', (await dueRows.count()) === 1 &&
+    ((await dueRows.first().locator('td').first().textContent()) ?? '') === 'Rain jacket', String(await dueRows.count()));
+
+  await openMaintenance(pat, url);
+  const overdueRow = (await pat.getByRole('row', { name: /Rain jacket/ }).textContent()) ?? '';
+  ok('the Maintenance page lists it under Overdue', (await sections(pat)).join('|') === 'Overdue' &&
+    ['Rain jacket', 'CHECK Check zips', 'Jan 2, 2026', 'Jan 1, 2026'].every((t) => overdueRow.includes(t)), `${(await sections(pat)).join('|')} ${overdueRow}`);
+  ok('a task not due within 30 days isn\'t listed', !((await pat.locator('body').textContent()) ?? '').includes('CHECK Re-apply DWR'));
+  await pat.getByRole('button', { name: 'Log it: CHECK Check zips, Rain jacket', exact: true }).click();
+  await pat.getByRole('button', { name: 'Log', exact: true }).click();
+  await pat.getByText('Due in the next 30 days', { exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+  ok('logging it there moves it to due soon', (await sections(pat)).join('|') === 'Due in the next 30 days' &&
+    ((await pat.getByRole('row', { name: /Rain jacket/ }).textContent()) ?? '').includes(show(plus(TODAY, 1))), (await sections(pat)).join('|'));
+
+  await pat.goto(`${url}/gear`);
+  await pat.getByRole('table').waitFor({ timeout: 10000 });
+  ok('gear due soon but not overdue has no badge', (await pat.locator('tbody tr').filter({ has: pat.getByText('due', { exact: true }) }).count()) === 0);
+
+  await openItem(pat, url, jacket, 'Rain jacket');
+  await pat.getByRole('button', { name: `Delete CHECK Check zips`, exact: true }).first().waitFor({ timeout: 10000 });
+  const historyToday = pat.getByRole('listitem', { name: `${show(TODAY)} CHECK Check zips`, exact: true });
+  await historyToday.getByRole('button', { name: 'Delete CHECK Check zips', exact: true }).click();
+  await pat.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  const back = await textBecomes(pat, 'CHECK Check zips', 'Overdue since');
+  ok('deleting the event in History moves the due date back', back.includes('Last done Jan 1, 2026') && back.includes('Overdue since Jan 2, 2026'), back);
+
+  await pat.getByRole('button', { name: 'Edit care task: CHECK Check zips', exact: true }).click();
+  ok('Edit fills the form', (await careForm(pat).getByLabel('Every (days)', { exact: true }).inputValue()) === '1' &&
+    (await careForm(pat).getByRole('checkbox').count()) === 0);
+  await careForm(pat).getByLabel('Every (days)', { exact: true }).fill('');
+  await pat.getByRole('button', { name: 'Save task', exact: true }).click();
+  const asNeeded = await textBecomes(pat, 'CHECK Check zips', 'as needed');
+  ok('a task done as needed is never due', asNeeded.includes('as needed') && !asNeeded.includes('Overdue') && !asNeeded.includes('Next due'), asNeeded);
+  await openMaintenance(pat, url);
+  ok('and leaves the Maintenance page', (await pat.getByText('Nothing is due.').count()) === 1);
+
+  await openItem(pat, url, jacket, 'Rain jacket');
+  await pat.getByRole('button', { name: 'Delete care task: CHECK Re-apply DWR', exact: true }).click();
+  const confirm = (await pat.getByRole('alertdialog').textContent({ timeout: 10000 })) ?? '';
+  await pat.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await task(pat, 'CHECK Re-apply DWR').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
+  ok('deleting a type task asks first, and says what happens', confirm.includes('It is removed from every Rain gear item. What was logged stays in the history.') &&
+    sql("select count(*) from gear.care_task where title = 'CHECK Re-apply DWR'") === '0', confirm.slice(0, 120));
+
+  const sam = await signIn(browser, url, 'sam@gearforge.test', 'gearforge-sam');
+  await openItem(sam, url, id(SAM, 'Rain shell'), 'Rain shell');
+  ok('another household\'s rain gear has none of Pat\'s tasks', (await sam.getByText('No care tasks yet.').count()) === 1);
+  await openMaintenance(sam, url);
+  ok('and nothing due', (await sam.getByText('Nothing is due.').count()) === 1);
+
+  // Someone in two households: Pat joins Sam's, which keeps its own rain gear
+  // default. Sam's rain gear shows it; Pat's own rain jacket doesn't.
+  sql(`insert into forge.household_member (household_id, profile_id, role) select default_household_id, '${PAT}', 'member' from forge.profile_setting where profile_id = '${SAM}'`);
+  sql(`insert into gear.care_task (household_id, type_id, title, interval_days) select s.default_household_id, t.id, 'CHECK Sam reproof', 365 from forge.profile_setting s, forge.type t where s.profile_id = '${SAM}' and t.key = 'rain_gear'`);
+  await openItem(sam, url, id(SAM, 'Rain shell'), 'Rain shell');
+  ok('a household\'s own default shows on its rain gear', (await task(sam, 'CHECK Sam reproof').count()) === 1);
+  await openItem(pat, url, jacket, 'Rain jacket');
+  ok('but not on the rain gear of another household its member belongs to', (await task(pat, 'CHECK Sam reproof').count()) === 0);
+} catch (err) {
+  ok('the check ran', false, err.message.split('\n')[0]);
+} finally {
+  await browser.close();
+  server.close();
+  cleanUp();
+}
+console.log(results.join('\n'));
+process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
+EOF
+timeout 400 node /tmp/gf-checks/care-check.mjs; echo "care check exit $?"
+# expect: 26 PASS lines and no FAIL line, then "care check exit 0"
+mkdir -p /tmp/gf-checks && for n in events-check gear-check paging-check sort-check locations-check details-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > "/tmp/gf-checks/$n.mjs"; done; for n in events-check gear-check paging-check sort-check locations-check details-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done
+# expect: seven lines: "events-check exit 0 17 0", "gear-check exit 0 12 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order"   (exit code, PASS count, FAIL count, and the details check's one expected failure)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event)"
+# expect: 0,0   (the seed has no care tasks or events, and the checks delete what they add)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/seed.sql supabase/config.toml src/lib/items.ts src/lib/locations.ts src/lib/events.ts src/lib/weight.ts && echo SEED ITEMS LOCATIONS EVENTS AND WEIGHT UNCHANGED
+# expect: SEED ITEMS LOCATIONS EVENTS AND WEIGHT UNCHANGED
+grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
+# expect: only the line "private-details grep exit 1"
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
+grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
+# expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
+grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
+# expect: only the line "UI words grep exit 1"   (pages use CONTEXT.md's words; data access lives in src/lib/ and src/auth/)
+{ grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'
+  grep -rnE '\bshadow(-(sm|md|lg|xl|2xl|inner))?\b' src/ --include='*.tsx' | grep -v 'src/components/ui/ConfirmDialog.tsx'
+  grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'window\.confirm' src/; } ; echo "style self-check done"
+# expect: only the line "style self-check done"   (the six greps from docs/superpowers/style-task.md print nothing)
+grep -rnE 'service_role|auth\.admin' src/ --exclude=database.types.ts; echo "service-role grep exit $?"
+# expect: only the line "service-role grep exit 1"   (Global Constraints 18)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+# expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e supabase/migrations/20261130000200_create_care_task.sql -e supabase/tests/02200_care_task.test.sql -e src/lib/care.ts -e src/pages/gear/LogCareForm.tsx -e src/pages/gear/ItemCare.tsx -e src/pages/gear/ItemHistory.tsx -e src/pages/gear/ItemFormPage.tsx -e src/pages/maintenance/MaintenancePage.tsx -e src/App.tsx -e src/components/ui/Nav.tsx -e src/pages/gear/GearListPage.tsx -e docs/superpowers/Design.md -e CONTEXT.md; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
+```
+
+- [ ] **Step 4: Commit Task 18**
+
+Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
+
+```bash
+git add supabase/migrations/20261130000200_create_care_task.sql supabase/tests/02200_care_task.test.sql src docs/superpowers/Design.md CONTEXT.md ralphloop/task.md
+git commit -m "Task 18: Care tasks and what's due"
+```
+
+**QC (for Shawn, in the browser):**
+- As Pat, open Rain jacket: a Care card above History. Add "Re-apply DWR", every 365 days, for every Rain gear item: it shows "all Rain gear", "Not done yet" and its next due date.
+- Add "Check zips", every 30 days, for this item; Log it with a date two months ago: it shows overdue, the History card has the event, My gear marks Rain jacket **due**, and Maintenance lists it under Overdue.
+- Log it from Maintenance: it moves to "Due in the next 30 days" or off the page.
+
+---
+
+## Self-Review Notes (v1.5)
+
+*(Architect's draft, 2026-11-30. Tasks 1 to 16 and their notes are unchanged; Tasks 17 and 18 come after the v1.4 notes, so their sections (which ratify reads) hold only their own steps; these notes cover both. The only other edits are the title, the v1.5 lines in the header (the iteration paragraph, the spec and the goal), Global Constraints 7 and 17 (v1.5 sentences) and Review Focus 25.)*
+
+**How the code was checked.** Every file in Tasks 17 and 18 was written in a scratch copy of the repository at `main` (`8376aa1`, the v1.4 app), Task 17 first and then Task 18 on top of it, and these sections were generated from those files, so each block is the tested file byte for byte.
+- **A throwaway Supabase stack** on the loop server: its own `project_id`, ports 55531 to 55538, and GearForge's, Campsites' and the other stacks untouched.
+- **Task 17 alone:** `supabase test db` passes **631** tests (606 on `main`, plus `02100`'s 25); the app check passes ("58 page loads, no console errors"); the events check passes all **17** cases; the gear (12), paging (16), sort (20) and locations (28) checks still pass; the details check fails exactly its one field-list case (D59).
+- **Task 18 on top:** **670** tests (plus `02200`'s 39); the app check passes ("60 page loads": `/maintenance` in every crawl); the care check passes all **26** cases; the events check still passes 17; the earlier checks as above.
+- **Each Step 1 on its own:** nothing calls the new tables until Step 2, so the app builds and behaves as before; Step 2's code compiles only against the types the gate writes after Step 1 (Global Constraints 6).
+
+**Found while testing.** The events check first stalled on its third entry: typing while the previous save was still running was wiped when the form started over. The forms now disable their fields while a save runs (D70), and the events check logs three entries back to back. The care task and its event first shared an "Edit" button name; the care task's buttons now say "Edit care task: …" and "Delete care task: …".
+
+**Break-tests, Task 17, database** (each change made in the migration, `supabase db reset` and `supabase test db` rerun and seen to fail, the change undone; failures out of `02100`'s 25): read policy `using (true)`, 1; insert without the household check, 1; insert ignoring suspend and set-up, 2; `item_id` updatable, 1; `retired` allowed as a kind, 1; the item index dropped, 1 (and `01000` test 11).
+
+**Break-tests, Task 17, events check** (each change built, the check rerun and seen to fail, the change undone; failures out of 17): oldest first, 3; ties oldest first, 2; a cost without its cents, 1; the form left open while saving, the check stops at its third entry; blank notes stored as empty text, 1.
+
+**Break-tests, Task 18, database.** Round 0 (out of 28): no rule tying an event's task to its item, 3; no rule keeping an item's task in its household, 1; archived gear left out (round 0 tested it the other way), 2; the purchase date ignored for the first due date, 2; insert ignoring suspend, 1; a type task covering any type's items, 1. Round 1 (out of 38): the task rule firing on every update, 2 (35, 36); the view's household condition dropped, 1 (29, with Pat in two households); the task rule's household condition dropped, 1 (30); `starts_on` ignored, 1 (9). Codex gate: test 38 added (39 in all), a household's deletion cascading to its tasks and its items' events; not break-tested (it checks the foreign keys' cascades).
+
+**Break-tests, Task 18, care check** (failures out of 23, then 24, then 26): Log it not tied to the task, 4; the History card not refreshing the Care card, 1; the due badge on due-soon gear too, 1; the "for every <Type> item" choice ignored, 3; round 1: the Care card redrawn (a key) instead of reloaded, 1 (the half-typed task); Codex gate (out of 26): `loadItemCare` without its covering filter, 1 (Pat in two households sees the other household's default).
+
+**Round 1 fixes** (plan-adversary round 1, 0 High, 2 Med, 6 Low: `docs/superpowers/specs/2026-11-30-gearforge-v1.5-plan-adversary-r1.md`).
+- **F1 (Med):** the task rule on events fired on every update, so an event logged before its item changed type couldn't be edited, and a cascade clearing its author (an account deleted, from any app on the project) failed. Both triggers now fire only when the columns they judge change; tests 35 and 36.
+- **F2 (Med):** the household conditions weren't tested by anyone who could see both households. Pat now joins Sam's household (29, 30); also a never-set-up person (34), a suspended person changing and deleting a task (32, 33), and deleting an item with its own task and events (37).
+- **F3 (Low):** the cards were redrawn (a key), losing a half-typed form; they now reload their data. A care check case types a task, logs an event in History, and finds the task still typed.
+- **F4 (Low):** archived gear's own page said "Not done yet" after Log it; `gear.care_due` now covers it, marked `item_is_active`, and only the Maintenance page and the badge leave it out (D68).
+- **F5 (Low):** the first due date counted from the UTC creation date; it now counts from `starts_on`, the person's local date sent by the app (D67; test 9).
+- **F6 (Low):** the badge and the Maintenance page don't page past the API's row limit (D76).
+- **F7 (Low):** the labels follow the screens; the spec copy says so (D79).
+- **F8 (Low):** Review Focus 25's test numbers corrected; the invoker triggers and the `created_by` default are decisions (D77, D78).
+
+**Spec coverage (sections 4 and 5).**
+- Events: logged, read back, dated today by default as maintenance, with cost, who and notes; changed and deleted; the kinds, title and cost rules; never moved to another item; no writable times; another household, suspended, never set up and `anon` refused; deleted with their item: `02100`. In the browser: the empty state, the defaults, the eight kinds, newest first by date then entry, the shown line, an invalid cost, Edit, Cancel, Delete asking first, blank fields stored as none, the gear form still saving, no history on a new item, Sam's own empty history: the events check.
+- Care tasks: one item or one type, the interval and title rules, never moved; due dates from the last time done, else the purchase date, else the day made; as needed never due; archived gear and other types never covered; an event's task covers its item; changing the interval moves the due date; deleting keeps the history; another household, suspended and `anon` refused; a deleted household takes its tasks and events: `02200`. In the browser: the nav link, both empty states, Care before History, the days rule, the type option, the badge and dates, Log it from both pages with a past date, History showing the logged event, the due badge on overdue gear only (not due-soon gear), the Maintenance sections, deleting an event moving the due date back, an as-needed task leaving the page, deleting a type task asking first, Sam seeing none of it, someone in two households seeing only the item's own household's defaults: the care check.
+
+**Task boundaries.** Two tasks: the event log stands on its own (piece 4 builds on it) and care tasks build on it. Each Step 1 leaves a working app. No ratify proof run: no existing grant, policy or definer function changes; the new tables follow `01000`'s rules, and the two trigger functions are invoker.
+
+**Order check.** Task 17 creates `item_event`, `Textarea`, `formatDate` and `todayLocal` before Task 18 uses them; Task 18 adds `care_task_id` to `item_event` in its own migration. In each task the migration and its tests come in Step 1, and the code that uses them in Step 2, after the gate has written their types.
