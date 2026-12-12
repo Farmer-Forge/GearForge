@@ -233,6 +233,26 @@ form:     a Group heading (h3, outside the form, border-t border-gray-200 pt-3):
 
 Newest first: by date, then the newest entry. Delete asks first (Confirm dialog). Dates are shown with `formatDate` from `src/lib/dates.ts`.
 
+### Care tasks (on a gear item's page, and the Maintenance page)
+
+The Care card sits between the gear form and the History card (v1.5), laid out like Event history:
+
+```
+title:    h2, Section title: "Care"
+list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<task>"
+  line:   [task: text-sm font-medium text-gray-900] [type task: Badge neutral "all <Type>"] [interval: text-sm text-gray-500, "every 365 days" / "as needed"]
+  dates:  text-sm text-gray-700: "Last done May 1, 2026" or "Not done yet", then " · Next due …", or, overdue, " · Overdue since …" in text-warning-700 font-medium
+  how:    instructions, text-sm text-gray-500, line breaks kept
+  actions: Log it, Edit, Delete (Button ghost, aria-label "Log it: <task>", "Edit care task: <task>", "Delete care task: <task>")
+none:     text-sm text-gray-500 "No care tasks yet."
+form:     Group heading outside the form (as in Event history): "Add a care task" or "Edit the care task";
+          Task, Instructions (Textarea), Every (days) with its help line, and, when adding, the Checkbox "For every <Type> item"
+```
+
+**Log it** opens an inline form in its place (`LogCareForm`, the same on both pages): Done on (today), Note, Log (primary), Cancel (ghost). It logs a maintenance event titled with the task.
+
+**The Maintenance page** (`/maintenance`): an h2 section per group, **Overdue** then **Due in the next 30 days**, each a Table: Gear (a link), Care task, Due (overdue in text-warning-700 font-medium), Last done, and Log it. Nothing due: an Empty state.
+
 ### Group header (`GroupHeader.tsx`)
 
 The heading over one kit's rows on a trip, or over "Trip only":
@@ -263,7 +283,7 @@ Weights are formatted by one shared helper (`src/lib/weight.ts`):
 `inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium`. Tones:
 - `neutral` (`bg-gray-100 text-gray-700`) for **worn** and **archived**;
 - `accent` (`bg-accent-50 text-accent-700`) for **consumable**;
-- `warning` (`bg-warning-50 text-warning-700`) for **no weight**.
+- `warning` (`bg-warning-50 text-warning-700`) for **no weight** and **due** (v1.5: gear with an overdue care task).
 
 On the admin pages (v1.1): `accent` for **admin** and a **pending** invite, `warning` for **suspended** and a **revoked** invite, `neutral` for a **used** invite.
 
@@ -353,7 +373,7 @@ links:  text-sm text-gray-600 hover:text-gray-900; active: text-gray-900 font-me
 right:  the display name (text-sm text-gray-500) and Sign out (Button ghost)
 ```
 
-Links: Gear, Kits, Trips, Locations (v1.4), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The authenticated layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own). A detail page also has a "← Back to …" ghost link above its title.
+Links: Gear, Kits, Trips, Locations (v1.4), Maintenance (v1.5), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The authenticated layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own). A detail page also has a "← Back to …" ghost link above its title.
 
 ## Layout
 

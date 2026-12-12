@@ -20033,7 +20033,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 2: Write the Care card, Log it, the Maintenance page, the due badge, and their Design.md and CONTEXT.md entries**
+- [x] **Step 2: Write the Care card, Log it, the Maintenance page, the due badge, and their Design.md and CONTEXT.md entries**
 
 `care.ts` reads and writes care tasks, reads `gear.care_due`, and logs a task done as a maintenance event tied to it. The item page shows the Care card above History, and each card reloads its data when the other changes, keeping whatever is being typed (D71). The Maintenance page and its nav link, and My gear's due badge, read `gear.care_due`.
 

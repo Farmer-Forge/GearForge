@@ -754,3 +754,6 @@ RATIFIED: Task 17
 
 ## Task 18, call 1
 Step 1: wrote 20261130000200_create_care_task.sql and 02200_care_task.test.sql verbatim from the plan (sed line ranges between the ~~~sql fences). Applied the migration locally with psql. pgTAP isn't installed, so ran the test in a rolled-back transaction with create extension pgtap plus the tests.* helper functions (lines 21-101 of 00000_test_helpers.test.sql): 39/39 ok, no errors, 0 care_task rows left. 01000 conventions: 19/19 ok. Step 2 is next.
+
+## Task 18, call 2
+Step 2: wrote care.ts, LogCareForm, ItemCare, ItemHistory, ItemFormPage, MaintenancePage, App.tsx, Nav.tsx, GearListPage, Design.md and CONTEXT.md verbatim from the plan (extracted by fence line ranges). bash ralphloop/app-check.sh passes (60 page loads, no console errors, /maintenance included). Step 3 is next.
