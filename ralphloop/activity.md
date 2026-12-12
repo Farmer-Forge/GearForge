@@ -760,3 +760,8 @@ Step 2: wrote care.ts, LogCareForm, ItemCare, ItemHistory, ItemFormPage, Mainten
 
 ## Task 18, call 3
 Step 3: ran every verify command (extracted to a script). All matched: 13 MATCH, app check passed (60 loads), pg_prove PASS, 39 tests, 3 maintenance crawls, care check 26 PASS, earlier checks 17/12/16/20/28 and details 27 PASS + its one expected FAIL, 0,0 rows, all greps clean. Step 4 (Commit) is next.
+
+## Task 18, call 4
+Step 4: git commit said nothing to commit (expected). Confirmed the migration, 02200 test, src files, Design.md, CONTEXT.md all appear in git log main..HEAD --stat via checkpoints.
+
+TASK 18 COMPLETE
