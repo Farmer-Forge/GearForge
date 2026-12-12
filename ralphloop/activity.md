@@ -715,3 +715,6 @@ RATIFIED: Task 16
 
 ## Task 17, call 1
 Step 1: created the item_event migration and its test file, copied verbatim from task.md. Applied the migration to the local database with psql. pg_prove (with PGOPTIONS search_path=public,extensions,tests) passes the new test and 01000 conventions. No app changes.
+
+## Task 17, call 2
+Step 2: wrote dates.ts, Textarea.tsx, events.ts, ItemHistory.tsx, ItemFormPage.tsx, Design.md and CONTEXT.md verbatim from task.md (extracted by line range); all 7 match the plan. app-check.sh passes (58 page loads, no console errors).

@@ -39,6 +39,7 @@ import {
   type TraitDef,
   type Vocabulary,
 } from '../../lib/vocabulary.ts';
+import ItemHistory from './ItemHistory.tsx';
 
 // One-line hints at the point of use, by trait key.
 const HINTS: Record<string, string> = {
@@ -370,6 +371,7 @@ function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProp
             </div>
           </Card>
         )}
+        {item && <ItemHistory itemId={item.id} />}
       </div>
       {item && (
         <ConfirmDialog

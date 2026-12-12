@@ -32,6 +32,10 @@ _Avoid_: deleted, inactive, retired
 A place gear is kept: a garage, a shelf, a bin. Locations nest (Garage › Shelf 2 › Blue bin), and each item has at most one. Shown by its path.
 _Avoid_: place, storage, bin (as the general word), collection (outside ForgeDB code)
 
+**Event**:
+Something that happened to an item, on a date: maintenance, an inspection, a repair, a modification, its purchase, a loan, a milestone or a note. An item's events are its history.
+_Avoid_: log entry, record, activity
+
 ## Lists
 
 **List**:

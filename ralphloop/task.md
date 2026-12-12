@@ -18198,7 +18198,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 2: Write the History card on a gear item's page, `Textarea`, the date helpers, and their Design.md and CONTEXT.md entries**
+- [x] **Step 2: Write the History card on a gear item's page, `Textarea`, the date helpers, and their Design.md and CONTEXT.md entries**
 
 `events.ts` reads and writes `gear.item_event`; `ItemHistory` lists an item's events and holds the form that logs or changes one, disabled while a save runs (D70). `Textarea` is built as `Design.md` has described it since v1 (D72). The gear form shows the History card under a saved item.
 

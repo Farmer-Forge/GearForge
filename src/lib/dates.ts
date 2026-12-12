@@ -1,4 +1,4 @@
-// Trip dates are plain dates ('YYYY-MM-DD'), shown without time zones.
+// Trip dates and event dates are plain dates ('YYYY-MM-DD'), shown without time zones.
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function parts(date: string): { year: number; month: string; day: number } {
@@ -29,4 +29,17 @@ export function formatDay(timestamp: string | null): string {
   const d = new Date(timestamp);
   if (Number.isNaN(d.getTime())) return '—';
   return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+}
+
+// A plain date ('YYYY-MM-DD', an event's date or a due date) as "Nov 30, 2026".
+export function formatDate(date: string): string {
+  const one = parts(date);
+  return `${one.month} ${one.day}, ${one.year}`;
+}
+
+// Today in the viewer's time zone, as 'YYYY-MM-DD' (spec 2026-11-30, section 5).
+export function todayLocal(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
