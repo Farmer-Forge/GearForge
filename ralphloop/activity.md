@@ -765,3 +765,24 @@ Step 3: ran every verify command (extracted to a script). All matched: 13 MATCH,
 Step 4: git commit said nothing to commit (expected). Confirmed the migration, 02200 test, src files, Design.md, CONTEXT.md all appear in git log main..HEAD --stat via checkpoints.
 
 TASK 18 COMPLETE
+
+## Task 18, ratify
+What I ran (from the worktree root, exactly as written in Step 3; scratch files only under /tmp):
+- plan_match on the 13 files the plan gives in full: "13 MATCH". Every created or replaced file is byte-for-byte the plan's.
+- ralphloop/app-check.sh: exit 0, "CONSOLE CHECK PASSED: 60 page loads, no console errors."; /maintenance appears in all 3 dev users' crawls.
+- pg_prove over all of supabase/tests: Files=30, Tests=670, Result: PASS. 02200 alone: Files=1, Tests=39.
+- Existing migrations and tests: untouched (only additions, exit 1 as expected).
+- The care check (taken from task-section.md): 26 PASS, 0 FAIL, exit 0.
+- Earlier checks taken from main's plan: events 0/17/0, gear 0/12/0, paging 0/16/0, sort 0/20/0, locations 0/28/0, details 1/27/1 with only the expected "standard fields come first..." failure.
+- care_task and item_event counts afterwards: 0,0. Seed/items/locations/events/weight unchanged. The private-details, public-schema, source URL/key, UI-words, style (six greps), service-role, loop-and-config, task.md-ticks-only and unlisted-files greps all gave exactly the expected output.
+
+What I tried to break (REST API with each user's token via curl; everything I created was named RATIFY and deleted afterwards; counts are back to 0,0):
+- anon: reading care_task or care_due, or inserting a task, gives 401 "permission denied for schema gear".
+- Sam reading Pat's tasks by integer id, reading care_due by task id or by Pat's item id: [] for all three. Sam's PATCH and DELETE on Pat's tasks changed 0 rows. Sam inserting a task into Pat's household is refused (RLS 42501). Sam adding a task for Pat's item, with his own household id, Pat's, or none, is refused (23514). Setting created_by is refused (no column grant). Sam logging Pat's item task or type task on his own Rain shell is refused (23514). So is Sam logging Pat's task on Pat's jacket. The error text is the same for a task id that exists and one that doesn't, so task ids don't leak.
+- Pat changing a task's item_id, household_id, type_id or starts_on is refused (no column grant). Pat adding a type task in Sam's household, or a task for Sam's item, is refused. Pat moving an existing event to another task (PATCH item_event.care_task_id) is refused (no update grant).
+- care_due as Pat shows the right dates: an item task logged on 2026-12-01 every 1 day is due 2026-12-02, and a never-done 5-day type task counts from starts_on. Admin sees none of Pat's tasks. The trigger functions are not reachable as RPCs.
+- Code review: /maintenance sits inside RequireAuth. The due badge and the Maintenance page filter on item_is_active and use local dates (todayLocal). loadItemCare drops another household's type defaults by checking care_due's covering rows. The types diff only adds care_task, care_due and item_event.care_task_id, which is consistent with the gate's generation.
+- Diff scope: only the 13 listed files, the generated types and this task's four step boxes in ralphloop/task.md. No ForgeDB file, existing migration, test, config.toml or other ralphloop/ file changed. Nothing in public. No .env file, URL or key committed. No silenced errors. No raw palette colours, arbitrary values or hand-rolled buttons.
+
+For the person merging (by design in the plan, not a defect): the read policy also lets anyone who can reach an item through a collection share read that item's own care tasks, so those tasks would also show on that person's care_due-based Maintenance page. The deliberate D76 limit also applies: the badge and the Maintenance page don't page past the API's row limit. I did not see the worker's activity log.
+RATIFIED: Task 18
