@@ -722,6 +722,56 @@ export type Database = {
   }
   gear: {
     Tables: {
+      care_task: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          household_id: number
+          id: number
+          instructions: string | null
+          interval_days: number | null
+          item_id: number | null
+          starts_on: string
+          title: string
+          type_id: number | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          household_id?: number
+          id?: never
+          instructions?: string | null
+          interval_days?: number | null
+          item_id?: number | null
+          starts_on?: string
+          title: string
+          type_id?: number | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          household_id?: number
+          id?: never
+          instructions?: string | null
+          interval_days?: number | null
+          item_id?: number | null
+          starts_on?: string
+          title?: string
+          type_id?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "care_task_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "care_due"
+            referencedColumns: ["item_id"]
+          },
+        ]
+      }
       invite: {
         Row: {
           code: string
@@ -757,6 +807,7 @@ export type Database = {
       }
       item_event: {
         Row: {
+          care_task_id: number | null
           cost: number | null
           created_at: string
           created_by: string | null
@@ -770,6 +821,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          care_task_id?: number | null
           cost?: number | null
           created_at?: string
           created_by?: string | null
@@ -783,6 +835,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          care_task_id?: number | null
           cost?: number | null
           created_at?: string
           created_by?: string | null
@@ -795,7 +848,29 @@ export type Database = {
           title?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "item_event_care_task_id_fkey"
+            columns: ["care_task_id"]
+            isOneToOne: false
+            referencedRelation: "care_due"
+            referencedColumns: ["care_task_id"]
+          },
+          {
+            foreignKeyName: "item_event_care_task_id_fkey"
+            columns: ["care_task_id"]
+            isOneToOne: false
+            referencedRelation: "care_task"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "item_event_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "care_due"
+            referencedColumns: ["item_id"]
+          },
+        ]
       }
       profile_setting: {
         Row: {
@@ -823,7 +898,20 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      care_due: {
+        Row: {
+          care_task_id: number | null
+          interval_days: number | null
+          item_id: number | null
+          item_is_active: boolean | null
+          item_name: string | null
+          last_done_on: string | null
+          next_due_on: string | null
+          title: string | null
+          type_id: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       admin_add_type: { Args: { p_name: string }; Returns: string }
