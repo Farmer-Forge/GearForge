@@ -19481,7 +19481,7 @@ A person's identity shared across Farmer-Forge outdoor apps: display name and th
 _Avoid_: user record, account
 ~~~
 
-- [ ] **Step 3: Verify Task 17**
+- [x] **Step 3: Verify Task 17**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The events check signs in as Pat and Sam, logs events named `CHECK …` on Pat's `Tent, 2P`, and deletes them at the end. The earlier checks are taken again from the plan on `main` and delete what they add; v1.3's details check still fails exactly its one field-list case (D59, D73).
 
