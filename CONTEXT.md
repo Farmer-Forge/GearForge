@@ -36,6 +36,14 @@ _Avoid_: place, storage, bin (as the general word), collection (outside ForgeDB 
 Something that happened to an item, on a date: maintenance, an inspection, a repair, a modification, its purchase, a loan, a milestone or a note. An item's events are its history.
 _Avoid_: log entry, record, activity
 
+**Care task**:
+What an item needs, such as re-applying DWR, with an optional interval in days ("as needed" without one). It is for one item, or for all gear of a type in the household. Doing it is an event tied to the task.
+_Avoid_: reminder, chore, job
+
+**Due**:
+A care task whose next date has passed (overdue) or comes within 30 days (due soon). The next date counts the interval from the last time it was done, else from the purchase date, else from the day the task was made.
+_Avoid_: expiring (that is the Expires on field)
+
 ## Lists
 
 **List**:

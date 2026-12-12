@@ -754,3 +754,6 @@ RATIFIED: Task 17
 
 ## Task 18, call 1
 Step 1: wrote the care_task migration and 02200 test verbatim from task.md (line ranges). Applied the migration with psql. pg_prove (-d "$DATABASE_URL", PGOPTIONS search_path=public,extensions,tests, with 00000 helpers file first in the same run) passes 01000, 02100 and 02200 (93 tests). Afterwards dropped pgtap and the tests schema again; care_task has 0 rows. No app changes.
+
+## Task 18, call 2
+Step 2: wrote care.ts, LogCareForm, ItemCare, ItemHistory, ItemFormPage, MaintenancePage (new dir), App, Nav, GearListPage, Design.md and CONTEXT.md verbatim from task.md (extracted by script). app-check.sh passes (60 page loads, no console errors).

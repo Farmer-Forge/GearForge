@@ -20,6 +20,7 @@ import {
   type GearFilter,
   type GearSort,
 } from '../../lib/gearFilter.ts';
+import { loadOverdueItemIds } from '../../lib/care.ts';
 import { isConsumable, itemText, itemWeight, loadItems } from '../../lib/items.ts';
 import { itemLocationPath, loadLocations } from '../../lib/locations.ts';
 import { useLoad } from '../../lib/useLoad.ts';
@@ -27,10 +28,11 @@ import { formatWeight } from '../../lib/weight.ts';
 
 export default function GearListPage() {
   const { weightUnit } = useAccount();
-  // The gear, and the locations for its Location column (spec 2026-11-28).
+  // The gear, the locations for its Location column (spec 2026-11-28), and
+  // the gear with an overdue care task, for the due badge (spec 2026-11-30).
   const load = useCallback(async () => {
-    const [items, locations] = await Promise.all([loadItems(), loadLocations()]);
-    return { items, locations };
+    const [items, locations, overdue] = await Promise.all([loadItems(), loadLocations(), loadOverdueItemIds()]);
+    return { items, locations, overdue };
   }, []);
   const { state } = useLoad(load);
   // The filter and the sort are kept in the address too, so an item's page can page
@@ -64,6 +66,7 @@ export default function GearListPage() {
 
   const items = state.status === 'ready' ? state.data.items : [];
   const locations = state.status === 'ready' ? state.data.locations : null;
+  const overdue = state.status === 'ready' ? state.data.overdue : new Set<number>();
   // One chip per type the shown gear uses, by name.
   const byKey = new Map<string, string>();
   for (const i of shownItems(items, filter)) if (i.typeKey && i.typeName) byKey.set(i.typeKey, i.typeName);
@@ -140,6 +143,7 @@ export default function GearListPage() {
                         {isConsumable(item) && <Badge tone="accent">consumable</Badge>}
                         {itemWeight(item) === null && <Badge tone="warning">no weight</Badge>}
                         {!item.isActive && <Badge tone="neutral">archived</Badge>}
+                        {overdue.has(item.id) && <Badge tone="warning">due</Badge>}
                       </div>
                     </Td>
                   </Tr>

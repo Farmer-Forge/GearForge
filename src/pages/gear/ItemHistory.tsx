@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Alert from '../../components/ui/Alert.tsx';
 import Badge from '../../components/ui/Badge.tsx';
 import Button from '../../components/ui/Button.tsx';
@@ -43,9 +43,17 @@ function toDraft(event: ItemEvent): EventDraft {
   };
 }
 
-export default function ItemHistory({ itemId }: { itemId: number }) {
+// refresh: bumped when a care task is logged, so the list is read again
+// (keeping whatever is being typed). onChange: an event was logged, changed
+// or deleted (the Care card's dates follow).
+type ItemHistoryProps = { itemId: number; refresh?: number; onChange?: () => void };
+
+export default function ItemHistory({ itemId, refresh = 0, onChange }: ItemHistoryProps) {
   const load = useCallback(() => loadEvents(itemId), [itemId]);
   const { state, reload } = useLoad(load);
+  useEffect(() => {
+    if (refresh > 0) void reload();
+  }, [refresh, reload]);
   const [draft, setDraft] = useState<EventDraft>(emptyDraft);
   const [editingId, setEditingId] = useState<number | null>(null);
   // The form is drawn afresh (new key) after each save, so the cost field starts from the draft again.
@@ -61,6 +69,7 @@ export default function ItemHistory({ itemId }: { itemId: number }) {
     try {
       await action();
       await reload();
+      onChange?.();
     } catch (err) {
       setError(errorMessage(err));
     } finally {
