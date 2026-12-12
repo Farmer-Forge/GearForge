@@ -19684,7 +19684,7 @@ What gear needs, and when (spec 2026-11-30): `gear.care_task` (a task for one it
 
 **Interfaces:** Consumes: everything Task 17 produces; `forge.household`, `forge.type`, `forge.item_type`, `forge.item_trait` (`purchase_date`, Task 15), `forge_private.get_default_household_id`; `loadItems`, `loadLocations`, the gear list (Tasks 5, 14, 16). Produces: table `gear.care_task (id, household_id, item_id, type_id, title, instructions, interval_days, starts_on, created_by, created_at, updated_at)`; `gear.item_event.care_task_id`; triggers `gear.check_care_task_household()` and `gear.check_item_event_care_task()` (`23514`); view `gear.care_due (care_task_id, item_id, item_name, item_is_active, title, interval_days, type_id, last_done_on, next_due_on)`; `CareTask`, `CareDue`, `CareDraft`, `DUE_SOON_DAYS`, `addDays`, `isOverdue`, `loadItemCare`, `loadDue`, `loadOverdueItemIds`, `addCareTask`, `updateCareTask`, `deleteCareTask`, `logCareDone`, `intervalLabel`, `inputToDays` (care.ts); `LogCareForm`, `ItemCare({ itemId, typeId, typeName, refresh, onLogged })`, `MaintenancePage` at `/maintenance`; `ItemHistory({ itemId, refresh, onChange })`.
 
-- [ ] **Step 1: Write `gear.care_task`, the task link on events and its rule, `gear.care_due`, and their tests**
+- [x] **Step 1: Write `gear.care_task`, the task link on events and its rule, `gear.care_due`, and their tests**
 
 The table and trigger functions follow `01000`'s rules (the two functions are `security invoker`, with `search_path` empty and no execute for PUBLIC or `anon`; deliberately invoker, not definer, D77), and each trigger fires only when the columns it judges change; `gear.care_due` is `security_invoker`, so row level security decides what it shows, and it marks archived gear rather than leaving it out (D68). Nothing uses them until Step 2.
 
@@ -20059,7 +20059,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 2: Write the Care card, Log it, the Maintenance page, the due badge, and their Design.md and CONTEXT.md entries**
+- [x] **Step 2: Write the Care card, Log it, the Maintenance page, the due badge, and their Design.md and CONTEXT.md entries**
 
 `care.ts` reads and writes care tasks, reads `gear.care_due`, and logs a task done as a maintenance event tied to it. The item page shows the Care card above History, and each card reloads its data when the other changes, keeping whatever is being typed (D71). The Maintenance page and its nav link, and My gear's due badge, read `gear.care_due`.
 
@@ -22062,7 +22062,7 @@ A person's identity shared across Farmer-Forge outdoor apps: display name and th
 _Avoid_: user record, account
 ~~~
 
-- [ ] **Step 3: Verify Task 18**
+- [x] **Step 3: Verify Task 18**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The care check signs in as Pat and Sam, adds care tasks named `CHECK …` to Pat's Rain jacket (one for every Rain gear item), logs them, and deletes all of it at the end. The earlier checks, Task 17's events check among them, are taken again from the plan on `main` and delete what they add; v1.3's details check still fails exactly its one field-list case (D59, D73).
 
@@ -22296,7 +22296,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 18**
+- [x] **Step 4: Commit Task 18**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

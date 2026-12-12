@@ -751,3 +751,51 @@ Reading the diff: it touches only the Files line's files, the four step ticks in
 
 For the person merging: updated_at only moves when an update happens in a later transaction, because the touch trigger is ForgeDB's and uses now(). Suspended people can still read events, as the plan's select policy intends. Neither is a defect. I did not see the worker's activity log.
 RATIFIED: Task 17
+
+## Task 18, call 1
+Step 1: wrote the care_task migration and 02200 test verbatim from task.md (line ranges). Applied the migration with psql. pg_prove (-d "$DATABASE_URL", PGOPTIONS search_path=public,extensions,tests, with 00000 helpers file first in the same run) passes 01000, 02100 and 02200 (93 tests). Afterwards dropped pgtap and the tests schema again; care_task has 0 rows. No app changes.
+
+## Task 18, call 2
+Step 2: wrote care.ts, LogCareForm, ItemCare, ItemHistory, ItemFormPage, MaintenancePage (new dir), App, Nav, GearListPage, Design.md and CONTEXT.md verbatim from task.md (extracted by script). app-check.sh passes (60 page loads, no console errors).
+
+## Task 18, call 3
+Step 3: ran every verify command (extracted to a script). All matched: 13 MATCH, app check passed (60 page loads), pg_prove PASS, 02200 43 tests, /maintenance 3, care check 26 PASS, earlier checks 17/12/16/20/28 and details 27 + its one expected FAIL, 0,0 rows, all greps clean.
+
+## Task 18, call 4
+Step 4: git commit says nothing to commit; the migration, test, src files, Design.md, CONTEXT.md and task.md all appear in git log main..HEAD --stat from the checkpoint commits. Step ticked.
+
+TASK 18 COMPLETE
+
+## Task 18, ratify
+What I ran: Task 18's Step 3 Verify block from task-section.md, run as written from the worktree root. Every line gave its expected result:
+- 13 MATCH (plan-match on all 13 files).
+- app check exit 0, "CONSOLE CHECK PASSED: 60 page loads, no console errors."; all three dev users' crawls reach /maintenance (3).
+- pg_prove on the whole suite: Result: PASS. 02200 has Files=1, Tests=43.
+- No existing migration or test was touched.
+- care check: 26 PASS, exit 0.
+- events, gear, paging, sort and locations checks pass 17, 12, 16, 20 and 28. The details check fails only its one known field-list case (D59).
+- Afterwards gear.care_task and gear.item_event counts are 0,0, and the seed, items, locations, events and weight are unchanged.
+- The private-details, public, source, UI-words, style, service-role, loop/config, task.md-ticks and unlisted-files greps all print only their expected line.
+
+What I tried to break (in psql with tests.authenticate_as, inside transactions I rolled back, and over REST with the real pat and sam tokens; I left nothing behind and the counts are still 0,0):
+- Sam, in another household: reading Pat's care_task, care_due and item_event (sees nothing); adding a task to Pat's household (42501); adding a task for Pat's item (23514); logging Pat's type task on Sam's own gear, or Sam's task on Pat's item (23514); updating or deleting Pat's tasks and events (0 rows).
+- Pat, through the column grants: updating care_task item_id, type_id, household_id or starts_on; inserting with created_by; updating item_event.care_task_id. All refused, "permission denied".
+- Pat, against the trigger: an item task kept in a household the item isn't in; an item task logged on another item; a rain-gear type task logged on the tent; Pat's task logged on Sam's item. All refused with 23514.
+- Anonymous: care_due and care_task are refused (42501).
+- Sam's rain-gear default covers only Sam's rain shell (the view's household condition holds).
+- /maintenance sits inside RequireAuth. Data access stays in src/lib/care.ts, with plain insert, update and delete calls and no upsert.
+
+Break-tests (each applied to the schema inside a transaction, 02200 run in it, then rolled back):
+- Event read widened back to can_read_item: test 41 fails.
+- Event trigger firing on every update: tests 35 and 36 fail.
+- Care task read policy set to true: tests 21, 40 and 42 fail.
+- Household trigger on care_task dropped: test 25 fails.
+So the tests check what they claim.
+
+Diff review: only the files on the Files line changed, plus the four step ticks in ralphloop/task.md and the generated types. No ForgeDB file or earlier migration changed. Nothing was created in public. config.toml and ralphloop/ are untouched apart from the ticks. No .env file or keys are committed, no catch was emptied, and no test was edited. The UI uses the ui components and Design.md tokens. I did not see the activity log's text.
+
+For the person merging (none of these is a defect against the plan):
+(1) addCareTask relies on the household_id default, which is the caller's default household. Someone in two households who opens an item from their non-default household and adds a task "for this item" gets the database's 23514 message. A "for every <Type> item" task made there goes to their own household, so it never shows on that item. This is a limitation, not a hole; the security rules hold.
+(2) As D76 notes, the due badge and the Maintenance page don't page past the API's row limit.
+(3) The type foreign key is on delete restrict, so a type that any household's care task uses can't be deleted by the admin.
+RATIFIED: Task 18

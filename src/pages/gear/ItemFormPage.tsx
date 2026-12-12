@@ -39,6 +39,7 @@ import {
   type TraitDef,
   type Vocabulary,
 } from '../../lib/vocabulary.ts';
+import ItemCare from './ItemCare.tsx';
 import ItemHistory from './ItemHistory.tsx';
 
 // One-line hints at the point of use, by trait key.
@@ -228,6 +229,11 @@ function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProp
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState<number | null>(null);
+  // The Care card and the History card read each other's changes: logging a
+  // task adds an event, and changing an event can move a due date. Each
+  // reloads its data when the other bumps its count; neither is redrawn.
+  const [careRefresh, setCareRefresh] = useState(0);
+  const [historyRefresh, setHistoryRefresh] = useState(0);
 
   const type = vocabulary.types.find((t) => t.id === typeId) ?? null;
   const grouped = new Set(FIELD_GROUPS.flatMap((g) => g.keys));
@@ -371,7 +377,16 @@ function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProp
             </div>
           </Card>
         )}
-        {item && <ItemHistory itemId={item.id} />}
+        {item && (
+          <ItemCare
+            itemId={item.id}
+            typeId={item.typeId}
+            typeName={item.typeName}
+            refresh={careRefresh}
+            onLogged={() => setHistoryRefresh((k) => k + 1)}
+          />
+        )}
+        {item && <ItemHistory itemId={item.id} refresh={historyRefresh} onChange={() => setCareRefresh((k) => k + 1)} />}
       </div>
       {item && (
         <ConfirmDialog
