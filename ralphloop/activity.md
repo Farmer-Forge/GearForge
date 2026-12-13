@@ -864,3 +864,38 @@ Step 3: ran the whole Verify block from the plan. Every result matched: 7 MATCH,
 Step 4: Commit step. git commit has nothing to commit; the migration, test, photos.ts, ItemPhotos.tsx, ItemFormPage.tsx, Design.md and CONTEXT.md all appear in git log main..HEAD --stat from the checkpoint commits. Ticked.
 
 TASK 20 COMPLETE
+
+## Task 20, ratify
+What I ran: every command in Task 20's Step 3 Verify block, as written, from the worktree root (extracted from task-section.md and run in order, cleanup included). Every one gave its expected result:
+- plan-match: 7 MATCH (migration, 02400 test, photos.ts, ItemPhotos.tsx, ItemFormPage.tsx, Design.md, CONTEXT.md).
+- app-check.sh: exit 0, "CONSOLE CHECK PASSED: 62 page loads, no console errors."
+- pg_prove on all tests: Result: PASS. 02400 alone: Files=1, Tests=55.
+- Existing migrations and tests untouched (only two files added under supabase/: the migration and the test). The 21 ForgeDB files are not in the diff.
+- Race command: "race: 2 photos, 1 main; 20 photos; 1 photos, 1 main; 2 photos, 1 main, the one made main; 2 photos, 1 main, the one made main; deadlocks 0". Exact.
+- Photos browser check: 30 PASS, 0 FAIL, exit 0. This covers PNG to JPEG with clear parts white; the EXIF orientation-6 JPEG stored 683x2048, red above blue, with no APP1; captions; make main; delete; the 20 limit; isolation for Sam and anon; and the item kept when Storage fails or silently keeps the files.
+- Earlier checks: events 0/17/0, care 1/25/1 (only the expected "Care comes before History" failure: the headings are now Care|Photos|History, D104), logbook 0/24/0, gear 0/12/0, paging 0/16/0, sort 0/20/0, locations 0/28/0, details 1/27/1 (only its expected field-list failure).
+- Leftovers 0,0,0,0,0. Seed/History/Care/Logbook/data access unchanged. The private-details, public, source, UI-words, style and service-role greps were all clean. Loop and config unchanged, task.md ticks only, no unlisted files.
+
+What I tried to break, through the real REST and Storage APIs with each user's token (pat, sam, admin, which is another household, and anon), on a scratch item in Pat's household:
+- Storage as Pat:
+  - an upsert overwrite of an existing file: refused (no update policy);
+  - a PNG content type: 415;
+  - ".JPG", a leading-zero household id, a path in Sam's household, and Sam's household paired with Pat's item: all 403.
+- Storage as Sam, admin and anon: authenticated GET, sign, sign many, list (item prefix and root), info, public URL (bucket not public), upload, upsert, move, copy and delete were all refused or empty. The file was still there after each delete attempt.
+- Rows as Pat: inserting is_main or created_by is refused by the column grants. A row for item 2 using item 1's path, and a row for Sam's item, are both refused by RLS. Changing item_id or created_at is refused by the grants. Unsetting the main photo gives 23514.
+- Rows as Sam and admin:
+  - select all and select by id return [];
+  - insert gives 42501;
+  - PATCH and DELETE change nothing (the row was checked intact);
+  - rpc make_item_photo_main gives 42501, and delete_item_photo is a no-op;
+  - is_photo_path_mine returns false.
+- Rows as anon: everything 401 (no usage on gear).
+- is_photo_path_mine with an oversized id or a trailing newline returns false, not an error.
+- All photo functions are security invoker (pg_proc), and the bucket is private, 5 MB, image/jpeg only.
+- Cleanup: Pat removed the file through the API and I deleted my scratch items. Final counts are 0 rows, 0 files, 0 RATIFY or CHECK items.
+
+Diff review (git diff main..HEAD, activity.md excluded; I did not see its text): only the seven planned files, the four step ticks in ralphloop/task.md, and the generated database.types.ts, which looks gate-generated. No public-schema objects, no config.toml change, no .env, no URLs or keys, no silenced errors, no edits to existing tests, and no style-rule violations (the raw file <input> is in the plan's given file, which matches byte for byte).
+
+For the person merging, a minor note, not a defect: any authenticated user can call gear.lock_item_photos(any item id) through RPC. Through PostgREST the lock lasts only that one short transaction, so the effect is negligible, and it is how the plan designed the function. As the plan notes, signed URLs (an hour) are bearer links once issued.
+
+RATIFIED: Task 20
