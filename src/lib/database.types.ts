@@ -912,6 +912,47 @@ export type Database = {
         }
         Relationships: []
       }
+      logbook: {
+        Row: {
+          care_task_id: number | null
+          cost: number | null
+          created_at: string | null
+          id: number | null
+          item_id: number | null
+          item_is_active: boolean | null
+          item_name: string | null
+          kind: string | null
+          notes: string | null
+          occurred_on: string | null
+          performed_by: string | null
+          search_text: string | null
+          title: string | null
+          type_name: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "item_event_care_task_id_fkey"
+            columns: ["care_task_id"]
+            isOneToOne: false
+            referencedRelation: "care_due"
+            referencedColumns: ["care_task_id"]
+          },
+          {
+            foreignKeyName: "item_event_care_task_id_fkey"
+            columns: ["care_task_id"]
+            isOneToOne: false
+            referencedRelation: "care_task"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "item_event_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "care_due"
+            referencedColumns: ["item_id"]
+          },
+        ]
+      }
     }
     Functions: {
       admin_add_type: { Args: { p_name: string }; Returns: string }
@@ -1012,6 +1053,31 @@ export type Database = {
           unweighed_count: number
           worn_g: number
         }[]
+      }
+      logbook_entries: {
+        Args: { p_query?: string }
+        Returns: {
+          care_task_id: number | null
+          cost: number | null
+          created_at: string | null
+          id: number | null
+          item_id: number | null
+          item_is_active: boolean | null
+          item_name: string | null
+          kind: string | null
+          notes: string | null
+          occurred_on: string | null
+          performed_by: string | null
+          search_text: string | null
+          title: string | null
+          type_name: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "logbook"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       redeem_invite: { Args: { p_code: string }; Returns: undefined }
       save_item: {

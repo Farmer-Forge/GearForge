@@ -799,3 +799,6 @@ For the person merging (none of these is a defect against the plan):
 (2) As D76 notes, the due badge and the Maintenance page don't page past the API's row limit.
 (3) The type foreign key is on delete restrict, so a type that any household's care task uses can't be deleted by the admin.
 RATIFIED: Task 18
+
+## Task 19, call 1
+Step 1: wrote the logbook migration and supabase/tests/02300_logbook.test.sql verbatim from the plan. Applied the migration with psql. Ran the test in a rolled-back transaction (pgtap and the 00000 helpers loaded inside it, as in earlier tasks): 24/24 ok, nothing left behind. Gear and the view exist now in the local db.

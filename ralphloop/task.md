@@ -22365,7 +22365,7 @@ Every event on the household's gear in one place (spec 2026-12-12): the `gear.lo
 
 **Interfaces:** Consumes: `gear.item_event` with `care_task_id` and its household-only read policy (Tasks 17 and 18, D80); `forge.item`, `forge.item_type` (`is_primary`), `forge.type`; `EVENT_KINDS`, `KIND_LABELS`, `EventKind`, `formatCost` (events.ts), `formatDate`, `todayLocal` (dates.ts), `failOn`, `errorMessage` (errors.ts), `useLoad`; `Alert`, `Badge`, `Button`, `Chip`, `EmptyState`, `GroupHeader`, `Input`, `PageHeader`, `Spinner`. Produces: view `gear.logbook (id, item_id, item_name, item_is_active, type_name, kind, occurred_on, title, notes, cost, performed_by, care_task_id, created_at, search_text)`; function `gear.logbook_entries(p_query text default null) returns setof gear.logbook`; `LogbookFilter`, `LogbookEntry`, `LOGBOOK_PAGE_SIZE`, `EXPORT_BATCH_SIZE`, `EXPORT_STOPPED`, `readLogbookFilter`, `logbookParams`, `loadLogbookPage`, `countLogbook`, `loadAllEntries`, `guardText`, `csvField`, `CSV_HEADER`, `logbookCsv`, `logbookFileName` (logbook.ts); `LogbookPage` at `/logbook`.
 
-- [ ] **Step 1: Write `gear.logbook`, `gear.logbook_entries` and their tests**
+- [x] **Step 1: Write `gear.logbook`, `gear.logbook_entries` and their tests**
 
 The view is `security_invoker` and the function `security invoker`, with `search_path` empty and no execute for PUBLIC or `anon` (`01000`'s rules; not definer, so row level security applies unchanged). No table changes. Nothing uses them until Step 2.
 
