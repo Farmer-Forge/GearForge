@@ -850,3 +850,8 @@ I did not read or see the activity log.
 
 Worth a look by the person merging: the QC items in the browser (the year headings, the CSV opening in a spreadsheet). The formula guard follows the plan: it checks only the first character (=, +, -, @, tab, CR, LF). That is by design, not a defect.
 RATIFIED: Task 19
+
+## Task 20, call 1
+- Step 1: Storage runs (GET /storage/v1/version gave 200). Wrote supabase/migrations/20261212000200_create_item_photo.sql and supabase/tests/02400_item_photo.test.sql verbatim from the plan (extracted from task.md). Applied the migration to the local DB with psql -v ON_ERROR_STOP=1 -1 with no errors.
+- pgTAP isn't installed locally, so I ran the test with throwaway stub assertion functions (since dropped): 55 of 55 ok, 0 NOT OK, rolled back. The gate's `supabase test db` is the real run.
+- The local DB keeps the applied migration (table, bucket, policies); the gate's db reset rebuilds it.
