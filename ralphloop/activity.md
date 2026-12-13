@@ -866,3 +866,46 @@ RATIFIED: Task 19
 ## Task 20, call 4
 - Step 4: git commit has nothing to commit; the migration, test, src files, Design.md and CONTEXT.md are all in the checkpoint commits (git log main..HEAD --stat). Ticked the step.
 TASK 20 COMPLETE
+
+## Task 20, ratify
+What I ran: Step 3's entire Verify block, taken word for word from /ratify-input/task-section.md and run from the worktree root. All 19 commands gave exactly their expected results:
+- 7 MATCH (plan-match against the merge base d452561).
+- app check exit 0, "CONSOLE CHECK PASSED: 62 page loads, no console errors".
+- pg_prove on the whole suite: Result: PASS. 02400 alone: Files=1, Tests=55.
+- Existing migrations and tests untouched.
+- Race line: "race: 2 photos, 1 main; 20 photos; 1 photos, 1 main; 2 photos, 1 main, the one made main; 2 photos, 1 main, the one made main; deadlocks 0".
+- Photos check: 30 PASS, 0 FAIL, exit 0.
+- Earlier checks: events 17/0, care 25/1 (the expected heading-order FAIL, D104), logbook 24/0, gear 12/0, paging 16/0, sort 20/0, locations 28/0, details 27/1 (the expected field-list FAIL).
+- 0,0,0,0,0 left behind.
+- SEED HISTORY CARE LOGBOOK AND DATA ACCESS UNCHANGED.
+- Every grep came back clean: private details, public, source, UI words, style, service role.
+- LOOP AND CONFIG UNCHANGED. task.md changes only its four ticks. No unlisted files.
+
+What I tried to break, through the REST and Storage APIs with real tokens. Pat (household 2), Sam (household 3) and anon all ran against a RATIFY item that Pat created:
+- Storage writes:
+  - Pat's own upload worked. A re-upload over it (x-upsert) and a PUT overwrite were refused, because there is no update policy.
+  - Sam was refused uploading into Pat's folder, and so was Sam using Pat's item id under Sam's household id. Anon was refused too.
+  - Pat was refused for a PNG content type (415) and for paths with a leading zero, an extra segment, a ".JPG" extension, or no household segment.
+- Row writes:
+  - Pat inserting with is_main or created_by was refused (42501, column grants). Pat updating storage_path or item_id was refused (42501). Unsetting the main photo gave 23514, and a 201-character caption gave 23514.
+  - Sam inserting a row against Pat's item was refused (42501).
+  - Sam's PATCH and DELETE on Pat's row matched nothing.
+  - Sam's rpc make_item_photo_main gave 42501. Sam's rpc delete_item_photo was a silent no-op, and the row survived.
+  - Anon was refused the schema (401).
+- Reads:
+  - Sam's and anon's reads of the rows came back empty or refused.
+  - is_photo_path_mine was false for Sam on Pat's path, and false for an id past int, with no error.
+  - Sam's and anon's downloads, a public URL, Sam's signing, and Sam's list (on the folder and on the root) all failed or came back empty.
+- File moves and deletes:
+  - Sam copying Pat's file into Sam's household was refused, and so was Pat moving their own file.
+  - Sam's delete of Pat's file left it in place.
+
+Afterwards I deleted Pat's file and the item. The database is left at 0 photo rows, 0 bucket objects and 0 CHECK or RATIFY items.
+
+Diff review: the change covers only the seven listed files, plus task.md ticks and the generated types. Nothing in public, no change to ForgeDB or to existing migrations or tests, no edit to config.toml or ralphloop/, no .env file, and no URLs or keys in the source. No catch is emptied or console silenced; the two catches in ItemPhotos.tsx show an error message. All UI comes from src/components/ui with gray tokens, and every file matches the plan byte for byte. I did not see the activity log's text.
+
+For the person merging:
+- gear.lock_item_photos is executable by any authenticated user for any item id. It only takes a transaction-scoped advisory lock, so the worst case is a short wait for one request, and the plan specifies it that way.
+- removeItemPhotoFiles lists at most 1000 names in the item's folder, which is ample at 20 photos per item.
+- The two expected FAILs in the older checks are by design (D59/D73, D104).
+RATIFIED: Task 20
