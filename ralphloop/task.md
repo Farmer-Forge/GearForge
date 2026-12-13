@@ -22524,7 +22524,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 2: Write the Logbook page, its data access, its route and nav link, and their Design.md and CONTEXT.md entries**
+- [x] **Step 2: Write the Logbook page, its data access, its route and nav link, and their Design.md and CONTEXT.md entries**
 
 Every logbook read goes through `entriesQuery` in `src/lib/logbook.ts` (Global Constraints 17): the count, each page of 100 and each export batch apply the same search, kind, order and range. The page keeps the kind and the search in the address, like My gear's filter. `App.tsx` gains one route and `Nav.tsx` one link, after Maintenance; `Design.md` gains the Logbook section and the link, and `CONTEXT.md` the word **Logbook**.
 

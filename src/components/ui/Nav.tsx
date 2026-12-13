@@ -7,6 +7,7 @@ const LINKS = [
   { to: '/trips', label: 'Trips' },
   { to: '/locations', label: 'Locations' },
   { to: '/maintenance', label: 'Maintenance' },
+  { to: '/logbook', label: 'Logbook' },
   { to: '/profile', label: 'Profile' },
 ];
 

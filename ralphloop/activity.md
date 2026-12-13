@@ -802,3 +802,6 @@ RATIFIED: Task 18
 
 ## Task 19, call 1
 Step 1: wrote the logbook migration and supabase/tests/02300_logbook.test.sql verbatim from the plan. Applied the migration with psql. Ran the test in a rolled-back transaction (pgtap and the 00000 helpers loaded inside it, as in earlier tasks): 24/24 ok, nothing left behind. Gear and the view exist now in the local db.
+
+## Task 19, call 2
+Step 2: wrote src/lib/logbook.ts, src/pages/logbook/LogbookPage.tsx, App.tsx, Nav.tsx, Design.md and CONTEXT.md verbatim from the plan (extracted with awk; no python here). Ran bash ralphloop/app-check.sh: lint, typecheck, build pass; console check passed, 62 page loads, /logbook crawled for all three users.
