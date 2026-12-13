@@ -853,3 +853,6 @@ RATIFIED: Task 19
 
 ## Task 20, call 1
 Step 1: Storage /storage/v1/version gave 200. Wrote the migration 20261212000200_create_item_photo.sql and test 02400_item_photo.test.sql, extracted byte for byte from the plan's blocks with the same awk the Verify step uses. Applied the migration with psql; pg_prove on all 32 files: PASS (753 tests); 02400 alone gives 55 tests. Note: pgTAP is only created by test 00000, so pg_prove on one file needs 00000 run first (or run them all together). The bucket item-photos exists, private.
+
+## Task 20, call 2
+Step 2: Wrote photos.ts, ItemPhotos.tsx, ItemFormPage.tsx, Design.md and CONTEXT.md, extracted byte for byte from the plan's blocks. Diffs against main are small and additive. bash ralphloop/app-check.sh passes (lint, typecheck, build, CONSOLE CHECK PASSED: 62 page loads). I have not browser-tested the upload flow itself; Step 3 covers that.

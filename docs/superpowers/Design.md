@@ -253,6 +253,26 @@ form:     Group heading outside the form (as in Event history): "Add a care task
 
 **The Maintenance page** (`/maintenance`): an h2 section per group, **Overdue** then **Due in the next 30 days**, each a Table: Gear (a link), Care task, Due (overdue in text-warning-700 font-medium), Last done, and Log it. Nothing due: an Empty state.
 
+### Photos (on a gear item's page)
+
+The Photos card sits between the Care card and the History card (v1.7):
+
+```
+title:    h2, Section title: "Photos"; then Add photos (Button secondary; "Uploading…" and disabled while it works;
+          disabled once the item holds 20), with a hidden file input, aria-label "Choose photos" (JPEG, PNG or WebP, several at once)
+full:     text-sm text-gray-500 "An item holds up to 20 photos."
+list:     ul flex flex-wrap items-start gap-3, aria-label "Photos"; each li aria-label "Main photo: <caption>" or "Photo: <caption>"
+  main:   first, w-full max-w-xs; img w-full rounded border border-gray-200
+  others: newest first, w-24; img h-24 w-24 rounded border border-gray-200 object-cover
+  missing: text-sm text-gray-500 "This photo's file is missing." in place of the img
+  caption: text-sm text-gray-700; the img's alt is the caption, else "Main photo" or "Photo"
+  actions: Make main (not on the main photo), Edit caption (not on a missing file), Delete (Button ghost, aria-label "<action>: <li label>", "Delete <li label>")
+caption:  an inline form, aria-label "Edit the caption": Input "Caption" (up to 200 characters), Save caption (primary), Cancel (ghost)
+none:     text-sm text-gray-500 "No photos yet."
+```
+
+Each file is turned into a JPEG of at most 2,048 px on its longer side, upright and without its EXIF, before it is uploaded, one at a time (`src/lib/photos.ts`). A file that can't be added is named in an Alert, warning; once the item holds 20, the rest are skipped and counted there. Delete asks first (Confirm dialog); deleting the main photo makes the newest other photo the main one. Deleting the item deletes its photos' files first.
+
 ### Logbook (the Logbook page)
 
 The Logbook page (`/logbook`, v1.6): every event on the household's gear, newest first, laid out like Event history:

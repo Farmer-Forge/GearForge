@@ -24359,7 +24359,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 2: Write the Photos card, its data access, the item delete change, and their Design.md and CONTEXT.md entries**
+- [x] **Step 2: Write the Photos card, its data access, the item delete change, and their Design.md and CONTEXT.md entries**
 
 Every photo read and write goes through `src/lib/photos.ts` (Global Constraints 17). A file is uploaded before its row is added (and removed again if the row is refused), and removed before its row is deleted; `ItemFormPage` removes the item's files before it deletes the item, and stops with the message if that fails. The card converts each file in the browser (`createImageBitmap` with the EXIF orientation applied, then a canvas, then `toBlob` as JPEG), which keeps no EXIF.
 
