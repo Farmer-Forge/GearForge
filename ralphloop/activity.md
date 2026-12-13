@@ -859,3 +859,8 @@ Step 2: Wrote photos.ts, ItemPhotos.tsx, ItemFormPage.tsx, Design.md and CONTEXT
 
 ## Task 20, call 3
 Step 3: ran the whole Verify block from the plan. Every result matched: 7 MATCH, app-check exit 0 (62 page loads, no console errors), pg_prove PASS (02400: 55 tests), race line as expected, photos check 30 PASS 0 FAIL, earlier checks 17/25+1/24/12/16/20/28/27+1 (the two expected failures only), database left at 0,0,0,0,0, all greps clean, loop/config unchanged.
+
+## Task 20, call 4
+Step 4: Commit step. git commit has nothing to commit; the migration, test, photos.ts, ItemPhotos.tsx, ItemFormPage.tsx, Design.md and CONTEXT.md all appear in git log main..HEAD --stat from the checkpoint commits. Ticked.
+
+TASK 20 COMPLETE
