@@ -1,4 +1,4 @@
-# GearForge Implementation Plan (v1, v1.1, v1.2, v1.3, v1.4, v1.5, then v1.6)
+# GearForge Implementation Plan (v1, v1.1, v1.2, v1.3, v1.4, v1.5, v1.6, then v1.7)
 
 > For the loop: `doloop.sh` makes one worker call per unchecked step, in order, inside Task N's own worktree, and opens one PR per task after the gate has passed after every ticked step and ratify has written `RATIFIED: Task N`. The gate is `supabase db reset` and `supabase test db`, the dev seed, `supabase gen types` into `src/lib/database.types.ts`, then `ralphloop/app-check.sh` (lint, typecheck, `vite build`, and a headless Chromium crawl of the build that fails on any console error). Task 1 is manual infrastructure, checked off by hand; `doloop.sh` refuses it. **Tasks 2 and 3 run with `doloop.sh` only, one at a time, and Task 3 by hand with `ralphloop/ratify-proof.md` (ratify's proof run); `chain.sh` starts at Task 4,** because it has no way to stop before Task 3. **ForgeDB v0.2.0's files land on `main` after Task 3 merges and before Task 4 starts, never while a task is open** (decisions file, D1). Task 4 Step 1 blocks if the proof isn't recorded (and says how to recover), or if ForgeDB v0.2.0's files aren't on `main` byte for byte.
 > **v1.1, the second iteration (Tasks 9 to 13):** Tasks 1 to 8 are done and merged; `doloop.sh` and `chain.sh` start at Task 9, the first task with an unticked step. `chain.sh` may run Tasks 9 to 13 unattended. Task 9 is the database (invites, the beta gate on first-time setup, suspend, the admin functions); Task 10 the invite-only setup and the paused page; Task 11 the admin area; Task 12 paging through gear; Task 13 the README and a full regression pass. Between Task 9 and Task 10 merging, first-time setup on `main` doesn't work (the client insert is gone and the app doesn't call `gear.redeem_invite` yet); nobody sets up during the chain. Decisions: `docs/superpowers/reviews/2026-11-21-architect-decisions.md`.
@@ -7,7 +7,8 @@
 > **v1.4, the fifth iteration (Task 16):** Tasks 1 to 15 are done and merged; `doloop.sh` starts at Task 16, the first task with an unticked step, and runs it on its own (the planner merges it). Task 16 adds storage locations: a location is a collection of a new type `location`, nested like any collection, and an item's location is its one `item_collection` link to one, so ForgeDB doesn't change. A Locations page, a Location picker on the gear form and a Location column on My gear use two new `security invoker` functions. Decisions: `docs/superpowers/reviews/2026-11-28-architect-decisions.md`.
 > **v1.5, the sixth iteration (Tasks 17 and 18):** Tasks 1 to 16 are done and merged; `doloop.sh` runs Tasks 17 and 18 one at a time; each `RATIFIED` task's PR is merged by the planner after their check and a Codex gate `APPROVE` (Shawn, 2026-12-12: every merge needs one), so `chain.sh`'s auto-merge isn't used. Task 17 is the event log (`gear.item_event`, a History card on a gear item's page); Task 18 is care tasks (`gear.care_task`, the `gear.care_due` view, a Care card, a Maintenance page and a due badge on My gear). Both are GearForge-only tables in `gear`; ForgeDB doesn't change. Decisions: `docs/superpowers/reviews/2026-11-30-architect-decisions.md`.
 > **v1.6, the seventh iteration (Task 19):** Tasks 1 to 18 are done and merged; `doloop.sh` runs Task 19 on its own, and its `RATIFIED` PR is merged by the planner after their check and a Codex gate `APPROVE` (Shawn, 2026-12-12), so `chain.sh` isn't used. Task 19 is the logbook: a `security_invoker` view `gear.logbook` and a `security invoker` search function `gear.logbook_entries` over the event log, a Logbook page, and a CSV export. No table changes; ForgeDB doesn't change. Decisions: `docs/superpowers/reviews/2026-12-12-architect-decisions.md`.
-> Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding), and for v1.1 `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (binding), and for v1.2 `docs/superpowers/specs/2026-11-26-gearforge-gear-sort-design.md` (binding), and for v1.3 `docs/superpowers/specs/2026-11-27-gearforge-gear-details-design.md` (binding), and for v1.4 `docs/superpowers/specs/2026-11-28-gearforge-storage-locations-design.md` (binding), and for v1.5 `docs/superpowers/specs/2026-11-30-gearforge-maintenance-design.md` (binding), and for v1.6 `docs/superpowers/specs/2026-12-12-gearforge-logbook-design.md` (binding). Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
+> **v1.7, the eighth iteration (Task 20):** Tasks 1 to 19 are done and merged; `doloop.sh` runs Task 20 on its own, merged the same way as Task 19 (the planner's check and a Codex gate `APPROVE`). Task 20 is photos of gear: a table `gear.item_photo`, a private Storage bucket `item-photos` with its storage policies, a Photos card on a gear item's page, and the item's files removed before the item is deleted. It is the first task to use Storage; the loop server's stack runs the Storage service, and Step 1 checks it first. ForgeDB doesn't change. Decisions: `docs/superpowers/reviews/2026-12-12-architect-decisions.md` (D92 on).
+> Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding), and for v1.1 `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (binding), and for v1.2 `docs/superpowers/specs/2026-11-26-gearforge-gear-sort-design.md` (binding), and for v1.3 `docs/superpowers/specs/2026-11-27-gearforge-gear-details-design.md` (binding), and for v1.4 `docs/superpowers/specs/2026-11-28-gearforge-storage-locations-design.md` (binding), and for v1.5 `docs/superpowers/specs/2026-11-30-gearforge-maintenance-design.md` (binding), and for v1.6 `docs/superpowers/specs/2026-12-12-gearforge-logbook-design.md` (binding), and for v1.7 `docs/superpowers/specs/2026-12-12-gearforge-photos-design.md` (binding). Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
 
 **Goal:** Build GearForge v1 on ForgeDB v0.2.0: sign-in and first-time setup, a gear list, kits, and trips with check-off and weights, in a dense React and TypeScript app over Supabase. Everything app-specific lives in the `gear` schema and the app; ForgeDB's files stay byte for byte, and nothing goes in `public`.
 
@@ -23,6 +24,8 @@
 
 **Goal (v1.6):** Read every piece of gear's history in one place, newest first, narrowed by kind or a search, and take it away as a CSV file that a spreadsheet opens cleanly and safely.
 
+**Goal (v1.7):** Keep photos of each piece of gear (a main photo, and up to 20 in all, with captions), private to the household, upright and without their location data.
+
 ## Global Constraints
 
 1. **Read first.** Every SQL step: `forge/db-conventions.md` (with its GearForge additions) and the spec (v1.1 tasks: both specs). Every UI step: `docs/superpowers/style-task.md` and `docs/superpowers/Design.md`. All UI copy uses `CONTEXT.md`'s words: gear, item, type, kit, trip, list entry, quantity, worn, consumable, archived, ticked, tick all, base weight. The UI never says "household" or "collection" (the UI-words grep, rule 11).
@@ -34,9 +37,9 @@
 4. **Tests are never weakened.** Never edit, rename or delete an existing file in `supabase/tests/`, never lower a `plan(n)`, never change an expected value. A task's own new test files are written exactly as given, once. **The one exception (v1.1, decisions file D1 and D26):** Task 9 replaces four of GearForge's own tests with the full versions it gives: `01000_gear_conventions.test.sql` (test 9 names the only gear functions that may be `security definer`, and new tests 16 to 19 hold those to their checks and grants; 15 tests become 19), `01100_profile_setting.test.sql` (test 4 becomes "a person cannot insert their own setting", because setup now goes through `gear.redeem_invite`; the owner makes the fixture rows; still 19 tests, and tests 12 and 13 unchanged), and `01300_list_contents.test.sql` and `01400_save_item.test.sql` (one fixture statement each, which sets their two users up, because the gear functions now refuse anyone not set up; no assertion changes). Writing them is not a broken rule: don't log `BLOCKED:` for it, and ratify must not reject it, as long as plan-match prints `MATCH` for all four. No other existing test file may change, and these four never change again. **The v1.3 exception (decisions file, D46):** Task 15 replaces two more of GearForge's own tests with the full versions it gives, because each asserted that a type offers exactly the four standard fields: `01200_gear_vocabulary.test.sql` (test 4 now looks only at sort orders 1 to 4) and `01700_admin_types.test.sql` (test 3 expects the 11 fields a new type now gets). Each changes in that one assertion and its header comment, and keeps its `plan()` count (6 and 17). The same rules apply: plan-match must print `MATCH` for both, don't log `BLOCKED:` for writing them, ratify must not reject them, and no other existing test may change.
 5. **Migrations are applied by the gate, not by hand.** Workers have `psql` and `pg_prove` but no Supabase CLI and no Docker. To check a migration a step has just written, apply only that file inside a transaction that rolls back (`{ echo 'begin;'; cat <file>; echo 'rollback;'; } | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q`). After the gate, `$DATABASE_URL` holds this branch's migrations plus the seed; Verify steps read it and undo what they change.
 6. **Order, and the generated types.** Inside a task: migrations first, then the tests that need them, because the gate runs `supabase test db` after every step. `src/lib/database.types.ts` is written by the gate (`supabase gen types typescript --local --schema public,forge,gear`) after every ticked step, and committed with the checkpoint: **never create or edit it.** Its types for a new table or function appear only after the gate has run on the step that creates it, so app code that uses them comes in a later step (this plan is ordered that way).
-7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open. **v1.1:** `main` now has ForgeDB **v0.2.1** (tag `v0.2.1`, commit `e5b9203`: v0.2.0 plus `20261116000400_make_is_current_user_admin_use_is_app_admin.sql` and test `00800`), 32 files; Tasks 9 and 13 check their sha256 values (counts 15 and 17). v1.1 migrations start at `20261121000100`, its tests at `01500`. **v1.3:** its migration is `20261127000100`, its test `01900`. **v1.4:** its migration is `20261128000100`, its test `02000`. **v1.5:** Task 17's migration is `20261130000100` and test `02100`; Task 18's are `20261130000200` and `02200`. **v1.6:** Task 19's migration is `20261212000100` and its test `02300`.
+7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open. **v1.1:** `main` now has ForgeDB **v0.2.1** (tag `v0.2.1`, commit `e5b9203`: v0.2.0 plus `20261116000400_make_is_current_user_admin_use_is_app_admin.sql` and test `00800`), 32 files; Tasks 9 and 13 check their sha256 values (counts 15 and 17). v1.1 migrations start at `20261121000100`, its tests at `01500`. **v1.3:** its migration is `20261127000100`, its test `01900`. **v1.4:** its migration is `20261128000100`, its test `02000`. **v1.5:** Task 17's migration is `20261130000100` and test `02100`; Task 18's are `20261130000200` and `02200`. **v1.6:** Task 19's migration is `20261212000100` and its test `02300`. **v1.7:** Task 20's migration is `20261212000200` and its test `02400`.
 8. **Never touch** `supabase/config.toml` (the gate refuses a changed one), anything under `ralphloop/` except ticking boxes in `ralphloop/task.md` and appending to `ralphloop/activity.md`, `src/lib/database.types.ts`, any `.env` file, or any hosted Supabase project. Never call `mcp__claude_ai_Supabase__*` tools, `supabase link`, `db push` or `functions deploy`. **`npm install` runs exactly once, in Task 2 Step 1**, where it writes `package-lock.json`; after that, `package.json` changes only where a step gives it, and nobody adds a package.
-9. **Errors the model raises:** access refused is `42501`; an integrity rule broken (a kit inside itself, a bad `weight_unit`, a quantity under 1) is `23514`; vocabulary in use is `23503`; a bad argument to a check-off function is `22023`. Tests assert these codes. The app shows a plain sentence for the cycle case (`23514` from "+ Kit") and the database's message otherwise. **v1.1:** an admin function called by anyone but an app admin, a suspended caller of a gear function, a caller who never finished setup, an invite that is missing, used or revoked, and an admin changing their own admin or suspended flag are all `42501`; removing the last admin, suspending an admin and making a suspended person an admin are `23514`; a bad argument to an admin function (an unknown person or type, a blank name) is `22023`; a type key already taken is `23505`. Setup shows the invite-only message for `42501`. **v1.6:** `gear.logbook_entries` only reads, and refuses no one `gear.item_event`'s read rule lets in: a suspended or never-set-up member reads their household's entries there as they can through `gear.item_event` (D91).
+9. **Errors the model raises:** access refused is `42501`; an integrity rule broken (a kit inside itself, a bad `weight_unit`, a quantity under 1) is `23514`; vocabulary in use is `23503`; a bad argument to a check-off function is `22023`. Tests assert these codes. The app shows a plain sentence for the cycle case (`23514` from "+ Kit") and the database's message otherwise. **v1.1:** an admin function called by anyone but an app admin, a suspended caller of a gear function, a caller who never finished setup, an invite that is missing, used or revoked, and an admin changing their own admin or suspended flag are all `42501`; removing the last admin, suspending an admin and making a suspended person an admin are `23514`; a bad argument to an admin function (an unknown person or type, a blank name) is `22023`; a type key already taken is `23505`. Setup shows the invite-only message for `42501`. **v1.6:** `gear.logbook_entries` only reads, and refuses no one `gear.item_event`'s read rule lets in: a suspended or never-set-up member reads their household's entries there as they can through `gear.item_event` (D91). **v1.7:** a 21st photo, and unsetting the main photo, are `23514`; adding a photo row or uploading a file outside the caller's household, at a path of the wrong shape, or as a suspended or never-set-up member is `42501` (from row level security, or a 4xx from the Storage API); their updates and deletes raise nothing and change no row (row level security hides the rows from them); such a member still reads the household's photos (D91).
 10. **Verification hygiene.** pgTAP files create their own users with `tests.create_user()` inside a transaction that rolls back, name their rows `TEST …`, look vocabulary up by key, and sort text with `collate "C"`; nothing a test creates survives it, and no test depends on seed rows. The browser checks in Verify are written to `/tmp/gf-checks/` (never into the repository), sign in as the seed's dev users, start and stop their own server (`ralphloop/serve-spa.mjs`), and undo every change they make; each ends with one `PASS`/`FAIL` line per case and exits 0 only if every case passes.
 11. **Verify compares with the merge base, and every command line stands alone.** Every Verify compares the worktree with `git merge-base main HEAD` (where the task branched), never with `main`'s current tip, so a change landing on `main` mid-task breaks nothing. Each command line in a Verify block runs on its own (anything it needs, like `plan_match` or a token, is defined on that line); files written to `/tmp` by an earlier line are reused. Every Verify also checks that the task changed only the files its **Files** line lists, plus its own boxes in `ralphloop/task.md` (and nothing else in that file), `ralphloop/activity.md` and the generated types. **The greps:** each Verify repeats the ones that apply, word for word, and each must give exactly its `# expect:` line:
     ```bash
@@ -61,7 +64,7 @@
 14. **Every command finishes on its own.** Wrap anything that could hang in `timeout`. Run nothing that listens or waits for input: no `vite` dev server, no `npm run dev`, no `tail -f`.
 15. **Tick only your own step.** When you check off a step, change only that step's own line in `ralphloop/task.md`, in the current task's section. Every step line in this file is unique, so never use a replace-all edit or a `sed` that could match another line.
 16. **The app's contract with the loop.** `package.json` has the scripts `lint`, `typecheck` and `build`. Vite reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from `.env.local`, which `app-check.sh` and `review.sh` write and git ignores. The sign-in page is `/sign-in`, and supabase-js keeps its session in its default storage. The console check crawls `<a href>` links from `/`, signed out and as each dev user, and fails on any console error, so: navigation is always a link (`ButtonLink` or react-router's `Link`, never a button that calls `navigate()` to reach a page); sign-out is a Button labelled "Sign out"; reads by id use `.maybeSingle()` (`.single()` on no rows is an HTTP 406, which the browser logs as an error); and nothing selects `*` from `public.profile` (`is_admin` is hidden, so it is refused). **v1.1:** the admin pages are reached by links only (Nav's Admin link, for admins, then three ButtonLinks on `/admin`), so the admin's crawl reaches all four; Pat's and Sam's crawls never see `/admin`.
-17. **Where data access lives.** Every Supabase call is in `src/lib/*.ts` or `src/auth/*.ts`; pages and components call those functions. List entries, worn settings and trip dates are written with insert, update or delete, **never an upsert**: ForgeDB grants no update on key columns, and an API upsert updates every column it sends. Ticks go through `forge.set_item_checked`, one row at a time; nothing calls `forge.set_collection_checked` (spec section 7). An item is saved with one call to `gear.save_item` (Task 4), which writes its name, type and trait values in one transaction under the caller's row level security. **v1.1:** first-time setup is one call to `gear.redeem_invite` (never an insert into `gear.profile_setting`), and the admin pages call only the `gear.admin_*` functions, all from `src/lib/admin.ts`. **v1.4:** the gear form saves an item with one call to `gear.save_item_with_location` (Task 16), which calls `gear.save_item` and sets the item's one location in the same transaction; locations are added, renamed and moved with `gear.save_location`, and deleted directly, like kits; all from `src/lib/locations.ts` and `src/lib/items.ts`. **v1.5:** events and care tasks are written with plain inserts, updates and deletes on `gear.item_event` and `gear.care_task` (row level security decides), and what's due is read from `gear.care_due`; all from `src/lib/events.ts` and `src/lib/care.ts`. **v1.6:** the logbook is read only through `gear.logbook_entries`, with the kind filter, the order and the range applied to its result by one helper (`entriesQuery`) in `src/lib/logbook.ts`; nothing writes through it.
+17. **Where data access lives.** Every Supabase call is in `src/lib/*.ts` or `src/auth/*.ts`; pages and components call those functions. List entries, worn settings and trip dates are written with insert, update or delete, **never an upsert**: ForgeDB grants no update on key columns, and an API upsert updates every column it sends. Ticks go through `forge.set_item_checked`, one row at a time; nothing calls `forge.set_collection_checked` (spec section 7). An item is saved with one call to `gear.save_item` (Task 4), which writes its name, type and trait values in one transaction under the caller's row level security. **v1.1:** first-time setup is one call to `gear.redeem_invite` (never an insert into `gear.profile_setting`), and the admin pages call only the `gear.admin_*` functions, all from `src/lib/admin.ts`. **v1.4:** the gear form saves an item with one call to `gear.save_item_with_location` (Task 16), which calls `gear.save_item` and sets the item's one location in the same transaction; locations are added, renamed and moved with `gear.save_location`, and deleted directly, like kits; all from `src/lib/locations.ts` and `src/lib/items.ts`. **v1.5:** events and care tasks are written with plain inserts, updates and deletes on `gear.item_event` and `gear.care_task` (row level security decides), and what's due is read from `gear.care_due`; all from `src/lib/events.ts` and `src/lib/care.ts`. **v1.6:** the logbook is read only through `gear.logbook_entries`, with the kind filter, the order and the range applied to its result by one helper (`entriesQuery`) in `src/lib/logbook.ts`; nothing writes through it. **v1.7:** photos are added with plain inserts and captioned with plain updates on `gear.item_photo`, and made main or deleted through `gear.make_item_photo_main` and `gear.delete_item_photo`, which take the item's lock before any row (row level security and the triggers decide), and their files through `supabase.storage` (the bucket's policies decide); all from `src/lib/photos.ts`. A file is always uploaded before its row is added and removed before its row or its item is deleted.
 18. **v1.1: definer functions, and no service role.** A `gear` function may be `security definer` only if `01000` test 9 names it; each admin one starts with `forge_private.is_app_admin()` and then the suspended check, before anything else (`01000` tests 16 and 17), and `execute` goes to `authenticated` only. Nothing uses Supabase's service role: no `service_role` key and no `auth.admin` call anywhere in `src/` (the service-role grep in each v1.1 Verify). The admin sees counts, dates, flags, emails and display names, never an item, kit or trip name (`01800`).
 
 ## Review Focus
@@ -96,6 +99,8 @@
 25. **Another household's history or care, a task logged on the wrong gear, or a due date that lies (Tasks 17 and 18):** `gear.item_event` and `gear.care_task` are behind row level security (read: members of the item's or task's household only, so a person one of its collections is shared with sees the item but none of its events, tasks or due dates: Task 18 narrows Task 17's event read rule, D80, `02200` 39 to 42; write: members of the household, set up and not suspended), with column grants that keep an event on its item and a task on its item or type (`02100` 1 to 24; `02200` 1 to 7, 21 to 27, 31 to 34, 38). A trigger refuses an event tied to a task that doesn't cover its item, in the task's household (`02200` 14 to 16, 26, 30), firing only when that link is made, so an event stays editable after its item changes type and a cascade clearing its author goes through (35, 36); another keeps an item's task in the item's household (25). `gear.care_due` is `security_invoker`, covers items of the task's type in the task's household only (29, with Pat in two households), marks archived gear (12), and counts from the last time done, else the purchase date, else the day the task starts in the person's own calendar (8 to 11). Break-tested: a read policy of `true`, a missing household check, ignoring suspend, an updatable `item_id`, no task rule, no household rule, archived gear due, the purchase date ignored, a type task covering any type, the task rule firing on every update, the household conditions dropped, `starts_on` ignored and the read policies widened back to `can_read_item` (`02200` 40 to 42) each fail 1 to 3 tests; in the browser, newest-first broken, the form open while saving, Log it untied, History not refreshing Care, the Care card redrawn instead of reloaded, and a badge on due-soon gear each fail their cases.
 
 26. **Another household's entries in the logbook or its file, a search that acts as a pattern, or a CSV that runs a formula or stops short (Task 19):** `gear.logbook` is `security_invoker` and `gear.logbook_entries` is `security invoker`, so D80's household-only read rule holds: Sam's logbook and search hold none of Pat's, and Vic, shared a kit of Pat's, sees the pack but no entry, through the view or the function (`02300` 18 to 21, 24); `anon` can do neither (22). The search is `strpos` on the lower-case text, never `like`, so `%`, `_`, `\` and `*` match only themselves (12 to 15), and the fields are joined by a line break, so it never runs from one field into the next (16). In the browser, the logbook check compares a whole CSV byte for byte (the BOM; the guard on `=`, `+`, `-`, `@`, tab, CR and LF in text cells, applied before the quoting; a cost never guarded; `\r\n`). It exports 1,205 entries in batches, and the file is still whole when the server sends 500 rows a request. An empty batch stops the export with an error and no file. Like `gear.item_event`'s read rule, the function doesn't refuse a suspended or never-set-up member (D91): it gives them nothing that rule doesn't. Break-tested: the view not `security_invoker`, the function `security definer`, `ilike`, a space between the fields, `anon` allowed, an inner join on the type, no lower-casing, no trimming and the event read rule widened back each fail 1 to 4 tests; in the browser, batches counted instead of rows, a partial file allowed, quoting before the guard, no guard on a line feed, no BOM, bare `\n`, oldest first, pages of 50, exporting only the loaded entries, the kind kept out of the address, no "Preparing…" and the search never sent each fail their cases.
+
+27. **Another household's photos, a file at a path the policies can't parse, a photo that keeps where it was taken, or an item with 21 photos or two main ones (Task 20):** `gear.item_photo`'s rows and the `item-photos` bucket's files are household-only (D80): `gear.is_photo_path_mine` accepts only `<household_id>/<item_id>/<uuid>.jpg` naming an item of a household the caller belongs to, and returns false, never an error, for anything else (`02400`: malformed paths, a leading zero, ids past `int`, another household's item). The insert policy also requires the path's item to be the row's. Writes need a member who is set up and not suspended; reads don't (D91). There is no update policy on files, and the bucket is private, 5 MB, JPEG only. The triggers take a per-item advisory lock before they count or pick the main photo: the race command in Task 20's Verify adds two photos at once and ends with one main photo and 20, not 21 (without the lock: one photo refused, and 21); when the main photo and the newest other photo are deleted at once, the delete trigger tries again until the last photo is main (without the retry: no main photo); and Make main and Delete go through `gear.make_item_photo_main` and `gear.delete_item_photo`, which take the lock before any row, so a delete of the main photo and a make main queue instead of deadlocking (without the lock first, either way round: `deadlocks 1`). In the browser, the photos check uploads a PNG and a 3000x1000 JPEG carrying an EXIF block with GPS and orientation 6, and reads the stored files back: JPEGs, upright (683x2048, red above blue), with no APP1 segment. Sam and anon can't read, sign, list, upload or delete Pat's files, or see the rows, through the Storage and REST APIs; a failed file removal keeps the item, and so does a Storage that reports success but keeps the files (the item's folder is listed afterwards). Break-tested: see Task 20's notes.
 
 ## Task 1: Manual infrastructure (done by hand, before the loop)
 
@@ -23865,3 +23870,2302 @@ git commit -m "Task 19: The logbook"
 **Task boundaries.** One task: the view and function are used only by the page, and Step 1 leaves a working app. No ratify proof run: no existing grant, policy or definer function changes; the view and function follow `01000`'s rules.
 
 **Order check.** Tasks 17 and 18 create `gear.item_event`, its household-only read rule, `formatCost`, `formatDate`, `todayLocal`, `EVENT_KINDS` and `KIND_LABELS` before Task 19 uses them. The migration and its tests come in Step 1, and the code that uses them in Step 2, after the gate has written their types.
+
+---
+
+## Task 20: Photos of gear
+
+Photos of a piece of gear (spec 2026-12-12, photos): a table `gear.item_photo` (a row per photo: its file's path, a caption, the main flag) and a private Storage bucket `item-photos` holding the files under `<household_id>/<item_id>/<uuid>.jpg`. Rows and files are the household's only, by the same rule as events (D80, D91); the database keeps an item to 20 photos and exactly one main photo, under a per-item lock. The app converts every chosen file to an upright JPEG of at most 2,048 px with no EXIF before uploading it. A **Photos** card on a gear item's page, between Care and History, lists, adds, captions, picks the main photo and deletes; deleting an item removes its photos' files first. ForgeDB, the seed, `config.toml`, History, Care, the Logbook and My gear don't change.
+
+**Files:** Create `supabase/migrations/20261212000200_create_item_photo.sql`, `supabase/tests/02400_item_photo.test.sql`, `src/lib/photos.ts` and `src/pages/gear/ItemPhotos.tsx`. Replace `src/pages/gear/ItemFormPage.tsx` (the card; the item's files removed before it is deleted), `docs/superpowers/Design.md` (Photos) and `CONTEXT.md` (Photo).
+
+**Interfaces:** Consumes: `forge.item` (`household_id`), `forge_private.is_household_member`, `gear.is_caller_set_up()`, `gear.is_caller_suspended()` (Task 9), `public.profile`; Storage's `storage.buckets` and `storage.objects` and the Storage API at `SUPABASE_URL`; `supabase` (supabase.ts), `failOn`, `errorMessage` (errors.ts), `useLoad`; `Alert`, `Button`, `Card`, `ConfirmDialog`, `Input`, `Spinner`; `ItemFormPage`'s existing delete (`countItemEntries`, `deleteItem` in items.ts, unchanged). Produces: table `gear.item_photo (id, item_id, storage_path, caption, is_main, created_by, created_at)`; functions `gear.is_photo_path_mine(p_path text) returns boolean`, `gear.lock_item_photos(p_item_id int)`, `gear.make_item_photo_main(p_photo_id int)`, `gear.delete_item_photo(p_photo_id int)`; the bucket `item-photos`; `ItemPhoto`, `BUCKET`, `MAX_PHOTOS`, `MAX_SIDE`, `MAX_BYTES`, `JPEG_QUALITY`, `SIGNED_URL_SECONDS`, `loadPhotos`, `convertPhoto`, `addPhoto`, `updateCaption`, `makeMain`, `deletePhoto`, `removeItemPhotoFiles` (photos.ts); `ItemPhotos` (`{ itemId: number }`).
+
+- [ ] **Step 1: Check that Storage runs, then write `gear.item_photo`, the bucket, their policies and their tests**
+
+First, before writing anything, check that the stack runs the Storage service:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" "$SUPABASE_URL/storage/v1/version"
+# expect: 200
+```
+
+Anything else: append the line `BLOCKED: Task 20 Step 1: the Storage service isn't running on the stack (GET /storage/v1/version gave <code>)` to `ralphloop/activity.md` and stop, writing nothing; the planner restarts the stack with Storage.
+
+The table is a child of the item, with no `household_id` of its own; its policies read the household through `item_id`. Every function is `security invoker` with `search_path` empty, and none is executable by PUBLIC or `anon` (`01000`'s rules). The triggers take one advisory lock per item before they count or pick the main photo, so concurrent uploads queue; Make main and Delete go through two functions that take that lock before touching any row, so they queue too instead of deadlocking. Nothing uses the table until Step 2.
+
+Create `supabase/migrations/20261212000200_create_item_photo.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.7 (spec 2026-12-12, photos, sections 4 and 5): photos of gear. A row per
+-- photo in gear.item_photo; the file in the private Storage bucket
+-- item-photos, under <household_id>/<item_id>/<uuid>.jpg. GearForge's own
+-- table, in gear (no ForgeDB change).
+--
+-- Household-only, like gear.item_event (D80): members of the item's household
+-- read the rows and the files (a suspended or never-set-up member included,
+-- D91); members who are set up and not suspended add, change and delete them.
+-- Nobody else: not another household, not a person a collection is shared
+-- with, not anon.
+
+create table gear.item_photo (
+  id int generated always as identity primary key,
+  item_id int not null references forge.item (id) on delete cascade,
+  storage_path text not null unique,
+  caption text check (char_length(caption) <= 200),
+  is_main boolean not null default false,
+  created_by uuid default auth.uid() references public.profile (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+comment on table gear.item_photo is 'A photo of an item: the file is in the item-photos bucket at storage_path.';
+comment on constraint item_photo_item_id_fkey on gear.item_photo is
+  'cascade: a photo means nothing without its item (the app removes its file first).';
+comment on constraint item_photo_created_by_fkey on gear.item_photo is
+  'set null: an audit column; deleting an account never deletes data.';
+create index item_photo_item_id_idx on gear.item_photo (item_id, created_at desc, id desc);
+create index item_photo_created_by_idx on gear.item_photo (created_by);
+-- At most one main photo per item; the triggers below keep exactly one.
+create unique index item_photo_one_main_idx on gear.item_photo (item_id) where is_main;
+
+-- A valid photo path for an item in a household the caller belongs to:
+-- <household_id>/<item_id>/<uuid>.jpg, ids as written without leading zeros.
+-- A path of any other shape, or an id past int's range, is false, never an
+-- error: the case tests each condition before the next one casts anything.
+create function gear.is_photo_path_mine(p_path text)
+returns boolean
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select case
+    when p_path is null
+      or p_path !~ '^[1-9][0-9]{0,9}/[1-9][0-9]{0,9}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$' then false
+    when pg_catalog.split_part(p_path, '/', 1)::bigint > 2147483647
+      or pg_catalog.split_part(p_path, '/', 2)::bigint > 2147483647 then false
+    else exists (
+      select 1 from forge.item i
+      where i.id = pg_catalog.split_part(p_path, '/', 2)::int
+        and i.household_id = pg_catalog.split_part(p_path, '/', 1)::int
+        and forge_private.is_household_member(i.household_id))
+  end;
+$$;
+comment on function gear.is_photo_path_mine(text) is 'True when the path is <household_id>/<item_id>/<uuid>.jpg for an item of a household the caller belongs to.';
+revoke execute on function gear.is_photo_path_mine(text) from public, anon;
+grant execute on function gear.is_photo_path_mine(text) to authenticated, service_role;
+
+-- Every change to an item's photos takes this lock first, so concurrent
+-- uploads see each other's rows: the 20 limit and the main photo hold.
+create function gear.lock_item_photos(p_item_id int)
+returns void
+language sql
+volatile
+security invoker
+set search_path = ''
+as $$
+  select pg_catalog.pg_advisory_xact_lock(20261212, p_item_id);
+$$;
+comment on function gear.lock_item_photos(int) is 'Serialises changes to one item''s photos for the rest of the transaction.';
+revoke execute on function gear.lock_item_photos(int) from public, anon;
+grant execute on function gear.lock_item_photos(int) to authenticated, service_role;
+
+-- Insert: at most 20 photos per item, and the first one is the main photo.
+create function gear.before_item_photo_insert()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  perform gear.lock_item_photos(new.item_id);
+  if (select count(*) from gear.item_photo p where p.item_id = new.item_id) >= 20 then
+    raise exception 'An item holds up to 20 photos.' using errcode = '23514';
+  end if;
+  new.is_main := not exists (select 1 from gear.item_photo p where p.item_id = new.item_id and p.is_main);
+  return new;
+end;
+$$;
+revoke execute on function gear.before_item_photo_insert() from public, anon;
+create trigger item_photo_before_insert
+  before insert on gear.item_photo
+  for each row execute function gear.before_item_photo_insert();
+
+-- Update of is_main: making a photo main clears the item's other main photo;
+-- the main photo changes only that way, never by unsetting it.
+create function gear.before_item_photo_main()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  perform gear.lock_item_photos(new.item_id);
+  -- Unsetting is allowed only from this trigger's own update below (depth 2).
+  if old.is_main and not new.is_main and pg_catalog.pg_trigger_depth() = 1 then
+    raise exception 'Make another photo the main one instead.' using errcode = '23514';
+  end if;
+  if new.is_main and not old.is_main then
+    update gear.item_photo set is_main = false where item_id = new.item_id and is_main and id <> new.id;
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function gear.before_item_photo_main() from public, anon;
+create trigger item_photo_before_main
+  before update of is_main on gear.item_photo
+  for each row when (old.is_main is distinct from new.is_main)
+  execute function gear.before_item_photo_main();
+
+-- Delete: when the main photo goes and its item stays, the newest remaining
+-- photo becomes main. An item's own delete cascades: nothing to promote.
+-- Another transaction may be deleting that newest photo at the same moment:
+-- the update then waits for it and, once it is gone, changes nothing. So the
+-- trigger tries again, with a fresh look each time, until a photo is main or
+-- none is left (at most 20 tries: an item holds 20).
+create function gear.after_item_photo_delete()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if old.is_main and exists (select 1 from forge.item i where i.id = old.item_id) then
+    perform gear.lock_item_photos(old.item_id);
+    for attempt in 1 .. 20 loop
+      exit when exists (select 1 from gear.item_photo q where q.item_id = old.item_id and q.is_main)
+             or not exists (select 1 from gear.item_photo q where q.item_id = old.item_id);
+      update gear.item_photo set is_main = true
+      where id = (select p.id from gear.item_photo p where p.item_id = old.item_id
+                  order by p.created_at desc, p.id desc limit 1);
+      exit when found;
+    end loop;
+  end if;
+  return null;
+end;
+$$;
+revoke execute on function gear.after_item_photo_delete() from public, anon;
+create trigger item_photo_after_delete
+  after delete on gear.item_photo
+  for each row execute function gear.after_item_photo_delete();
+
+-- Make main and Delete as the app does them: the item's lock first, before
+-- any row is touched. A plain update or delete locks its row before its
+-- trigger can take the item's lock, so a delete of the main photo and a make
+-- main at the same moment could each hold what the other waits for; these two
+-- queue behind every other change to the item's photos instead. Both run as
+-- the caller, so the row rules below still decide.
+create function gear.make_item_photo_main(p_photo_id int)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_item_id int;
+begin
+  select p.item_id into v_item_id from gear.item_photo p where p.id = p_photo_id;
+  if v_item_id is not null then
+    perform gear.lock_item_photos(v_item_id);
+    update gear.item_photo set is_main = true where id = p_photo_id;
+  end if;
+  if v_item_id is null or not found then
+    raise exception 'That photo can''t be changed.' using errcode = '42501';
+  end if;
+end;
+$$;
+comment on function gear.make_item_photo_main(int) is 'Makes a photo its item''s main photo, under the item''s lock.';
+revoke execute on function gear.make_item_photo_main(int) from public, anon;
+grant execute on function gear.make_item_photo_main(int) to authenticated, service_role;
+
+-- A photo already gone, or one the caller may not delete, changes nothing.
+create function gear.delete_item_photo(p_photo_id int)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_item_id int;
+begin
+  select p.item_id into v_item_id from gear.item_photo p where p.id = p_photo_id;
+  if v_item_id is not null then
+    perform gear.lock_item_photos(v_item_id);
+    delete from gear.item_photo where id = p_photo_id;
+  end if;
+end;
+$$;
+comment on function gear.delete_item_photo(int) is 'Deletes a photo''s row under its item''s lock (its file is removed first, by the app).';
+revoke execute on function gear.delete_item_photo(int) from public, anon;
+grant execute on function gear.delete_item_photo(int) to authenticated, service_role;
+
+alter table gear.item_photo enable row level security;
+
+create policy "members read their household's photos" on gear.item_photo
+  for select to authenticated
+  using (forge_private.is_household_member((select i.household_id from forge.item i where i.id = item_id)));
+create policy "members add photos to their household's items" on gear.item_photo
+  for insert to authenticated
+  with check (gear.is_caller_set_up() and not gear.is_caller_suspended()
+              and forge_private.is_household_member((select i.household_id from forge.item i where i.id = item_id))
+              and gear.is_photo_path_mine(storage_path)
+              and pg_catalog.split_part(storage_path, '/', 2) = item_id::text);
+create policy "members change their household's photos" on gear.item_photo
+  for update to authenticated
+  using (gear.is_caller_set_up() and not gear.is_caller_suspended()
+         and forge_private.is_household_member((select i.household_id from forge.item i where i.id = item_id)))
+  with check (gear.is_caller_set_up() and not gear.is_caller_suspended()
+              and forge_private.is_household_member((select i.household_id from forge.item i where i.id = item_id)));
+create policy "members delete their household's photos" on gear.item_photo
+  for delete to authenticated
+  using (gear.is_caller_set_up() and not gear.is_caller_suspended()
+         and forge_private.is_household_member((select i.household_id from forge.item i where i.id = item_id)));
+
+-- Grants name their columns: a photo never moves to another item or file,
+-- is_main is the database's on insert, and the times and author are the
+-- server's.
+grant select, delete on gear.item_photo to authenticated;
+grant insert (item_id, storage_path, caption) on gear.item_photo to authenticated;
+grant update (caption, is_main) on gear.item_photo to authenticated;
+
+-- The private bucket: JPEG only (the app converts every upload), 5 MB.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('item-photos', 'item-photos', false, 5242880, array['image/jpeg']);
+
+-- The bucket's files: read by the household's members; uploaded and deleted
+-- by members who are set up and not suspended; never overwritten (no update).
+create policy "members read their household's item photo files" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'item-photos' and gear.is_photo_path_mine(name));
+create policy "members upload their household's item photo files" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'item-photos' and gear.is_caller_set_up() and not gear.is_caller_suspended()
+              and gear.is_photo_path_mine(name));
+create policy "members delete their household's item photo files" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'item-photos' and gear.is_caller_set_up() and not gear.is_caller_suspended()
+         and gear.is_photo_path_mine(name));
+~~~
+
+Create `supabase/tests/02400_item_photo.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.7 (spec 2026-12-12, photos, sections 4 and 7): photos of gear. Pat keeps
+-- a tent and a pack; Sam is in another household; Vic is shared a kit of
+-- Pat's; Sue, a suspended member, and Lee, a member never set up, are in
+-- Pat's household.
+begin;
+select plan(55);
+
+select tests.create_user('ph-pat@example.test') as pat \gset
+select tests.create_user('ph-sam@example.test') as sam \gset
+select tests.create_user('ph-vic@example.test') as vic \gset
+select tests.create_user('ph-sue@example.test') as sue \gset
+select tests.create_user('ph-lee@example.test') as lee \gset
+insert into gear.profile_setting (profile_id) values (:'pat'::uuid), (:'sam'::uuid), (:'vic'::uuid), (:'sue'::uuid);
+
+select tests.authenticate_as(:'pat'::uuid);
+select forge.ensure_profile();
+select gear.save_item('TEST Tent', 'tent') as tent \gset
+select gear.save_item('TEST Pack', 'backpack') as pack \gset
+select default_household_id as pat_hh from forge.profile_setting where profile_id = :'pat'::uuid \gset
+select tests.clear_authentication();
+select tests.authenticate_as(:'sam'::uuid);
+select forge.ensure_profile();
+select gear.save_item('TEST Sam tent', 'tent') as sam_tent \gset
+select default_household_id as sam_hh from forge.profile_setting where profile_id = :'sam'::uuid \gset
+select tests.clear_authentication();
+insert into forge.household_member (household_id, profile_id, role) values (:pat_hh, :'sue'::uuid, 'member'), (:pat_hh, :'lee'::uuid, 'member');
+update gear.profile_setting set is_suspended = true where profile_id = :'sue'::uuid;
+insert into forge.item (id, household_id, name) overriding system value values (2147483647, :pat_hh, 'TEST Big id') returning id as big \gset
+select format('%s/%s/%s.jpg', :pat_hh, :tent, gen_random_uuid()) as p1,
+       format('%s/%s/%s.jpg', :pat_hh, :tent, gen_random_uuid()) as p2,
+       format('%s/%s/%s.jpg', :pat_hh, :pack, gen_random_uuid()) as p_pack,
+       format('%s/%s/%s.jpg', :pat_hh, :big, gen_random_uuid()) as p_big,
+       format('%s/%s/%s.jpg', :sam_hh, :sam_tent, gen_random_uuid()) as p_sam,
+       format('%s/%s/%s.jpg', :sam_hh, :tent, gen_random_uuid()) as p_wrong_hh \gset
+
+-- 1 to 12: Pat's photos, the main photo and the rules on rows.
+select tests.authenticate_as(:'pat'::uuid);
+insert into gear.item_photo (item_id, storage_path, caption) values (:tent, :'p1', 'TEST Front') returning id as ph1 \gset
+insert into gear.item_photo (item_id, storage_path) values (:tent, :'p2') returning id as ph2 \gset
+select is((select array_agg(is_main order by id) from gear.item_photo where item_id = :tent), array[true, false],
+  'an item''s first photo becomes its main photo, the next doesn''t');
+select is((select (created_by = :'pat'::uuid and created_at is not null) from gear.item_photo where id = :ph1), true, 'the server keeps its author and time');
+select throws_ok(format($$insert into gear.item_photo (item_id, storage_path, is_main) values (%s, '%s/%s/%s.jpg', true)$$, :tent, :pat_hh, :tent, gen_random_uuid()), '42501', null,
+  'a client can''t choose the main photo on insert');
+select throws_ok(format($$insert into gear.item_photo (item_id, storage_path) values (%s, '%s')$$, :tent, :'p_pack'), '42501', null,
+  'nor store a path for another item');
+select throws_ok(format($$insert into gear.item_photo (item_id, storage_path) values (%s, '%s')$$, :tent, :'p_wrong_hh'), '42501', null,
+  'nor a path naming another household');
+select throws_ok(format($$insert into gear.item_photo (item_id, storage_path) values (%s, 'not/a/path.jpg')$$, :tent), '42501', null,
+  'nor a malformed path');
+select throws_ok(format($$update gear.item_photo set item_id = %s where id = %s$$, :pack, :ph1), '42501', null, 'a photo never moves to another item');
+select throws_ok(format($$update gear.item_photo set storage_path = '%s' where id = %s$$, :'p_pack', :ph1), '42501', null, 'nor to another file');
+select throws_ok(format($$update gear.item_photo set caption = repeat('x', 201) where id = %s$$, :ph1), '23514', null, 'a caption is at most 200 characters');
+update gear.item_photo set is_main = true where id = :ph2;
+select is((select array_agg(is_main order by id) from gear.item_photo where item_id = :tent), array[false, true],
+  'making a photo main clears the item''s other main photo');
+select throws_ok(format($$update gear.item_photo set is_main = false where id = %s$$, :ph2), '23514', null,
+  'the main photo can''t be unset, only replaced');
+delete from gear.item_photo where id = :ph2;
+select is((select array_agg(is_main order by id) from gear.item_photo where item_id = :tent), array[true],
+  'deleting the main photo makes the newest remaining photo main');
+
+-- 13 to 14: at most 20 photos per item.
+insert into gear.item_photo (item_id, storage_path)
+  select :tent, format('%s/%s/%s.jpg', :pat_hh, :tent, gen_random_uuid()) from generate_series(1, 19);
+select is((select count(*) from gear.item_photo where item_id = :tent), 20::bigint, 'an item holds 20 photos');
+select throws_ok(format($$insert into gear.item_photo (item_id, storage_path) values (%s, '%s/%s/%s.jpg')$$, :tent, :pat_hh, :tent, gen_random_uuid()), '23514', null,
+  'but not a 21st');
+select tests.clear_authentication();
+
+-- 15 to 22: gear.is_photo_path_mine answers membership, and never raises.
+select tests.authenticate_as(:'pat'::uuid);
+select is((select array_agg(coalesce(gear.is_photo_path_mine(p)::text, 'null') order by n) from unnest(array[
+    null, '', 'abc/1/00000000-0000-0000-0000-000000000000.jpg', '1/abc/00000000-0000-0000-0000-000000000000.jpg',
+    '../1/00000000-0000-0000-0000-000000000000.jpg', format('%s/%s/x.jpg', :pat_hh, :tent),
+    format('%s/%s/00000000-0000-0000-0000-000000000000.png', :pat_hh, :tent), format('%s/%s/2/00000000-0000-0000-0000-000000000000.jpg', :pat_hh, :tent),
+    format('0%s/%s/00000000-0000-0000-0000-000000000000.jpg', :pat_hh, :tent), format('%s/9999999999/00000000-0000-0000-0000-000000000000.jpg', :pat_hh),
+    '99999999999/1/00000000-0000-0000-0000-000000000000.jpg']) with ordinality as t(p, n)),
+  array['false','false','false','false','false','false','false','false','false','false','false'], 'a malformed path is false, never an error');
+select is(gear.is_photo_path_mine(:'p1'), true, 'a path for an item of the caller''s household is true');
+select is(gear.is_photo_path_mine(:'p_big'), true, 'including a ten-digit id within range');
+select is(gear.is_photo_path_mine(:'p_sam'), false, 'a path for another household''s item is false');
+select is(gear.is_photo_path_mine(:'p_wrong_hh'), false, 'and so is a path pairing an item with the wrong household');
+select is(gear.is_photo_path_mine(format('%s/%s/%s.jpg', :pat_hh, 2147483646, gen_random_uuid())), false, 'and one for an item that doesn''t exist');
+select tests.clear_authentication();
+select tests.authenticate_as(:'sue'::uuid);
+select is(gear.is_photo_path_mine(:'p1'), true, 'a suspended member is still a member to the helper');
+select tests.clear_authentication();
+select tests.authenticate_as(:'sam'::uuid);
+select is(gear.is_photo_path_mine(:'p1'), false, 'someone outside the household is not');
+select tests.clear_authentication();
+
+-- 23 to 31: who else can read or change the rows.
+select tests.authenticate_as(:'sam'::uuid);
+select is((select count(*) from gear.item_photo where item_id = :tent), 0::bigint, 'another household sees none of Pat''s photos');
+select throws_ok(format($$insert into gear.item_photo (item_id, storage_path) values (%s, '%s')$$, :tent, :'p1'), '42501', null, 'nor adds one');
+update gear.item_photo set caption = 'TEST Sneaky' where item_id = :tent;
+delete from gear.item_photo where item_id = :tent;
+select tests.clear_authentication();
+select is((select count(*) from gear.item_photo where item_id = :tent and caption is distinct from 'TEST Sneaky'), 20::bigint, 'nor changes or deletes one');
+select tests.authenticate_as(:'sue'::uuid);
+select is((select count(*) from gear.item_photo where item_id = :tent), 20::bigint, 'a suspended member reads the household''s photos');
+select throws_ok(format($$insert into gear.item_photo (item_id, storage_path) values (%s, '%s')$$, :pack, :'p_pack'), '42501', null, 'but can''t add one');
+update gear.item_photo set caption = 'TEST Sneaky' where id = :ph1;
+delete from gear.item_photo where id = :ph1;
+select tests.clear_authentication();
+select is((select caption from gear.item_photo where id = :ph1), 'TEST Front', 'nor change or delete one');
+select tests.authenticate_as(:'lee'::uuid);
+select forge.ensure_profile();
+select is((select count(*) from gear.item_photo where item_id = :tent), 20::bigint, 'a member never set up reads them too');
+select throws_ok(format($$insert into gear.item_photo (item_id, storage_path) values (%s, '%s')$$, :pack, :'p_pack'), '42501', null, 'but can''t add one');
+update gear.item_photo set caption = 'TEST Sneaky' where id = :ph1;
+delete from gear.item_photo where id = :ph1;
+select tests.clear_authentication();
+select is((select caption from gear.item_photo where id = :ph1), 'TEST Front', 'nor change or delete one');
+
+-- 32 to 34: a collection share and anon.
+insert into forge.collection (household_id, collection_type_id, name)
+  select :pat_hh, id, 'TEST Shared kit' from forge.collection_type where key = 'kit' returning id as kit \gset
+insert into forge.item_collection (item_id, collection_id) values (:tent, :kit);
+insert into forge.collection_share (collection_id, profile_id, role) values (:kit, :'vic', 'viewer');
+select tests.authenticate_as(:'vic'::uuid);
+select is((select count(*) from forge.item where id = :tent), 1::bigint, 'Vic, shared a kit of Pat''s, sees the tent in it');
+select is((select count(*) from gear.item_photo where item_id = :tent) + (select count(*)::int from (select gear.is_photo_path_mine(:'p1') as m) x where m),
+  0::bigint, 'but none of its photos, and its paths aren''t Vic''s');
+select tests.clear_authentication();
+select ok(not has_table_privilege('anon', 'gear.item_photo', 'select')
+          and not has_function_privilege('anon', 'gear.is_photo_path_mine(text)', 'execute')
+          and not has_function_privilege('anon', 'gear.lock_item_photos(int)', 'execute'),
+  'anon can''t read photos or call their functions');
+
+-- 35 to 48: the files, as rows in storage.objects (no bytes). Storage refuses
+-- direct deletes unless storage.allow_delete_query is on; with it on, the
+-- delete policy decides, as it does for the Storage API.
+select is((select (public, file_size_limit, allowed_mime_types)::text from storage.buckets where id = 'item-photos'),
+  '(f,5242880,{image/jpeg})', 'the bucket is private, 5 MB, JPEG only');
+select tests.authenticate_as(:'pat'::uuid);
+select lives_ok(format($$insert into storage.objects (bucket_id, name) values ('item-photos', '%s')$$, :'p1'), 'a member uploads a file for the household''s item');
+select throws_ok(format($$insert into storage.objects (bucket_id, name) values ('item-photos', '%s')$$, :'p_wrong_hh'), '42501', null,
+  'but not under another household''s path');
+select throws_ok($$insert into storage.objects (bucket_id, name) values ('item-photos', 'loose.jpg')$$, '42501', null, 'nor a malformed one');
+update storage.objects set name = :'p2' where bucket_id = 'item-photos' and name = :'p1';
+select is((select count(*) from storage.objects where bucket_id = 'item-photos' and name = :'p1'), 1::bigint, 'a file is never renamed or overwritten');
+select tests.clear_authentication();
+select tests.authenticate_as(:'sue'::uuid);
+select is((select count(*) from storage.objects where bucket_id = 'item-photos' and name = :'p1'), 1::bigint, 'a suspended member reads the file');
+select throws_ok(format($$insert into storage.objects (bucket_id, name) values ('item-photos', '%s')$$, :'p2'), '42501', null, 'but can''t upload one');
+select tests.clear_authentication();
+select tests.authenticate_as(:'sam'::uuid);
+select is((select count(*) from storage.objects where bucket_id = 'item-photos'), 0::bigint, 'another household reads none of the files');
+select tests.clear_authentication();
+select tests.authenticate_as(:'vic'::uuid);
+select is((select count(*) from storage.objects where bucket_id = 'item-photos'), 0::bigint, 'nor does a share viewer');
+select tests.clear_authentication();
+select tests.authenticate_as(:'lee'::uuid);
+select throws_ok(format($$insert into storage.objects (bucket_id, name) values ('item-photos', '%s')$$, :'p2'), '42501', null,
+  'a member never set up can''t upload a file');
+select tests.clear_authentication();
+set local storage.allow_delete_query = 'true';
+select tests.authenticate_as(:'sam'::uuid);
+delete from storage.objects where bucket_id = 'item-photos' and name = :'p1';
+select tests.clear_authentication();
+select is((select count(*) from storage.objects where bucket_id = 'item-photos' and name = :'p1'), 1::bigint, 'another household can''t delete the file');
+select tests.authenticate_as(:'sue'::uuid);
+delete from storage.objects where bucket_id = 'item-photos' and name = :'p1';
+select tests.clear_authentication();
+select is((select count(*) from storage.objects where bucket_id = 'item-photos' and name = :'p1'), 1::bigint, 'nor can a suspended member');
+select tests.authenticate_as(:'lee'::uuid);
+delete from storage.objects where bucket_id = 'item-photos' and name = :'p1';
+select tests.clear_authentication();
+select is((select count(*) from storage.objects where bucket_id = 'item-photos' and name = :'p1'), 1::bigint, 'nor a member never set up');
+select tests.authenticate_as(:'pat'::uuid);
+delete from storage.objects where bucket_id = 'item-photos' and name = :'p1';
+select tests.clear_authentication();
+select is((select count(*) from storage.objects where bucket_id = 'item-photos' and name = :'p1'), 0::bigint, 'a member deletes the household''s file');
+reset storage.allow_delete_query;
+
+-- 49 to 52: Make main and Delete as the app calls them (the item's lock first).
+select tests.authenticate_as(:'pat'::uuid);
+insert into gear.item_photo (item_id, storage_path) values (:pack, :'p_pack') returning id as pk1 \gset
+insert into gear.item_photo (item_id, storage_path) values (:pack, format('%s/%s/%s.jpg', :pat_hh, :pack, gen_random_uuid())) returning id as pk2 \gset
+select gear.make_item_photo_main(:pk2);
+select is((select array_agg(is_main order by id) from gear.item_photo where item_id = :pack), array[false, true],
+  'gear.make_item_photo_main makes a photo main and clears the other');
+select gear.delete_item_photo(:pk2);
+select is((select array_agg(is_main order by id) from gear.item_photo where item_id = :pack), array[true],
+  'gear.delete_item_photo deletes it, and the remaining photo becomes main');
+select tests.clear_authentication();
+select tests.authenticate_as(:'sam'::uuid);
+select throws_ok(format('select gear.make_item_photo_main(%s)', :pk1), '42501', null, 'another household can''t make a photo main');
+select gear.delete_item_photo(:pk1);
+select tests.clear_authentication();
+select is((select count(*) from gear.item_photo where id = :pk1 and is_main), 1::bigint, 'nor delete one');
+
+-- 53 to 55: how it runs, and deleting an item.
+select is((select array_agg(polcmd::text order by polcmd::text collate "C") from pg_policy where polrelid = 'storage.objects'::regclass and polname like '%item photo files'),
+  array['a', 'd', 'r'], 'the bucket''s files have read, upload and delete policies, and no update policy');
+select is((select count(*) from pg_proc where pronamespace = 'gear'::regnamespace and prosecdef
+           and proname in ('is_photo_path_mine', 'lock_item_photos', 'before_item_photo_insert', 'before_item_photo_main', 'after_item_photo_delete',
+                          'make_item_photo_main', 'delete_item_photo')),
+  0::bigint, 'every photo function runs as the caller');
+select tests.authenticate_as(:'pat'::uuid);
+delete from forge.item where id = :tent;
+select is((select count(*) from gear.item_photo where item_id = :tent), 0::bigint, 'deleting an item deletes its photos'' rows');
+select tests.clear_authentication();
+
+select * from finish();
+rollback;
+~~~
+
+- [ ] **Step 2: Write the Photos card, its data access, the item delete change, and their Design.md and CONTEXT.md entries**
+
+Every photo read and write goes through `src/lib/photos.ts` (Global Constraints 17). A file is uploaded before its row is added (and removed again if the row is refused), and removed before its row is deleted; `ItemFormPage` removes the item's files before it deletes the item, and stops with the message if that fails. The card converts each file in the browser (`createImageBitmap` with the EXIF orientation applied, then a canvas, then `toBlob` as JPEG), which keeps no EXIF.
+
+Create `src/lib/photos.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { failOn } from './errors.ts';
+import { supabase } from './supabase.ts';
+
+// Photos of gear (spec 2026-12-12, photos): a row per photo in
+// gear.item_photo, the file in the private item-photos bucket under
+// <household_id>/<item_id>/<uuid>.jpg. Both are the household's only; the
+// database picks the main photo and keeps an item to 20 photos.
+export type ItemPhoto = {
+  id: number;
+  storagePath: string;
+  caption: string | null;
+  isMain: boolean;
+  url: string | null; // a signed URL for an hour; null: the file is missing
+};
+
+export const BUCKET = 'item-photos';
+export const MAX_PHOTOS = 20;
+export const MAX_SIDE = 2048; // px, the longer side after conversion
+export const MAX_BYTES = 5 * 1024 * 1024; // the bucket's limit
+export const JPEG_QUALITY = 0.85;
+export const SIGNED_URL_SECONDS = 3600;
+
+// An item's photos: the main one first, then the newest first; its
+// household (for new paths); and a signed URL for each file, in one call.
+export async function loadPhotos(itemId: number): Promise<{ householdId: number; photos: ItemPhoto[] }> {
+  const [item, rows] = await Promise.all([
+    supabase.schema('forge').from('item').select('household_id').eq('id', itemId).maybeSingle(),
+    supabase
+      .schema('gear')
+      .from('item_photo')
+      .select('id, storage_path, caption, is_main')
+      .eq('item_id', itemId)
+      .order('is_main', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false }),
+  ]);
+  failOn(item.error);
+  failOn(rows.error);
+  if (!item.data) throw new Error('The item could not be found.');
+  const householdId = item.data.household_id;
+  const list = rows.data ?? [];
+  const urls = new Map<string, string>();
+  if (list.length > 0) {
+    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(
+      list.map((r) => r.storage_path),
+      SIGNED_URL_SECONDS,
+    );
+    failOn(error);
+    for (const entry of data ?? []) if (entry.path && entry.signedUrl && !entry.error) urls.set(entry.path, entry.signedUrl);
+  }
+  return {
+    householdId,
+    photos: list.map((r) => ({
+      id: r.id,
+      storagePath: r.storage_path,
+      caption: r.caption,
+      isMain: r.is_main,
+      url: urls.get(r.storage_path) ?? null,
+    })),
+  };
+}
+
+// A chosen file as the JPEG that is uploaded: decoded with its EXIF
+// orientation applied, scaled so its longer side is at most 2,048 px, and
+// encoded by a canvas, which writes no EXIF at all (no GPS). JPEG has no
+// transparency, so the canvas is white first: a PNG's clear parts stay
+// white, not black. Throws a
+// message naming the file when it can't be read or is still too large.
+export async function convertPhoto(file: File): Promise<Blob> {
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch {
+    throw new Error(`${file.name} isn't a photo this browser can read.`);
+  }
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error(`${file.name} couldn't be converted.`);
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY));
+  if (!blob) throw new Error(`${file.name} couldn't be converted.`);
+  if (blob.size > MAX_BYTES) throw new Error(`${file.name} is still over 5 MB after resizing.`);
+  return blob;
+}
+
+// The file first, then its row; if the row is refused, the file goes too.
+export async function addPhoto(itemId: number, householdId: number, jpeg: Blob): Promise<void> {
+  const path = `${householdId}/${itemId}/${crypto.randomUUID()}.jpg`;
+  const upload = await supabase.storage.from(BUCKET).upload(path, jpeg, { contentType: 'image/jpeg', upsert: false });
+  failOn(upload.error);
+  const { error } = await supabase.schema('gear').from('item_photo').insert({ item_id: itemId, storage_path: path });
+  if (error) {
+    await supabase.storage.from(BUCKET).remove([path]);
+    failOn(error);
+  }
+}
+
+export async function updateCaption(id: number, caption: string): Promise<void> {
+  const trimmed = caption.trim();
+  const { error } = await supabase
+    .schema('gear')
+    .from('item_photo')
+    .update({ caption: trimmed === '' ? null : trimmed })
+    .eq('id', id);
+  failOn(error);
+}
+
+// Through gear.make_item_photo_main, which takes the item's lock first; the
+// database clears the item's other main photo.
+export async function makeMain(id: number): Promise<void> {
+  const { error } = await supabase.schema('gear').rpc('make_item_photo_main', { p_photo_id: id });
+  failOn(error);
+}
+
+// The file first (one already gone counts as removed), then the row,
+// through gear.delete_item_photo, which takes the item's lock first; the
+// database makes the newest remaining photo main if this one was.
+export async function deletePhoto(photo: ItemPhoto): Promise<void> {
+  const removed = await supabase.storage.from(BUCKET).remove([photo.storagePath]);
+  failOn(removed.error);
+  const { error } = await supabase.schema('gear').rpc('delete_item_photo', { p_photo_id: photo.id });
+  failOn(error);
+}
+
+// Before an item is deleted: every one of its photos' files, in one call.
+// The rows go with the item. Storage reports success even for files its
+// rules kept, so the item's folder is listed afterwards: any of these files
+// still there, and the item isn't deleted.
+export async function removeItemPhotoFiles(itemId: number): Promise<void> {
+  const { data, error } = await supabase.schema('gear').from('item_photo').select('storage_path').eq('item_id', itemId);
+  failOn(error);
+  const paths = (data ?? []).map((r) => r.storage_path);
+  if (paths.length === 0) return;
+  const stopped = (why: string) => new Error(`The item's photos couldn't be removed, so it wasn't deleted: ${why}`);
+  const removed = await supabase.storage.from(BUCKET).remove(paths);
+  if (removed.error) throw stopped(removed.error.message);
+  const folder = paths[0].slice(0, paths[0].lastIndexOf('/'));
+  const left = await supabase.storage.from(BUCKET).list(folder, { limit: 1000 });
+  if (left.error) throw stopped(left.error.message);
+  const still = (left.data ?? []).filter((f) => paths.includes(`${folder}/${f.name}`)).length;
+  if (still > 0) throw stopped(`${still} ${still === 1 ? 'file is' : 'files are'} still there.`);
+}
+~~~
+
+Create `src/pages/gear/ItemPhotos.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useRef, useState } from 'react';
+import Alert from '../../components/ui/Alert.tsx';
+import Button from '../../components/ui/Button.tsx';
+import Card from '../../components/ui/Card.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import Input from '../../components/ui/Input.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { errorMessage } from '../../lib/errors.ts';
+import {
+  MAX_PHOTOS,
+  addPhoto,
+  convertPhoto,
+  deletePhoto,
+  loadPhotos,
+  makeMain,
+  updateCaption,
+  type ItemPhoto,
+} from '../../lib/photos.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+
+const ACCEPT = 'image/jpeg,image/png,image/webp';
+
+function photoName(photo: ItemPhoto): string {
+  return `${photo.isMain ? 'Main photo' : 'Photo'}${photo.caption ? `: ${photo.caption}` : ''}`;
+}
+
+// An item's photos (spec 2026-12-12, photos, section 5): the main photo
+// first and larger, then the rest, newest first; add several at once (each
+// converted to a JPEG of at most 2,048 px, without its EXIF, before it is
+// uploaded); a caption, Make main and Delete on each (Design.md: Photos).
+export default function ItemPhotos({ itemId }: { itemId: number }) {
+  const load = useCallback(() => loadPhotos(itemId), [itemId]);
+  const { state, reload } = useLoad(load);
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notes, setNotes] = useState<string[]>([]);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [caption, setCaption] = useState('');
+  const [deleting, setDeleting] = useState<ItemPhoto | null>(null);
+
+  const photos = state.status === 'ready' ? state.data.photos : [];
+  const full = photos.length >= MAX_PHOTOS;
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      await reload();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // One file at a time, in the order chosen: convert, then upload. A file
+  // that can't be converted or added is named; once the item holds 20, the
+  // rest are skipped and counted.
+  async function addFiles(files: File[]) {
+    if (state.status !== 'ready') return;
+    const householdId = state.data.householdId;
+    setNotes([]);
+    await run(async () => {
+      const messages: string[] = [];
+      let count = photos.length;
+      let skipped = 0;
+      for (const file of files) {
+        if (count >= MAX_PHOTOS) {
+          skipped++;
+          continue;
+        }
+        try {
+          await addPhoto(itemId, householdId, await convertPhoto(file));
+          count++;
+        } catch (err) {
+          messages.push(errorMessage(err));
+        }
+      }
+      if (skipped > 0) {
+        messages.push(`${skipped} ${skipped === 1 ? "photo wasn't" : "photos weren't"} added: an item holds up to ${MAX_PHOTOS} photos.`);
+      }
+      setNotes(messages);
+    });
+  }
+
+  return (
+    <Card>
+      <section aria-labelledby="item-photos-title" className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 id="item-photos-title" className="flex-1 text-base font-semibold text-gray-900">
+            Photos
+          </h2>
+          <Button disabled={busy || full || state.status !== 'ready'} onClick={() => input.current?.click()}>
+            {busy ? 'Uploading…' : 'Add photos'}
+          </Button>
+          <input
+            ref={input}
+            type="file"
+            accept={ACCEPT}
+            multiple
+            className="sr-only"
+            aria-label="Choose photos"
+            tabIndex={-1}
+            onChange={(e) => {
+              const files = [...(e.target.files ?? [])];
+              e.target.value = '';
+              if (files.length > 0) void addFiles(files);
+            }}
+          />
+        </div>
+        {full && <p className="text-sm text-gray-500">An item holds up to {MAX_PHOTOS} photos.</p>}
+        {state.status === 'loading' && <Spinner />}
+        {state.status === 'error' && <Alert tone="danger">The photos couldn't be loaded: {state.error}</Alert>}
+        {state.status === 'ready' && photos.length === 0 && <p className="text-sm text-gray-500">No photos yet.</p>}
+        {photos.length > 0 && (
+          <ul className="flex flex-wrap items-start gap-3" aria-label="Photos">
+            {photos.map((photo) => (
+              <li key={photo.id} className={photo.isMain ? 'w-full max-w-xs space-y-1' : 'w-24 space-y-1'} aria-label={photoName(photo)}>
+                {photo.url ? (
+                  <img
+                    src={photo.url}
+                    alt={photo.caption ?? (photo.isMain ? 'Main photo' : 'Photo')}
+                    className={photo.isMain ? 'w-full rounded border border-gray-200' : 'h-24 w-24 rounded border border-gray-200 object-cover'}
+                  />
+                ) : (
+                  <p className="text-sm text-gray-500">This photo's file is missing.</p>
+                )}
+                {editing === photo.id ? (
+                  <form
+                    className="space-y-2"
+                    aria-label="Edit the caption"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void run(async () => {
+                        await updateCaption(photo.id, caption);
+                        setEditing(null);
+                      });
+                    }}
+                  >
+                    <Input label="Caption" maxLength={200} value={caption} disabled={busy} onChange={(e) => setCaption(e.target.value)} />
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="submit" variant="primary" disabled={busy}>
+                        Save caption
+                      </Button>
+                      <Button variant="ghost" disabled={busy} onClick={() => setEditing(null)}>
+                        Cancel
+                      </Button>
+                    </div>
+                  </form>
+                ) : (
+                  photo.caption && <p className="text-sm text-gray-700">{photo.caption}</p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {!photo.isMain && (
+                    <Button variant="ghost" aria-label={`Make main: ${photoName(photo)}`} disabled={busy} onClick={() => void run(() => makeMain(photo.id))}>
+                      Make main
+                    </Button>
+                  )}
+                  {photo.url && editing !== photo.id && (
+                    <Button
+                      variant="ghost"
+                      aria-label={`Edit caption: ${photoName(photo)}`}
+                      disabled={busy}
+                      onClick={() => {
+                        setCaption(photo.caption ?? '');
+                        setEditing(photo.id);
+                      }}
+                    >
+                      Edit caption
+                    </Button>
+                  )}
+                  <Button variant="ghost" aria-label={`Delete ${photoName(photo)}`} disabled={busy} onClick={() => setDeleting(photo)}>
+                    Delete
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {notes.length > 0 && (
+          <Alert tone="warning">
+            {notes.map((note, i) => (
+              <p key={i}>{note}</p>
+            ))}
+          </Alert>
+        )}
+        {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+      </section>
+      <ConfirmDialog
+        open={deleting !== null}
+        title="Delete this photo?"
+        confirmLabel="Delete"
+        isDestructive
+        busy={busy}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() => {
+          const photo = deleting;
+          if (!photo) return;
+          void run(async () => {
+            await deletePhoto(photo);
+            setDeleting(null);
+          });
+        }}
+      >
+        {deleting?.isMain ? 'The newest other photo becomes the main one. This can’t be undone.' : 'This can’t be undone.'}
+      </ConfirmDialog>
+    </Card>
+  );
+}
+~~~
+
+Create `src/pages/gear/ItemFormPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useId, useState, type ReactNode } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useAccount, type WeightUnit } from '../../auth/account.ts';
+import Alert from '../../components/ui/Alert.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import Input from '../../components/ui/Input.tsx';
+import MeasureInput from '../../components/ui/MeasureInput.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Pager from '../../components/ui/Pager.tsx';
+import Select from '../../components/ui/Select.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import WeightInput from '../../components/ui/WeightInput.tsx';
+import { buttonClasses } from '../../components/ui/buttonStyles.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { filterQuery, pageOf, readFilter } from '../../lib/gearFilter.ts';
+import {
+  countItemEntries,
+  createItem,
+  deleteItem,
+  loadItem,
+  loadItems,
+  setItemArchived,
+  updateItem,
+  type GearItem,
+  type TraitValue,
+} from '../../lib/items.ts';
+import { loadLocations, locationOptions, type Locations } from '../../lib/locations.ts';
+import { amountToInput, cmToInput, inputToAmount, inputToCm, lengthInputUnit } from '../../lib/measure.ts';
+import { removeItemPhotoFiles } from '../../lib/photos.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import {
+  CONSUMABLE_TYPE_KEYS,
+  FIELD_GROUPS,
+  loadVocabulary,
+  type TraitDef,
+  type Vocabulary,
+} from '../../lib/vocabulary.ts';
+import ItemCare from './ItemCare.tsx';
+import ItemHistory from './ItemHistory.tsx';
+import ItemPhotos from './ItemPhotos.tsx';
+
+// One-line hints at the point of use, by trait key.
+const HINTS: Record<string, string> = {
+  weight: 'Leave it empty if you haven’t weighed it yet.',
+  consumable: 'Used up on a trip, like food or fuel. It counts toward consumable weight, not base weight.',
+  condition: 'How it is now. Archive it when it’s out of use for good.',
+  expires_on: 'For food, fuel, first aid and batteries.',
+  manual_url: 'A link to the manual or the maker’s product page.',
+};
+
+// The manual field's value as a link, only for a web address (http or https),
+// never anything else a browser would follow, such as a javascript: link.
+function webAddress(value: TraitValue | null): string | null {
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function Back({ listPath }: { listPath: string }) {
+  return (
+    <ButtonLink to={listPath} variant="ghost">
+      ← Back to gear
+    </ButtonLink>
+  );
+}
+
+export default function ItemFormPage() {
+  const { itemId } = useParams();
+  const id = itemId === undefined ? null : Number(itemId);
+  // The gear list's filter comes along in the address: Previous and Next
+  // page through exactly that list, and every way back returns to it.
+  const [params] = useSearchParams();
+  const filter = readFilter(params);
+  const query = filterQuery(filter);
+  const listPath = `/gear${query}`;
+  const load = useCallback(async () => {
+    const [vocabulary, locations] = await Promise.all([loadVocabulary(), loadLocations()]);
+    const isExisting = id !== null && Number.isInteger(id);
+    const [item, items] = isExisting ? await Promise.all([loadItem(id), loadItems()]) : [null, []];
+    return { vocabulary, locations, item, items };
+  }, [id]);
+  const { state } = useLoad(load);
+
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status === 'error') return <Alert tone="danger">This item couldn't be loaded: {state.error}</Alert>;
+  if (id !== null && !state.data.item) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Item not found" back={<Back listPath={listPath} />} />
+        <EmptyState title="There's no such item in your gear." description="Go back to your gear list and pick one from there." />
+      </div>
+    );
+  }
+  const page = state.data.item ? pageOf(state.data.items, filter, state.data.item.id) : null;
+  const pager = page && (
+    <Pager
+      position={page.position}
+      total={page.total}
+      previousTo={page.previousId === null ? null : `/gear/${page.previousId}${query}`}
+      nextTo={page.nextId === null ? null : `/gear/${page.nextId}${query}`}
+    />
+  );
+  return (
+    <ItemForm
+      key={id ?? 'new'}
+      vocabulary={state.data.vocabulary}
+      locations={state.data.locations}
+      item={state.data.item}
+      listPath={listPath}
+      pager={pager}
+    />
+  );
+}
+
+type FieldProps = {
+  trait: TraitDef;
+  value: TraitValue | null;
+  unit: WeightUnit;
+  onChange: (value: TraitValue | null, isValid?: boolean) => void;
+};
+
+// One trait's field, chosen by its data type (spec: the type's fields appear
+// once it is chosen).
+function TraitField({ trait, value, unit, onChange }: FieldProps) {
+  const hint = HINTS[trait.key];
+  if (trait.dataType === 'number' && trait.key === 'weight') {
+    return (
+      <WeightInput
+        label={trait.label}
+        unit={unit}
+        initialGrams={typeof value === 'number' ? value : null}
+        help={hint}
+        onChange={({ grams, isValid }) => onChange(grams, isValid)}
+      />
+    );
+  }
+  if (trait.dataType === 'number' && (trait.key === 'length' || trait.unit !== null)) {
+    const isLength = trait.key === 'length';
+    const stored = typeof value === 'number' ? value : null;
+    return (
+      <MeasureInput
+        label={trait.label}
+        suffix={isLength ? lengthInputUnit(unit) : (trait.unit ?? '')}
+        initialText={isLength ? cmToInput(stored, unit) : amountToInput(stored)}
+        parse={(text) => (isLength ? inputToCm(text, unit) : inputToAmount(text))}
+        help={hint}
+        onChange={(next) => onChange(next.value, next.isValid)}
+      />
+    );
+  }
+  if (trait.dataType === 'option') {
+    return (
+      <Select
+        label={trait.label}
+        placeholder="—"
+        options={trait.options.map((o) => ({ value: o, label: o }))}
+        value={typeof value === 'string' ? value : ''}
+        help={hint}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    );
+  }
+  if (trait.dataType === 'boolean') {
+    return (
+      <div>
+        <Checkbox label={trait.label} checked={value === true} onChange={(e) => onChange(e.target.checked)} />
+        {hint && <p className="mt-1 text-sm text-gray-500">{hint}</p>}
+      </div>
+    );
+  }
+  const input = (
+    <Input
+      label={trait.label}
+      type={trait.dataType === 'number' ? 'number' : trait.dataType === 'date' ? 'date' : 'text'}
+      value={value === null || typeof value === 'boolean' ? '' : String(value)}
+      help={hint}
+      onChange={(e) => {
+        const text = e.target.value;
+        if (trait.dataType !== 'number') onChange(text);
+        else onChange(text.trim() === '' ? null : Number(text), text.trim() === '' || Number.isFinite(Number(text)));
+      }}
+    />
+  );
+  const href = trait.key === 'manual_url' ? webAddress(value) : null;
+  if (href === null) return input;
+  return (
+    <div className="space-y-1">
+      {input}
+      <a href={href} target="_blank" rel="noopener noreferrer" className={buttonClasses('ghost')}>
+        Open link
+      </a>
+    </div>
+  );
+}
+
+type GroupProps = { title: string; children: ReactNode };
+
+// One group of fields under its heading (Design.md: Layout, field groups).
+function FieldGroup({ title, children }: GroupProps) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="space-y-3 pt-1">
+      <h3 id={id} className="text-sm font-semibold text-gray-900">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+type ItemFormProps = { vocabulary: Vocabulary; locations: Locations; item: GearItem | null; listPath: string; pager: ReactNode };
+
+function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProps) {
+  const { weightUnit } = useAccount();
+  const navigate = useNavigate();
+  const [typeId, setTypeId] = useState<number | null>(item?.typeId ?? null);
+  const [name, setName] = useState(item?.name ?? '');
+  const [values, setValues] = useState<Record<string, TraitValue | null>>(item?.values ?? {});
+  // The item's one location (spec 2026-11-28); a new item starts with none.
+  const [locationId, setLocationId] = useState<number | null>(item ? (locations.ofItem.get(item.id) ?? null) : null);
+  const [invalid, setInvalid] = useState<Set<string>>(new Set());
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState<number | null>(null);
+  // The Care card and the History card read each other's changes: logging a
+  // task adds an event, and changing an event can move a due date. Each
+  // reloads its data when the other bumps its count; neither is redrawn.
+  const [careRefresh, setCareRefresh] = useState(0);
+  const [historyRefresh, setHistoryRefresh] = useState(0);
+
+  const type = vocabulary.types.find((t) => t.id === typeId) ?? null;
+  const grouped = new Set(FIELD_GROUPS.flatMap((g) => g.keys));
+  const field = (trait: TraitDef) => (
+    <TraitField
+      key={trait.key}
+      trait={trait}
+      unit={weightUnit}
+      value={values[trait.key] ?? null}
+      onChange={(value, isValid) => setValue(trait.key, value, isValid)}
+    />
+  );
+  // Only the chosen type's fields count: a field the type doesn't offer isn't shown, so its mark can't hold Save back.
+  const canSave = type !== null && name.trim() !== '' && type.traits.every((t) => !invalid.has(t.key)) && !busy;
+
+  function chooseType(next: string) {
+    const nextType = vocabulary.types.find((t) => String(t.id) === next) ?? null;
+    setTypeId(nextType?.id ?? null);
+    // A field the new type doesn't offer disappears, and so does its invalid mark: shown again later, it starts empty and valid.
+    setInvalid((s) => new Set([...s].filter((key) => nextType?.traits.some((t) => t.key === key))));
+    // The add form pre-ticks consumable for food, fuel and water.
+    if (!item && nextType) setValues((v) => ({ ...v, consumable: CONSUMABLE_TYPE_KEYS.has(nextType.key) }));
+  }
+
+  function setValue(key: string, value: TraitValue | null, isValid = true) {
+    setValues((v) => ({ ...v, [key]: value }));
+    setInvalid((s) => {
+      const next = new Set(s);
+      if (isValid) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  function save() {
+    if (!type) return;
+    void run(async () => {
+      const draft = { name, type, values, locationId };
+      if (item) await updateItem(item, draft);
+      else await createItem(draft);
+      navigate(listPath);
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title={item ? item.name : 'Add item'} back={<Back listPath={listPath} />} />
+      {pager}
+      <div className="max-w-md space-y-4">
+        <Card>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save();
+            }}
+          >
+            {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+            <Select
+              label="Type"
+              placeholder="Choose a type first"
+              options={vocabulary.types.map((t) => ({ value: String(t.id), label: t.name }))}
+              value={typeId === null ? '' : String(typeId)}
+              onChange={(e) => chooseType(e.target.value)}
+              help={type ? undefined : 'The type decides which fields the item has.'}
+            />
+            {type && (
+              <>
+                <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
+                <Select
+                  label="Location"
+                  placeholder="—"
+                  options={locationOptions(locations)}
+                  value={locationId === null ? '' : String(locationId)}
+                  help="Where it’s kept. Add locations on the Locations page."
+                  onChange={(e) => setLocationId(e.target.value === '' ? null : Number(e.target.value))}
+                />
+                {type.traits.filter((t) => !grouped.has(t.key)).map(field)}
+                {FIELD_GROUPS.map((group) => {
+                  const traits = type.traits.filter((t) => group.keys.includes(t.key));
+                  return traits.length === 0 ? null : (
+                    <FieldGroup key={group.title} title={group.title}>
+                      {traits.map(field)}
+                    </FieldGroup>
+                  );
+                })}
+              </>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" variant="primary" disabled={!canSave}>
+                {item ? 'Save' : 'Add item'}
+              </Button>
+              <ButtonLink to={listPath} variant="ghost">
+                Cancel
+              </ButtonLink>
+            </div>
+          </form>
+        </Card>
+        {item && (
+          <Card>
+            <div className="space-y-3">
+              <p className="text-sm text-gray-500">
+                {item.isActive
+                  ? 'Archived gear is kept but hidden, and drops out of every kit and trip, past trips included.'
+                  : 'This item is archived: it is hidden and is on no kit or trip.'}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      await setItemArchived(item.id, item.isActive);
+                      navigate(listPath);
+                    })
+                  }
+                >
+                  {item.isActive ? 'Archive' : 'Unarchive'}
+                </Button>
+                <Button
+                  variant="danger"
+                  disabled={busy}
+                  onClick={() =>
+                    void countItemEntries(item.id).then(setConfirming, (err: unknown) => setError(errorMessage(err)))
+                  }
+                >
+                  Delete
+                </Button>
+              </div>
+            </div>
+          </Card>
+        )}
+        {item && (
+          <ItemCare
+            itemId={item.id}
+            typeId={item.typeId}
+            typeName={item.typeName}
+            refresh={careRefresh}
+            onLogged={() => setHistoryRefresh((k) => k + 1)}
+          />
+        )}
+        {item && <ItemPhotos itemId={item.id} />}
+        {item && <ItemHistory itemId={item.id} refresh={historyRefresh} onChange={() => setCareRefresh((k) => k + 1)} />}
+      </div>
+      {item && (
+        <ConfirmDialog
+          open={confirming !== null}
+          title={`Delete ${item.name}?`}
+          confirmLabel="Delete"
+          busy={busy}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() =>
+            void run(async () => {
+              // Its photos' files first: Storage won't remove them once the item is gone.
+              await removeItemPhotoFiles(item.id);
+              await deleteItem(item.id);
+              navigate(listPath);
+            })
+          }
+        >
+          {confirming === 0
+            ? 'It isn’t on any kit or trip. This can’t be undone.'
+            : `It is on ${confirming} ${confirming === 1 ? 'kit or trip' : 'kits and trips'}, and will be removed from ${
+                confirming === 1 ? 'it' : 'them'
+              }. This can’t be undone.`}
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `docs/superpowers/Design.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~markdown
+# GearForge design system (v1 prototyping look)
+
+The visual source of truth for GearForge v1. Every component, whether written by hand or by the loop, follows this file. Nothing outside it adds new colours, spacing values or component patterns. If something isn't covered here, add it here first, then use it (see `style-task.md`).
+
+**Status: a prototyping look** (Shawn, 2026-11-15). It is dense and text-first, like a well-made spreadsheet. GearForge gets a fresh, real visual design of its own once the framework is built. Until then this file is binding.
+
+Based on MyGear's `Design.MD` (same palette, same four button variants), with three changes:
+- **Density:** the whitespace is tightened.
+- **Tailwind v4:** the tokens live in CSS.
+- **GearForge's own patterns:** lists, kits, trips and weights.
+
+**Stack:** React 19, TypeScript, Tailwind CSS v4 (`@tailwindcss/vite`).
+
+## Principles
+
+- **Dense, not cramped.** Tight rows and small gaps, so a trip with 40 items fits on one laptop screen without scrolling. Body text stays at `text-sm` (14px); nothing a person reads in running text is smaller.
+- **Neutral first, colour second.** The UI is mostly gray, white and black. Colour is for the one accent and for semantic states.
+- **Numbers line up.** Every weight, quantity and count is right-aligned, in `tabular-nums`.
+- **One way to do each thing.** One button, one input, one table, one list row. Never two components that do the same job differently.
+- **Boring is correct.** No gradients, no animation for its own sake, no shadows on everything.
+
+## Colour tokens
+
+In `src/index.css`, after `@import "tailwindcss";`. Tailwind v4 reads these as utilities (`bg-accent-600`, `text-gray-500`, …). The `gray` scale replaces Tailwind's default gray.
+
+```css
+@theme {
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f4f4f5;
+  --color-gray-200: #e4e4e7;
+  --color-gray-300: #d4d4d8;
+  --color-gray-400: #a1a1aa;
+  --color-gray-500: #71717a;
+  --color-gray-600: #52525b;
+  --color-gray-700: #3f3f46;
+  --color-gray-800: #27272a;
+  --color-gray-900: #18181b;
+
+  --color-accent-50: #eff6ff;
+  --color-accent-100: #dbeafe;
+  --color-accent-400: #60a5fa;
+  --color-accent-500: #3b82f6;
+  --color-accent-600: #2563eb;
+  --color-accent-700: #1d4ed8;
+
+  --color-success-50: #f0fdf4;
+  --color-success-100: #dcfce7;
+  --color-success-500: #22c55e;
+  --color-success-700: #15803d;
+  --color-warning-50: #fffbeb;
+  --color-warning-100: #fef3c7;
+  --color-warning-500: #f59e0b;
+  --color-warning-700: #b45309;
+  --color-danger-50: #fef2f2;
+  --color-danger-100: #fee2e2;
+  --color-danger-500: #ef4444;
+  --color-danger-700: #b91c1c;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+}
+```
+
+**Usage**
+- **Page background:** `bg-gray-50`. Content surfaces are `bg-white`.
+- **Text:** primary `text-gray-900`, body `text-gray-700`, muted `text-gray-500`.
+- **Borders and dividers:** `border-gray-200`.
+- **Primary actions and links:** `accent-600`, hover `accent-700`.
+- **Never** use a raw hex value or a Tailwind colour outside this palette (no `blue-500`, `red-400`, `bg-[#…]`).
+
+## Typography
+
+| Role | Classes |
+|---|---|
+| Page title (h1) | `text-xl font-semibold text-gray-900` |
+| Section title (h2) | `text-base font-semibold text-gray-900` |
+| Group heading (h3) | `text-sm font-semibold text-gray-900` |
+| Body text | `text-sm text-gray-700` |
+| Muted or help text | `text-sm text-gray-500` |
+| Form label | `text-sm font-medium text-gray-700` |
+| Table header, badge, small caption | `text-xs` (the only places `text-xs` is used) |
+| Numbers (weights, quantities, counts) | add `tabular-nums text-right` |
+
+Use Tailwind's default line height.
+
+## Spacing
+
+Use only Tailwind's default scale: `0.5` = 2px, `1` = 4px, `1.5` = 6px, `2` = 8px, `3` = 12px, `4` = 16px, `6` = 24px. **No arbitrary values** (`p-[13px]`).
+
+| Where | Classes |
+|---|---|
+| Page container | `max-w-6xl mx-auto px-3 sm:px-4 py-4` |
+| Between page sections | `space-y-4` |
+| Inside a card or panel | `p-3` |
+| Between form fields | `space-y-3` |
+| Label to input | `mb-1` |
+| Button | `px-3 py-1.5` |
+| Input | `px-2 py-1.5` |
+| Table cell | `px-2 py-1` |
+| Between inline items (chips, buttons) | `gap-2` |
+
+## Radius and elevation
+
+- `rounded` (4px) for buttons, inputs, cards and panels. `rounded-full` only for badges.
+- **No shadows**, except `shadow-lg` on the confirm dialog's panel, so it stands off the page.
+
+## Components
+
+All of these live in `src/components/ui/`, one component per file, and are the only way to draw these things. Pages compose them; pages never restyle them.
+
+### Button (`Button.tsx`)
+
+Four variants only. Prop `variant`: `primary` | `secondary` | `danger` | `ghost`. Prop `size` is not offered.
+
+```
+primary:   bg-accent-600 text-white hover:bg-accent-700
+secondary: bg-white text-gray-700 border border-gray-300 hover:bg-gray-50
+danger:    bg-white text-danger-700 border border-danger-500 hover:bg-danger-50
+ghost:     text-accent-600 hover:text-accent-700 hover:underline (no padding, border or background)
+all but ghost: px-3 py-1.5 rounded text-sm font-medium
+all:       disabled:opacity-50 disabled:cursor-not-allowed
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+```
+
+Use Primary for the one main action on a screen, Secondary for everything else, Danger for destructive actions (delete, remove), and Ghost for low-emphasis ones (cancel, "tick all").
+
+### Button link (`ButtonLink.tsx`)
+
+A react-router `Link` drawn exactly like a Button, with the same four variants (the classes live in `buttonStyles.ts`, shared by both). Use it whenever the action **goes to another page** ("Add item", "New kit", "← Back to kits"), and Button when it **does something** on this page. Navigation is always a real link, so every page can be reached by `<a href>` (the loop's console check follows links, never buttons).
+
+**A link out of GearForge** (only the manual link on the gear form) is a plain `<a href target="_blank" rel="noopener noreferrer">` with the ghost Button classes (`buttonClasses('ghost')`), labelled "Open link". It is shown only for an `http:` or `https:` address; any other value (a `javascript:` link, a bare word) shows no link.
+
+### Input, Select and Textarea (`Input.tsx`, `Select.tsx`, `Textarea.tsx`)
+
+```
+label:  block text-sm font-medium text-gray-700 mb-1
+field:  w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900
+        placeholder:text-gray-400
+        focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500
+error:  border-danger-500, and a text-sm text-danger-700 message below (mt-1)
+help:   text-sm text-gray-500 below (mt-1)
+```
+
+Each takes `label`, `error` and `help` props and wires `id`/`htmlFor` itself. Any field whose purpose isn't obvious from its label gets a `help` line: a hint at the point of use, never a paragraph.
+
+### WeightInput (`WeightInput.tsx`)
+
+A number field with the user's unit shown at its right edge (`g`, or `oz`). The user types in their unit; the component reports **grams** (an integer) to its parent. Same field classes as Input. Empty means "no weight".
+
+### MeasureInput (`MeasureInput.tsx`)
+
+A number field with its unit shown at its right edge, for every number trait except weight: `USD` (purchase price), `L` (packed volume), and `cm` or `in` for length, by the user's unit setting. Same markup and field classes as WeightInput (`pr-12` for the longer units). The parent gives the text to start with and a `parse` function from `src/lib/measure.ts`, which turns what the user typed into the stored number (a length always in **centimetres**, to one decimal) or `'invalid'`, shown as the same error line as WeightInput. Empty means "no value". Weight keeps WeightInput.
+
+### Checkbox (`Checkbox.tsx`)
+
+```
+wrapper: inline-flex items-center gap-2 text-sm text-gray-700
+box:     h-4 w-4 rounded border-gray-300 accent-accent-600
+         focus:outline-none focus:ring-2 focus:ring-accent-500
+```
+
+Always the shared `<Checkbox label="…" />`. A bare `<input type="checkbox">` is never written in a page.
+
+### Card (`Card.tsx`)
+
+`bg-white border border-gray-200 rounded p-3`. Use cards only where something must stand apart (a form, a summary). Lists and tables sit straight on a white panel, not in nested cards.
+
+### Table (`Table.tsx`: `Table`, `Th`, `Td`)
+
+```
+table:      w-full text-sm bg-white border border-gray-200 rounded
+header row: bg-gray-50 text-xs font-medium text-gray-500 uppercase tracking-wide
+cells:      px-2 py-1 text-left, numeric cells text-right tabular-nums
+rows:       divide-y divide-gray-200, hover:bg-gray-50
+```
+
+`Table.tsx` exports `Table`, `THead`, `TBody`, `Tr`, `Th`, `SortTh` and `Td`. `Th`, `SortTh` and `Td` take `numeric` to right-align. The table scrolls sideways inside its own `overflow-x-auto` wrapper at phone width; the page never does.
+
+**Sortable headers (`SortTh`, v1.2).** A column that sorts the table has `SortTh` in place of `Th`. Its label is a button in the header's own type (no padding, border or background), with an arrow after it:
+
+```
+button: inline-flex items-center gap-1 uppercase tracking-wide hover:text-gray-700
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+arrow:  ▲ ascending, ▼ descending, text-gray-700, aria-hidden; invisible when the column isn't sorted (so headers don't shift)
+```
+
+The sorted header carries `aria-sort` (`ascending` or `descending`); the others carry none. Clicking a header sorts by that column, ascending; clicking the sorted header reverses it. The sort lives in the address with the page's filter (My gear), so paging follows it. A sort is a button, never a link: it changes this page, it doesn't go to another one.
+
+### List row (`ListRow.tsx`)
+
+One item on a kit or trip. A single line at every width over 400px:
+
+```
+row:  flex items-center gap-2 px-2 py-1 text-sm hover:bg-gray-50
+      [checkbox, trip only] [name, flex-1, truncate] [quantity] [weight] [badges] [row action]
+```
+
+Quantity and weight are right-aligned and `tabular-nums`, in fixed-width columns (`w-10` and `w-20`), so the columns line up down the list.
+
+### Location tree (on the Locations page)
+
+Locations nested as lists, one level inside another (v1.4):
+
+```
+level:     ul space-y-2; a nested level adds mt-1 border-l border-gray-200 pl-4
+location:  li aria-label="<its path>"
+  line:    flex flex-wrap items-center gap-2
+           [name: h3, Group heading] [count: text-sm text-gray-500 tabular-nums, "3 items"]
+           [Rename] [Move] [Delete]: Button ghost, each with aria-label "<action> <path>"
+  editing: an inline form (mt-1 flex max-w-md flex-wrap items-end gap-2): a name Input or an
+           "into" Select ("Top level" first), then Save (primary) and Cancel (ghost)
+  gear:    ul mt-1 space-y-0.5 pl-4; each item a link (the ghost link colours) and its type in text-gray-500
+```
+
+A path is the names from the top joined with " › " ("Garage › Shelf 2 › Blue bin"), and every picker lists locations by path. Deleting a location always asks first (Confirm dialog), saying what happens to its gear and to the locations inside it.
+
+### Event history (on a gear item's page)
+
+The item's events in a Card under its form (v1.5):
+
+```
+title:    h2, Section title: "History"
+list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<date> <title>"
+  line:   flex flex-wrap items-center gap-2
+          [date: text-sm text-gray-500 tabular-nums, "May 1, 2026"] [kind: Badge neutral, lower case]
+          [title: text-sm font-medium text-gray-900] [cost: text-sm text-gray-700 tabular-nums, "$12.50"]
+          [who: text-sm text-gray-500, "by me"]
+  notes:  text-sm text-gray-700, line breaks kept
+  actions: Edit, Delete (Button ghost, aria-label "<action> <title>")
+none:     text-sm text-gray-500 "Nothing logged yet."
+form:     a Group heading (h3, outside the form, border-t border-gray-200 pt-3): "Log an event" or "Edit the event";
+          Date, Kind, What happened, Notes (Textarea), Cost (MeasureInput, USD), Done by; "Log event" or "Save event" (primary), Cancel (ghost) when editing
+```
+
+Newest first: by date, then the newest entry. Delete asks first (Confirm dialog). Dates are shown with `formatDate` from `src/lib/dates.ts`.
+
+### Care tasks (on a gear item's page, and the Maintenance page)
+
+The Care card sits between the gear form and the History card (v1.5), laid out like Event history:
+
+```
+title:    h2, Section title: "Care"
+list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<task>"
+  line:   [task: text-sm font-medium text-gray-900] [type task: Badge neutral "all <Type>"] [interval: text-sm text-gray-500, "every 365 days" / "as needed"]
+  dates:  text-sm text-gray-700: "Last done May 1, 2026" or "Not done yet", then " · Next due …", or, overdue, " · Overdue since …" in text-warning-700 font-medium
+  how:    instructions, text-sm text-gray-500, line breaks kept
+  actions: Log it, Edit, Delete (Button ghost, aria-label "Log it: <task>", "Edit care task: <task>", "Delete care task: <task>")
+none:     text-sm text-gray-500 "No care tasks yet."
+form:     Group heading outside the form (as in Event history): "Add a care task" or "Edit the care task";
+          Task, Instructions (Textarea), Every (days) with its help line, and, when adding, the Checkbox "For every <Type> item"
+```
+
+**Log it** opens an inline form in its place (`LogCareForm`, the same on both pages): Done on (today), Note, Log (primary), Cancel (ghost). It logs a maintenance event titled with the task.
+
+**The Maintenance page** (`/maintenance`): an h2 section per group, **Overdue** then **Due in the next 30 days**, each a Table: Gear (a link), Care task, Due (overdue in text-warning-700 font-medium), Last done, and Log it. Nothing due: an Empty state.
+
+### Photos (on a gear item's page)
+
+The Photos card sits between the Care card and the History card (v1.7):
+
+```
+title:    h2, Section title: "Photos"; then Add photos (Button secondary; "Uploading…" and disabled while it works;
+          disabled once the item holds 20), with a hidden file input, aria-label "Choose photos" (JPEG, PNG or WebP, several at once)
+full:     text-sm text-gray-500 "An item holds up to 20 photos."
+list:     ul flex flex-wrap items-start gap-3, aria-label "Photos"; each li aria-label "Main photo: <caption>" or "Photo: <caption>"
+  main:   first, w-full max-w-xs; img w-full rounded border border-gray-200
+  others: newest first, w-24; img h-24 w-24 rounded border border-gray-200 object-cover
+  missing: text-sm text-gray-500 "This photo's file is missing." in place of the img
+  caption: text-sm text-gray-700; the img's alt is the caption, else "Main photo" or "Photo"
+  actions: Make main (not on the main photo), Edit caption (not on a missing file), Delete (Button ghost, aria-label "<action>: <li label>", "Delete <li label>")
+caption:  an inline form, aria-label "Edit the caption": Input "Caption" (up to 200 characters), Save caption (primary), Cancel (ghost)
+none:     text-sm text-gray-500 "No photos yet."
+```
+
+Each file is turned into a JPEG of at most 2,048 px on its longer side, upright and without its EXIF, before it is uploaded, one at a time (`src/lib/photos.ts`). A file that can't be added is named in an Alert, warning; once the item holds 20, the rest are skipped and counted there. Delete asks first (Confirm dialog); deleting the main photo makes the newest other photo the main one. Deleting the item deletes its photos' files first.
+
+### Logbook (the Logbook page)
+
+The Logbook page (`/logbook`, v1.6): every event on the household's gear, newest first, laid out like Event history:
+
+```
+header:   Page header "Logbook"; actions: the count (text-sm text-gray-500 tabular-nums, "1 entry", "1,213 entries"), then Download CSV
+          (Button secondary; "Preparing…" and disabled while it builds; disabled when nothing matches)
+filters:  Input "Search gear, titles and notes" (type search, w-full sm:w-64), then Chips: All, then the eight kinds in the event form's order
+years:    a section per year (aria-label "<year>"): a Group header with the year, then ul divide-y divide-gray-200, aria-label "Entries in <year>"
+  entry:  li px-2 py-2 space-y-0.5, aria-label "<date> <title>"
+  line:   as Event history, [date] [kind] [title], then [gear: a link, text-sm text-accent-600 hover:text-accent-700 hover:underline]
+          [archived gear: Badge neutral "archived"] [type: text-sm text-gray-500] [cost] [who]
+  notes:  as Event history
+more:     Show older entries (Button secondary) while older entries remain; "Loading…" and disabled while it loads
+none:     Empty state "Nothing logged yet." with "Log events from a piece of gear's page."; with a kind or a search, "No entries match."
+```
+
+The newest 100 first, then 100 more at a time. The kind and the search are kept in the address (`?kind=repair&q=zip`); the search applies 300 ms after typing stops. A failed load, a failed Show older entries and a failed export each show an Alert, danger. The CSV holds every entry that matches (`src/lib/logbook.ts`).
+
+### Group header (`GroupHeader.tsx`)
+
+The heading over one kit's rows on a trip, or over "Trip only":
+
+```
+flex items-center gap-2 bg-gray-50 border-y border-gray-200 px-2 py-1
+  [name: text-sm font-semibold text-gray-900, flex-1] [ticked count "4/6": text-xs text-gray-500 tabular-nums]
+  [Tick all: Button ghost]
+```
+
+### Weight summary (`WeightSummary.tsx`)
+
+The totals strip at the top of a kit or trip:
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-gray-500, value font-semibold text-gray-900 tabular-nums
+  order: Total, Base, Worn, Consumables
+  if unweighed_count > 0: text-warning-700 "3 items have no weight"
+```
+
+Weights are formatted by one shared helper (`src/lib/weight.ts`):
+- **metric:** grams below 1,000 g ("850 g"), kilograms with one decimal from there ("11.4 kg");
+- **imperial:** ounces below 16 oz, with one decimal ("12.3 oz"), then pounds and ounces ("3 lb 4.1 oz").
+
+### Badge (`Badge.tsx`)
+
+`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium`. Tones:
+- `neutral` (`bg-gray-100 text-gray-700`) for **worn** and **archived**;
+- `accent` (`bg-accent-50 text-accent-700`) for **consumable**;
+- `warning` (`bg-warning-50 text-warning-700`) for **no weight** and **due** (v1.5: gear with an overdue care task).
+
+On the admin pages (v1.1): `accent` for **admin** and a **pending** invite, `warning` for **suspended** and a **revoked** invite, `neutral` for a **used** invite.
+
+### Figures (`Figures.tsx`)
+
+A strip of labelled counts, laid out exactly like the weight summary: the admin report's totals (v1.1).
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-gray-500, value font-semibold text-gray-900 tabular-nums
+```
+
+Prop `figures`: a list of `{ label, value }`. Weights never go in it (they are the weight summary's).
+
+### Chip (`Chip.tsx`)
+
+A filter that is switched on or off, such as a type on My gear. A row of chips sits in `flex flex-wrap gap-2`, and one of them ("All") clears the filter.
+
+```
+base:     inline-flex items-center rounded-full border px-2 py-0.5 text-sm
+          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+on:       bg-accent-50 border-accent-500 text-accent-700
+off:      bg-white border-gray-300 text-gray-700 hover:bg-gray-50
+```
+
+It is a button with `aria-pressed`. Never use a chip for navigation (that is a ButtonLink) or for an action.
+
+### Alert (`Alert.tsx`)
+
+```
+base:    rounded border p-2 text-sm
+info:    bg-accent-50 border-accent-100 text-accent-700
+success: bg-success-50 border-success-100 text-success-700
+warning: bg-warning-50 border-warning-100 text-warning-700
+danger:  bg-danger-50 border-danger-100 text-danger-700
+```
+
+### Empty state (`EmptyState.tsx`)
+
+`py-6 text-center`, with the title in `text-sm font-medium text-gray-900` and the description in `text-sm text-gray-500 mt-1`. The action, if any, is a Button at `mt-3`. It always says what to do next ("No gear yet. Add your first item.").
+
+### Spinner (`Spinner.tsx`)
+
+One inline spinner, `h-4 w-4` in `text-gray-400`, with "Loading…" beside it in `text-sm text-gray-500`. There is no other loading pattern.
+
+### Confirm dialog (`ConfirmDialog.tsx`)
+
+```
+overlay: fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4
+panel:   w-full max-w-md rounded bg-white p-4 shadow-lg
+title:   text-base font-semibold text-gray-900
+body:    mt-2 text-sm text-gray-600
+actions: mt-4 flex justify-end gap-2: [Cancel: secondary] [Confirm]
+```
+
+Every delete confirms first and says what else is affected ("Delete Cook kit? It is used by 2 trips."). Confirm is Danger for destructive actions and Primary otherwise. Escape cancels. Never `window.confirm`.
+
+### Pager (`Pager.tsx`)
+
+Previous and next through a list, above an item's form (v1.1): "← Previous · 3 of 27 · Next →".
+
+```
+flex flex-wrap items-center gap-2 text-sm
+  [← Previous: ButtonLink ghost] [· text-gray-500] [3 of 27: text-gray-500 tabular-nums] [·] [Next →: ButtonLink ghost]
+```
+
+Previous and Next are links (so the console check can follow them). At either end that one is a disabled ghost Button instead: no wrap-around. The links keep the list's filter in the address, so paging follows the list the person came from.
+
+### Page header (`PageHeader.tsx`)
+
+The top of every signed-in page:
+
+```
+[back: optional "← Back to …" ButtonLink ghost, mb-1]
+flex flex-wrap items-center gap-2
+  [h1: flex-1 text-xl font-semibold text-gray-900] [actions: flex flex-wrap items-center gap-2]
+```
+
+Props: `title`, `back` and `actions`. The page's one Primary action goes in `actions`.
+
+### Nav (`Nav.tsx`)
+
+```
+bar:    bg-white border-b border-gray-200 h-11 flex items-center gap-4 px-3 sm:px-4
+title:  text-sm font-semibold text-gray-900 ("GearForge")
+links:  text-sm text-gray-600 hover:text-gray-900; active: text-gray-900 font-medium
+right:  the display name (text-sm text-gray-500) and Sign out (Button ghost)
+```
+
+Links: Gear, Kits, Trips, Locations (v1.4), Maintenance (v1.5), Logbook (v1.6), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The authenticated layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own). A detail page also has a "← Back to …" ghost link above its title.
+
+## Layout
+
+- **Every signed-in page:** Nav, then the page container with the h1 at the top, and the page's main action (a Primary button) on the same line as the h1, at the right.
+- **Forms and settings:** single column, `max-w-md`.
+- **Field groups on a form:** fields that belong together (on the gear form: Purchase and condition, Expiry, Size and material) sit after the main fields in a `<section aria-labelledby>` with a Group heading (h3, Typography) and `space-y-3 pt-1`. A group with no fields shows no heading.
+- **Lists (gear, kits, trips):** full container width, a Table or a panel of List rows.
+- **Phone width:** everything stacks to one column. A table scrolls inside its wrapper, and the page body never scrolls sideways.
+
+## What not to do
+
+- No arbitrary Tailwind values (`p-[17px]`, `text-[15px]`, `bg-[#…]`).
+- No colours outside the palette, including Tailwind's defaults (`blue-500`, `red-400`).
+- No shadows other than the dialog's.
+- No `text-xs` for anything a person reads as body text.
+- No second component that does an existing component's job.
+~~~
+
+Create `CONTEXT.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~markdown
+# GearForge
+
+A private, text-first gear list and trip packing planner for long-distance paddlers and backpackers, built on the ForgeDB item model. Each person keeps their own gear, groups it into kits, and plans trips from those kits.
+
+## Gear
+
+**Item**:
+One piece of gear a person owns, such as a tent, a stove or a bag of food.
+_Avoid_: product, equipment, gear piece
+
+**Type**:
+The kind of thing an item is (tent, stove, food). Every item has one main type.
+_Avoid_: category, item type
+
+**Trait**:
+A named property an item or list entry can carry, such as weight, brand, or worn. Users see traits as an item's fields.
+_Avoid_: attribute, field (in code and docs), spec
+
+**Vocabulary**:
+The fixed set of types, traits and list kinds GearForge ships with. Users don't edit it in v1.
+_Avoid_: taxonomy, categories
+
+**Consumable**:
+An item that gets used up on a trip, such as food, fuel or water. It belongs to the item, so it's the same on every list.
+_Avoid_: disposable, supplies
+
+**Archived**:
+An item or list that is kept but hidden. An archived item or kit drops out of every trip, past trips included.
+_Avoid_: deleted, inactive, retired
+
+**Location**:
+A place gear is kept: a garage, a shelf, a bin. Locations nest (Garage › Shelf 2 › Blue bin), and each item has at most one. Shown by its path.
+_Avoid_: place, storage, bin (as the general word), collection (outside ForgeDB code)
+
+**Event**:
+Something that happened to an item, on a date: maintenance, an inspection, a repair, a modification, its purchase, a loan, a milestone or a note. An item's events are its history.
+_Avoid_: log entry, record, activity
+
+**Care task**:
+What an item needs, such as re-applying DWR, with an optional interval in days ("as needed" without one). It is for one item, or for all gear of a type in the household. Doing it is an event tied to the task.
+_Avoid_: reminder, chore, job
+
+**Due**:
+A care task whose next date has passed (overdue) or comes within 30 days (due soon). The next date counts the interval from the last time it was done, else from the purchase date, else from the day the task was made.
+_Avoid_: expiring (that is the Expires on field)
+
+**Logbook**:
+Every event on the household's gear in one list, newest first, archived gear's included; an item's history is its part of it. On the page, its lines are entries.
+_Avoid_: timeline, journal, activity feed
+
+**Photo**:
+A picture of an item, with an optional caption. An item holds up to 20; one of them is its main photo, shown first and larger.
+_Avoid_: image, picture (in the app's words), attachment, gallery
+
+## Lists
+
+**List**:
+Either a kit or a trip: a named group of items and kits.
+_Avoid_: collection (outside ForgeDB code)
+
+**Kit**:
+A reusable group of items and other kits that is packed together, such as a base kit or a cook kit. A kit is linked into trips, never copied, so changing a kit changes every trip that uses it.
+_Avoid_: set, bundle, loadout, template
+
+**Trip**:
+The packing list for one outing. It links kits and holds trip-only items. A trip never sits inside another list.
+_Avoid_: packing list, manifest, outing, plan
+
+**List entry**:
+One item's place on one list, with that place's quantity and its worn setting.
+_Avoid_: line, link, membership, row
+
+**Quantity**:
+How many of an item a list entry stands for, such as 2 fuel canisters. It is always at least 1.
+_Avoid_: count, amount
+
+**Worn**:
+A list entry for something carried on the body (boots, a rain jacket), so it doesn't count toward base weight. It belongs to the list entry, not the item.
+_Avoid_: on-body, wearing
+
+**Trip-only item**:
+An item added straight to a trip instead of coming from a kit. If the same item is also in one of the trip's kits, the trip-only entry wins for that trip.
+_Avoid_: extra, override, one-off
+
+## Packing
+
+**Ticked**:
+An item marked as packed on one particular trip. Ticking on one trip never affects another trip, even one that uses the same kit.
+_Avoid_: checked (in the UI), packed, done
+
+**Tick all**:
+Ticking every item shown under one kit's heading on a trip, all at once.
+_Avoid_: check kit, select all
+
+## Weight
+
+**Total weight**:
+Everything on a trip or kit: each entry's weight multiplied by its quantity.
+_Avoid_: pack weight, gross weight
+
+**Base weight**:
+Total weight minus worn weight and consumable weight. It's the number backpackers compare between setups.
+_Avoid_: dry weight, skin-out weight
+
+**Worn weight**:
+The weight of the worn entries.
+
+**Consumable weight**:
+The weight of consumable items that aren't worn. A worn consumable counts only as worn.
+
+**Unweighed item**:
+An item with no weight entered. It's counted on screen so totals are never silently short.
+_Avoid_: missing weight
+
+**Weight unit**:
+A person's display choice, metric (g, kg) or imperial (oz, lb). Weights are always stored the same way, whatever the setting.
+_Avoid_: units system
+
+## People
+
+**Household**:
+The owner of items and lists. In v1 each person has exactly one, created on first sign-in, and it's never shown in the app.
+_Avoid_: account, family, team, group
+
+**Profile**:
+A person's identity shared across Farmer-Forge outdoor apps: display name and the admin flag.
+_Avoid_: user record, account
+~~~
+
+- [ ] **Step 3: Verify Task 20**
+
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The race command adds two `CHECK Race …` items to Pat's household and photo rows without files, and deletes them. The photos check signs in as Pat and Sam, adds a `CHECK Photo tent` item to Pat's household, uploads pictures it draws itself (one with an EXIF block it writes byte by byte), reads the stored files back through the Storage API, intercepts one request to play a failing Storage server, and deletes the item, its rows and its files at the end. The earlier checks, Task 19's logbook check among them, are taken again from the plan on `main` and delete what they add; v1.3's details check still fails exactly its one field-list case (D59, D73), and v1.5's care check now fails exactly its one heading-order case, because the Photos card's heading sits between Care and History (D104).
+
+```bash
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in supabase/migrations/20261212000200_create_item_photo.sql supabase/tests/02400_item_photo.test.sql src/lib/photos.ts src/pages/gear/ItemPhotos.tsx src/pages/gear/ItemFormPage.tsx docs/superpowers/Design.md CONTEXT.md; do plan_match 20 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "7 MATCH"
+timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
+# expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | tail -n 1
+# expect: Result: PASS
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/02400_item_photo.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+'
+# expect: Files=1, Tests=55
+git diff --name-status "$(git merge-base main HEAD)" -- supabase/migrations/ supabase/tests/ | grep -v '^A'; echo "existing migrations and tests untouched exit $?"
+# expect: only the line "existing migrations and tests untouched exit 1"   (a task only adds migration and test files)
+P=9ea70000-0000-4000-8000-000000000002; E=/tmp/gf-race.err; : > $E; q() { timeout 30 psql "$DATABASE_URL" -X -q -t -A -c "$1"; }; H=$(q "select default_household_id from forge.profile_setting where profile_id = '$P'"); item() { q "insert into forge.item (household_id, name) values ($H, 'CHECK Race $1') returning id"; }; photo() { q "insert into gear.item_photo (item_id, storage_path) values ($1, '$H/$1/00000000-0000-4000-8000-00000000000$2.jpg') returning id"; }; M=$(item main); L=$(item limit); D=$(item delete); K=$(item 'make main'); J=$(item 'promote'); q "insert into gear.item_photo (item_id, storage_path) select $L, '$H/$L/00000000-0000-4000-8000-' || lpad(g::text, 12, '0') || '.jpg' from generate_series(1, 19) g"; for g in 1 2 3; do photo $D $g > /dev/null; done; KM=$(photo $K 1); KX=$(photo $K 2); photo $K 3 > /dev/null; JM=$(photo $J 1); photo $J 2 > /dev/null; JX=$(photo $J 3); race() { q "begin; insert into gear.item_photo (item_id, storage_path) values ($1, '$H/$1/00000000-0000-4000-8000-0000000000a1.jpg'); select pg_sleep(2); commit;" > /dev/null 2>> $E & sleep 0.5; q "insert into gear.item_photo (item_id, storage_path) values ($1, '$H/$1/00000000-0000-4000-8000-0000000000a2.jpg')" > /dev/null 2>> $E; wait; }; race "$M"; race "$L"; q "begin; delete from gear.item_photo where item_id = $D and storage_path like '%3.jpg'; select pg_sleep(2); commit;" > /dev/null 2>> $E & sleep 0.5; q "delete from gear.item_photo where item_id = $D and is_main" > /dev/null 2>> $E; wait; q "begin; select gear.lock_item_photos($K); select pg_sleep(2); select gear.make_item_photo_main($KX); commit;" > /dev/null 2>> $E & sleep 0.5; q "select gear.delete_item_photo($KM)" > /dev/null 2>> $E; wait; q "begin; select gear.lock_item_photos($J); select pg_sleep(2); select gear.delete_item_photo($JM); commit;" > /dev/null 2>> $E & sleep 0.5; q "select gear.make_item_photo_main($JX)" > /dev/null 2>> $E; wait; s() { q "select count(*) || ' photos, ' || count(*) filter (where is_main) || ' main' || coalesce(', ' || case when bool_or(is_main and id = $2) then 'the one made main' else 'another' end, '') from gear.item_photo where item_id = $1"; }; echo "race: $(s $M 0 | sed 's/, another//'); $(q "select count(*) || ' photos' from gear.item_photo where item_id = $L"); $(s $D 0 | sed 's/, another//'); $(s $K $KX); $(s $J $JX); deadlocks $(grep -c 'deadlock detected' $E)"; q "delete from forge.item where name like 'CHECK Race %'"
+# expect: race: 2 photos, 1 main; 20 photos; 1 photos, 1 main; 2 photos, 1 main, the one made main; 2 photos, 1 main, the one made main; deadlocks 0   (two sessions change the same item's photos at once, the first holding its transaction open for 2 seconds: with no main photo yet, both photos are added and only one is main; at 19 photos, only one more is added; of three photos, one deleting the newest while the other deletes the main one, the last photo left becomes main; one holding the item's lock and then making a photo main while the other deletes the main one, and the reverse, end with the photo made main and no deadlock; it deletes its five CHECK items)
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/photos-check.mjs <<'EOF'
+// Task 20 check: an item's photos (spec 2026-12-12, photos, sections 4 to 7), as Pat, with Sam and anon for isolation.
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
+const PAT = '9ea70000-0000-4000-8000-000000000002';
+const API = process.env.SUPABASE_URL;
+const ANON = process.env.SUPABASE_ANON_KEY;
+const sql = (q) => execFileSync('psql', [process.env.DATABASE_URL, '-X', '-q', '-t', '-A', '-c', q], { encoding: 'utf8' }).trim();
+const results = [];
+const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+// The check's items, and any file in the bucket without a row (a file the
+// check uploaded, or one left by a stopped run). Direct deletes from Storage's
+// tables are refused unless the session allows them.
+const cleanUp = () => {
+  sql("delete from forge.item where name like 'CHECK Photo%'");
+  sql(`set storage.allow_delete_query = 'true'; delete from storage.objects o where o.bucket_id = 'item-photos'
+    and not exists (select 1 from gear.item_photo p where p.storage_path = o.name)`);
+};
+async function signIn(browser, url, email, secret) {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto(`${url}/sign-in`);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(secret);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).waitFor({ timeout: 10000 });
+  return page;
+}
+const token = (page) => page.evaluate(() => {
+  const key = Object.keys(localStorage).find((k) => /^sb-.+-auth-token$/.test(k));
+  return key ? JSON.parse(localStorage.getItem(key)).access_token : '';
+});
+const headers = (jwt) => ({ apikey: ANON, Authorization: `Bearer ${jwt ?? ANON}` });
+const lis = (page) => page.locator('ul[aria-label="Photos"] > li');
+const labels = (page) => lis(page).evaluateAll((items) => items.map((li) => li.getAttribute('aria-label')));
+const addButton = (page) => page.getByRole('button', { name: /^(Add photos|Uploading…)$/ });
+// Opens an item's page and waits for its Photos card to finish loading.
+async function openItem(page, url, item) {
+  await page.goto(`${url}/gear/${item}`);
+  await page.getByRole('heading', { level: 2, name: 'Photos' }).waitFor({ timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector('ul[aria-label="Photos"]') || [...document.querySelectorAll('p')].some((p) => p.textContent === 'No photos yet.'), null, { timeout: 10000 });
+}
+// Chooses files, then waits until the upload ends and the list holds n photos.
+async function choose(page, files, n) {
+  await page.getByLabel('Choose photos').setInputFiles(files);
+  await page.waitForFunction((want) => {
+    const busy = [...document.querySelectorAll('button')].some((b) => b.textContent === 'Uploading…');
+    return !busy && document.querySelectorAll('ul[aria-label="Photos"] > li').length === want;
+  }, n, { timeout: 60000 }).catch(() => {});
+}
+async function act(page, name, n) {
+  await page.getByRole('button', { name, exact: true }).click();
+  await page.waitForFunction((want) => {
+    const busy = [...document.querySelectorAll('button')].some((b) => b.disabled && b.textContent === 'Make main');
+    return !busy && document.querySelectorAll('ul[aria-label="Photos"] > li').length === want;
+  }, n, { timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(300);
+}
+async function confirmDelete(page, label, n) {
+  await page.getByRole('button', { name: `Delete ${label}`, exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('alertdialog').waitFor({ state: 'detached', timeout: 20000 }).catch(() => {});
+  await page.waitForFunction((want) => document.querySelectorAll('ul[aria-label="Photos"] > li').length === want, n, { timeout: 20000 }).catch(() => {});
+}
+// A JPEG's size from its frame header, and whether it carries an APP1 (EXIF) segment.
+function jpegInfo(bytes) {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return { jpeg: false };
+  let app1 = false;
+  for (let i = 2; i + 9 < bytes.length; ) {
+    if (bytes[i] !== 0xff) return { jpeg: false };
+    const marker = bytes[i + 1];
+    if (marker === 0xe1) app1 = true;
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      return { jpeg: true, app1, height: bytes.readUInt16BE(i + 5), width: bytes.readUInt16BE(i + 7) };
+    }
+    i += 2 + bytes.readUInt16BE(i + 2);
+  }
+  return { jpeg: false };
+}
+// An APP1 EXIF segment: orientation 6 (turn 90 degrees clockwise to show) and a GPS latitude reference.
+function withExif(jpeg) {
+  const tiff = Buffer.alloc(56);
+  tiff.write('II', 0, 'latin1'); tiff.writeUInt16LE(42, 2); tiff.writeUInt32LE(8, 4);
+  tiff.writeUInt16LE(2, 8);
+  tiff.writeUInt16LE(0x0112, 10); tiff.writeUInt16LE(3, 12); tiff.writeUInt32LE(1, 14); tiff.writeUInt16LE(6, 18);
+  tiff.writeUInt16LE(0x8825, 22); tiff.writeUInt16LE(4, 24); tiff.writeUInt32LE(1, 26); tiff.writeUInt32LE(38, 30);
+  tiff.writeUInt32LE(0, 34);
+  tiff.writeUInt16LE(1, 38);
+  tiff.writeUInt16LE(0x0001, 40); tiff.writeUInt16LE(2, 42); tiff.writeUInt32LE(2, 44); tiff.write('N\0', 48, 'latin1');
+  tiff.writeUInt32LE(0, 52);
+  const payload = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff]);
+  const head = Buffer.from([0xff, 0xe1, 0, 0]);
+  head.writeUInt16BE(payload.length + 2, 2);
+  return Buffer.concat([jpeg.subarray(0, 2), head, payload, jpeg.subarray(2)]);
+}
+cleanUp();
+// A stuck or crashed check must still end with its results and a FAIL.
+const stop = (name) => {
+  ok(name, false);
+  cleanUp();
+  console.log(results.join('\n'));
+  process.exit(1);
+};
+setTimeout(() => stop('the check finished in time'), 330000).unref();
+process.on('unhandledRejection', (err) => stop(`the check ran without an unhandled error: ${String(err).split('\n')[0]}`));
+const { server, url } = await serveSpa('dist');
+const browser = await chromium.launch();
+try {
+  const pat = await signIn(browser, url, 'pat@gearforge.test', 'gearforge-pat');
+  const hh = sql(`select default_household_id from forge.profile_setting where profile_id = '${PAT}'`);
+  const item = sql(`with i as (insert into forge.item (household_id, name) values (${hh}, 'CHECK Photo tent') returning id)
+    insert into forge.item_type (item_id, type_id, is_primary) select i.id, t.id, true from i, forge.type t where t.key = 'paddle' returning item_id`);
+  // Test pictures, drawn by the browser: a 400x300 PNG, clear on its left half
+  // and green on its right, and a 3000x1000 JPEG, red on its left half and
+  // blue on its right.
+  const drawn = await pat.evaluate(() => {
+    const draw = (w, h, fill, type) => {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      fill(g, w, h);
+      return c.toDataURL(type, 0.9).split(',')[1];
+    };
+    return {
+      png: draw(400, 300, (g, w, h) => { g.fillStyle = '#00a000'; g.fillRect(w / 2, 0, w / 2, h); }, 'image/png'),
+      wide: draw(3000, 1000, (g, w, h) => { g.fillStyle = '#ff0000'; g.fillRect(0, 0, w / 2, h); g.fillStyle = '#0000ff'; g.fillRect(w / 2, 0, w / 2, h); }, 'image/jpeg'),
+    };
+  });
+  const png = (name) => ({ name, mimeType: 'image/png', buffer: Buffer.from(drawn.png, 'base64') });
+  const turned = withExif(Buffer.from(drawn.wide, 'base64'));
+  const shown = await pat.evaluate(async (b64) => {
+    const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+    const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }), { imageOrientation: 'from-image' });
+    return `${bmp.width}x${bmp.height}`;
+  }, turned.toString('base64'));
+  ok('the test JPEG carries EXIF orientation 6 and a GPS block (the browser shows it 1000x3000)',
+    shown === '1000x3000' && turned.includes(Buffer.from('Exif\0\0', 'latin1')), shown);
+
+  await openItem(pat, url, item);
+  const h2s = (await pat.getByRole('heading', { level: 2 }).allTextContents()).join('|');
+  ok('the Photos card sits between Care and History (the page\'s only cards with headings)', h2s === 'Care|Photos|History' &&
+    (await pat.getByText('No care tasks yet.', { exact: true }).count()) === 1, h2s);
+  ok('with no photos, the card says so', (await pat.getByText('No photos yet.', { exact: true }).count()) === 1 &&
+    (await lis(pat).count()) === 0 && (await addButton(pat).isEnabled()));
+
+  const patJwt = await token(pat);
+  const fetchFile = async (path, jwt) => fetch(`${API}/storage/v1/object/authenticated/item-photos/${path}`, { headers: headers(jwt) });
+  const rows = (where = '') => sql(`select coalesce(string_agg(storage_path || ':' || is_main || ':' || coalesce(caption, ''), ',' order by id), '')
+    from gear.item_photo where item_id = ${item} ${where}`).split(',').filter(Boolean);
+
+  await choose(pat, [png('green.png')], 1);
+  const first = rows();
+  const firstPath = first[0]?.split(':')[0] ?? '';
+  const firstFile = Buffer.from(await (await fetchFile(firstPath, patJwt)).arrayBuffer());
+  const firstInfo = jpegInfo(firstFile);
+  ok('a PNG is added as the main photo, a JPEG at the household and item path',
+    JSON.stringify(await labels(pat)) === '["Main photo"]' && first.length === 1 && first[0].endsWith(':true:') &&
+    new RegExp(`^${hh}/${item}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.jpg$`).test(firstPath) &&
+    firstInfo.jpeg && firstInfo.width === 400 && firstInfo.height === 300 &&
+    sql(`select metadata->>'mimetype' from storage.objects where bucket_id = 'item-photos' and name = '${firstPath}'`) === 'image/jpeg',
+    `${first.join(',')} ${JSON.stringify(firstInfo)}`);
+  const pngColours = await pat.evaluate(async (b64) => {
+    const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+    const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }));
+    const c = document.createElement('canvas');
+    c.width = bmp.width; c.height = bmp.height;
+    const g = c.getContext('2d');
+    g.drawImage(bmp, 0, 0);
+    const at = (x, y) => { const d = g.getImageData(x, y, 1, 1).data; return d[0] > 230 && d[1] > 230 && d[2] > 230 ? 'white' : d[1] > 120 && d[0] < 60 && d[2] < 60 ? 'green' : 'other'; };
+    return `${at(20, 150)},${at(380, 150)}`;
+  }, firstFile.toString('base64'));
+  ok("a PNG's clear parts are stored white, not black", pngColours === 'white,green', pngColours);
+  ok('the main photo shows its file', (await lis(pat).first().locator('img').count()) === 1 &&
+    (await lis(pat).first().locator('img').evaluate((img) => img.complete && img.naturalWidth === 400)));
+
+  await choose(pat, [{ name: 'turned.jpg', mimeType: 'image/jpeg', buffer: turned }], 2);
+  const second = rows(`and storage_path <> '${firstPath}'`);
+  const secondPath = second[0]?.split(':')[0] ?? '';
+  const secondFile = Buffer.from(await (await fetchFile(secondPath, patJwt)).arrayBuffer());
+  const secondInfo = jpegInfo(secondFile);
+  ok('a second photo is not main; the list is the main one, then the new one', JSON.stringify(await labels(pat)) === '["Main photo","Photo"]' &&
+    second.length === 1 && second[0].endsWith(':false:'));
+  ok('the turned JPEG is stored upright and at most 2048 px (683x2048)', secondInfo.jpeg && secondInfo.width === 683 && secondInfo.height === 2048,
+    JSON.stringify(secondInfo));
+  ok('the stored file has no EXIF (no APP1 segment, no GPS)', secondInfo.jpeg && !secondInfo.app1 &&
+    !secondFile.includes(Buffer.from('Exif', 'latin1')) && secondFile.length < 5 * 1024 * 1024);
+  const colours = await pat.evaluate(async (b64) => {
+    const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+    const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }), { imageOrientation: 'none' });
+    const c = document.createElement('canvas');
+    c.width = bmp.width; c.height = bmp.height;
+    const g = c.getContext('2d');
+    g.drawImage(bmp, 0, 0);
+    const at = (x, y) => { const d = g.getImageData(x, y, 1, 1).data; return d[0] > 200 && d[2] < 60 ? 'red' : d[2] > 200 && d[0] < 60 ? 'blue' : 'other'; };
+    return `${at(c.width / 2, 20)},${at(c.width / 2, c.height - 20)}`;
+  }, secondFile.toString('base64'));
+  ok('its pixels are turned as the EXIF said: red on top, blue below', colours === 'red,blue', colours);
+
+  await pat.getByRole('button', { name: 'Edit caption: Photo', exact: true }).click();
+  await pat.getByRole('form', { name: 'Edit the caption' }).getByLabel('Caption').fill('  CHECK Rotated  ');
+  await pat.getByRole('button', { name: 'Save caption', exact: true }).click();
+  await pat.getByRole('listitem', { name: 'Photo: CHECK Rotated', exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+  ok('a caption is saved trimmed and shown', JSON.stringify(await labels(pat)) === '["Main photo","Photo: CHECK Rotated"]' &&
+    rows(`and storage_path = '${secondPath}'`)[0]?.endsWith(':CHECK Rotated') &&
+    (await pat.getByRole('listitem', { name: 'Photo: CHECK Rotated' }).locator('img').getAttribute('alt')) === 'CHECK Rotated' &&
+    (await pat.getByRole('form', { name: 'Edit the caption' }).count()) === 0);
+  ok('the main photo has no Make main', (await pat.getByRole('button', { name: 'Make main: Main photo', exact: true }).count()) === 0);
+
+  await act(pat, 'Make main: Photo: CHECK Rotated', 2);
+  ok('Make main moves the main photo, and only one stays main', JSON.stringify(await labels(pat)) === '["Main photo: CHECK Rotated","Photo"]' &&
+    sql(`select count(*) filter (where is_main) || ':' || string_agg(storage_path, ',') filter (where is_main) from gear.item_photo where item_id = ${item}`) === `1:${secondPath}`);
+
+  await confirmDelete(pat, 'Photo', 1);
+  ok('deleting a photo removes its row and its file', JSON.stringify(await labels(pat)) === '["Main photo: CHECK Rotated"]' && rows().length === 1 &&
+    sql(`select count(*) from storage.objects where bucket_id = 'item-photos' and name = '${firstPath}'`) === '0' &&
+    (await fetchFile(firstPath, patJwt)).status !== 200);
+
+  await choose(pat, [png('one.png'), png('two.png')], 3);
+  const newest = sql(`select storage_path from gear.item_photo where item_id = ${item} order by created_at desc, id desc limit 1`);
+  ok('several files are added, one at a time, in the order chosen', JSON.stringify(await labels(pat)) === '["Main photo: CHECK Rotated","Photo","Photo"]' &&
+    rows().length === 3 && sql(`select count(*) from storage.objects where bucket_id = 'item-photos' and name like '${hh}/${item}/%'`) === '3');
+  await confirmDelete(pat, 'Main photo: CHECK Rotated', 2);
+  ok('deleting the main photo makes the newest other photo main', JSON.stringify(await labels(pat)) === '["Main photo","Photo"]' &&
+    sql(`select string_agg(storage_path, ',') from gear.item_photo where item_id = ${item} and is_main`) === newest &&
+    sql(`select count(*) from storage.objects where bucket_id = 'item-photos' and name = '${secondPath}'`) === '0');
+
+  await choose(pat, [{ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not a picture') }], 2);
+  await pat.getByText("notes.txt isn't a photo this browser can read.", { exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+  ok('a file that is not a picture is named and not added', (await pat.getByText("notes.txt isn't a photo this browser can read.", { exact: true }).count()) === 1 &&
+    rows().length === 2);
+
+  const ghost = `${hh}/${item}/00000000-0000-4000-8000-000000000001.jpg`;
+  sql(`insert into gear.item_photo (item_id, storage_path, caption) values (${item}, '${ghost}', 'CHECK Ghost')`);
+  await openItem(pat, url, item);
+  const ghostLi = pat.getByRole('listitem', { name: 'Photo: CHECK Ghost', exact: true });
+  ok('a photo whose file is missing says so, with no picture and no Edit caption',
+    (await ghostLi.getByText("This photo's file is missing.", { exact: true }).count()) === 1 && (await ghostLi.locator('img').count()) === 0 &&
+    (await pat.getByRole('button', { name: 'Edit caption: Photo: CHECK Ghost', exact: true }).count()) === 0);
+  await confirmDelete(pat, 'Photo: CHECK Ghost', 2);
+  ok('a photo whose file is missing can still be deleted', rows(`and storage_path = '${ghost}'`).length === 0 && (await labels(pat)).length === 2);
+
+  // Up to 19, with rows whose files are missing; then three files: one fits.
+  sql(`insert into gear.item_photo (item_id, storage_path) select ${item}, '${hh}/${item}/00000000-0000-4000-8000-' || lpad(g::text, 12, '0') || '.jpg'
+    from generate_series(10, 26) g`);
+  await openItem(pat, url, item);
+  await choose(pat, [png('a.png'), png('b.png'), png('c.png')], 20);
+  await pat.getByText("2 photos weren't added: an item holds up to 20 photos.", { exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+  ok('past 20, the rest are skipped and counted', rows().length === 20 &&
+    (await pat.getByText("2 photos weren't added: an item holds up to 20 photos.", { exact: true }).count()) === 1);
+  ok('a full item says so and Add photos is disabled', (await pat.getByText('An item holds up to 20 photos.', { exact: true }).count()) === 1 &&
+    (await addButton(pat).isDisabled()));
+  const full = await fetch(`${API}/rest/v1/item_photo`, { method: 'POST', headers: { ...headers(patJwt), 'Content-Type': 'application/json', 'Content-Profile': 'gear' },
+    body: JSON.stringify({ item_id: Number(item), storage_path: `${hh}/${item}/00000000-0000-4000-8000-000000000099.jpg` }) });
+  ok('the database refuses a 21st photo through the API', full.status >= 400 && rows().length === 20, String(full.status));
+
+  // The bucket, through the Storage API: a JPEG only, 5 MB at most, only at a path of the caller's household.
+  const put = (path, body, type, jwt) => fetch(`${API}/storage/v1/object/item-photos/${path}`, { method: 'POST', headers: { ...headers(jwt), 'Content-Type': type }, body });
+  const freePath = (n) => `${hh}/${item}/00000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}.jpg`;
+  const objects = () => sql(`select count(*) from storage.objects where bucket_id = 'item-photos' and name like '${hh}/${item}/00000000-0000-4000-8000-0000000001%'`);
+  const asText = await put(freePath(1), 'not a picture', 'text/plain', patJwt);
+  const tooBig = await put(freePath(2), Buffer.alloc(5 * 1024 * 1024 + 1, 0xff), 'image/jpeg', patJwt);
+  const badShape = await put(`${hh}/${item}/photo.jpg`, firstFile, 'image/jpeg', patJwt);
+  ok('the bucket refuses a non-JPEG, a file over 5 MB, and a path of another shape', asText.status >= 400 && tooBig.status >= 400 && badShape.status >= 400 &&
+    objects() === '0' && sql(`select count(*) from storage.objects where bucket_id = 'item-photos' and name = '${hh}/${item}/photo.jpg'`) === '0',
+    `${asText.status} ${tooBig.status} ${badShape.status}`);
+  const bucket = sql("select public || ':' || file_size_limit || ':' || array_to_string(allowed_mime_types, ',') from storage.buckets where id = 'item-photos'");
+  ok('the bucket is private, 5 MB, JPEG only', bucket === 'false:5242880:image/jpeg', bucket);
+
+  // Another household, and anon: no file, no signed URL, no listing, no upload, no row.
+  const real = sql(`select storage_path from gear.item_photo p where item_id = ${item}
+    and exists (select 1 from storage.objects o where o.bucket_id = 'item-photos' and o.name = p.storage_path) order by id limit 1`);
+  const sam = await signIn(browser, url, 'sam@gearforge.test', 'gearforge-sam');
+  const samJwt = await token(sam);
+  const deny = async (jwt) => {
+    const got = await fetchFile(real, jwt);
+    const signed = await fetch(`${API}/storage/v1/object/sign/item-photos/${real}`, { method: 'POST', headers: { ...headers(jwt), 'Content-Type': 'application/json' }, body: '{"expiresIn":60}' });
+    const listed = await fetch(`${API}/storage/v1/object/list/item-photos`, { method: 'POST', headers: { ...headers(jwt), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prefix: `${hh}/${item}/`, limit: 100 }) });
+    const list = listed.ok ? await listed.json() : [];
+    const sent = await put(freePath(3), firstFile, 'image/jpeg', jwt);
+    const removed = await fetch(`${API}/storage/v1/object/item-photos`, { method: 'DELETE', headers: { ...headers(jwt), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: [real] }) });
+    const row = await fetch(`${API}/rest/v1/item_photo?select=id&item_id=eq.${item}`, { headers: { ...headers(jwt), 'Accept-Profile': 'gear' } });
+    const rowsSeen = row.ok ? (await row.json()).length : -1;
+    return { pass: got.status !== 200 && !signed.ok && Array.isArray(list) && list.length === 0 && sent.status >= 400 &&
+      sql(`select count(*) from storage.objects where bucket_id = 'item-photos' and name = '${real}'`) === '1' && objects() === '0' && rowsSeen <= 0,
+      detail: `${got.status} ${signed.status} ${list.length} ${sent.status} ${removed.status} ${rowsSeen}` };
+  };
+  const samDenied = await deny(samJwt);
+  ok("another household can't read, sign, list, add or delete the household's files, or see its rows", samDenied.pass && samJwt !== '', samDenied.detail);
+  const anonDenied = await deny(undefined);
+  ok("anon can't either", anonDenied.pass, anonDenied.detail);
+  const patList = await (await fetch(`${API}/storage/v1/object/list/item-photos`, { method: 'POST', headers: { ...headers(patJwt), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prefix: `${hh}/${item}/`, limit: 100 }) })).json();
+  ok('the household lists its own files', Array.isArray(patList) && patList.length === 3, String(patList.length));
+
+  // Deleting the item: if its files can't be removed, the item stays; then it goes, files first.
+  // First a Storage that says it removed the files but kept them (as its rules do for files a person may not delete).
+  await pat.route(/\/storage\/v1\/object\/item-photos$/, (route) => (route.request().method() === 'DELETE'
+    ? route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }) : route.continue()));
+  await openItem(pat, url, item);
+  await pat.getByRole('button', { name: 'Delete', exact: true }).click();
+  await pat.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await pat.getByText(/files are still there\./).waitFor({ timeout: 10000 }).catch(() => {});
+  ok("when Storage keeps the files without an error, the item isn't deleted, and the page says so",
+    (await pat.getByText(/The item's photos couldn't be removed, so it wasn't deleted: 3 files are still there\./).count()) === 1 &&
+    sql(`select count(*) from forge.item where id = ${item}`) === '1' && rows().length === 20);
+  await pat.unroute(/\/storage\/v1\/object\/item-photos$/);
+  await pat.route(/\/storage\/v1\/object\/item-photos$/, (route) => (route.request().method() === 'DELETE'
+    ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"statusCode":"500","error":"check","message":"CHECK refused"}' }) : route.continue()));
+  await openItem(pat, url, item);
+  await pat.getByRole('button', { name: 'Delete', exact: true }).click();
+  await pat.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await pat.getByText(/The item's photos couldn't be removed, so it wasn't deleted/).waitFor({ timeout: 10000 }).catch(() => {});
+  ok("when the files can't be removed, the item isn't deleted, and the page says why",
+    (await pat.getByText(/The item's photos couldn't be removed, so it wasn't deleted/).count()) === 1 &&
+    sql(`select count(*) from forge.item where id = ${item}`) === '1' && rows().length === 20 &&
+    sql(`select count(*) from storage.objects where bucket_id = 'item-photos' and name like '${hh}/${item}/%'`) === '3');
+  await pat.unroute(/\/storage\/v1\/object\/item-photos$/);
+  await openItem(pat, url, item);
+  await pat.getByRole('button', { name: 'Delete', exact: true }).click();
+  await pat.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await pat.waitForURL((u) => !u.pathname.endsWith(`/gear/${item}`), { timeout: 15000 }).catch(() => {});
+  ok('deleting the item removes its photos and their files', sql(`select count(*) from forge.item where id = ${item}`) === '0' &&
+    sql(`select count(*) from gear.item_photo where item_id = ${item}`) === '0' &&
+    sql(`select count(*) from storage.objects where bucket_id = 'item-photos' and name like '${hh}/${item}/%'`) === '0');
+} catch (err) {
+  ok('the check ran', false, err.message.split('\n')[0]);
+} finally {
+  await browser.close();
+  server.close();
+  cleanUp();
+}
+console.log(results.join('\n'));
+process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
+EOF
+timeout 400 node /tmp/gf-checks/photos-check.mjs; echo "photos check exit $?"
+# expect: 30 PASS lines and no FAIL line, then "photos check exit 0"
+mkdir -p /tmp/gf-checks && for n in events-check care-check logbook-check gear-check paging-check sort-check locations-check details-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > "/tmp/gf-checks/$n.mjs"; done; for n in events-check care-check logbook-check gear-check paging-check sort-check locations-check details-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done
+# expect: ten lines: "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "gear-check exit 0 12 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order"   (exit code, PASS count, FAIL count, and the one expected failure each of the care and details checks)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos')"
+# expect: 0,0,0,0,0   (the seed has no care tasks, events or photos, and the checks delete what they add, files included)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/seed.sql supabase/config.toml src/lib/items.ts src/lib/locations.ts src/lib/events.ts src/lib/care.ts src/lib/logbook.ts src/lib/weight.ts src/pages/gear/ItemHistory.tsx src/pages/gear/ItemCare.tsx src/pages/maintenance/ src/pages/logbook/ src/App.tsx src/components/ && echo SEED HISTORY CARE LOGBOOK AND DATA ACCESS UNCHANGED
+# expect: SEED HISTORY CARE LOGBOOK AND DATA ACCESS UNCHANGED
+grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
+# expect: only the line "private-details grep exit 1"
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
+grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
+# expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
+grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
+# expect: only the line "UI words grep exit 1"   (pages use CONTEXT.md's words; data access lives in src/lib/ and src/auth/)
+{ grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'
+  grep -rnE '\bshadow(-(sm|md|lg|xl|2xl|inner))?\b' src/ --include='*.tsx' | grep -v 'src/components/ui/ConfirmDialog.tsx'
+  grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'window\.confirm' src/; } ; echo "style self-check done"
+# expect: only the line "style self-check done"   (the six greps from docs/superpowers/style-task.md print nothing)
+grep -rnE 'service_role|auth\.admin' src/ --exclude=database.types.ts; echo "service-role grep exit $?"
+# expect: only the line "service-role grep exit 1"   (Global Constraints 18)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+# expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e supabase/migrations/20261212000200_create_item_photo.sql -e supabase/tests/02400_item_photo.test.sql -e src/lib/photos.ts -e src/pages/gear/ItemPhotos.tsx -e src/pages/gear/ItemFormPage.tsx -e docs/superpowers/Design.md -e CONTEXT.md; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
+```
+
+- [ ] **Step 4: Commit Task 20**
+
+Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
+
+```bash
+git add supabase/migrations/20261212000200_create_item_photo.sql supabase/tests/02400_item_photo.test.sql src docs/superpowers/Design.md CONTEXT.md ralphloop/task.md
+git commit -m "Task 20: Photos of gear"
+```
+
+**QC (for Shawn, in the browser):**
+- As Pat, open a piece of gear and add three photos from your phone or computer at once, one taken holding the phone sideways: they all appear, the first is the main photo, larger, and the sideways one is upright.
+- Give one a caption, make it the main photo, then delete the main photo: the newest other photo takes its place.
+- Sign in as Sam and open Pat's item's address: Sam sees "not found" and no photos.
+- Delete a piece of gear that has photos: it goes, and its photos with it.
+
+---
+
+## Self-Review Notes (v1.7)
+
+*(Architect's draft, 2026-12-12. Tasks 1 to 19 and their notes are unchanged; Task 20 comes after the v1.6 notes, so its section (which ratify reads) holds only its own steps. The only other edits are the title, the v1.7 lines in the header (the iteration paragraph, the spec and the goal), Global Constraints 7, 9 and 17 (v1.7 sentences) and Review Focus 27.)*
+
+**How the code was checked.** Every file in Task 20 was written in a scratch copy of the repository at `main` (`cb7d900`, Task 19 merged), and this section was generated from those files, so each block is the tested file byte for byte.
+- **A throwaway Supabase stack** on the loop server, with the Storage service: its own `project_id`, ports 55531 to 55538. The scratch copy refuses to run a Supabase command unless its configuration names that stack.
+- **Results:** `supabase test db` passes **753** tests (698 on `main`, plus `02400`'s 55); lint, typecheck and build pass; the photos check passes all **30** cases and leaves no item, row or file behind; the race command prints `race: 2 photos, 1 main; 20 photos; 1 photos, 1 main; 2 photos, 1 main, the one made main; 2 photos, 1 main, the one made main; deadlocks 0`. (These are the final figures; the rounds below give each round's.)
+- **The whole Verify, as the worker runs it:** the plan committed to a scratch `main`, Task 20's seven files extracted from it, `supabase db reset` and the types generated, then every Verify command run in the worker image: all 19 give their expected results (`7 MATCH`; 742 tests; `02400` 44; the race line; the photos check 28 PASS (before round 1's fixes; see below); events 17, care 25 and its one expected failure (D104), logbook 24, gear 12, paging 16, sort 20, locations 28, details 27 and its one expected failure; `0,0,0,0,0` left behind). The first replay found the care check's failure, and showed that the private-details grep also reads `supabase/.temp/`, where the scratch stack's CLI had written its start-up keys; a worker's worktree has no such folder, and the second replay ran without it.
+- **Step 1 on its own:** nothing uses the table, the bucket or the functions until Step 2, so the app builds and behaves as before; Step 2's code compiles only against the types the gate writes after Step 1 (Global Constraints 6).
+- **Storage feasibility, before the spec:** on the throwaway stack, as `authenticated` with a person's claims, SQL can insert into and select from `storage.objects` through the bucket's policies (which is how `02400` tests them, with rows and no files), a policy refusal is `42501`, and a direct delete is refused by Storage's own trigger.
+
+**Found while testing.** The Verify replay showed v1.5's care check failing its heading-order case (`Care|History`), because the Photos card's heading now sits between them; the earlier checks stay as they are on `main`, so the Verify expects that one failure, and the photos check asserts the new order (D104). Also, the make-main trigger's own clearing update first tripped its unset refusal; the refusal now applies only at trigger depth 1 (a person's update), not to the trigger's own. `02400`'s insert with an explicit id needed a column list, and its policy-command list a `collate "C"` order. `photos.ts` needed an explicit check that the item was found before reading its household. The photos check first looked for the confirm dialog by the role `dialog`; `ConfirmDialog` is an `alertdialog`.
+
+**Break-tests, database** (each change made in the migration, `supabase db reset`, then `02400` and `01000` rerun and seen to fail, the change undone; failures out of `02400`'s 44 (before round 1), and `01000`'s where it applies): the read rule widened to everyone who can read the item (a share viewer), 1; the insert without the suspended check, 1; the insert without the path check, and without the item-folder check, each stops `02400` at the 20 limit (photos for the wrong item get in); `is_main` in the insert grant, stops it the same way; `item_id` in the update grant, 5; a limit of 21, 4; every photo main, stops it (the unique index refuses the second); no unset refusal, 2; the refusal at every trigger depth (so make main fails), stops it; no promotion on delete, 1; no `bigint` range check, stops it ("out of range for type integer"); leading zeros allowed, 1; the file read without the path check, 2; the file upload without the suspended check, 1; an update policy on files, 3; a public bucket of any type, 1; the path helper `security definer`, 1 (and `01000`, 2); `anon` allowed to run it, 1 (and `01000`, 1). Found while break-testing: test 3 (a client choosing the main photo) used another item's path, so the path rule refused it whatever the grant said, and `is_main` in the insert grant passed all 44; it now uses a valid path for the item, and that break fails. The lock taken out of the insert trigger alone passes `02400` (one session can't race itself); the race command catches it (`race: 1 photos, 1 main; 21 photos`).
+
+**Break-tests, concurrency:** with `gear.lock_item_photos` made a no-op, the race command prints `race: 1 photos, 1 main; 21 photos` (the second session's main photo is refused by the unique index, and the limit lets a 21st through), so its expectation fails.
+
+**Break-tests, browser** (each change built, the photos check rerun and seen to fail, the change undone): no conversion (the chosen file uploaded as it is), 6; no scaling (a longer side of 4,096), 1; width and height swapped, 3; the item's files not removed before it is deleted, 2; a failed removal ignored, 2; the skipped files not counted, 1; the card after History, 1; a photo's file kept when it is deleted, 6; the caption not trimmed, 4. `imageOrientation: 'none'` instead of `'from-image'` isn't caught: this Chromium applies the EXIF orientation whatever the option says (the HTML standard now treats `'none'` as `'from-image'`), so the check proves the outcome, an upright stored file, and the swap break shows that a file stored the wrong way round fails it. Found while break-testing: two of the first breaks didn't compile (TypeScript caught them); they were rewritten so the app still builds.
+
+**What the tests cover.**
+- Database (`02400`): the first photo main and the next not; the server's author and time; a client can't choose the main photo, store a path for another item, another household or of the wrong shape, move a photo to another item or file, or write a caption over 200 characters; make main clears the old main; unsetting it is refused; deleting the main promotes the newest; 20 photos and not a 21st; `gear.is_photo_path_mine` false (never an error) for malformed paths, leading zeros, ids past `int`, another household's item, a missing item, and true for the caller's own, a ten-digit id within range, and a suspended member; the rows hidden from another household, a person shared a kit, and `anon`; a suspended and a never-set-up member reading but not adding, changing or deleting; the storage policies through `storage.objects` (read, upload, delete, no update; refused for another household and a share viewer, and a suspended or never-set-up member's upload and delete); the bucket's settings; Make main and Delete through their functions, and another household refused both; an item's cascade; every photo function invoker (and, by `01000`'s rules, `search_path` empty and not executable by PUBLIC or `anon`).
+- Concurrency (the race command): one main photo and 20 photos when two sessions add at once; a main photo left when two delete at once; a delete of the main photo and a make main, either way round, queue without a deadlock.
+- Browser (the photos check): the card's place and empty state; a PNG stored as a 400x300 JPEG at the household and item path, its clear half white; an EXIF JPEG stored upright, 683x2048, with no APP1 segment; captions (trimmed), make main, delete (row and file), deleting the main promoting the newest; several files in order; a non-image named and skipped; a missing file shown and deletable; past 20, the rest counted; a full item's note and disabled button; a 21st refused through the REST API; the bucket refusing a non-JPEG, a file over 5 MB and a path of another shape; the bucket's settings; Sam and anon refused every Storage and REST route to Pat's photos; Pat listing their own; a failed file removal keeping the item, and so a Storage that keeps the files without an error; deleting the item removing its rows and files.
+- Not tested in the browser: a signed URL expiring after an hour (D96); a file whose row insert fails for a reason other than the limit (the clean-up delete is the same code path).
+
+**Task boundaries.** One task: the table, the bucket and the card are used only together, and Step 1 leaves a working app. No ratify proof run: no existing grant, policy or definer function changes; the new functions follow `01000`'s rules (all invoker).
+
+**Order check.** Task 9 creates `gear.is_caller_set_up` and `gear.is_caller_suspended`, and Task 17 D80's household-only rule that this table copies, before Task 20 uses them. The migration and its tests come in Step 1, and the code that uses them in Step 2, after the gate has written their types. The Storage service is checked first, in Step 1.
+
+**Round 1 fixes** (plan-adversary round 1, 0 High, 2 Med, 6 Low: `docs/superpowers/specs/2026-12-12-gearforge-v1.7-plan-adversary-r1.md`).
+- **F1 (Med):** when the main photo and the newest other photo were deleted at the same time, the promotion picked the photo being deleted, waited for it, and then updated nothing, so the item had photos and no main one (the adversary saw it 3 times in 3 runs). Taking the lock on every delete wouldn't help: each delete locks its row before its trigger runs, so the two would deadlock. The trigger now tries again, with a fresh look each time, until a photo is main or none is left. The race command now runs that race too and expects `1 photos, 1 main`; with the retry taken out it prints `1 photos, 0 main` (break-tested). A delete of the main photo racing a Make main can still deadlock; PostgreSQL then cancels one of the two with an error, and no data is wrong.
+- **F2 (Med):** `02400` never tested writes by the member who was never set up, or the file delete policy at all. Seven tests now do: Lee can't add a row, change or delete one, or upload a file; with Storage's `storage.allow_delete_query` on, Sam's, Sue's and Lee's file deletes leave the file, and Pat's removes it (`plan(51)`). Break-tested: the set-up check removed from the row insert, from the row update and delete, and from the file upload; the file delete policy without its set-up and suspended checks, and without its path check: 1, `02400` stopped by the policy's own check (Lee's update is refused by its `with check`), 1, and 2. The delete policy without its path check isn't caught: a delete sees only the rows the read policy shows, and the read policy already requires the path check, so Sam's delete finds nothing either way. The delete policy's own path check is a second guard, kept so the policy reads correctly on its own.
+- **F3 (Low):** `loadPhotos` read the item with `.single()`; now `.maybeSingle()` (Global Constraints 16), with its null check.
+- **F4 (Low):** a PNG's or WebP's transparent parts would have been stored black. The canvas is now filled white first (D108); the photos check's PNG is clear on its left half, and its stored file is white there (break-tested: without the fill, its one case fails).
+- **F5 (Low, for the gate):** D105.
+- **F6 (Low, for the gate):** D106. Also fixed: `removeItemPhotoFiles` lists the item's folder after the removal and refuses the delete if any file is still there; the photos check plays a Storage that answers `[]` without removing anything (break-tested: without the listing, its case fails).
+- **F7 (Low):** Global Constraints 9's v1.7 sentence said a suspended or never-set-up member's change is `42501`; only inserts and uploads are, and their updates and deletes change nothing. Reworded.
+- **F8 (Low, for the gate):** D107.
+- After the fixes: `supabase test db` passes **749**, the race command prints `race: 2 photos, 1 main; 20 photos; 1 photos, 1 main`, lint and build pass, and the photos check passes all **30** cases. The whole Verify was replayed again: all 19 Verify commands give their expected results (`7 MATCH`; 749 tests; `02400` 51; `race: 2 photos, 1 main; 20 photos; 1 photos, 1 main`; the photos check 30 PASS; the earlier checks as before, care and details each with their one expected failure; `0,0,0,0,0` left behind). No High finding was open after round 1, so there was no round 2 (the skill's rule); the Codex gate reviews the result.
+
+**Codex gate on the plan, round 1** (`CHANGES REQUESTED`, 1 Med): the delete trigger takes the item's lock only after its row is locked, so a delete of the main photo and a make main at the same moment could deadlock, against the spec's "serialises every change to an item's photos". Fixed, and the spec revised to match (marked "Codex gate, plan round 1"): the app's Make main and Delete now call `gear.make_item_photo_main` and `gear.delete_item_photo`, `security invoker` functions that take the item's lock before they touch any row (D109). `02400` gains four tests (`plan(55)`): each function does its job, and another household can neither make a photo main (`42501`) nor delete one; both functions are in the "runs as the caller" list. The race command gains both orders of the race (one session holds the lock, then makes a photo main or deletes the main one, while the other does the reverse) and counts deadlocks. Break-tested: Delete without the lock first prints `2 photos, 1 main, another` and `deadlocks 1`; Make main without it, `3 photos, 1 main, the one made main` and `deadlocks 1`; the promotion tried once, `1 photos, 0 main`; Make main refusing nothing fails 1 test; either function `security definer` fails 2 (and `01000`, 2). After the fixes: **753** tests, `race: 2 photos, 1 main; 20 photos; 1 photos, 1 main; 2 photos, 1 main, the one made main; 2 photos, 1 main, the one made main; deadlocks 0`, lint and build pass, and the photos check passes all 30 cases. The whole Verify was replayed again: all 19 Verify commands give their expected results (`7 MATCH`; 753 tests; `02400` 55; the race line above with `deadlocks 0`; the photos check 30 PASS; the earlier checks as before; `0,0,0,0,0` left behind).
