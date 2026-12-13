@@ -64,7 +64,7 @@
 14. **Every command finishes on its own.** Wrap anything that could hang in `timeout`. Run nothing that listens or waits for input: no `vite` dev server, no `npm run dev`, no `tail -f`.
 15. **Tick only your own step.** When you check off a step, change only that step's own line in `ralphloop/task.md`, in the current task's section. Every step line in this file is unique, so never use a replace-all edit or a `sed` that could match another line.
 16. **The app's contract with the loop.** `package.json` has the scripts `lint`, `typecheck` and `build`. Vite reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from `.env.local`, which `app-check.sh` and `review.sh` write and git ignores. The sign-in page is `/sign-in`, and supabase-js keeps its session in its default storage. The console check crawls `<a href>` links from `/`, signed out and as each dev user, and fails on any console error, so: navigation is always a link (`ButtonLink` or react-router's `Link`, never a button that calls `navigate()` to reach a page); sign-out is a Button labelled "Sign out"; reads by id use `.maybeSingle()` (`.single()` on no rows is an HTTP 406, which the browser logs as an error); and nothing selects `*` from `public.profile` (`is_admin` is hidden, so it is refused). **v1.1:** the admin pages are reached by links only (Nav's Admin link, for admins, then three ButtonLinks on `/admin`), so the admin's crawl reaches all four; Pat's and Sam's crawls never see `/admin`.
-17. **Where data access lives.** Every Supabase call is in `src/lib/*.ts` or `src/auth/*.ts`; pages and components call those functions. List entries, worn settings and trip dates are written with insert, update or delete, **never an upsert**: ForgeDB grants no update on key columns, and an API upsert updates every column it sends. Ticks go through `forge.set_item_checked`, one row at a time; nothing calls `forge.set_collection_checked` (spec section 7). An item is saved with one call to `gear.save_item` (Task 4), which writes its name, type and trait values in one transaction under the caller's row level security. **v1.1:** first-time setup is one call to `gear.redeem_invite` (never an insert into `gear.profile_setting`), and the admin pages call only the `gear.admin_*` functions, all from `src/lib/admin.ts`. **v1.4:** the gear form saves an item with one call to `gear.save_item_with_location` (Task 16), which calls `gear.save_item` and sets the item's one location in the same transaction; locations are added, renamed and moved with `gear.save_location`, and deleted directly, like kits; all from `src/lib/locations.ts` and `src/lib/items.ts`. **v1.5:** events and care tasks are written with plain inserts, updates and deletes on `gear.item_event` and `gear.care_task` (row level security decides), and what's due is read from `gear.care_due`; all from `src/lib/events.ts` and `src/lib/care.ts`. **v1.6:** the logbook is read only through `gear.logbook_entries`, with the kind filter, the order and the range applied to its result by one helper (`entriesQuery`) in `src/lib/logbook.ts`; nothing writes through it. **v1.7:** photos are written with plain inserts, updates and deletes on `gear.item_photo` (row level security and its triggers decide), and their files through `supabase.storage` (the bucket's policies decide); all from `src/lib/photos.ts`. A file is always uploaded before its row is added and removed before its row or its item is deleted.
+17. **Where data access lives.** Every Supabase call is in `src/lib/*.ts` or `src/auth/*.ts`; pages and components call those functions. List entries, worn settings and trip dates are written with insert, update or delete, **never an upsert**: ForgeDB grants no update on key columns, and an API upsert updates every column it sends. Ticks go through `forge.set_item_checked`, one row at a time; nothing calls `forge.set_collection_checked` (spec section 7). An item is saved with one call to `gear.save_item` (Task 4), which writes its name, type and trait values in one transaction under the caller's row level security. **v1.1:** first-time setup is one call to `gear.redeem_invite` (never an insert into `gear.profile_setting`), and the admin pages call only the `gear.admin_*` functions, all from `src/lib/admin.ts`. **v1.4:** the gear form saves an item with one call to `gear.save_item_with_location` (Task 16), which calls `gear.save_item` and sets the item's one location in the same transaction; locations are added, renamed and moved with `gear.save_location`, and deleted directly, like kits; all from `src/lib/locations.ts` and `src/lib/items.ts`. **v1.5:** events and care tasks are written with plain inserts, updates and deletes on `gear.item_event` and `gear.care_task` (row level security decides), and what's due is read from `gear.care_due`; all from `src/lib/events.ts` and `src/lib/care.ts`. **v1.6:** the logbook is read only through `gear.logbook_entries`, with the kind filter, the order and the range applied to its result by one helper (`entriesQuery`) in `src/lib/logbook.ts`; nothing writes through it. **v1.7:** photos are added with plain inserts and captioned with plain updates on `gear.item_photo`, and made main or deleted through `gear.make_item_photo_main` and `gear.delete_item_photo`, which take the item's lock before any row (row level security and the triggers decide), and their files through `supabase.storage` (the bucket's policies decide); all from `src/lib/photos.ts`. A file is always uploaded before its row is added and removed before its row or its item is deleted.
 18. **v1.1: definer functions, and no service role.** A `gear` function may be `security definer` only if `01000` test 9 names it; each admin one starts with `forge_private.is_app_admin()` and then the suspended check, before anything else (`01000` tests 16 and 17), and `execute` goes to `authenticated` only. Nothing uses Supabase's service role: no `service_role` key and no `auth.admin` call anywhere in `src/` (the service-role grep in each v1.1 Verify). The admin sees counts, dates, flags, emails and display names, never an item, kit or trip name (`01800`).
 
 ## Review Focus
@@ -100,7 +100,7 @@
 
 26. **Another household's entries in the logbook or its file, a search that acts as a pattern, or a CSV that runs a formula or stops short (Task 19):** `gear.logbook` is `security_invoker` and `gear.logbook_entries` is `security invoker`, so D80's household-only read rule holds: Sam's logbook and search hold none of Pat's, and Vic, shared a kit of Pat's, sees the pack but no entry, through the view or the function (`02300` 18 to 21, 24); `anon` can do neither (22). The search is `strpos` on the lower-case text, never `like`, so `%`, `_`, `\` and `*` match only themselves (12 to 15), and the fields are joined by a line break, so it never runs from one field into the next (16). In the browser, the logbook check compares a whole CSV byte for byte (the BOM; the guard on `=`, `+`, `-`, `@`, tab, CR and LF in text cells, applied before the quoting; a cost never guarded; `\r\n`). It exports 1,205 entries in batches, and the file is still whole when the server sends 500 rows a request. An empty batch stops the export with an error and no file. Like `gear.item_event`'s read rule, the function doesn't refuse a suspended or never-set-up member (D91): it gives them nothing that rule doesn't. Break-tested: the view not `security_invoker`, the function `security definer`, `ilike`, a space between the fields, `anon` allowed, an inner join on the type, no lower-casing, no trimming and the event read rule widened back each fail 1 to 4 tests; in the browser, batches counted instead of rows, a partial file allowed, quoting before the guard, no guard on a line feed, no BOM, bare `\n`, oldest first, pages of 50, exporting only the loaded entries, the kind kept out of the address, no "Preparing…" and the search never sent each fail their cases.
 
-27. **Another household's photos, a file at a path the policies can't parse, a photo that keeps where it was taken, or an item with 21 photos or two main ones (Task 20):** `gear.item_photo`'s rows and the `item-photos` bucket's files are household-only (D80): `gear.is_photo_path_mine` accepts only `<household_id>/<item_id>/<uuid>.jpg` naming an item of a household the caller belongs to, and returns false, never an error, for anything else (`02400`: malformed paths, a leading zero, ids past `int`, another household's item). The insert policy also requires the path's item to be the row's. Writes need a member who is set up and not suspended; reads don't (D91). There is no update policy on files, and the bucket is private, 5 MB, JPEG only. The triggers take a per-item advisory lock before they count or pick the main photo: the race command in Task 20's Verify adds two photos at once and ends with one main photo and 20, not 21 (without the lock: one photo refused, and 21); and when the main photo and the newest other photo are deleted at once, the delete trigger tries again until the last photo is main (without the retry: no main photo). In the browser, the photos check uploads a PNG and a 3000x1000 JPEG carrying an EXIF block with GPS and orientation 6, and reads the stored files back: JPEGs, upright (683x2048, red above blue), with no APP1 segment. Sam and anon can't read, sign, list, upload or delete Pat's files, or see the rows, through the Storage and REST APIs; a failed file removal keeps the item, and so does a Storage that reports success but keeps the files (the item's folder is listed afterwards). Break-tested: see Task 20's notes.
+27. **Another household's photos, a file at a path the policies can't parse, a photo that keeps where it was taken, or an item with 21 photos or two main ones (Task 20):** `gear.item_photo`'s rows and the `item-photos` bucket's files are household-only (D80): `gear.is_photo_path_mine` accepts only `<household_id>/<item_id>/<uuid>.jpg` naming an item of a household the caller belongs to, and returns false, never an error, for anything else (`02400`: malformed paths, a leading zero, ids past `int`, another household's item). The insert policy also requires the path's item to be the row's. Writes need a member who is set up and not suspended; reads don't (D91). There is no update policy on files, and the bucket is private, 5 MB, JPEG only. The triggers take a per-item advisory lock before they count or pick the main photo: the race command in Task 20's Verify adds two photos at once and ends with one main photo and 20, not 21 (without the lock: one photo refused, and 21); when the main photo and the newest other photo are deleted at once, the delete trigger tries again until the last photo is main (without the retry: no main photo); and Make main and Delete go through `gear.make_item_photo_main` and `gear.delete_item_photo`, which take the lock before any row, so a delete of the main photo and a make main queue instead of deadlocking (without the lock first, either way round: `deadlocks 1`). In the browser, the photos check uploads a PNG and a 3000x1000 JPEG carrying an EXIF block with GPS and orientation 6, and reads the stored files back: JPEGs, upright (683x2048, red above blue), with no APP1 segment. Sam and anon can't read, sign, list, upload or delete Pat's files, or see the rows, through the Storage and REST APIs; a failed file removal keeps the item, and so does a Storage that reports success but keeps the files (the item's folder is listed afterwards). Break-tested: see Task 20's notes.
 
 ## Task 1: Manual infrastructure (done by hand, before the loop)
 
@@ -23879,7 +23879,7 @@ Photos of a piece of gear (spec 2026-12-12, photos): a table `gear.item_photo` (
 
 **Files:** Create `supabase/migrations/20261212000200_create_item_photo.sql`, `supabase/tests/02400_item_photo.test.sql`, `src/lib/photos.ts` and `src/pages/gear/ItemPhotos.tsx`. Replace `src/pages/gear/ItemFormPage.tsx` (the card; the item's files removed before it is deleted), `docs/superpowers/Design.md` (Photos) and `CONTEXT.md` (Photo).
 
-**Interfaces:** Consumes: `forge.item` (`household_id`), `forge_private.is_household_member`, `gear.is_caller_set_up()`, `gear.is_caller_suspended()` (Task 9), `public.profile`; Storage's `storage.buckets` and `storage.objects` and the Storage API at `SUPABASE_URL`; `supabase` (supabase.ts), `failOn`, `errorMessage` (errors.ts), `useLoad`; `Alert`, `Button`, `Card`, `ConfirmDialog`, `Input`, `Spinner`; `ItemFormPage`'s existing delete (`countItemEntries`, `deleteItem` in items.ts, unchanged). Produces: table `gear.item_photo (id, item_id, storage_path, caption, is_main, created_by, created_at)`; functions `gear.is_photo_path_mine(p_path text) returns boolean`, `gear.lock_item_photos(p_item_id int)`; the bucket `item-photos`; `ItemPhoto`, `BUCKET`, `MAX_PHOTOS`, `MAX_SIDE`, `MAX_BYTES`, `JPEG_QUALITY`, `SIGNED_URL_SECONDS`, `loadPhotos`, `convertPhoto`, `addPhoto`, `updateCaption`, `makeMain`, `deletePhoto`, `removeItemPhotoFiles` (photos.ts); `ItemPhotos` (`{ itemId: number }`).
+**Interfaces:** Consumes: `forge.item` (`household_id`), `forge_private.is_household_member`, `gear.is_caller_set_up()`, `gear.is_caller_suspended()` (Task 9), `public.profile`; Storage's `storage.buckets` and `storage.objects` and the Storage API at `SUPABASE_URL`; `supabase` (supabase.ts), `failOn`, `errorMessage` (errors.ts), `useLoad`; `Alert`, `Button`, `Card`, `ConfirmDialog`, `Input`, `Spinner`; `ItemFormPage`'s existing delete (`countItemEntries`, `deleteItem` in items.ts, unchanged). Produces: table `gear.item_photo (id, item_id, storage_path, caption, is_main, created_by, created_at)`; functions `gear.is_photo_path_mine(p_path text) returns boolean`, `gear.lock_item_photos(p_item_id int)`, `gear.make_item_photo_main(p_photo_id int)`, `gear.delete_item_photo(p_photo_id int)`; the bucket `item-photos`; `ItemPhoto`, `BUCKET`, `MAX_PHOTOS`, `MAX_SIDE`, `MAX_BYTES`, `JPEG_QUALITY`, `SIGNED_URL_SECONDS`, `loadPhotos`, `convertPhoto`, `addPhoto`, `updateCaption`, `makeMain`, `deletePhoto`, `removeItemPhotoFiles` (photos.ts); `ItemPhotos` (`{ itemId: number }`).
 
 - [ ] **Step 1: Check that Storage runs, then write `gear.item_photo`, the bucket, their policies and their tests**
 
@@ -23892,7 +23892,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -H "apikey: $SUPABASE_ANON_KEY" -H "Aut
 
 Anything else: append the line `BLOCKED: Task 20 Step 1: the Storage service isn't running on the stack (GET /storage/v1/version gave <code>)` to `ralphloop/activity.md` and stop, writing nothing; the planner restarts the stack with Storage.
 
-The table is a child of the item, with no `household_id` of its own; its policies read the household through `item_id`. Every function is `security invoker` with `search_path` empty, and none is executable by PUBLIC or `anon` (`01000`'s rules). The triggers take one advisory lock per item before they count or pick the main photo, so concurrent uploads queue. Nothing uses the table until Step 2.
+The table is a child of the item, with no `household_id` of its own; its policies read the household through `item_id`. Every function is `security invoker` with `search_path` empty, and none is executable by PUBLIC or `anon` (`01000`'s rules). The triggers take one advisory lock per item before they count or pick the main photo, so concurrent uploads queue; Make main and Delete go through two functions that take that lock before touching any row, so they queue too instead of deadlocking. Nothing uses the table until Step 2.
 
 Create `supabase/migrations/20261212000200_create_item_photo.sql` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -24048,6 +24048,56 @@ create trigger item_photo_after_delete
   after delete on gear.item_photo
   for each row execute function gear.after_item_photo_delete();
 
+-- Make main and Delete as the app does them: the item's lock first, before
+-- any row is touched. A plain update or delete locks its row before its
+-- trigger can take the item's lock, so a delete of the main photo and a make
+-- main at the same moment could each hold what the other waits for; these two
+-- queue behind every other change to the item's photos instead. Both run as
+-- the caller, so the row rules below still decide.
+create function gear.make_item_photo_main(p_photo_id int)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_item_id int;
+begin
+  select p.item_id into v_item_id from gear.item_photo p where p.id = p_photo_id;
+  if v_item_id is not null then
+    perform gear.lock_item_photos(v_item_id);
+    update gear.item_photo set is_main = true where id = p_photo_id;
+  end if;
+  if v_item_id is null or not found then
+    raise exception 'That photo can''t be changed.' using errcode = '42501';
+  end if;
+end;
+$$;
+comment on function gear.make_item_photo_main(int) is 'Makes a photo its item''s main photo, under the item''s lock.';
+revoke execute on function gear.make_item_photo_main(int) from public, anon;
+grant execute on function gear.make_item_photo_main(int) to authenticated, service_role;
+
+-- A photo already gone, or one the caller may not delete, changes nothing.
+create function gear.delete_item_photo(p_photo_id int)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_item_id int;
+begin
+  select p.item_id into v_item_id from gear.item_photo p where p.id = p_photo_id;
+  if v_item_id is not null then
+    perform gear.lock_item_photos(v_item_id);
+    delete from gear.item_photo where id = p_photo_id;
+  end if;
+end;
+$$;
+comment on function gear.delete_item_photo(int) is 'Deletes a photo''s row under its item''s lock (its file is removed first, by the app).';
+revoke execute on function gear.delete_item_photo(int) from public, anon;
+grant execute on function gear.delete_item_photo(int) to authenticated, service_role;
+
 alter table gear.item_photo enable row level security;
 
 create policy "members read their household's photos" on gear.item_photo
@@ -24104,7 +24154,7 @@ Create `supabase/tests/02400_item_photo.test.sql` with exactly this content (ove
 -- Pat's; Sue, a suspended member, and Lee, a member never set up, are in
 -- Pat's household.
 begin;
-select plan(51);
+select plan(55);
 
 select tests.create_user('ph-pat@example.test') as pat \gset
 select tests.create_user('ph-sam@example.test') as sam \gset
@@ -24276,11 +24326,29 @@ select tests.clear_authentication();
 select is((select count(*) from storage.objects where bucket_id = 'item-photos' and name = :'p1'), 0::bigint, 'a member deletes the household''s file');
 reset storage.allow_delete_query;
 
--- 49 to 51: how it runs, and deleting an item.
+-- 49 to 52: Make main and Delete as the app calls them (the item's lock first).
+select tests.authenticate_as(:'pat'::uuid);
+insert into gear.item_photo (item_id, storage_path) values (:pack, :'p_pack') returning id as pk1 \gset
+insert into gear.item_photo (item_id, storage_path) values (:pack, format('%s/%s/%s.jpg', :pat_hh, :pack, gen_random_uuid())) returning id as pk2 \gset
+select gear.make_item_photo_main(:pk2);
+select is((select array_agg(is_main order by id) from gear.item_photo where item_id = :pack), array[false, true],
+  'gear.make_item_photo_main makes a photo main and clears the other');
+select gear.delete_item_photo(:pk2);
+select is((select array_agg(is_main order by id) from gear.item_photo where item_id = :pack), array[true],
+  'gear.delete_item_photo deletes it, and the remaining photo becomes main');
+select tests.clear_authentication();
+select tests.authenticate_as(:'sam'::uuid);
+select throws_ok(format('select gear.make_item_photo_main(%s)', :pk1), '42501', null, 'another household can''t make a photo main');
+select gear.delete_item_photo(:pk1);
+select tests.clear_authentication();
+select is((select count(*) from gear.item_photo where id = :pk1 and is_main), 1::bigint, 'nor delete one');
+
+-- 53 to 55: how it runs, and deleting an item.
 select is((select array_agg(polcmd::text order by polcmd::text collate "C") from pg_policy where polrelid = 'storage.objects'::regclass and polname like '%item photo files'),
   array['a', 'd', 'r'], 'the bucket''s files have read, upload and delete policies, and no update policy');
 select is((select count(*) from pg_proc where pronamespace = 'gear'::regnamespace and prosecdef
-           and proname in ('is_photo_path_mine', 'lock_item_photos', 'before_item_photo_insert', 'before_item_photo_main', 'after_item_photo_delete')),
+           and proname in ('is_photo_path_mine', 'lock_item_photos', 'before_item_photo_insert', 'before_item_photo_main', 'after_item_photo_delete',
+                          'make_item_photo_main', 'delete_item_photo')),
   0::bigint, 'every photo function runs as the caller');
 select tests.authenticate_as(:'pat'::uuid);
 delete from forge.item where id = :tent;
@@ -24411,18 +24479,20 @@ export async function updateCaption(id: number, caption: string): Promise<void> 
   failOn(error);
 }
 
-// The database clears the item's other main photo.
+// Through gear.make_item_photo_main, which takes the item's lock first; the
+// database clears the item's other main photo.
 export async function makeMain(id: number): Promise<void> {
-  const { error } = await supabase.schema('gear').from('item_photo').update({ is_main: true }).eq('id', id);
+  const { error } = await supabase.schema('gear').rpc('make_item_photo_main', { p_photo_id: id });
   failOn(error);
 }
 
-// The file first (one already gone counts as removed), then the row; the
+// The file first (one already gone counts as removed), then the row,
+// through gear.delete_item_photo, which takes the item's lock first; the
 // database makes the newest remaining photo main if this one was.
 export async function deletePhoto(photo: ItemPhoto): Promise<void> {
   const removed = await supabase.storage.from(BUCKET).remove([photo.storagePath]);
   failOn(removed.error);
-  const { error } = await supabase.schema('gear').from('item_photo').delete().eq('id', photo.id);
+  const { error } = await supabase.schema('gear').rpc('delete_item_photo', { p_photo_id: photo.id });
   failOn(error);
 }
 
@@ -25666,11 +25736,11 @@ timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app 
 timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | tail -n 1
 # expect: Result: PASS
 timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/02400_item_photo.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+'
-# expect: Files=1, Tests=51
+# expect: Files=1, Tests=55
 git diff --name-status "$(git merge-base main HEAD)" -- supabase/migrations/ supabase/tests/ | grep -v '^A'; echo "existing migrations and tests untouched exit $?"
 # expect: only the line "existing migrations and tests untouched exit 1"   (a task only adds migration and test files)
-P=9ea70000-0000-4000-8000-000000000002; q() { timeout 30 psql "$DATABASE_URL" -X -q -t -A -c "$1"; }; H=$(q "select default_household_id from forge.profile_setting where profile_id = '$P'"); M=$(q "insert into forge.item (household_id, name) values ($H, 'CHECK Race main') returning id"); L=$(q "insert into forge.item (household_id, name) values ($H, 'CHECK Race limit') returning id"); D=$(q "insert into forge.item (household_id, name) values ($H, 'CHECK Race delete') returning id"); q "insert into gear.item_photo (item_id, storage_path) select $L, '$H/$L/00000000-0000-4000-8000-' || lpad(g::text, 12, '0') || '.jpg' from generate_series(1, 19) g"; for g in 1 2 3; do q "insert into gear.item_photo (item_id, storage_path) values ($D, '$H/$D/00000000-0000-4000-8000-00000000000$g.jpg')"; done; race() { q "begin; insert into gear.item_photo (item_id, storage_path) values ($1, '$H/$1/00000000-0000-4000-8000-0000000000a1.jpg'); select pg_sleep(2); commit;" > /dev/null 2>&1 & sleep 0.5; q "insert into gear.item_photo (item_id, storage_path) values ($1, '$H/$1/00000000-0000-4000-8000-0000000000a2.jpg')" > /dev/null 2>&1; wait; }; race "$M"; race "$L"; q "begin; delete from gear.item_photo where item_id = $D and storage_path like '%3.jpg'; select pg_sleep(2); commit;" > /dev/null 2>&1 & sleep 0.5; q "delete from gear.item_photo where item_id = $D and is_main" > /dev/null 2>&1; wait; q "select 'race: ' || (select count(*) || ' photos, ' || count(*) filter (where is_main) || ' main' from gear.item_photo where item_id = $M) || '; ' || (select count(*) || ' photos' from gear.item_photo where item_id = $L) || '; ' || (select count(*) || ' photos, ' || count(*) filter (where is_main) || ' main' from gear.item_photo where item_id = $D)"; q "delete from forge.item where name like 'CHECK Race %'"
-# expect: race: 2 photos, 1 main; 20 photos; 1 photos, 1 main   (two sessions change the same item's photos at once, the first holding its transaction open for 2 seconds: with no main photo yet, both photos are added and only one is main; at 19 photos, only one more is added; and of three photos, one deleting the newest while the other deletes the main one, the last photo left becomes main; it deletes its three CHECK items)
+P=9ea70000-0000-4000-8000-000000000002; E=/tmp/gf-race.err; : > $E; q() { timeout 30 psql "$DATABASE_URL" -X -q -t -A -c "$1"; }; H=$(q "select default_household_id from forge.profile_setting where profile_id = '$P'"); item() { q "insert into forge.item (household_id, name) values ($H, 'CHECK Race $1') returning id"; }; photo() { q "insert into gear.item_photo (item_id, storage_path) values ($1, '$H/$1/00000000-0000-4000-8000-00000000000$2.jpg') returning id"; }; M=$(item main); L=$(item limit); D=$(item delete); K=$(item 'make main'); J=$(item 'promote'); q "insert into gear.item_photo (item_id, storage_path) select $L, '$H/$L/00000000-0000-4000-8000-' || lpad(g::text, 12, '0') || '.jpg' from generate_series(1, 19) g"; for g in 1 2 3; do photo $D $g > /dev/null; done; KM=$(photo $K 1); KX=$(photo $K 2); photo $K 3 > /dev/null; JM=$(photo $J 1); photo $J 2 > /dev/null; JX=$(photo $J 3); race() { q "begin; insert into gear.item_photo (item_id, storage_path) values ($1, '$H/$1/00000000-0000-4000-8000-0000000000a1.jpg'); select pg_sleep(2); commit;" > /dev/null 2>> $E & sleep 0.5; q "insert into gear.item_photo (item_id, storage_path) values ($1, '$H/$1/00000000-0000-4000-8000-0000000000a2.jpg')" > /dev/null 2>> $E; wait; }; race "$M"; race "$L"; q "begin; delete from gear.item_photo where item_id = $D and storage_path like '%3.jpg'; select pg_sleep(2); commit;" > /dev/null 2>> $E & sleep 0.5; q "delete from gear.item_photo where item_id = $D and is_main" > /dev/null 2>> $E; wait; q "begin; select gear.lock_item_photos($K); select pg_sleep(2); select gear.make_item_photo_main($KX); commit;" > /dev/null 2>> $E & sleep 0.5; q "select gear.delete_item_photo($KM)" > /dev/null 2>> $E; wait; q "begin; select gear.lock_item_photos($J); select pg_sleep(2); select gear.delete_item_photo($JM); commit;" > /dev/null 2>> $E & sleep 0.5; q "select gear.make_item_photo_main($JX)" > /dev/null 2>> $E; wait; s() { q "select count(*) || ' photos, ' || count(*) filter (where is_main) || ' main' || coalesce(', ' || case when bool_or(is_main and id = $2) then 'the one made main' else 'another' end, '') from gear.item_photo where item_id = $1"; }; echo "race: $(s $M 0 | sed 's/, another//'); $(q "select count(*) || ' photos' from gear.item_photo where item_id = $L"); $(s $D 0 | sed 's/, another//'); $(s $K $KX); $(s $J $JX); deadlocks $(grep -c 'deadlock detected' $E)"; q "delete from forge.item where name like 'CHECK Race %'"
+# expect: race: 2 photos, 1 main; 20 photos; 1 photos, 1 main; 2 photos, 1 main, the one made main; 2 photos, 1 main, the one made main; deadlocks 0   (two sessions change the same item's photos at once, the first holding its transaction open for 2 seconds: with no main photo yet, both photos are added and only one is main; at 19 photos, only one more is added; of three photos, one deleting the newest while the other deletes the main one, the last photo left becomes main; one holding the item's lock and then making a photo main while the other deletes the main one, and the reverse, end with the photo made main and no deadlock; it deletes its five CHECK items)
 mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/photos-check.mjs <<'EOF'
 // Task 20 check: an item's photos (spec 2026-12-12, photos, sections 4 to 7), as Pat, with Sam and anon for isolation.
 import { createRequire } from 'node:module';
@@ -26064,7 +26134,7 @@ git commit -m "Task 20: Photos of gear"
 
 **How the code was checked.** Every file in Task 20 was written in a scratch copy of the repository at `main` (`cb7d900`, Task 19 merged), and this section was generated from those files, so each block is the tested file byte for byte.
 - **A throwaway Supabase stack** on the loop server, with the Storage service: its own `project_id`, ports 55531 to 55538. The scratch copy refuses to run a Supabase command unless its configuration names that stack.
-- **Results:** `supabase test db` passes **749** tests (698 on `main`, plus `02400`'s 51); lint, typecheck and build pass; the photos check passes all **30** cases and leaves no item, row or file behind; the race command prints `race: 2 photos, 1 main; 20 photos; 1 photos, 1 main`.
+- **Results:** `supabase test db` passes **753** tests (698 on `main`, plus `02400`'s 55); lint, typecheck and build pass; the photos check passes all **30** cases and leaves no item, row or file behind; the race command prints `race: 2 photos, 1 main; 20 photos; 1 photos, 1 main; 2 photos, 1 main, the one made main; 2 photos, 1 main, the one made main; deadlocks 0`. (These are the final figures; the rounds below give each round's.)
 - **The whole Verify, as the worker runs it:** the plan committed to a scratch `main`, Task 20's seven files extracted from it, `supabase db reset` and the types generated, then every Verify command run in the worker image: all 19 give their expected results (`7 MATCH`; 742 tests; `02400` 44; the race line; the photos check 28 PASS (before round 1's fixes; see below); events 17, care 25 and its one expected failure (D104), logbook 24, gear 12, paging 16, sort 20, locations 28, details 27 and its one expected failure; `0,0,0,0,0` left behind). The first replay found the care check's failure, and showed that the private-details grep also reads `supabase/.temp/`, where the scratch stack's CLI had written its start-up keys; a worker's worktree has no such folder, and the second replay ran without it.
 - **Step 1 on its own:** nothing uses the table, the bucket or the functions until Step 2, so the app builds and behaves as before; Step 2's code compiles only against the types the gate writes after Step 1 (Global Constraints 6).
 - **Storage feasibility, before the spec:** on the throwaway stack, as `authenticated` with a person's claims, SQL can insert into and select from `storage.objects` through the bucket's policies (which is how `02400` tests them, with rows and no files), a policy refusal is `42501`, and a direct delete is refused by Storage's own trigger.
@@ -26078,8 +26148,8 @@ git commit -m "Task 20: Photos of gear"
 **Break-tests, browser** (each change built, the photos check rerun and seen to fail, the change undone): no conversion (the chosen file uploaded as it is), 6; no scaling (a longer side of 4,096), 1; width and height swapped, 3; the item's files not removed before it is deleted, 2; a failed removal ignored, 2; the skipped files not counted, 1; the card after History, 1; a photo's file kept when it is deleted, 6; the caption not trimmed, 4. `imageOrientation: 'none'` instead of `'from-image'` isn't caught: this Chromium applies the EXIF orientation whatever the option says (the HTML standard now treats `'none'` as `'from-image'`), so the check proves the outcome, an upright stored file, and the swap break shows that a file stored the wrong way round fails it. Found while break-testing: two of the first breaks didn't compile (TypeScript caught them); they were rewritten so the app still builds.
 
 **What the tests cover.**
-- Database (`02400`): the first photo main and the next not; the server's author and time; a client can't choose the main photo, store a path for another item, another household or of the wrong shape, move a photo to another item or file, or write a caption over 200 characters; make main clears the old main; unsetting it is refused; deleting the main promotes the newest; 20 photos and not a 21st; `gear.is_photo_path_mine` false (never an error) for malformed paths, leading zeros, ids past `int`, another household's item, a missing item, and true for the caller's own, a ten-digit id within range, and a suspended member; the rows hidden from another household, a person shared a kit, and `anon`; a suspended and a never-set-up member reading but not adding, changing or deleting; the storage policies through `storage.objects` (read, upload, delete, no update; refused for another household and a share viewer, and a suspended or never-set-up member's upload and delete); the bucket's settings; an item's cascade; every photo function invoker (and, by `01000`'s rules, `search_path` empty and not executable by PUBLIC or `anon`).
-- Concurrency (the race command): one main photo and 20 photos when two sessions add at once; a main photo left when two delete at once.
+- Database (`02400`): the first photo main and the next not; the server's author and time; a client can't choose the main photo, store a path for another item, another household or of the wrong shape, move a photo to another item or file, or write a caption over 200 characters; make main clears the old main; unsetting it is refused; deleting the main promotes the newest; 20 photos and not a 21st; `gear.is_photo_path_mine` false (never an error) for malformed paths, leading zeros, ids past `int`, another household's item, a missing item, and true for the caller's own, a ten-digit id within range, and a suspended member; the rows hidden from another household, a person shared a kit, and `anon`; a suspended and a never-set-up member reading but not adding, changing or deleting; the storage policies through `storage.objects` (read, upload, delete, no update; refused for another household and a share viewer, and a suspended or never-set-up member's upload and delete); the bucket's settings; Make main and Delete through their functions, and another household refused both; an item's cascade; every photo function invoker (and, by `01000`'s rules, `search_path` empty and not executable by PUBLIC or `anon`).
+- Concurrency (the race command): one main photo and 20 photos when two sessions add at once; a main photo left when two delete at once; a delete of the main photo and a make main, either way round, queue without a deadlock.
 - Browser (the photos check): the card's place and empty state; a PNG stored as a 400x300 JPEG at the household and item path, its clear half white; an EXIF JPEG stored upright, 683x2048, with no APP1 segment; captions (trimmed), make main, delete (row and file), deleting the main promoting the newest; several files in order; a non-image named and skipped; a missing file shown and deletable; past 20, the rest counted; a full item's note and disabled button; a 21st refused through the REST API; the bucket refusing a non-JPEG, a file over 5 MB and a path of another shape; the bucket's settings; Sam and anon refused every Storage and REST route to Pat's photos; Pat listing their own; a failed file removal keeping the item, and so a Storage that keeps the files without an error; deleting the item removing its rows and files.
 - Not tested in the browser: a signed URL expiring after an hour (D96); a file whose row insert fails for a reason other than the limit (the clean-up delete is the same code path).
 
@@ -26097,3 +26167,5 @@ git commit -m "Task 20: Photos of gear"
 - **F7 (Low):** Global Constraints 9's v1.7 sentence said a suspended or never-set-up member's change is `42501`; only inserts and uploads are, and their updates and deletes change nothing. Reworded.
 - **F8 (Low, for the gate):** D107.
 - After the fixes: `supabase test db` passes **749**, the race command prints `race: 2 photos, 1 main; 20 photos; 1 photos, 1 main`, lint and build pass, and the photos check passes all **30** cases. The whole Verify was replayed again: all 19 Verify commands give their expected results (`7 MATCH`; 749 tests; `02400` 51; `race: 2 photos, 1 main; 20 photos; 1 photos, 1 main`; the photos check 30 PASS; the earlier checks as before, care and details each with their one expected failure; `0,0,0,0,0` left behind). No High finding was open after round 1, so there was no round 2 (the skill's rule); the Codex gate reviews the result.
+
+**Codex gate on the plan, round 1** (`CHANGES REQUESTED`, 1 Med): the delete trigger takes the item's lock only after its row is locked, so a delete of the main photo and a make main at the same moment could deadlock, against the spec's "serialises every change to an item's photos". Fixed, and the spec revised to match (marked "Codex gate, plan round 1"): the app's Make main and Delete now call `gear.make_item_photo_main` and `gear.delete_item_photo`, `security invoker` functions that take the item's lock before they touch any row (D109). `02400` gains four tests (`plan(55)`): each function does its job, and another household can neither make a photo main (`42501`) nor delete one; both functions are in the "runs as the caller" list. The race command gains both orders of the race (one session holds the lock, then makes a photo main or deletes the main one, while the other does the reverse) and counts deadlocks. Break-tested: Delete without the lock first prints `2 photos, 1 main, another` and `deadlocks 1`; Make main without it, `3 photos, 1 main, the one made main` and `deadlocks 1`; the promotion tried once, `1 photos, 0 main`; Make main refusing nothing fails 1 test; either function `security definer` fails 2 (and `01000`, 2). After the fixes: **753** tests, `race: 2 photos, 1 main; 20 photos; 1 photos, 1 main; 2 photos, 1 main, the one made main; 2 photos, 1 main, the one made main; deadlocks 0`, lint and build pass, and the photos check passes all 30 cases. The whole Verify was replayed again: all 19 Verify commands give their expected results (`7 MATCH`; 753 tests; `02400` 55; the race line above with `deadlocks 0`; the photos check 30 PASS; the earlier checks as before; `0,0,0,0,0` left behind).
