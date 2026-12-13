@@ -862,3 +862,7 @@ RATIFIED: Task 19
 
 ## Task 20, call 3
 - Step 3: ran every command of the verify step from a script extracted from task.md. All matched expected: 7 MATCH, app check exit 0 (62 page loads), pg_prove PASS (02400: 55 tests), race line exact with 0 deadlocks, photos check 30 PASS 0 FAIL, earlier checks as listed (care and details each fail only their one expected case), database back to 0,0,0,0,0, and all greps clean.
+
+## Task 20, call 4
+- Step 4: git commit has nothing to commit; the migration, test, src files, Design.md and CONTEXT.md are all in the checkpoint commits (git log main..HEAD --stat). Ticked the step.
+TASK 20 COMPLETE
