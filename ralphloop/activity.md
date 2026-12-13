@@ -799,3 +799,54 @@ For the person merging (none of these is a defect against the plan):
 (2) As D76 notes, the due badge and the Maintenance page don't page past the API's row limit.
 (3) The type foreign key is on delete restrict, so a type that any household's care task uses can't be deleted by the admin.
 RATIFIED: Task 18
+
+## Task 19, call 1
+Step 1: wrote the logbook migration and supabase/tests/02300_logbook.test.sql verbatim from the plan. Applied the migration with psql. Ran the test in a rolled-back transaction (pgtap and the 00000 helpers loaded inside it, as in earlier tasks): 24/24 ok, nothing left behind. Gear and the view exist now in the local db.
+
+## Task 19, call 2
+Step 2: wrote src/lib/logbook.ts, src/pages/logbook/LogbookPage.tsx, App.tsx, Nav.tsx, Design.md and CONTEXT.md verbatim from the plan (extracted with awk; no python here). Ran bash ralphloop/app-check.sh: lint, typecheck, build pass; console check passed, 62 page loads, /logbook crawled for all three users.
+
+## Task 19, call 3
+Step 3: ran the whole Verify block (extracted from task.md into a script). Every line matched its expected result: 8 MATCH, app check exit 0 (62 page loads), pg_prove PASS, 02300 Files=1 Tests=24, /logbook crawled 3 times, logbook check 24 PASS, earlier checks 17/26/12/16/20/28 pass (details check only its one known failure), counts 0,0,0, and all greps clean.
+
+## Task 19, call 4
+Step 4: Commit step. git commit has nothing to commit; the migration, test, src files, Design.md and CONTEXT.md all appear in git log main..HEAD --stat from the checkpoint commits. Ticked.
+
+TASK 19 COMPLETE
+
+## Task 19, ratify
+What I ran: Task 19's Step 3 Verify block, exactly as written in task-section.md (pulled out of the plan and run as one script from the worktree root). Every line gave its expected result:
+- plan-match: "8 MATCH". The migration, the test, logbook.ts, LogbookPage.tsx, App.tsx, Nav.tsx, Design.md and CONTEXT.md are byte-identical to the plan on the merge base.
+- app-check.sh exit 0 (lint, typecheck, build), with "CONSOLE CHECK PASSED: 62 page loads, no console errors". All three dev users' crawls reach /logbook (3).
+- pg_prove on all tests: Result: PASS. 02300 alone: Files=1, Tests=24.
+- Existing migrations and tests untouched (exit 1).
+- logbook-check.mjs: 24 PASS, 0 FAIL, exit 0. It covers the CSV byte for byte, the 1,205-row batched export, the 500-row server cap, an empty batch, a slow server, Sam's isolation, and the filter kept in the address.
+- Earlier browser checks: events 17/0, care 26/0, gear 12/0, paging 16/0, sort 20/0, locations 28/0. The details check gives 27/1 with exactly the one expected field-list failure (D59, D73).
+- Database left at 0,0,0. Seed, item page, maintenance page and data access are unchanged.
+- The private-details, public-schema, source, UI-words, style and service-role greps all come out clean.
+- Loop and config unchanged. task.md changes only this task's step ticks. No unlisted files.
+
+What I tried to break, through the REST API with each user's real token:
+- Anonymous: gets 42501 on both the gear.logbook view and rpc/logbook_entries.
+- Pat logged a probe event with a unique note. Pat sees it through the view and through the search. Sam and admin see nothing through the view, through a search for the note, or through a "%" search.
+- "%" as a search returns [] for Pat too, so it is matched literally, not as a pattern.
+- PATCHing the view as Pat, Sam or admin fails with 55000: the view has joins, so it isn't updatable, and only select is granted.
+
+Catalog checks:
+- The view's ACL is authenticated=r and service_role=r only, with security_invoker=true.
+- The function is security invoker (prosecdef=f) with search_path='', and execute goes to authenticated and service_role only.
+- forge.item_type has a unique partial index on (item_id) where is_primary, so the left join to the primary type can't duplicate entries.
+- gear.item_event's read policy is household membership (D80), and the view inherits it.
+- The /logbook route sits inside RequireAuth.
+
+Diff review:
+- No ForgeDB or existing migration or test edits, and nothing created in public.
+- No config.toml or ralphloop changes beyond the step ticks.
+- database.types.ts has additions only, consistent with gen types.
+- No .env file, URL or key in the source. No silenced errors. No arbitrary Tailwind values or raw palette colours (per the style self-check greps).
+
+Cleanup: my probe event (id 1280) was deleted. The database ends with 0 events, 0 care tasks and 0 CHECK or RATIFY items. The worktree is unchanged; I wrote files only under /tmp and /ratify-output.
+I did not read or see the activity log.
+
+Worth a look by the person merging: the QC items in the browser (the year headings, the CSV opening in a spreadsheet). The formula guard follows the plan: it checks only the first character (=, +, -, @, tab, CR, LF). That is by design, not a defect.
+RATIFIED: Task 19

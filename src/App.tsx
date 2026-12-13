@@ -22,6 +22,7 @@ import TripDetailPage from './pages/trips/TripDetailPage.tsx';
 import TripListPage from './pages/trips/TripListPage.tsx';
 import LocationsPage from './pages/locations/LocationsPage.tsx';
 import MaintenancePage from './pages/maintenance/MaintenancePage.tsx';
+import LogbookPage from './pages/logbook/LogbookPage.tsx';
 
 export default function App() {
   return (
@@ -45,6 +46,7 @@ export default function App() {
         <Route path="/trips/:tripId" element={<TripDetailPage />} />
         <Route path="/locations" element={<LocationsPage />} />
         <Route path="/maintenance" element={<MaintenancePage />} />
+        <Route path="/logbook" element={<LogbookPage />} />
         <Route element={<RequireAdmin />}>
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/admin/users" element={<AdminUsersPage />} />

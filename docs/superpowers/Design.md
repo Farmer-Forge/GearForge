@@ -253,6 +253,25 @@ form:     Group heading outside the form (as in Event history): "Add a care task
 
 **The Maintenance page** (`/maintenance`): an h2 section per group, **Overdue** then **Due in the next 30 days**, each a Table: Gear (a link), Care task, Due (overdue in text-warning-700 font-medium), Last done, and Log it. Nothing due: an Empty state.
 
+### Logbook (the Logbook page)
+
+The Logbook page (`/logbook`, v1.6): every event on the household's gear, newest first, laid out like Event history:
+
+```
+header:   Page header "Logbook"; actions: the count (text-sm text-gray-500 tabular-nums, "1 entry", "1,213 entries"), then Download CSV
+          (Button secondary; "Preparing…" and disabled while it builds; disabled when nothing matches)
+filters:  Input "Search gear, titles and notes" (type search, w-full sm:w-64), then Chips: All, then the eight kinds in the event form's order
+years:    a section per year (aria-label "<year>"): a Group header with the year, then ul divide-y divide-gray-200, aria-label "Entries in <year>"
+  entry:  li px-2 py-2 space-y-0.5, aria-label "<date> <title>"
+  line:   as Event history, [date] [kind] [title], then [gear: a link, text-sm text-accent-600 hover:text-accent-700 hover:underline]
+          [archived gear: Badge neutral "archived"] [type: text-sm text-gray-500] [cost] [who]
+  notes:  as Event history
+more:     Show older entries (Button secondary) while older entries remain; "Loading…" and disabled while it loads
+none:     Empty state "Nothing logged yet." with "Log events from a piece of gear's page."; with a kind or a search, "No entries match."
+```
+
+The newest 100 first, then 100 more at a time. The kind and the search are kept in the address (`?kind=repair&q=zip`); the search applies 300 ms after typing stops. A failed load, a failed Show older entries and a failed export each show an Alert, danger. The CSV holds every entry that matches (`src/lib/logbook.ts`).
+
 ### Group header (`GroupHeader.tsx`)
 
 The heading over one kit's rows on a trip, or over "Trip only":
@@ -373,7 +392,7 @@ links:  text-sm text-gray-600 hover:text-gray-900; active: text-gray-900 font-me
 right:  the display name (text-sm text-gray-500) and Sign out (Button ghost)
 ```
 
-Links: Gear, Kits, Trips, Locations (v1.4), Maintenance (v1.5), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The authenticated layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own). A detail page also has a "← Back to …" ghost link above its title.
+Links: Gear, Kits, Trips, Locations (v1.4), Maintenance (v1.5), Logbook (v1.6), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The authenticated layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own). A detail page also has a "← Back to …" ghost link above its title.
 
 ## Layout
 

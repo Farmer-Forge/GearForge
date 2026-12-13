@@ -44,6 +44,10 @@ _Avoid_: reminder, chore, job
 A care task whose next date has passed (overdue) or comes within 30 days (due soon). The next date counts the interval from the last time it was done, else from the purchase date, else from the day the task was made.
 _Avoid_: expiring (that is the Expires on field)
 
+**Logbook**:
+Every event on the household's gear in one list, newest first, archived gear's included; an item's history is its part of it. On the page, its lines are entries.
+_Avoid_: timeline, journal, activity feed
+
 ## Lists
 
 **List**:

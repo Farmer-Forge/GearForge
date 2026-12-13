@@ -22365,7 +22365,7 @@ Every event on the household's gear in one place (spec 2026-12-12): the `gear.lo
 
 **Interfaces:** Consumes: `gear.item_event` with `care_task_id` and its household-only read policy (Tasks 17 and 18, D80); `forge.item`, `forge.item_type` (`is_primary`), `forge.type`; `EVENT_KINDS`, `KIND_LABELS`, `EventKind`, `formatCost` (events.ts), `formatDate`, `todayLocal` (dates.ts), `failOn`, `errorMessage` (errors.ts), `useLoad`; `Alert`, `Badge`, `Button`, `Chip`, `EmptyState`, `GroupHeader`, `Input`, `PageHeader`, `Spinner`. Produces: view `gear.logbook (id, item_id, item_name, item_is_active, type_name, kind, occurred_on, title, notes, cost, performed_by, care_task_id, created_at, search_text)`; function `gear.logbook_entries(p_query text default null) returns setof gear.logbook`; `LogbookFilter`, `LogbookEntry`, `LOGBOOK_PAGE_SIZE`, `EXPORT_BATCH_SIZE`, `EXPORT_STOPPED`, `readLogbookFilter`, `logbookParams`, `loadLogbookPage`, `countLogbook`, `loadAllEntries`, `guardText`, `csvField`, `CSV_HEADER`, `logbookCsv`, `logbookFileName` (logbook.ts); `LogbookPage` at `/logbook`.
 
-- [ ] **Step 1: Write `gear.logbook`, `gear.logbook_entries` and their tests**
+- [x] **Step 1: Write `gear.logbook`, `gear.logbook_entries` and their tests**
 
 The view is `security_invoker` and the function `security invoker`, with `search_path` empty and no execute for PUBLIC or `anon` (`01000`'s rules; not definer, so row level security applies unchanged). No table changes. Nothing uses them until Step 2.
 
@@ -22524,7 +22524,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 2: Write the Logbook page, its data access, its route and nav link, and their Design.md and CONTEXT.md entries**
+- [x] **Step 2: Write the Logbook page, its data access, its route and nav link, and their Design.md and CONTEXT.md entries**
 
 Every logbook read goes through `entriesQuery` in `src/lib/logbook.ts` (Global Constraints 17): the count, each page of 100 and each export batch apply the same search, kind, order and range. The page keeps the kind and the search in the address, like My gear's filter. `App.tsx` gains one route and `Nav.tsx` one link, after Maintenance; `Design.md` gains the Logbook section and the link, and `CONTEXT.md` the word **Logbook**.
 
@@ -23564,7 +23564,7 @@ A person's identity shared across Farmer-Forge outdoor apps: display name and th
 _Avoid_: user record, account
 ~~~
 
-- [ ] **Step 3: Verify Task 19**
+- [x] **Step 3: Verify Task 19**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The logbook check signs in as Pat and Sam, adds events titled `CHECK …` (and two `CHECK` items, one archived) to Pat's household, then 1,205 more with one insert, downloads CSV files, intercepts some requests to play a capped, a short and a slow server, and deletes everything it added at the end. The earlier checks, Task 18's care check among them, are taken again from the plan on `main` and delete what they add; v1.3's details check still fails exactly its one field-list case (D59, D73).
 
@@ -23820,7 +23820,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 19**
+- [x] **Step 4: Commit Task 19**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
