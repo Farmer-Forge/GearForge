@@ -23564,7 +23564,7 @@ A person's identity shared across Farmer-Forge outdoor apps: display name and th
 _Avoid_: user record, account
 ~~~
 
-- [ ] **Step 3: Verify Task 19**
+- [x] **Step 3: Verify Task 19**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The logbook check signs in as Pat and Sam, adds events titled `CHECK …` (and two `CHECK` items, one archived) to Pat's household, then 1,205 more with one insert, downloads CSV files, intercepts some requests to play a capped, a short and a slow server, and deletes everything it added at the end. The earlier checks, Task 18's care check among them, are taken again from the plan on `main` and delete what they add; v1.3's details check still fails exactly its one field-list case (D59, D73).
 

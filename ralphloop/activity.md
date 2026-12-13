@@ -805,3 +805,6 @@ Step 1: wrote the logbook migration and supabase/tests/02300_logbook.test.sql ve
 
 ## Task 19, call 2
 Step 2: wrote src/lib/logbook.ts, src/pages/logbook/LogbookPage.tsx, App.tsx, Nav.tsx, Design.md and CONTEXT.md verbatim from the plan (extracted with awk; no python here). Ran bash ralphloop/app-check.sh: lint, typecheck, build pass; console check passed, 62 page loads, /logbook crawled for all three users.
+
+## Task 19, call 3
+Step 3: ran the whole Verify block (extracted from task.md into a script). Every line matched its expected result: 8 MATCH, app check exit 0 (62 page loads), pg_prove PASS, 02300 Files=1 Tests=24, /logbook crawled 3 times, logbook check 24 PASS, earlier checks 17/26/12/16/20/28 pass (details check only its one known failure), counts 0,0,0, and all greps clean.
