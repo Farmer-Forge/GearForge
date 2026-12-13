@@ -31,3 +31,5 @@ D88: The logbook check makes its 1,205 entries with one `generate_series` insert
 D89: The search box is labelled "Search gear, titles and notes". Year headings are Group headers without a count, because only the loaded entries are known (Task 19 Step 2, Design.md: Logbook).
 
 D90: `type_name` is the item's primary type's name; an item with no primary type shows none, and its CSV Type cell is empty (`02300` test 5).
+
+D91 (round 1, F2): `gear.logbook_entries` doesn't refuse a suspended or never-set-up caller, unlike GearForge's other functions (Global Constraints 9). It only reads, through `gear.item_event`'s read rule, which doesn't refuse them either, so a refusal would hide nothing they can't already read. Other: a `plpgsql` function that raises `42501` first (it could no longer be inlined, and the view would still be readable).
