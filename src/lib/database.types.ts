@@ -872,6 +872,44 @@ export type Database = {
           },
         ]
       }
+      item_photo: {
+        Row: {
+          caption: string | null
+          created_at: string
+          created_by: string | null
+          id: number
+          is_main: boolean
+          item_id: number
+          storage_path: string
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          is_main?: boolean
+          item_id: number
+          storage_path: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          is_main?: boolean
+          item_id?: number
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "item_photo_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "care_due"
+            referencedColumns: ["item_id"]
+          },
+        ]
+      }
       profile_setting: {
         Row: {
           created_at: string
@@ -1023,8 +1061,10 @@ export type Database = {
           trip_count: number
         }[]
       }
+      delete_item_photo: { Args: { p_photo_id: number }; Returns: undefined }
       is_caller_set_up: { Args: never; Returns: boolean }
       is_caller_suspended: { Args: never; Returns: boolean }
+      is_photo_path_mine: { Args: { p_path: string }; Returns: boolean }
       list_contents: {
         Args: { p_collection_id: number }
         Returns: {
@@ -1054,6 +1094,7 @@ export type Database = {
           worn_g: number
         }[]
       }
+      lock_item_photos: { Args: { p_item_id: number }; Returns: undefined }
       logbook_entries: {
         Args: { p_query?: string }
         Returns: {
@@ -1079,6 +1120,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      make_item_photo_main: { Args: { p_photo_id: number }; Returns: undefined }
       redeem_invite: { Args: { p_code: string }; Returns: undefined }
       save_item: {
         Args: {

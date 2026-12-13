@@ -23881,7 +23881,7 @@ Photos of a piece of gear (spec 2026-12-12, photos): a table `gear.item_photo` (
 
 **Interfaces:** Consumes: `forge.item` (`household_id`), `forge_private.is_household_member`, `gear.is_caller_set_up()`, `gear.is_caller_suspended()` (Task 9), `public.profile`; Storage's `storage.buckets` and `storage.objects` and the Storage API at `SUPABASE_URL`; `supabase` (supabase.ts), `failOn`, `errorMessage` (errors.ts), `useLoad`; `Alert`, `Button`, `Card`, `ConfirmDialog`, `Input`, `Spinner`; `ItemFormPage`'s existing delete (`countItemEntries`, `deleteItem` in items.ts, unchanged). Produces: table `gear.item_photo (id, item_id, storage_path, caption, is_main, created_by, created_at)`; functions `gear.is_photo_path_mine(p_path text) returns boolean`, `gear.lock_item_photos(p_item_id int)`, `gear.make_item_photo_main(p_photo_id int)`, `gear.delete_item_photo(p_photo_id int)`; the bucket `item-photos`; `ItemPhoto`, `BUCKET`, `MAX_PHOTOS`, `MAX_SIDE`, `MAX_BYTES`, `JPEG_QUALITY`, `SIGNED_URL_SECONDS`, `loadPhotos`, `convertPhoto`, `addPhoto`, `updateCaption`, `makeMain`, `deletePhoto`, `removeItemPhotoFiles` (photos.ts); `ItemPhotos` (`{ itemId: number }`).
 
-- [ ] **Step 1: Check that Storage runs, then write `gear.item_photo`, the bucket, their policies and their tests**
+- [x] **Step 1: Check that Storage runs, then write `gear.item_photo`, the bucket, their policies and their tests**
 
 First, before writing anything, check that the stack runs the Storage service:
 
@@ -24359,7 +24359,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 2: Write the Photos card, its data access, the item delete change, and their Design.md and CONTEXT.md entries**
+- [x] **Step 2: Write the Photos card, its data access, the item delete change, and their Design.md and CONTEXT.md entries**
 
 Every photo read and write goes through `src/lib/photos.ts` (Global Constraints 17). A file is uploaded before its row is added (and removed again if the row is refused), and removed before its row is deleted; `ItemFormPage` removes the item's files before it deletes the item, and stops with the message if that fails. The card converts each file in the browser (`createImageBitmap` with the EXIF orientation applied, then a canvas, then `toBlob` as JPEG), which keeps no EXIF.
 
@@ -25724,7 +25724,7 @@ A person's identity shared across Farmer-Forge outdoor apps: display name and th
 _Avoid_: user record, account
 ~~~
 
-- [ ] **Step 3: Verify Task 20**
+- [x] **Step 3: Verify Task 20**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The race command adds two `CHECK Race …` items to Pat's household and photo rows without files, and deletes them. The photos check signs in as Pat and Sam, adds a `CHECK Photo tent` item to Pat's household, uploads pictures it draws itself (one with an EXIF block it writes byte by byte), reads the stored files back through the Storage API, intercepts one request to play a failing Storage server, and deletes the item, its rows and its files at the end. The earlier checks, Task 19's logbook check among them, are taken again from the plan on `main` and delete what they add; v1.3's details check still fails exactly its one field-list case (D59, D73), and v1.5's care check now fails exactly its one heading-order case, because the Photos card's heading sits between Care and History (D104).
 
@@ -26111,7 +26111,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 20**
+- [x] **Step 4: Commit Task 20**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

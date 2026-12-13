@@ -31,6 +31,7 @@ import {
 } from '../../lib/items.ts';
 import { loadLocations, locationOptions, type Locations } from '../../lib/locations.ts';
 import { amountToInput, cmToInput, inputToAmount, inputToCm, lengthInputUnit } from '../../lib/measure.ts';
+import { removeItemPhotoFiles } from '../../lib/photos.ts';
 import { useLoad } from '../../lib/useLoad.ts';
 import {
   CONSUMABLE_TYPE_KEYS,
@@ -41,6 +42,7 @@ import {
 } from '../../lib/vocabulary.ts';
 import ItemCare from './ItemCare.tsx';
 import ItemHistory from './ItemHistory.tsx';
+import ItemPhotos from './ItemPhotos.tsx';
 
 // One-line hints at the point of use, by trait key.
 const HINTS: Record<string, string> = {
@@ -386,6 +388,7 @@ function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProp
             onLogged={() => setHistoryRefresh((k) => k + 1)}
           />
         )}
+        {item && <ItemPhotos itemId={item.id} />}
         {item && <ItemHistory itemId={item.id} refresh={historyRefresh} onChange={() => setCareRefresh((k) => k + 1)} />}
       </div>
       {item && (
@@ -397,6 +400,8 @@ function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProp
           onCancel={() => setConfirming(null)}
           onConfirm={() =>
             void run(async () => {
+              // Its photos' files first: Storage won't remove them once the item is gone.
+              await removeItemPhotoFiles(item.id);
               await deleteItem(item.id);
               navigate(listPath);
             })
