@@ -856,3 +856,6 @@ Step 1: Storage /storage/v1/version gave 200. Wrote the migration 20261212000200
 
 ## Task 20, call 2
 Step 2: Wrote photos.ts, ItemPhotos.tsx, ItemFormPage.tsx, Design.md and CONTEXT.md, extracted byte for byte from the plan's blocks. Diffs against main are small and additive. bash ralphloop/app-check.sh passes (lint, typecheck, build, CONSOLE CHECK PASSED: 62 page loads). I have not browser-tested the upload flow itself; Step 3 covers that.
+
+## Task 20, call 3
+Step 3: ran the whole Verify block from the plan. Every result matched: 7 MATCH, app-check exit 0 (62 page loads, no console errors), pg_prove PASS (02400: 55 tests), race line as expected, photos check 30 PASS 0 FAIL, earlier checks 17/25+1/24/12/16/20/28/27+1 (the two expected failures only), database left at 0,0,0,0,0, all greps clean, loop/config unchanged.

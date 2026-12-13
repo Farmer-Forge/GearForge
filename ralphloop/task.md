@@ -25724,7 +25724,7 @@ A person's identity shared across Farmer-Forge outdoor apps: display name and th
 _Avoid_: user record, account
 ~~~
 
-- [ ] **Step 3: Verify Task 20**
+- [x] **Step 3: Verify Task 20**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The race command adds two `CHECK Race …` items to Pat's household and photo rows without files, and deletes them. The photos check signs in as Pat and Sam, adds a `CHECK Photo tent` item to Pat's household, uploads pictures it draws itself (one with an EXIF block it writes byte by byte), reads the stored files back through the Storage API, intercepts one request to play a failing Storage server, and deletes the item, its rows and its files at the end. The earlier checks, Task 19's logbook check among them, are taken again from the plan on `main` and delete what they add; v1.3's details check still fails exactly its one field-list case (D59, D73), and v1.5's care check now fails exactly its one heading-order case, because the Photos card's heading sits between Care and History (D104).
 
