@@ -859,3 +859,6 @@ RATIFIED: Task 19
 ## Task 20, call 2
 - Step 2: extracted the five files verbatim from the plan's "Create" blocks (awk, no python here): src/lib/photos.ts, src/pages/gear/ItemPhotos.tsx, src/pages/gear/ItemFormPage.tsx, docs/superpowers/Design.md, CONTEXT.md. Diff is additive (ItemFormPage +5, Design.md +20, CONTEXT.md +4).
 - Verified: bash ralphloop/app-check.sh passed (lint, typecheck, build, console check 62 page loads, no errors).
+
+## Task 20, call 3
+- Step 3: ran every command of the verify step from a script extracted from task.md. All matched expected: 7 MATCH, app check exit 0 (62 page loads), pg_prove PASS (02400: 55 tests), race line exact with 0 deadlocks, photos check 30 PASS 0 FAIL, earlier checks as listed (care and details each fail only their one expected case), database back to 0,0,0,0,0, and all greps clean.
