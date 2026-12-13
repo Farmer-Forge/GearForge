@@ -48,6 +48,10 @@ _Avoid_: expiring (that is the Expires on field)
 Every event on the household's gear in one list, newest first, archived gear's included; an item's history is its part of it. On the page, its lines are entries.
 _Avoid_: timeline, journal, activity feed
 
+**Photo**:
+A picture of an item, with an optional caption. An item holds up to 20; one of them is its main photo, shown first and larger.
+_Avoid_: image, picture (in the app's words), attachment, gallery
+
 ## Lists
 
 **List**:

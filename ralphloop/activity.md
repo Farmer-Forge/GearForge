@@ -855,3 +855,7 @@ RATIFIED: Task 19
 - Step 1: Storage runs (GET /storage/v1/version gave 200). Wrote supabase/migrations/20261212000200_create_item_photo.sql and supabase/tests/02400_item_photo.test.sql verbatim from the plan (extracted from task.md). Applied the migration to the local DB with psql -v ON_ERROR_STOP=1 -1 with no errors.
 - pgTAP isn't installed locally, so I ran the test with throwaway stub assertion functions (since dropped): 55 of 55 ok, 0 NOT OK, rolled back. The gate's `supabase test db` is the real run.
 - The local DB keeps the applied migration (table, bucket, policies); the gate's db reset rebuilds it.
+
+## Task 20, call 2
+- Step 2: extracted the five files verbatim from the plan's "Create" blocks (awk, no python here): src/lib/photos.ts, src/pages/gear/ItemPhotos.tsx, src/pages/gear/ItemFormPage.tsx, docs/superpowers/Design.md, CONTEXT.md. Diff is additive (ItemFormPage +5, Design.md +20, CONTEXT.md +4).
+- Verified: bash ralphloop/app-check.sh passed (lint, typecheck, build, console check 62 page loads, no errors).
