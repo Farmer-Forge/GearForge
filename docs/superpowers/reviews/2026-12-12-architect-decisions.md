@@ -1,6 +1,6 @@
 # GearForge v1.6: architect decisions (2026-12-12)
 
-For `ralphloop/task.md`, Task 19, on the `plan/task-19` branch. Silence counts as yes for every **Default stands** line. Numbering continues from v1.5's file (D65 to D80).
+For `ralphloop/task.md`, Task 19, on the `plan/task-19` branch, revised after plan-adversary round 1 (0 High, 0 Med, 3 Low; `docs/superpowers/specs/2026-12-12-gearforge-v1.6-plan-adversary-r1.md`). Silence counts as yes for every **Default stands** line. Numbering continues from v1.5's file (D65 to D80).
 
 The spec's own decisions (`docs/superpowers/specs/2026-12-12-gearforge-logbook-design.md`, approved by the Codex gate) are recorded in `task.md` as facts, not repeated here: a `security_invoker` view and a `security invoker` search function; a literal `strpos` search, never a pattern; the kind filter, order and range applied to the function's result by one client helper; the newest 100, then 100 more; the CSV's columns, guard, quoting, BOM and line endings; an export in batches of 1,000 that stops with an error rather than offering a partial file; the page in the nav after Maintenance.
 
