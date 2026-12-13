@@ -808,3 +808,8 @@ Step 2: wrote src/lib/logbook.ts, src/pages/logbook/LogbookPage.tsx, App.tsx, Na
 
 ## Task 19, call 3
 Step 3: ran the whole Verify block (extracted from task.md into a script). Every line matched its expected result: 8 MATCH, app check exit 0 (62 page loads), pg_prove PASS, 02300 Files=1 Tests=24, /logbook crawled 3 times, logbook check 24 PASS, earlier checks 17/26/12/16/20/28 pass (details check only its one known failure), counts 0,0,0, and all greps clean.
+
+## Task 19, call 4
+Step 4: Commit step. git commit has nothing to commit; the migration, test, src files, Design.md and CONTEXT.md all appear in git log main..HEAD --stat from the checkpoint commits. Ticked.
+
+TASK 19 COMPLETE
