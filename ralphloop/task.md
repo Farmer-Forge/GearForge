@@ -23881,7 +23881,7 @@ Photos of a piece of gear (spec 2026-12-12, photos): a table `gear.item_photo` (
 
 **Interfaces:** Consumes: `forge.item` (`household_id`), `forge_private.is_household_member`, `gear.is_caller_set_up()`, `gear.is_caller_suspended()` (Task 9), `public.profile`; Storage's `storage.buckets` and `storage.objects` and the Storage API at `SUPABASE_URL`; `supabase` (supabase.ts), `failOn`, `errorMessage` (errors.ts), `useLoad`; `Alert`, `Button`, `Card`, `ConfirmDialog`, `Input`, `Spinner`; `ItemFormPage`'s existing delete (`countItemEntries`, `deleteItem` in items.ts, unchanged). Produces: table `gear.item_photo (id, item_id, storage_path, caption, is_main, created_by, created_at)`; functions `gear.is_photo_path_mine(p_path text) returns boolean`, `gear.lock_item_photos(p_item_id int)`, `gear.make_item_photo_main(p_photo_id int)`, `gear.delete_item_photo(p_photo_id int)`; the bucket `item-photos`; `ItemPhoto`, `BUCKET`, `MAX_PHOTOS`, `MAX_SIDE`, `MAX_BYTES`, `JPEG_QUALITY`, `SIGNED_URL_SECONDS`, `loadPhotos`, `convertPhoto`, `addPhoto`, `updateCaption`, `makeMain`, `deletePhoto`, `removeItemPhotoFiles` (photos.ts); `ItemPhotos` (`{ itemId: number }`).
 
-- [ ] **Step 1: Check that Storage runs, then write `gear.item_photo`, the bucket, their policies and their tests**
+- [x] **Step 1: Check that Storage runs, then write `gear.item_photo`, the bucket, their policies and their tests**
 
 First, before writing anything, check that the stack runs the Storage service:
 

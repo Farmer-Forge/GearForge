@@ -850,3 +850,6 @@ I did not read or see the activity log.
 
 Worth a look by the person merging: the QC items in the browser (the year headings, the CSV opening in a spreadsheet). The formula guard follows the plan: it checks only the first character (=, +, -, @, tab, CR, LF). That is by design, not a defect.
 RATIFIED: Task 19
+
+## Task 20, call 1
+Step 1: Storage /storage/v1/version gave 200. Wrote the migration 20261212000200_create_item_photo.sql and test 02400_item_photo.test.sql, extracted byte for byte from the plan's blocks with the same awk the Verify step uses. Applied the migration with psql; pg_prove on all 32 files: PASS (753 tests); 02400 alone gives 55 tests. Note: pgTAP is only created by test 00000, so pg_prove on one file needs 00000 run first (or run them all together). The bucket item-photos exists, private.
