@@ -1,4 +1,4 @@
-# GearForge Implementation Plan (v1, v1.1, v1.2, v1.3, v1.4, then v1.5)
+# GearForge Implementation Plan (v1, v1.1, v1.2, v1.3, v1.4, v1.5, then v1.6)
 
 > For the loop: `doloop.sh` makes one worker call per unchecked step, in order, inside Task N's own worktree, and opens one PR per task after the gate has passed after every ticked step and ratify has written `RATIFIED: Task N`. The gate is `supabase db reset` and `supabase test db`, the dev seed, `supabase gen types` into `src/lib/database.types.ts`, then `ralphloop/app-check.sh` (lint, typecheck, `vite build`, and a headless Chromium crawl of the build that fails on any console error). Task 1 is manual infrastructure, checked off by hand; `doloop.sh` refuses it. **Tasks 2 and 3 run with `doloop.sh` only, one at a time, and Task 3 by hand with `ralphloop/ratify-proof.md` (ratify's proof run); `chain.sh` starts at Task 4,** because it has no way to stop before Task 3. **ForgeDB v0.2.0's files land on `main` after Task 3 merges and before Task 4 starts, never while a task is open** (decisions file, D1). Task 4 Step 1 blocks if the proof isn't recorded (and says how to recover), or if ForgeDB v0.2.0's files aren't on `main` byte for byte.
 > **v1.1, the second iteration (Tasks 9 to 13):** Tasks 1 to 8 are done and merged; `doloop.sh` and `chain.sh` start at Task 9, the first task with an unticked step. `chain.sh` may run Tasks 9 to 13 unattended. Task 9 is the database (invites, the beta gate on first-time setup, suspend, the admin functions); Task 10 the invite-only setup and the paused page; Task 11 the admin area; Task 12 paging through gear; Task 13 the README and a full regression pass. Between Task 9 and Task 10 merging, first-time setup on `main` doesn't work (the client insert is gone and the app doesn't call `gear.redeem_invite` yet); nobody sets up during the chain. Decisions: `docs/superpowers/reviews/2026-11-21-architect-decisions.md`.
@@ -6,7 +6,8 @@
 > **v1.3, the fourth iteration (Task 15):** Tasks 1 to 14 are done and merged; `doloop.sh` starts at Task 15, the first task with an unticked step, and runs it on its own (the planner merges it). Task 15 adds purchase, condition, expiry and size details to gear as traits, in three groups each offered by the types it fits, with a pick-list for condition and lengths shown in the person's unit. It adds one migration (vocabulary rows and a replaced `gear.admin_add_type`) and one test file, and replaces two of GearForge's own tests in one assertion each (Global Constraints 4). Decisions: `docs/superpowers/reviews/2026-11-27-architect-decisions.md`.
 > **v1.4, the fifth iteration (Task 16):** Tasks 1 to 15 are done and merged; `doloop.sh` starts at Task 16, the first task with an unticked step, and runs it on its own (the planner merges it). Task 16 adds storage locations: a location is a collection of a new type `location`, nested like any collection, and an item's location is its one `item_collection` link to one, so ForgeDB doesn't change. A Locations page, a Location picker on the gear form and a Location column on My gear use two new `security invoker` functions. Decisions: `docs/superpowers/reviews/2026-11-28-architect-decisions.md`.
 > **v1.5, the sixth iteration (Tasks 17 and 18):** Tasks 1 to 16 are done and merged; `doloop.sh` runs Tasks 17 and 18 one at a time; each `RATIFIED` task's PR is merged by the planner after their check and a Codex gate `APPROVE` (Shawn, 2026-12-12: every merge needs one), so `chain.sh`'s auto-merge isn't used. Task 17 is the event log (`gear.item_event`, a History card on a gear item's page); Task 18 is care tasks (`gear.care_task`, the `gear.care_due` view, a Care card, a Maintenance page and a due badge on My gear). Both are GearForge-only tables in `gear`; ForgeDB doesn't change. Decisions: `docs/superpowers/reviews/2026-11-30-architect-decisions.md`.
-> Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding), and for v1.1 `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (binding), and for v1.2 `docs/superpowers/specs/2026-11-26-gearforge-gear-sort-design.md` (binding), and for v1.3 `docs/superpowers/specs/2026-11-27-gearforge-gear-details-design.md` (binding), and for v1.4 `docs/superpowers/specs/2026-11-28-gearforge-storage-locations-design.md` (binding), and for v1.5 `docs/superpowers/specs/2026-11-30-gearforge-maintenance-design.md` (binding). Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
+> **v1.6, the seventh iteration (Task 19):** Tasks 1 to 18 are done and merged; `doloop.sh` runs Task 19 on its own, and its `RATIFIED` PR is merged by the planner after their check and a Codex gate `APPROVE` (Shawn, 2026-12-12), so `chain.sh` isn't used. Task 19 is the logbook: a `security_invoker` view `gear.logbook` and a `security invoker` search function `gear.logbook_entries` over the event log, a Logbook page, and a CSV export. No table changes; ForgeDB doesn't change. Decisions: `docs/superpowers/reviews/2026-12-12-architect-decisions.md`.
+> Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding), and for v1.1 `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (binding), and for v1.2 `docs/superpowers/specs/2026-11-26-gearforge-gear-sort-design.md` (binding), and for v1.3 `docs/superpowers/specs/2026-11-27-gearforge-gear-details-design.md` (binding), and for v1.4 `docs/superpowers/specs/2026-11-28-gearforge-storage-locations-design.md` (binding), and for v1.5 `docs/superpowers/specs/2026-11-30-gearforge-maintenance-design.md` (binding), and for v1.6 `docs/superpowers/specs/2026-12-12-gearforge-logbook-design.md` (binding). Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
 
 **Goal:** Build GearForge v1 on ForgeDB v0.2.0: sign-in and first-time setup, a gear list, kits, and trips with check-off and weights, in a dense React and TypeScript app over Supabase. Everything app-specific lives in the `gear` schema and the app; ForgeDB's files stay byte for byte, and nothing goes in `public`.
 
@@ -20,6 +21,8 @@
 
 **Goal (v1.5):** Keep what happened to each piece of gear (its history) and what it needs (care tasks, for one item or every item of a type, with an interval), and show what's overdue or due soon on a Maintenance page and on My gear.
 
+**Goal (v1.6):** Read every piece of gear's history in one place, newest first, narrowed by kind or a search, and take it away as a CSV file that a spreadsheet opens cleanly and safely.
+
 ## Global Constraints
 
 1. **Read first.** Every SQL step: `forge/db-conventions.md` (with its GearForge additions) and the spec (v1.1 tasks: both specs). Every UI step: `docs/superpowers/style-task.md` and `docs/superpowers/Design.md`. All UI copy uses `CONTEXT.md`'s words: gear, item, type, kit, trip, list entry, quantity, worn, consumable, archived, ticked, tick all, base weight. The UI never says "household" or "collection" (the UI-words grep, rule 11).
@@ -31,7 +34,7 @@
 4. **Tests are never weakened.** Never edit, rename or delete an existing file in `supabase/tests/`, never lower a `plan(n)`, never change an expected value. A task's own new test files are written exactly as given, once. **The one exception (v1.1, decisions file D1 and D26):** Task 9 replaces four of GearForge's own tests with the full versions it gives: `01000_gear_conventions.test.sql` (test 9 names the only gear functions that may be `security definer`, and new tests 16 to 19 hold those to their checks and grants; 15 tests become 19), `01100_profile_setting.test.sql` (test 4 becomes "a person cannot insert their own setting", because setup now goes through `gear.redeem_invite`; the owner makes the fixture rows; still 19 tests, and tests 12 and 13 unchanged), and `01300_list_contents.test.sql` and `01400_save_item.test.sql` (one fixture statement each, which sets their two users up, because the gear functions now refuse anyone not set up; no assertion changes). Writing them is not a broken rule: don't log `BLOCKED:` for it, and ratify must not reject it, as long as plan-match prints `MATCH` for all four. No other existing test file may change, and these four never change again. **The v1.3 exception (decisions file, D46):** Task 15 replaces two more of GearForge's own tests with the full versions it gives, because each asserted that a type offers exactly the four standard fields: `01200_gear_vocabulary.test.sql` (test 4 now looks only at sort orders 1 to 4) and `01700_admin_types.test.sql` (test 3 expects the 11 fields a new type now gets). Each changes in that one assertion and its header comment, and keeps its `plan()` count (6 and 17). The same rules apply: plan-match must print `MATCH` for both, don't log `BLOCKED:` for writing them, ratify must not reject them, and no other existing test may change.
 5. **Migrations are applied by the gate, not by hand.** Workers have `psql` and `pg_prove` but no Supabase CLI and no Docker. To check a migration a step has just written, apply only that file inside a transaction that rolls back (`{ echo 'begin;'; cat <file>; echo 'rollback;'; } | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q`). After the gate, `$DATABASE_URL` holds this branch's migrations plus the seed; Verify steps read it and undo what they change.
 6. **Order, and the generated types.** Inside a task: migrations first, then the tests that need them, because the gate runs `supabase test db` after every step. `src/lib/database.types.ts` is written by the gate (`supabase gen types typescript --local --schema public,forge,gear`) after every ticked step, and committed with the checkpoint: **never create or edit it.** Its types for a new table or function appear only after the gate has run on the step that creates it, so app code that uses them comes in a later step (this plan is ordered that way).
-7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open. **v1.1:** `main` now has ForgeDB **v0.2.1** (tag `v0.2.1`, commit `e5b9203`: v0.2.0 plus `20261116000400_make_is_current_user_admin_use_is_app_admin.sql` and test `00800`), 32 files; Tasks 9 and 13 check their sha256 values (counts 15 and 17). v1.1 migrations start at `20261121000100`, its tests at `01500`. **v1.3:** its migration is `20261127000100`, its test `01900`. **v1.4:** its migration is `20261128000100`, its test `02000`. **v1.5:** Task 17's migration is `20261130000100` and test `02100`; Task 18's are `20261130000200` and `02200`.
+7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open. **v1.1:** `main` now has ForgeDB **v0.2.1** (tag `v0.2.1`, commit `e5b9203`: v0.2.0 plus `20261116000400_make_is_current_user_admin_use_is_app_admin.sql` and test `00800`), 32 files; Tasks 9 and 13 check their sha256 values (counts 15 and 17). v1.1 migrations start at `20261121000100`, its tests at `01500`. **v1.3:** its migration is `20261127000100`, its test `01900`. **v1.4:** its migration is `20261128000100`, its test `02000`. **v1.5:** Task 17's migration is `20261130000100` and test `02100`; Task 18's are `20261130000200` and `02200`. **v1.6:** Task 19's migration is `20261212000100` and its test `02300`.
 8. **Never touch** `supabase/config.toml` (the gate refuses a changed one), anything under `ralphloop/` except ticking boxes in `ralphloop/task.md` and appending to `ralphloop/activity.md`, `src/lib/database.types.ts`, any `.env` file, or any hosted Supabase project. Never call `mcp__claude_ai_Supabase__*` tools, `supabase link`, `db push` or `functions deploy`. **`npm install` runs exactly once, in Task 2 Step 1**, where it writes `package-lock.json`; after that, `package.json` changes only where a step gives it, and nobody adds a package.
 9. **Errors the model raises:** access refused is `42501`; an integrity rule broken (a kit inside itself, a bad `weight_unit`, a quantity under 1) is `23514`; vocabulary in use is `23503`; a bad argument to a check-off function is `22023`. Tests assert these codes. The app shows a plain sentence for the cycle case (`23514` from "+ Kit") and the database's message otherwise. **v1.1:** an admin function called by anyone but an app admin, a suspended caller of a gear function, a caller who never finished setup, an invite that is missing, used or revoked, and an admin changing their own admin or suspended flag are all `42501`; removing the last admin, suspending an admin and making a suspended person an admin are `23514`; a bad argument to an admin function (an unknown person or type, a blank name) is `22023`; a type key already taken is `23505`. Setup shows the invite-only message for `42501`.
 10. **Verification hygiene.** pgTAP files create their own users with `tests.create_user()` inside a transaction that rolls back, name their rows `TEST …`, look vocabulary up by key, and sort text with `collate "C"`; nothing a test creates survives it, and no test depends on seed rows. The browser checks in Verify are written to `/tmp/gf-checks/` (never into the repository), sign in as the seed's dev users, start and stop their own server (`ralphloop/serve-spa.mjs`), and undo every change they make; each ends with one `PASS`/`FAIL` line per case and exits 0 only if every case passes.
@@ -58,7 +61,7 @@
 14. **Every command finishes on its own.** Wrap anything that could hang in `timeout`. Run nothing that listens or waits for input: no `vite` dev server, no `npm run dev`, no `tail -f`.
 15. **Tick only your own step.** When you check off a step, change only that step's own line in `ralphloop/task.md`, in the current task's section. Every step line in this file is unique, so never use a replace-all edit or a `sed` that could match another line.
 16. **The app's contract with the loop.** `package.json` has the scripts `lint`, `typecheck` and `build`. Vite reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from `.env.local`, which `app-check.sh` and `review.sh` write and git ignores. The sign-in page is `/sign-in`, and supabase-js keeps its session in its default storage. The console check crawls `<a href>` links from `/`, signed out and as each dev user, and fails on any console error, so: navigation is always a link (`ButtonLink` or react-router's `Link`, never a button that calls `navigate()` to reach a page); sign-out is a Button labelled "Sign out"; reads by id use `.maybeSingle()` (`.single()` on no rows is an HTTP 406, which the browser logs as an error); and nothing selects `*` from `public.profile` (`is_admin` is hidden, so it is refused). **v1.1:** the admin pages are reached by links only (Nav's Admin link, for admins, then three ButtonLinks on `/admin`), so the admin's crawl reaches all four; Pat's and Sam's crawls never see `/admin`.
-17. **Where data access lives.** Every Supabase call is in `src/lib/*.ts` or `src/auth/*.ts`; pages and components call those functions. List entries, worn settings and trip dates are written with insert, update or delete, **never an upsert**: ForgeDB grants no update on key columns, and an API upsert updates every column it sends. Ticks go through `forge.set_item_checked`, one row at a time; nothing calls `forge.set_collection_checked` (spec section 7). An item is saved with one call to `gear.save_item` (Task 4), which writes its name, type and trait values in one transaction under the caller's row level security. **v1.1:** first-time setup is one call to `gear.redeem_invite` (never an insert into `gear.profile_setting`), and the admin pages call only the `gear.admin_*` functions, all from `src/lib/admin.ts`. **v1.4:** the gear form saves an item with one call to `gear.save_item_with_location` (Task 16), which calls `gear.save_item` and sets the item's one location in the same transaction; locations are added, renamed and moved with `gear.save_location`, and deleted directly, like kits; all from `src/lib/locations.ts` and `src/lib/items.ts`. **v1.5:** events and care tasks are written with plain inserts, updates and deletes on `gear.item_event` and `gear.care_task` (row level security decides), and what's due is read from `gear.care_due`; all from `src/lib/events.ts` and `src/lib/care.ts`.
+17. **Where data access lives.** Every Supabase call is in `src/lib/*.ts` or `src/auth/*.ts`; pages and components call those functions. List entries, worn settings and trip dates are written with insert, update or delete, **never an upsert**: ForgeDB grants no update on key columns, and an API upsert updates every column it sends. Ticks go through `forge.set_item_checked`, one row at a time; nothing calls `forge.set_collection_checked` (spec section 7). An item is saved with one call to `gear.save_item` (Task 4), which writes its name, type and trait values in one transaction under the caller's row level security. **v1.1:** first-time setup is one call to `gear.redeem_invite` (never an insert into `gear.profile_setting`), and the admin pages call only the `gear.admin_*` functions, all from `src/lib/admin.ts`. **v1.4:** the gear form saves an item with one call to `gear.save_item_with_location` (Task 16), which calls `gear.save_item` and sets the item's one location in the same transaction; locations are added, renamed and moved with `gear.save_location`, and deleted directly, like kits; all from `src/lib/locations.ts` and `src/lib/items.ts`. **v1.5:** events and care tasks are written with plain inserts, updates and deletes on `gear.item_event` and `gear.care_task` (row level security decides), and what's due is read from `gear.care_due`; all from `src/lib/events.ts` and `src/lib/care.ts`. **v1.6:** the logbook is read only through `gear.logbook_entries`, with the kind filter, the order and the range applied to its result by one helper (`entriesQuery`) in `src/lib/logbook.ts`; nothing writes through it.
 18. **v1.1: definer functions, and no service role.** A `gear` function may be `security definer` only if `01000` test 9 names it; each admin one starts with `forge_private.is_app_admin()` and then the suspended check, before anything else (`01000` tests 16 and 17), and `execute` goes to `authenticated` only. Nothing uses Supabase's service role: no `service_role` key and no `auth.admin` call anywhere in `src/` (the service-role grep in each v1.1 Verify). The admin sees counts, dates, flags, emails and display names, never an item, kit or trip name (`01800`).
 
 ## Review Focus
@@ -91,6 +94,8 @@
 24. **Gear in two locations, a location in the wrong place, or another household's locations (Task 16):** `gear.save_item_with_location` removes the item's location links before adding one, inside `gear.save_item`'s transaction (`02000` 20 and 21: never two), and leaves its kit and trip links alone (22); it refuses anything that isn't a location the caller can see (23, 29). `gear.save_location` refuses a parent that isn't a location (17, 27, and Pat's own kit: 36), a kit saved as a location (37) and a location the caller can't see (28), and ForgeDB's cycle check refuses a move into itself or its insides (13, 14). Both are `security invoker`, so ForgeDB's RLS decides (`01000` test 9 lists the only definer functions), and both refuse suspended and never-set-up callers (31 to 33, 38). The delete warning counts only kits and trips. In the browser, the locations check moves, renames, deletes and sets locations and reads the database each time, and Sam sees none of Pat's. Break-tested: keeping the old location, a kit taken as a location, the kit link removed, the parent unchecked, the refusals removed, and the parent's or saved row's type unchecked fail 2, 2, 1, 2, 2, 1 and 1 of `02000`; in the browser, the warning counting the location, Move offering a location's insides, the list showing the name instead of the path, the form forgetting the location, a stale Inside choice, a warning counting only active gear and the cycle refusal in the database's words each fail 1 case.
 
 25. **Another household's history or care, a task logged on the wrong gear, or a due date that lies (Tasks 17 and 18):** `gear.item_event` and `gear.care_task` are behind row level security (read: members of the item's or task's household only, so a person one of its collections is shared with sees the item but none of its events, tasks or due dates: Task 18 narrows Task 17's event read rule, D80, `02200` 39 to 42; write: members of the household, set up and not suspended), with column grants that keep an event on its item and a task on its item or type (`02100` 1 to 24; `02200` 1 to 7, 21 to 27, 31 to 34, 38). A trigger refuses an event tied to a task that doesn't cover its item, in the task's household (`02200` 14 to 16, 26, 30), firing only when that link is made, so an event stays editable after its item changes type and a cascade clearing its author goes through (35, 36); another keeps an item's task in the item's household (25). `gear.care_due` is `security_invoker`, covers items of the task's type in the task's household only (29, with Pat in two households), marks archived gear (12), and counts from the last time done, else the purchase date, else the day the task starts in the person's own calendar (8 to 11). Break-tested: a read policy of `true`, a missing household check, ignoring suspend, an updatable `item_id`, no task rule, no household rule, archived gear due, the purchase date ignored, a type task covering any type, the task rule firing on every update, the household conditions dropped, `starts_on` ignored and the read policies widened back to `can_read_item` (`02200` 40 to 42) each fail 1 to 3 tests; in the browser, newest-first broken, the form open while saving, Log it untied, History not refreshing Care, the Care card redrawn instead of reloaded, and a badge on due-soon gear each fail their cases.
+
+26. **Another household's entries in the logbook or its file, a search that acts as a pattern, or a CSV that runs a formula or stops short (Task 19):** `gear.logbook` is `security_invoker` and `gear.logbook_entries` is `security invoker`, so D80's household-only read rule holds: Sam's logbook and search hold none of Pat's, and Vic, shared a kit of Pat's, sees the pack but no entry, through the view or the function (`02300` 18 to 21, 24); `anon` can do neither (22). The search is `strpos` on the lower-case text, never `like`, so `%`, `_`, `\` and `*` match only themselves (12 to 15), and the fields are joined by a line break, so it never runs from one field into the next (16). In the browser, the logbook check compares a whole CSV byte for byte (the BOM; the guard on `=`, `+`, `-`, `@`, tab, CR and LF in text cells, applied before the quoting; a cost never guarded; `\r\n`). It exports 1,205 entries in batches, and the file is still whole when the server sends 500 rows a request. An empty batch stops the export with an error and no file. Break-tested: the view not `security_invoker`, the function `security definer`, `ilike`, a space between the fields, `anon` allowed, an inner join on the type, no lower-casing, no trimming and the event read rule widened back each fail 1 to 4 tests; in the browser, batches counted instead of rows, a partial file allowed, quoting before the guard, no guard on a line feed, no BOM, bare `\n`, oldest first, pages of 50, exporting only the loaded entries, the kind kept out of the address, no "Preparing…" and the search never sent each fail their cases.
 
 ## Task 1: Manual infrastructure (done by hand, before the loop)
 
@@ -22349,3 +22354,1507 @@ git commit -m "Task 18: Care tasks and what's due"
 **Task boundaries.** Two tasks: the event log stands on its own (piece 4 builds on it) and care tasks build on it. Each Step 1 leaves a working app. No ratify proof run: no existing grant, policy or definer function changes; the new tables follow `01000`'s rules, and the two trigger functions are invoker.
 
 **Order check.** Task 17 creates `item_event`, `Textarea`, `formatDate` and `todayLocal` before Task 18 uses them; Task 18 adds `care_task_id` to `item_event` in its own migration. In each task the migration and its tests come in Step 1, and the code that uses them in Step 2, after the gate has written their types.
+
+---
+
+## Task 19: The logbook
+
+Every event on the household's gear in one place (spec 2026-12-12): the `gear.logbook` view (each event with its item's name, archived flag and primary type, and a lower-case search text) and `gear.logbook_entries(p_query)`, a literal search over it. Both run as the caller, so `gear.item_event`'s household-only read rule (D80) decides what anyone sees. A **Logbook** page lists the entries newest first under year headings, filtered by kind and by a search kept in the address, 100 at a time, and downloads every matching entry as a CSV file. ForgeDB, `gear.item_event`, `gear.care_task`, the seed and the item page don't change.
+
+**Files:** Create `supabase/migrations/20261212000100_create_logbook.sql`, `supabase/tests/02300_logbook.test.sql`, `src/lib/logbook.ts` and `src/pages/logbook/LogbookPage.tsx`. Replace `src/App.tsx` (route), `src/components/ui/Nav.tsx` (link), `docs/superpowers/Design.md` (Logbook, Nav) and `CONTEXT.md` (Logbook).
+
+**Interfaces:** Consumes: `gear.item_event` with `care_task_id` and its household-only read policy (Tasks 17 and 18, D80); `forge.item`, `forge.item_type` (`is_primary`), `forge.type`; `EVENT_KINDS`, `KIND_LABELS`, `EventKind`, `formatCost` (events.ts), `formatDate`, `todayLocal` (dates.ts), `failOn`, `errorMessage` (errors.ts), `useLoad`; `Alert`, `Badge`, `Button`, `Chip`, `EmptyState`, `GroupHeader`, `Input`, `PageHeader`, `Spinner`. Produces: view `gear.logbook (id, item_id, item_name, item_is_active, type_name, kind, occurred_on, title, notes, cost, performed_by, care_task_id, created_at, search_text)`; function `gear.logbook_entries(p_query text default null) returns setof gear.logbook`; `LogbookFilter`, `LogbookEntry`, `LOGBOOK_PAGE_SIZE`, `EXPORT_BATCH_SIZE`, `EXPORT_STOPPED`, `readLogbookFilter`, `logbookParams`, `loadLogbookPage`, `countLogbook`, `loadAllEntries`, `guardText`, `csvField`, `CSV_HEADER`, `logbookCsv`, `logbookFileName` (logbook.ts); `LogbookPage` at `/logbook`.
+
+- [ ] **Step 1: Write `gear.logbook`, `gear.logbook_entries` and their tests**
+
+The view is `security_invoker` and the function `security invoker`, with `search_path` empty and no execute for PUBLIC or `anon` (`01000`'s rules; not definer, so row level security applies unchanged). No table changes. Nothing uses them until Step 2.
+
+Create `supabase/migrations/20261212000100_create_logbook.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.6 (spec 2026-12-12, sections 4 and 5): the logbook. Every event on the
+-- household's gear in one list, with its item's name, archived flag and
+-- primary type, and a lower-case search text. GearForge's own view and
+-- function, in gear (no ForgeDB change, no new table).
+--
+-- Both run as the caller (a security_invoker view, a security invoker
+-- function), so gear.item_event's household-only read policy (D80) and
+-- forge.item's own policy decide what anyone sees: a person a collection is
+-- shared with sees none of its items' events here, as on the item's page.
+
+create view gear.logbook with (security_invoker = true) as
+select
+  e.id,
+  e.item_id,
+  i.name as item_name,
+  i.is_active as item_is_active,
+  t.name as type_name,
+  e.kind,
+  e.occurred_on,
+  e.title,
+  e.notes,
+  e.cost,
+  e.performed_by,
+  e.care_task_id,
+  e.created_at,
+  pg_catalog.lower(i.name || pg_catalog.chr(10) || e.title || pg_catalog.chr(10) || coalesce(e.notes, '')) as search_text
+from gear.item_event e
+join forge.item i on i.id = e.item_id
+left join forge.item_type it on it.item_id = i.id and it.is_primary
+left join forge.type t on t.id = it.type_id;
+comment on view gear.logbook is 'Every event the caller can read, with its item''s name, archived flag and primary type: the logbook.';
+revoke all on gear.logbook from public, anon;
+grant select on gear.logbook to authenticated, service_role;
+
+-- The search is a literal substring, never a pattern: %, _, \ and * match
+-- only themselves (ilike was rejected, spec section 4). A null or blank
+-- query returns every row. The page filters the kind, orders and pages the
+-- result through the API, so this is the logbook's only read.
+create function gear.logbook_entries(p_query text default null)
+returns setof gear.logbook
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select l.*
+  from gear.logbook l
+  where pg_catalog.btrim(coalesce(p_query, '')) = ''
+     or pg_catalog.strpos(l.search_text, pg_catalog.lower(pg_catalog.btrim(p_query))) > 0;
+$$;
+comment on function gear.logbook_entries(text) is 'The logbook, optionally narrowed to entries whose gear name, title or notes contain the query (a literal, case-insensitive substring).';
+revoke execute on function gear.logbook_entries(text) from public, anon;
+grant execute on function gear.logbook_entries(text) to authenticated, service_role;
+~~~
+
+Create `supabase/tests/02300_logbook.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.6 (spec 2026-12-12, sections 4 and 7): the logbook. Pat logs events on
+-- a tent, an archived rain shell and an item with no type; Sam is in another
+-- household; Vic is shared a kit of Pat's.
+begin;
+select plan(24);
+
+select tests.create_user('lb-pat@example.test') as pat \gset
+select tests.create_user('lb-sam@example.test') as sam \gset
+select tests.create_user('lb-vic@example.test') as vic \gset
+insert into gear.profile_setting (profile_id) values (:'pat'::uuid), (:'sam'::uuid), (:'vic'::uuid);
+
+select tests.authenticate_as(:'pat'::uuid);
+select forge.ensure_profile();
+select gear.save_item('TEST Zip Tent', 'tent') as tent \gset
+select gear.save_item('TEST Old shell', 'rain_gear') as shell \gset
+update forge.item set is_active = false where id = :shell;
+select default_household_id as pat_hh from forge.profile_setting where profile_id = :'pat'::uuid \gset
+select tests.clear_authentication();
+insert into forge.item (household_id, name) values (:pat_hh, 'TEST Bare') returning id as bare \gset
+insert into forge.item (household_id, name) values (:pat_hh, 'TEST Shared pack') returning id as pack \gset
+select name as rain_gear_name from forge.type where key = 'rain_gear' \gset
+
+select tests.authenticate_as(:'pat'::uuid);
+insert into gear.item_event (item_id, kind, occurred_on, title, notes, cost, performed_by)
+  values (:tent, 'repair', '2026-03-01', 'TEST Fixed the zipper', 'Sewed the slider', 12.50, 'TEST Pat') returning id as e1 \gset
+insert into gear.item_event (item_id, kind, occurred_on, title, notes)
+  values (:tent, 'inspection', '2026-04-01', 'TEST Pitched in the yard', '100% dry, 50_50 chance of rain') returning id as e2 \gset
+insert into gear.item_event (item_id, kind, occurred_on, title, notes)
+  values (:shell, 'maintenance', '2025-06-01', 'TEST Re-proofed', 'C:\gear\notes *wet*') returning id as e3 \gset
+insert into gear.item_event (item_id, kind, title) values (:bare, 'note', 'TEST Plain note') returning id as e4 \gset
+insert into gear.item_event (item_id, title) values (:pack, 'TEST Pack sealed') returning id as e5 \gset
+
+-- 1 to 8: Pat's own logbook.
+select is((select array_agg(id order by id) from gear.logbook), array[:e1, :e2, :e3, :e4, :e5],
+  'Pat''s logbook holds every event on the household''s gear, archived gear''s included');
+select is((select array_agg(id order by id) from gear.logbook_entries()), array[:e1, :e2, :e3, :e4, :e5],
+  'and so does gear.logbook_entries with no query');
+select is((select count(*) from gear.logbook_entries(null)) + (select count(*) from gear.logbook_entries('')) + (select count(*) from gear.logbook_entries('   ')),
+  15::bigint, 'a null, empty or blank query returns everything');
+select is((select (item_id, item_name, item_is_active, type_name)::text from gear.logbook where id = :e3),
+  format('(%s,"TEST Old shell",f,"%s")', :shell, :'rain_gear_name'), 'an entry carries its item''s name, archived flag and primary type name');
+select is((select type_name from gear.logbook where id = :e4), null, 'an item with no type has no type name');
+select is((select (kind, occurred_on, title, notes, cost, performed_by)::text from gear.logbook where id = :e1),
+  '(repair,2026-03-01,"TEST Fixed the zipper","Sewed the slider",12.50,"TEST Pat")', 'and the event''s own fields');
+select is((select (care_task_id is null and created_at is not null) from gear.logbook where id = :e1), true, 'its care task and when it was logged');
+select is((select search_text from gear.logbook where id = :e2), e'test zip tent\ntest pitched in the yard\n100% dry, 50_50 chance of rain',
+  'its search text is the lower-case gear name, title and notes, one per line');
+
+-- 9 to 17: the search.
+select is((select array_agg(id order by id) from gear.logbook_entries('zIP tENT')), array[:e1, :e2], 'a search matches the gear name, whatever the case');
+select is((select array_agg(id order by id) from gear.logbook_entries('FIXED THE')), array[:e1], 'and the title');
+select is((select array_agg(id order by id) from gear.logbook_entries('  sewed  ')), array[:e1], 'and the notes, trimmed');
+select is((select array_agg(id order by id) from gear.logbook_entries('%')), array[:e2], 'a % matches only a %');
+select is((select array_agg(id order by id) from gear.logbook_entries('_')), array[:e2], 'a _ matches only a _');
+select is((select array_agg(id order by id) from gear.logbook_entries('\')), array[:e3], 'a \ matches only a \');
+select is((select array_agg(id order by id) from gear.logbook_entries('*')), array[:e3], 'a * matches only a *');
+select is((select count(*) from gear.logbook_entries('tent test fixed')), 0::bigint, 'a search never runs from one field into the next');
+select is((select count(*) from gear.logbook_entries('nothing like this')), 0::bigint, 'a search that matches nothing returns nothing');
+select tests.clear_authentication();
+
+-- 18 to 19: another household.
+select tests.authenticate_as(:'sam'::uuid);
+select forge.ensure_profile();
+select gear.save_item('TEST Sam tent', 'tent') as sam_tent \gset
+insert into gear.item_event (item_id, title, notes) values (:sam_tent, 'TEST Sam repair', 'zipper') returning id as e6 \gset
+select is((select array_agg(id order by id) from gear.logbook), array[:e6], 'Sam''s logbook holds only Sam''s household''s events');
+select is((select array_agg(id order by id) from gear.logbook_entries('zip')), array[:e6], 'and Sam''s search finds none of Pat''s');
+select tests.clear_authentication();
+
+-- 20 to 21: a collection share shows Vic Pat's pack, but none of its events.
+insert into forge.collection (household_id, collection_type_id, name)
+  select :pat_hh, id, 'TEST Shared kit' from forge.collection_type where key = 'kit' returning id as kit \gset
+insert into forge.item_collection (item_id, collection_id) values (:pack, :kit);
+insert into forge.collection_share (collection_id, profile_id, role) values (:kit, :'vic', 'viewer');
+select tests.authenticate_as(:'vic'::uuid);
+select is((select count(*) from forge.item where id = :pack), 1::bigint, 'Vic, shared a kit of Pat''s, sees the pack in it');
+select is((select count(*) from gear.logbook) + (select count(*) from gear.logbook_entries('pack')), 0::bigint,
+  'but no entry in the logbook, through the view or the function');
+select tests.clear_authentication();
+
+-- 22 to 24: who may read it, and how it runs.
+select ok(not has_table_privilege('anon', 'gear.logbook', 'select') and not has_function_privilege('anon', 'gear.logbook_entries(text)', 'execute'),
+  'anon can neither read the logbook nor execute its function');
+select ok(has_table_privilege('authenticated', 'gear.logbook', 'select') and has_function_privilege('authenticated', 'gear.logbook_entries(text)', 'execute'),
+  'a signed-in person can do both');
+select is((select ('security_invoker=true' = any (c.reloptions)) and not p.prosecdef and p.provolatile = 's'
+           from pg_class c, pg_proc p where c.oid = 'gear.logbook'::regclass and p.oid = 'gear.logbook_entries(text)'::regprocedure),
+  true, 'the view and the function both run as the caller, and the function is stable');
+
+select * from finish();
+rollback;
+~~~
+
+- [ ] **Step 2: Write the Logbook page, its data access, its route and nav link, and their Design.md and CONTEXT.md entries**
+
+Every logbook read goes through `entriesQuery` in `src/lib/logbook.ts` (Global Constraints 17): the count, each page of 100 and each export batch apply the same search, kind, order and range. The page keeps the kind and the search in the address, like My gear's filter. `App.tsx` gains one route and `Nav.tsx` one link, after Maintenance; `Design.md` gains the Logbook section and the link, and `CONTEXT.md` the word **Logbook**.
+
+Create `src/lib/logbook.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { failOn } from './errors.ts';
+import { EVENT_KINDS, KIND_LABELS, type EventKind } from './events.ts';
+import { supabase } from './supabase.ts';
+
+// The logbook (spec 2026-12-12): every event on the household's gear, newest
+// first. Every read goes through gear.logbook_entries (a literal search); the
+// kind filter, the order and the range are applied to its result, all by
+// entriesQuery, so the count, the pages and the export can't disagree.
+export type LogbookFilter = { kind: EventKind | null; query: string };
+
+export type LogbookEntry = {
+  id: number;
+  itemId: number;
+  itemName: string;
+  itemIsActive: boolean;
+  typeName: string | null;
+  kind: EventKind;
+  occurredOn: string; // 'YYYY-MM-DD'
+  title: string;
+  notes: string | null;
+  cost: number | null;
+  performedBy: string | null;
+};
+
+// The page shows the newest 100, then 100 more at a time; the export reads
+// 1,000 at a time (spec section 5).
+export const LOGBOOK_PAGE_SIZE = 100;
+export const EXPORT_BATCH_SIZE = 1000;
+
+export const EXPORT_STOPPED = 'The export stopped early. Try again.';
+
+const COLUMNS = 'id, item_id, item_name, item_is_active, type_name, kind, occurred_on, title, notes, cost, performed_by';
+
+// The filter lives in the address: ?kind=repair&q=zip.
+export function readLogbookFilter(params: URLSearchParams): LogbookFilter {
+  const kind = params.get('kind');
+  return { kind: EVENT_KINDS.find((k) => k === kind) ?? null, query: params.get('q') ?? '' };
+}
+
+export function logbookParams(filter: LogbookFilter): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filter.kind !== null) params.set('kind', filter.kind);
+  if (filter.query !== '') params.set('q', filter.query);
+  return params;
+}
+
+function entriesQuery(filter: LogbookFilter, head = false) {
+  const query = supabase
+    .schema('gear')
+    .rpc('logbook_entries', { p_query: filter.query }, { count: 'exact', head })
+    .select(COLUMNS);
+  return filter.kind === null ? query : query.eq('kind', filter.kind);
+}
+
+type Row = {
+  id: number | null;
+  item_id: number | null;
+  item_name: string | null;
+  item_is_active: boolean | null;
+  type_name: string | null;
+  kind: string | null;
+  occurred_on: string | null;
+  title: string | null;
+  notes: string | null;
+  cost: number | null;
+  performed_by: string | null;
+};
+
+function toEntry(r: Row): LogbookEntry {
+  return {
+    id: r.id ?? 0,
+    itemId: r.item_id ?? 0,
+    itemName: r.item_name ?? '',
+    itemIsActive: r.item_is_active ?? true,
+    typeName: r.type_name,
+    kind: (r.kind ?? 'note') as EventKind,
+    occurredOn: r.occurred_on ?? '',
+    title: r.title ?? '',
+    notes: r.notes,
+    cost: r.cost,
+    performedBy: r.performed_by,
+  };
+}
+
+// One range of entries in the logbook's order (the date, newest first, then
+// the newest entry), with the exact count of every entry matching the filter.
+async function loadRange(filter: LogbookFilter, from: number, size: number): Promise<{ entries: LogbookEntry[]; total: number }> {
+  const { data, error, count } = await entriesQuery(filter)
+    .order('occurred_on', { ascending: false })
+    .order('id', { ascending: false })
+    .range(from, from + size - 1);
+  failOn(error);
+  return { entries: ((data ?? []) as Row[]).map(toEntry), total: count ?? 0 };
+}
+
+// The page: the newest 100 from offset, and how many match in all.
+export function loadLogbookPage(filter: LogbookFilter, offset: number): Promise<{ entries: LogbookEntry[]; total: number }> {
+  return loadRange(filter, offset, LOGBOOK_PAGE_SIZE);
+}
+
+export async function countLogbook(filter: LogbookFilter): Promise<number> {
+  const { error, count } = await entriesQuery(filter, true);
+  failOn(error);
+  if (count === null) throw new Error('The logbook could not be counted.');
+  return count;
+}
+
+// Every entry matching the filter: the exact count first, then batches of
+// 1,000, each starting after the rows that actually came back, so a server
+// that returns fewer rows per request only makes it slower. An empty or
+// failed batch before the count is reached, or a total that doesn't match,
+// stops it: it never returns part of the logbook.
+export async function loadAllEntries(filter: LogbookFilter): Promise<LogbookEntry[]> {
+  const total = await countLogbook(filter);
+  const entries: LogbookEntry[] = [];
+  while (entries.length < total) {
+    let batch: LogbookEntry[];
+    try {
+      batch = (await loadRange(filter, entries.length, EXPORT_BATCH_SIZE)).entries;
+    } catch {
+      throw new Error(EXPORT_STOPPED);
+    }
+    if (batch.length === 0) throw new Error(EXPORT_STOPPED);
+    entries.push(...batch);
+  }
+  if (entries.length !== total) throw new Error(EXPORT_STOPPED);
+  return entries;
+}
+
+// CSV (spec section 5). A text cell that a spreadsheet could read as a
+// formula gets a leading ' first; then RFC 4180 quoting. Numbers, dates and
+// yes/no are written as they are.
+const FORMULA_START = /^[=+\-@\t\r\n]/;
+
+export function guardText(text: string): string {
+  return FORMULA_START.test(text) ? `'${text}` : text;
+}
+
+export function csvField(text: string): string {
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+export const CSV_HEADER = ['Date', 'Gear', 'Type', 'Kind', 'What happened', 'Notes', 'Cost', 'Done by', 'Archived'];
+
+// UTF-8 with a byte-order mark (the Blob writes U+FEFF as EF BB BF), and
+// \r\n after every line.
+export function logbookCsv(entries: LogbookEntry[]): string {
+  const text = (value: string | null) => csvField(guardText(value ?? ''));
+  const lines = entries.map((e) =>
+    [
+      e.occurredOn,
+      text(e.itemName),
+      text(e.typeName),
+      text(KIND_LABELS[e.kind]),
+      text(e.title),
+      text(e.notes),
+      e.cost === null ? '' : e.cost.toFixed(2),
+      text(e.performedBy),
+      e.itemIsActive ? 'no' : 'yes',
+    ].join(','),
+  );
+  return `\uFEFF${[CSV_HEADER.join(','), ...lines].map((line) => `${line}\r\n`).join('')}`;
+}
+
+export function logbookFileName(today: string): string {
+  return `gearforge-logbook-${today}.csv`;
+}
+~~~
+
+Create `src/pages/logbook/LogbookPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import Button from '../../components/ui/Button.tsx';
+import Chip from '../../components/ui/Chip.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import GroupHeader from '../../components/ui/GroupHeader.tsx';
+import Input from '../../components/ui/Input.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { formatDate, todayLocal } from '../../lib/dates.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { EVENT_KINDS, KIND_LABELS, formatCost } from '../../lib/events.ts';
+import {
+  loadAllEntries,
+  loadLogbookPage,
+  logbookCsv,
+  logbookFileName,
+  logbookParams,
+  readLogbookFilter,
+  type LogbookEntry,
+  type LogbookFilter,
+} from '../../lib/logbook.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+
+// The search waits for a pause in typing before it reads the logbook.
+const SEARCH_PAUSE_MS = 300;
+
+function byYear(entries: LogbookEntry[]): [string, LogbookEntry[]][] {
+  const years: [string, LogbookEntry[]][] = [];
+  for (const entry of entries) {
+    const year = entry.occurredOn.slice(0, 4);
+    const last = years[years.length - 1];
+    if (last && last[0] === year) last[1].push(entry);
+    else years.push([year, [entry]]);
+  }
+  return years;
+}
+
+function saveFile(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+// The logbook (spec 2026-12-12, section 5): every event on the person's
+// gear, newest first, under year headings, with the kind and the search in
+// the address (?kind=repair&q=zip), and a CSV of everything that matches.
+export default function LogbookPage() {
+  const [params, setParams] = useSearchParams();
+  const { kind, query } = readLogbookFilter(params);
+  const setFilter = useCallback(
+    (change: Partial<LogbookFilter>) => setParams(logbookParams({ kind, query, ...change }), { replace: true }),
+    [kind, query, setParams],
+  );
+
+  // The search box shows what is typed at once; the address (and the list)
+  // follows after a pause. If the address changes some other way (the
+  // Logbook link in the nav), the box follows it.
+  const [typed, setTyped] = useState(query);
+  const [seenQuery, setSeenQuery] = useState(query);
+  if (seenQuery !== query) {
+    setSeenQuery(query);
+    setTyped(query);
+  }
+  useEffect(() => {
+    if (typed === query) return;
+    const timer = window.setTimeout(() => setFilter({ query: typed }), SEARCH_PAUSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [typed, query, setFilter]);
+
+  const load = useCallback(() => loadLogbookPage({ kind, query }, 0), [kind, query]);
+  const { state } = useLoad(load);
+  // Older entries loaded with Show older entries, for this filter only.
+  const [older, setOlder] = useState<{ load: typeof load; entries: LogbookEntry[]; total: number } | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderError, setOlderError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  const more = older && older.load === load ? older : null;
+  const first = state.status === 'ready' ? state.data : null;
+  const entries: LogbookEntry[] = [];
+  if (first) {
+    const seen = new Set<number>();
+    for (const e of [...first.entries, ...(more?.entries ?? [])]) {
+      if (!seen.has(e.id)) {
+        seen.add(e.id);
+        entries.push(e);
+      }
+    }
+  }
+  const total = more ? more.total : (first?.total ?? 0);
+  const filtered = kind !== null || query !== '';
+
+  async function showOlder() {
+    setLoadingOlder(true);
+    setOlderError(null);
+    try {
+      const page = await loadLogbookPage({ kind, query }, entries.length);
+      setOlder({ load, entries: [...(more?.entries ?? []), ...page.entries], total: page.total });
+    } catch (err) {
+      setOlderError(errorMessage(err));
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
+
+  async function download() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      saveFile(logbookFileName(todayLocal()), logbookCsv(await loadAllEntries({ kind, query })));
+    } catch (err) {
+      setExportError(errorMessage(err));
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  const actions = (
+    <>
+      {first && (
+        <span className="text-sm text-gray-500 tabular-nums">
+          {total === 1 ? '1 entry' : `${total.toLocaleString('en-US')} entries`}
+        </span>
+      )}
+      <Button disabled={exporting || !first || total === 0} onClick={() => void download()}>
+        {exporting ? 'Preparing…' : 'Download CSV'}
+      </Button>
+    </>
+  );
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Logbook" actions={actions} />
+      {exportError && <Alert tone="danger">{exportError}</Alert>}
+      <div className="w-full sm:w-64">
+        <Input label="Search gear, titles and notes" type="search" value={typed} onChange={(e) => setTyped(e.target.value)} />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Chip selected={kind === null} onClick={() => setFilter({ kind: null })}>
+          All
+        </Chip>
+        {EVENT_KINDS.map((k) => (
+          <Chip key={k} selected={kind === k} onClick={() => setFilter({ kind: kind === k ? null : k })}>
+            {KIND_LABELS[k]}
+          </Chip>
+        ))}
+      </div>
+      {state.status === 'loading' && <Spinner />}
+      {state.status === 'error' && <Alert tone="danger">The logbook couldn't be loaded: {state.error}</Alert>}
+      {first && total === 0 && !filtered && (
+        <EmptyState title="Nothing logged yet." description="Log events from a piece of gear's page." />
+      )}
+      {first && total === 0 && filtered && <EmptyState title="No entries match." />}
+      {first && entries.length > 0 && (
+        <div className="space-y-4">
+          {byYear(entries).map(([year, inYear]) => (
+            <section key={year} aria-label={year}>
+              <GroupHeader title={year} />
+              <ul className="divide-y divide-gray-200" aria-label={`Entries in ${year}`}>
+                {inYear.map((e) => (
+                  <li key={e.id} className="space-y-0.5 px-2 py-2" aria-label={`${formatDate(e.occurredOn)} ${e.title}`}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm text-gray-500 tabular-nums">{formatDate(e.occurredOn)}</span>
+                      <Badge tone="neutral">{KIND_LABELS[e.kind].toLowerCase()}</Badge>
+                      <span className="text-sm font-medium text-gray-900">{e.title}</span>
+                      <Link to={`/gear/${e.itemId}`} className="text-sm text-accent-600 hover:text-accent-700 hover:underline">
+                        {e.itemName}
+                      </Link>
+                      {!e.itemIsActive && <Badge tone="neutral">archived</Badge>}
+                      {e.typeName && <span className="text-sm text-gray-500">{e.typeName}</span>}
+                      {e.cost !== null && <span className="text-sm text-gray-700 tabular-nums">{formatCost(e.cost)}</span>}
+                      {e.performedBy && <span className="text-sm text-gray-500">by {e.performedBy}</span>}
+                    </div>
+                    {e.notes && <p className="whitespace-pre-line text-sm text-gray-700">{e.notes}</p>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          {olderError && <Alert tone="danger">Older entries couldn't be loaded: {olderError}</Alert>}
+          {entries.length < total && (
+            <Button disabled={loadingOlder} onClick={() => void showOlder()}>
+              {loadingOlder ? 'Loading…' : 'Show older entries'}
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `src/App.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { Route, Routes } from 'react-router';
+import RequireAdmin from './components/auth/RequireAdmin.tsx';
+import RequireAuth from './components/auth/RequireAuth.tsx';
+import PublicLayout from './components/PublicLayout.tsx';
+import AdminInvitesPage from './pages/admin/AdminInvitesPage.tsx';
+import AdminPage from './pages/admin/AdminPage.tsx';
+import AdminTypesPage from './pages/admin/AdminTypesPage.tsx';
+import AdminUsersPage from './pages/admin/AdminUsersPage.tsx';
+import GearListPage from './pages/gear/GearListPage.tsx';
+import ItemFormPage from './pages/gear/ItemFormPage.tsx';
+import HomePage from './pages/HomePage.tsx';
+import KitDetailPage from './pages/kits/KitDetailPage.tsx';
+import KitListPage from './pages/kits/KitListPage.tsx';
+import NewKitPage from './pages/kits/NewKitPage.tsx';
+import NotFoundPage from './pages/NotFoundPage.tsx';
+import ProfilePage from './pages/ProfilePage.tsx';
+import SetupPage from './pages/SetupPage.tsx';
+import SignInPage from './pages/SignInPage.tsx';
+import SignUpPage from './pages/SignUpPage.tsx';
+import NewTripPage from './pages/trips/NewTripPage.tsx';
+import TripDetailPage from './pages/trips/TripDetailPage.tsx';
+import TripListPage from './pages/trips/TripListPage.tsx';
+import LocationsPage from './pages/locations/LocationsPage.tsx';
+import MaintenancePage from './pages/maintenance/MaintenancePage.tsx';
+import LogbookPage from './pages/logbook/LogbookPage.tsx';
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<PublicLayout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/sign-in" element={<SignInPage />} />
+        <Route path="/sign-up" element={<SignUpPage />} />
+      </Route>
+      <Route element={<RequireAuth />}>
+        <Route path="/setup" element={<SetupPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/gear" element={<GearListPage />} />
+        <Route path="/gear/new" element={<ItemFormPage />} />
+        <Route path="/gear/:itemId" element={<ItemFormPage />} />
+        <Route path="/kits" element={<KitListPage />} />
+        <Route path="/kits/new" element={<NewKitPage />} />
+        <Route path="/kits/:kitId" element={<KitDetailPage />} />
+        <Route path="/trips" element={<TripListPage />} />
+        <Route path="/trips/new" element={<NewTripPage />} />
+        <Route path="/trips/:tripId" element={<TripDetailPage />} />
+        <Route path="/locations" element={<LocationsPage />} />
+        <Route path="/maintenance" element={<MaintenancePage />} />
+        <Route path="/logbook" element={<LogbookPage />} />
+        <Route element={<RequireAdmin />}>
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/invites" element={<AdminInvitesPage />} />
+          <Route path="/admin/types" element={<AdminTypesPage />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}
+~~~
+
+Create `src/components/ui/Nav.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { Link, NavLink } from 'react-router';
+import Button from './Button.tsx';
+
+const LINKS = [
+  { to: '/gear', label: 'Gear' },
+  { to: '/kits', label: 'Kits' },
+  { to: '/trips', label: 'Trips' },
+  { to: '/locations', label: 'Locations' },
+  { to: '/maintenance', label: 'Maintenance' },
+  { to: '/logbook', label: 'Logbook' },
+  { to: '/profile', label: 'Profile' },
+];
+
+function linkClass({ isActive }: { isActive: boolean }): string {
+  return isActive ? 'text-sm text-gray-900 font-medium' : 'text-sm text-gray-600 hover:text-gray-900';
+}
+
+type NavProps = {
+  displayName?: string | null;
+  isAdmin?: boolean;
+  onSignOut?: () => void;
+};
+
+// Rendered once by the signed-in layout for every signed-in page (Design.md:
+// Nav). App admins also get an Admin link.
+export default function Nav({ displayName, isAdmin = false, onSignOut }: NavProps) {
+  const links = isAdmin ? [...LINKS, { to: '/admin', label: 'Admin' }] : LINKS;
+  return (
+    <nav className="bg-white border-b border-gray-200 h-11 flex items-center gap-4 px-3 sm:px-4">
+      <Link to="/" className="text-sm font-semibold text-gray-900">
+        GearForge
+      </Link>
+      {links.map((l) => (
+        <NavLink key={l.to} to={l.to} className={linkClass}>
+          {l.label}
+        </NavLink>
+      ))}
+      <div className="ml-auto flex items-center gap-4">
+        {displayName && <span className="hidden sm:inline text-sm text-gray-500">{displayName}</span>}
+        {onSignOut && (
+          <Button variant="ghost" onClick={onSignOut}>
+            Sign out
+          </Button>
+        )}
+      </div>
+    </nav>
+  );
+}
+~~~
+
+Create `docs/superpowers/Design.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~markdown
+# GearForge design system (v1 prototyping look)
+
+The visual source of truth for GearForge v1. Every component, whether written by hand or by the loop, follows this file. Nothing outside it adds new colours, spacing values or component patterns. If something isn't covered here, add it here first, then use it (see `style-task.md`).
+
+**Status: a prototyping look** (Shawn, 2026-11-15). It is dense and text-first, like a well-made spreadsheet. GearForge gets a fresh, real visual design of its own once the framework is built. Until then this file is binding.
+
+Based on MyGear's `Design.MD` (same palette, same four button variants), with three changes:
+- **Density:** the whitespace is tightened.
+- **Tailwind v4:** the tokens live in CSS.
+- **GearForge's own patterns:** lists, kits, trips and weights.
+
+**Stack:** React 19, TypeScript, Tailwind CSS v4 (`@tailwindcss/vite`).
+
+## Principles
+
+- **Dense, not cramped.** Tight rows and small gaps, so a trip with 40 items fits on one laptop screen without scrolling. Body text stays at `text-sm` (14px); nothing a person reads in running text is smaller.
+- **Neutral first, colour second.** The UI is mostly gray, white and black. Colour is for the one accent and for semantic states.
+- **Numbers line up.** Every weight, quantity and count is right-aligned, in `tabular-nums`.
+- **One way to do each thing.** One button, one input, one table, one list row. Never two components that do the same job differently.
+- **Boring is correct.** No gradients, no animation for its own sake, no shadows on everything.
+
+## Colour tokens
+
+In `src/index.css`, after `@import "tailwindcss";`. Tailwind v4 reads these as utilities (`bg-accent-600`, `text-gray-500`, …). The `gray` scale replaces Tailwind's default gray.
+
+```css
+@theme {
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f4f4f5;
+  --color-gray-200: #e4e4e7;
+  --color-gray-300: #d4d4d8;
+  --color-gray-400: #a1a1aa;
+  --color-gray-500: #71717a;
+  --color-gray-600: #52525b;
+  --color-gray-700: #3f3f46;
+  --color-gray-800: #27272a;
+  --color-gray-900: #18181b;
+
+  --color-accent-50: #eff6ff;
+  --color-accent-100: #dbeafe;
+  --color-accent-400: #60a5fa;
+  --color-accent-500: #3b82f6;
+  --color-accent-600: #2563eb;
+  --color-accent-700: #1d4ed8;
+
+  --color-success-50: #f0fdf4;
+  --color-success-100: #dcfce7;
+  --color-success-500: #22c55e;
+  --color-success-700: #15803d;
+  --color-warning-50: #fffbeb;
+  --color-warning-100: #fef3c7;
+  --color-warning-500: #f59e0b;
+  --color-warning-700: #b45309;
+  --color-danger-50: #fef2f2;
+  --color-danger-100: #fee2e2;
+  --color-danger-500: #ef4444;
+  --color-danger-700: #b91c1c;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+}
+```
+
+**Usage**
+- **Page background:** `bg-gray-50`. Content surfaces are `bg-white`.
+- **Text:** primary `text-gray-900`, body `text-gray-700`, muted `text-gray-500`.
+- **Borders and dividers:** `border-gray-200`.
+- **Primary actions and links:** `accent-600`, hover `accent-700`.
+- **Never** use a raw hex value or a Tailwind colour outside this palette (no `blue-500`, `red-400`, `bg-[#…]`).
+
+## Typography
+
+| Role | Classes |
+|---|---|
+| Page title (h1) | `text-xl font-semibold text-gray-900` |
+| Section title (h2) | `text-base font-semibold text-gray-900` |
+| Group heading (h3) | `text-sm font-semibold text-gray-900` |
+| Body text | `text-sm text-gray-700` |
+| Muted or help text | `text-sm text-gray-500` |
+| Form label | `text-sm font-medium text-gray-700` |
+| Table header, badge, small caption | `text-xs` (the only places `text-xs` is used) |
+| Numbers (weights, quantities, counts) | add `tabular-nums text-right` |
+
+Use Tailwind's default line height.
+
+## Spacing
+
+Use only Tailwind's default scale: `0.5` = 2px, `1` = 4px, `1.5` = 6px, `2` = 8px, `3` = 12px, `4` = 16px, `6` = 24px. **No arbitrary values** (`p-[13px]`).
+
+| Where | Classes |
+|---|---|
+| Page container | `max-w-6xl mx-auto px-3 sm:px-4 py-4` |
+| Between page sections | `space-y-4` |
+| Inside a card or panel | `p-3` |
+| Between form fields | `space-y-3` |
+| Label to input | `mb-1` |
+| Button | `px-3 py-1.5` |
+| Input | `px-2 py-1.5` |
+| Table cell | `px-2 py-1` |
+| Between inline items (chips, buttons) | `gap-2` |
+
+## Radius and elevation
+
+- `rounded` (4px) for buttons, inputs, cards and panels. `rounded-full` only for badges.
+- **No shadows**, except `shadow-lg` on the confirm dialog's panel, so it stands off the page.
+
+## Components
+
+All of these live in `src/components/ui/`, one component per file, and are the only way to draw these things. Pages compose them; pages never restyle them.
+
+### Button (`Button.tsx`)
+
+Four variants only. Prop `variant`: `primary` | `secondary` | `danger` | `ghost`. Prop `size` is not offered.
+
+```
+primary:   bg-accent-600 text-white hover:bg-accent-700
+secondary: bg-white text-gray-700 border border-gray-300 hover:bg-gray-50
+danger:    bg-white text-danger-700 border border-danger-500 hover:bg-danger-50
+ghost:     text-accent-600 hover:text-accent-700 hover:underline (no padding, border or background)
+all but ghost: px-3 py-1.5 rounded text-sm font-medium
+all:       disabled:opacity-50 disabled:cursor-not-allowed
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+```
+
+Use Primary for the one main action on a screen, Secondary for everything else, Danger for destructive actions (delete, remove), and Ghost for low-emphasis ones (cancel, "tick all").
+
+### Button link (`ButtonLink.tsx`)
+
+A react-router `Link` drawn exactly like a Button, with the same four variants (the classes live in `buttonStyles.ts`, shared by both). Use it whenever the action **goes to another page** ("Add item", "New kit", "← Back to kits"), and Button when it **does something** on this page. Navigation is always a real link, so every page can be reached by `<a href>` (the loop's console check follows links, never buttons).
+
+**A link out of GearForge** (only the manual link on the gear form) is a plain `<a href target="_blank" rel="noopener noreferrer">` with the ghost Button classes (`buttonClasses('ghost')`), labelled "Open link". It is shown only for an `http:` or `https:` address; any other value (a `javascript:` link, a bare word) shows no link.
+
+### Input, Select and Textarea (`Input.tsx`, `Select.tsx`, `Textarea.tsx`)
+
+```
+label:  block text-sm font-medium text-gray-700 mb-1
+field:  w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900
+        placeholder:text-gray-400
+        focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500
+error:  border-danger-500, and a text-sm text-danger-700 message below (mt-1)
+help:   text-sm text-gray-500 below (mt-1)
+```
+
+Each takes `label`, `error` and `help` props and wires `id`/`htmlFor` itself. Any field whose purpose isn't obvious from its label gets a `help` line: a hint at the point of use, never a paragraph.
+
+### WeightInput (`WeightInput.tsx`)
+
+A number field with the user's unit shown at its right edge (`g`, or `oz`). The user types in their unit; the component reports **grams** (an integer) to its parent. Same field classes as Input. Empty means "no weight".
+
+### MeasureInput (`MeasureInput.tsx`)
+
+A number field with its unit shown at its right edge, for every number trait except weight: `USD` (purchase price), `L` (packed volume), and `cm` or `in` for length, by the user's unit setting. Same markup and field classes as WeightInput (`pr-12` for the longer units). The parent gives the text to start with and a `parse` function from `src/lib/measure.ts`, which turns what the user typed into the stored number (a length always in **centimetres**, to one decimal) or `'invalid'`, shown as the same error line as WeightInput. Empty means "no value". Weight keeps WeightInput.
+
+### Checkbox (`Checkbox.tsx`)
+
+```
+wrapper: inline-flex items-center gap-2 text-sm text-gray-700
+box:     h-4 w-4 rounded border-gray-300 accent-accent-600
+         focus:outline-none focus:ring-2 focus:ring-accent-500
+```
+
+Always the shared `<Checkbox label="…" />`. A bare `<input type="checkbox">` is never written in a page.
+
+### Card (`Card.tsx`)
+
+`bg-white border border-gray-200 rounded p-3`. Use cards only where something must stand apart (a form, a summary). Lists and tables sit straight on a white panel, not in nested cards.
+
+### Table (`Table.tsx`: `Table`, `Th`, `Td`)
+
+```
+table:      w-full text-sm bg-white border border-gray-200 rounded
+header row: bg-gray-50 text-xs font-medium text-gray-500 uppercase tracking-wide
+cells:      px-2 py-1 text-left, numeric cells text-right tabular-nums
+rows:       divide-y divide-gray-200, hover:bg-gray-50
+```
+
+`Table.tsx` exports `Table`, `THead`, `TBody`, `Tr`, `Th`, `SortTh` and `Td`. `Th`, `SortTh` and `Td` take `numeric` to right-align. The table scrolls sideways inside its own `overflow-x-auto` wrapper at phone width; the page never does.
+
+**Sortable headers (`SortTh`, v1.2).** A column that sorts the table has `SortTh` in place of `Th`. Its label is a button in the header's own type (no padding, border or background), with an arrow after it:
+
+```
+button: inline-flex items-center gap-1 uppercase tracking-wide hover:text-gray-700
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+arrow:  ▲ ascending, ▼ descending, text-gray-700, aria-hidden; invisible when the column isn't sorted (so headers don't shift)
+```
+
+The sorted header carries `aria-sort` (`ascending` or `descending`); the others carry none. Clicking a header sorts by that column, ascending; clicking the sorted header reverses it. The sort lives in the address with the page's filter (My gear), so paging follows it. A sort is a button, never a link: it changes this page, it doesn't go to another one.
+
+### List row (`ListRow.tsx`)
+
+One item on a kit or trip. A single line at every width over 400px:
+
+```
+row:  flex items-center gap-2 px-2 py-1 text-sm hover:bg-gray-50
+      [checkbox, trip only] [name, flex-1, truncate] [quantity] [weight] [badges] [row action]
+```
+
+Quantity and weight are right-aligned and `tabular-nums`, in fixed-width columns (`w-10` and `w-20`), so the columns line up down the list.
+
+### Location tree (on the Locations page)
+
+Locations nested as lists, one level inside another (v1.4):
+
+```
+level:     ul space-y-2; a nested level adds mt-1 border-l border-gray-200 pl-4
+location:  li aria-label="<its path>"
+  line:    flex flex-wrap items-center gap-2
+           [name: h3, Group heading] [count: text-sm text-gray-500 tabular-nums, "3 items"]
+           [Rename] [Move] [Delete]: Button ghost, each with aria-label "<action> <path>"
+  editing: an inline form (mt-1 flex max-w-md flex-wrap items-end gap-2): a name Input or an
+           "into" Select ("Top level" first), then Save (primary) and Cancel (ghost)
+  gear:    ul mt-1 space-y-0.5 pl-4; each item a link (the ghost link colours) and its type in text-gray-500
+```
+
+A path is the names from the top joined with " › " ("Garage › Shelf 2 › Blue bin"), and every picker lists locations by path. Deleting a location always asks first (Confirm dialog), saying what happens to its gear and to the locations inside it.
+
+### Event history (on a gear item's page)
+
+The item's events in a Card under its form (v1.5):
+
+```
+title:    h2, Section title: "History"
+list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<date> <title>"
+  line:   flex flex-wrap items-center gap-2
+          [date: text-sm text-gray-500 tabular-nums, "May 1, 2026"] [kind: Badge neutral, lower case]
+          [title: text-sm font-medium text-gray-900] [cost: text-sm text-gray-700 tabular-nums, "$12.50"]
+          [who: text-sm text-gray-500, "by me"]
+  notes:  text-sm text-gray-700, line breaks kept
+  actions: Edit, Delete (Button ghost, aria-label "<action> <title>")
+none:     text-sm text-gray-500 "Nothing logged yet."
+form:     a Group heading (h3, outside the form, border-t border-gray-200 pt-3): "Log an event" or "Edit the event";
+          Date, Kind, What happened, Notes (Textarea), Cost (MeasureInput, USD), Done by; "Log event" or "Save event" (primary), Cancel (ghost) when editing
+```
+
+Newest first: by date, then the newest entry. Delete asks first (Confirm dialog). Dates are shown with `formatDate` from `src/lib/dates.ts`.
+
+### Care tasks (on a gear item's page, and the Maintenance page)
+
+The Care card sits between the gear form and the History card (v1.5), laid out like Event history:
+
+```
+title:    h2, Section title: "Care"
+list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<task>"
+  line:   [task: text-sm font-medium text-gray-900] [type task: Badge neutral "all <Type>"] [interval: text-sm text-gray-500, "every 365 days" / "as needed"]
+  dates:  text-sm text-gray-700: "Last done May 1, 2026" or "Not done yet", then " · Next due …", or, overdue, " · Overdue since …" in text-warning-700 font-medium
+  how:    instructions, text-sm text-gray-500, line breaks kept
+  actions: Log it, Edit, Delete (Button ghost, aria-label "Log it: <task>", "Edit care task: <task>", "Delete care task: <task>")
+none:     text-sm text-gray-500 "No care tasks yet."
+form:     Group heading outside the form (as in Event history): "Add a care task" or "Edit the care task";
+          Task, Instructions (Textarea), Every (days) with its help line, and, when adding, the Checkbox "For every <Type> item"
+```
+
+**Log it** opens an inline form in its place (`LogCareForm`, the same on both pages): Done on (today), Note, Log (primary), Cancel (ghost). It logs a maintenance event titled with the task.
+
+**The Maintenance page** (`/maintenance`): an h2 section per group, **Overdue** then **Due in the next 30 days**, each a Table: Gear (a link), Care task, Due (overdue in text-warning-700 font-medium), Last done, and Log it. Nothing due: an Empty state.
+
+### Logbook (the Logbook page)
+
+The Logbook page (`/logbook`, v1.6): every event on the household's gear, newest first, laid out like Event history:
+
+```
+header:   Page header "Logbook"; actions: the count (text-sm text-gray-500 tabular-nums, "1 entry", "1,213 entries"), then Download CSV
+          (Button secondary; "Preparing…" and disabled while it builds; disabled when nothing matches)
+filters:  Input "Search gear, titles and notes" (type search, w-full sm:w-64), then Chips: All, then the eight kinds in the event form's order
+years:    a section per year (aria-label "<year>"): a Group header with the year, then ul divide-y divide-gray-200, aria-label "Entries in <year>"
+  entry:  li px-2 py-2 space-y-0.5, aria-label "<date> <title>"
+  line:   as Event history, [date] [kind] [title], then [gear: a link, text-sm text-accent-600 hover:text-accent-700 hover:underline]
+          [archived gear: Badge neutral "archived"] [type: text-sm text-gray-500] [cost] [who]
+  notes:  as Event history
+more:     Show older entries (Button secondary) while older entries remain; "Loading…" and disabled while it loads
+none:     Empty state "Nothing logged yet." with "Log events from a piece of gear's page."; with a kind or a search, "No entries match."
+```
+
+The newest 100 first, then 100 more at a time. The kind and the search are kept in the address (`?kind=repair&q=zip`); the search applies 300 ms after typing stops. A failed load, a failed Show older entries and a failed export each show an Alert, danger. The CSV holds every entry that matches (`src/lib/logbook.ts`).
+
+### Group header (`GroupHeader.tsx`)
+
+The heading over one kit's rows on a trip, or over "Trip only":
+
+```
+flex items-center gap-2 bg-gray-50 border-y border-gray-200 px-2 py-1
+  [name: text-sm font-semibold text-gray-900, flex-1] [ticked count "4/6": text-xs text-gray-500 tabular-nums]
+  [Tick all: Button ghost]
+```
+
+### Weight summary (`WeightSummary.tsx`)
+
+The totals strip at the top of a kit or trip:
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-gray-500, value font-semibold text-gray-900 tabular-nums
+  order: Total, Base, Worn, Consumables
+  if unweighed_count > 0: text-warning-700 "3 items have no weight"
+```
+
+Weights are formatted by one shared helper (`src/lib/weight.ts`):
+- **metric:** grams below 1,000 g ("850 g"), kilograms with one decimal from there ("11.4 kg");
+- **imperial:** ounces below 16 oz, with one decimal ("12.3 oz"), then pounds and ounces ("3 lb 4.1 oz").
+
+### Badge (`Badge.tsx`)
+
+`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium`. Tones:
+- `neutral` (`bg-gray-100 text-gray-700`) for **worn** and **archived**;
+- `accent` (`bg-accent-50 text-accent-700`) for **consumable**;
+- `warning` (`bg-warning-50 text-warning-700`) for **no weight** and **due** (v1.5: gear with an overdue care task).
+
+On the admin pages (v1.1): `accent` for **admin** and a **pending** invite, `warning` for **suspended** and a **revoked** invite, `neutral` for a **used** invite.
+
+### Figures (`Figures.tsx`)
+
+A strip of labelled counts, laid out exactly like the weight summary: the admin report's totals (v1.1).
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-gray-500, value font-semibold text-gray-900 tabular-nums
+```
+
+Prop `figures`: a list of `{ label, value }`. Weights never go in it (they are the weight summary's).
+
+### Chip (`Chip.tsx`)
+
+A filter that is switched on or off, such as a type on My gear. A row of chips sits in `flex flex-wrap gap-2`, and one of them ("All") clears the filter.
+
+```
+base:     inline-flex items-center rounded-full border px-2 py-0.5 text-sm
+          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500
+on:       bg-accent-50 border-accent-500 text-accent-700
+off:      bg-white border-gray-300 text-gray-700 hover:bg-gray-50
+```
+
+It is a button with `aria-pressed`. Never use a chip for navigation (that is a ButtonLink) or for an action.
+
+### Alert (`Alert.tsx`)
+
+```
+base:    rounded border p-2 text-sm
+info:    bg-accent-50 border-accent-100 text-accent-700
+success: bg-success-50 border-success-100 text-success-700
+warning: bg-warning-50 border-warning-100 text-warning-700
+danger:  bg-danger-50 border-danger-100 text-danger-700
+```
+
+### Empty state (`EmptyState.tsx`)
+
+`py-6 text-center`, with the title in `text-sm font-medium text-gray-900` and the description in `text-sm text-gray-500 mt-1`. The action, if any, is a Button at `mt-3`. It always says what to do next ("No gear yet. Add your first item.").
+
+### Spinner (`Spinner.tsx`)
+
+One inline spinner, `h-4 w-4` in `text-gray-400`, with "Loading…" beside it in `text-sm text-gray-500`. There is no other loading pattern.
+
+### Confirm dialog (`ConfirmDialog.tsx`)
+
+```
+overlay: fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4
+panel:   w-full max-w-md rounded bg-white p-4 shadow-lg
+title:   text-base font-semibold text-gray-900
+body:    mt-2 text-sm text-gray-600
+actions: mt-4 flex justify-end gap-2: [Cancel: secondary] [Confirm]
+```
+
+Every delete confirms first and says what else is affected ("Delete Cook kit? It is used by 2 trips."). Confirm is Danger for destructive actions and Primary otherwise. Escape cancels. Never `window.confirm`.
+
+### Pager (`Pager.tsx`)
+
+Previous and next through a list, above an item's form (v1.1): "← Previous · 3 of 27 · Next →".
+
+```
+flex flex-wrap items-center gap-2 text-sm
+  [← Previous: ButtonLink ghost] [· text-gray-500] [3 of 27: text-gray-500 tabular-nums] [·] [Next →: ButtonLink ghost]
+```
+
+Previous and Next are links (so the console check can follow them). At either end that one is a disabled ghost Button instead: no wrap-around. The links keep the list's filter in the address, so paging follows the list the person came from.
+
+### Page header (`PageHeader.tsx`)
+
+The top of every signed-in page:
+
+```
+[back: optional "← Back to …" ButtonLink ghost, mb-1]
+flex flex-wrap items-center gap-2
+  [h1: flex-1 text-xl font-semibold text-gray-900] [actions: flex flex-wrap items-center gap-2]
+```
+
+Props: `title`, `back` and `actions`. The page's one Primary action goes in `actions`.
+
+### Nav (`Nav.tsx`)
+
+```
+bar:    bg-white border-b border-gray-200 h-11 flex items-center gap-4 px-3 sm:px-4
+title:  text-sm font-semibold text-gray-900 ("GearForge")
+links:  text-sm text-gray-600 hover:text-gray-900; active: text-gray-900 font-medium
+right:  the display name (text-sm text-gray-500) and Sign out (Button ghost)
+```
+
+Links: Gear, Kits, Trips, Locations (v1.4), Maintenance (v1.5), Logbook (v1.6), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The authenticated layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own). A detail page also has a "← Back to …" ghost link above its title.
+
+## Layout
+
+- **Every signed-in page:** Nav, then the page container with the h1 at the top, and the page's main action (a Primary button) on the same line as the h1, at the right.
+- **Forms and settings:** single column, `max-w-md`.
+- **Field groups on a form:** fields that belong together (on the gear form: Purchase and condition, Expiry, Size and material) sit after the main fields in a `<section aria-labelledby>` with a Group heading (h3, Typography) and `space-y-3 pt-1`. A group with no fields shows no heading.
+- **Lists (gear, kits, trips):** full container width, a Table or a panel of List rows.
+- **Phone width:** everything stacks to one column. A table scrolls inside its wrapper, and the page body never scrolls sideways.
+
+## What not to do
+
+- No arbitrary Tailwind values (`p-[17px]`, `text-[15px]`, `bg-[#…]`).
+- No colours outside the palette, including Tailwind's defaults (`blue-500`, `red-400`).
+- No shadows other than the dialog's.
+- No `text-xs` for anything a person reads as body text.
+- No second component that does an existing component's job.
+~~~
+
+Create `CONTEXT.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~markdown
+# GearForge
+
+A private, text-first gear list and trip packing planner for long-distance paddlers and backpackers, built on the ForgeDB item model. Each person keeps their own gear, groups it into kits, and plans trips from those kits.
+
+## Gear
+
+**Item**:
+One piece of gear a person owns, such as a tent, a stove or a bag of food.
+_Avoid_: product, equipment, gear piece
+
+**Type**:
+The kind of thing an item is (tent, stove, food). Every item has one main type.
+_Avoid_: category, item type
+
+**Trait**:
+A named property an item or list entry can carry, such as weight, brand, or worn. Users see traits as an item's fields.
+_Avoid_: attribute, field (in code and docs), spec
+
+**Vocabulary**:
+The fixed set of types, traits and list kinds GearForge ships with. Users don't edit it in v1.
+_Avoid_: taxonomy, categories
+
+**Consumable**:
+An item that gets used up on a trip, such as food, fuel or water. It belongs to the item, so it's the same on every list.
+_Avoid_: disposable, supplies
+
+**Archived**:
+An item or list that is kept but hidden. An archived item or kit drops out of every trip, past trips included.
+_Avoid_: deleted, inactive, retired
+
+**Location**:
+A place gear is kept: a garage, a shelf, a bin. Locations nest (Garage › Shelf 2 › Blue bin), and each item has at most one. Shown by its path.
+_Avoid_: place, storage, bin (as the general word), collection (outside ForgeDB code)
+
+**Event**:
+Something that happened to an item, on a date: maintenance, an inspection, a repair, a modification, its purchase, a loan, a milestone or a note. An item's events are its history.
+_Avoid_: log entry, record, activity
+
+**Care task**:
+What an item needs, such as re-applying DWR, with an optional interval in days ("as needed" without one). It is for one item, or for all gear of a type in the household. Doing it is an event tied to the task.
+_Avoid_: reminder, chore, job
+
+**Due**:
+A care task whose next date has passed (overdue) or comes within 30 days (due soon). The next date counts the interval from the last time it was done, else from the purchase date, else from the day the task was made.
+_Avoid_: expiring (that is the Expires on field)
+
+**Logbook**:
+Every event on the household's gear in one list, newest first, archived gear's included; an item's history is its part of it. On the page, its lines are entries.
+_Avoid_: timeline, journal, activity feed
+
+## Lists
+
+**List**:
+Either a kit or a trip: a named group of items and kits.
+_Avoid_: collection (outside ForgeDB code)
+
+**Kit**:
+A reusable group of items and other kits that is packed together, such as a base kit or a cook kit. A kit is linked into trips, never copied, so changing a kit changes every trip that uses it.
+_Avoid_: set, bundle, loadout, template
+
+**Trip**:
+The packing list for one outing. It links kits and holds trip-only items. A trip never sits inside another list.
+_Avoid_: packing list, manifest, outing, plan
+
+**List entry**:
+One item's place on one list, with that place's quantity and its worn setting.
+_Avoid_: line, link, membership, row
+
+**Quantity**:
+How many of an item a list entry stands for, such as 2 fuel canisters. It is always at least 1.
+_Avoid_: count, amount
+
+**Worn**:
+A list entry for something carried on the body (boots, a rain jacket), so it doesn't count toward base weight. It belongs to the list entry, not the item.
+_Avoid_: on-body, wearing
+
+**Trip-only item**:
+An item added straight to a trip instead of coming from a kit. If the same item is also in one of the trip's kits, the trip-only entry wins for that trip.
+_Avoid_: extra, override, one-off
+
+## Packing
+
+**Ticked**:
+An item marked as packed on one particular trip. Ticking on one trip never affects another trip, even one that uses the same kit.
+_Avoid_: checked (in the UI), packed, done
+
+**Tick all**:
+Ticking every item shown under one kit's heading on a trip, all at once.
+_Avoid_: check kit, select all
+
+## Weight
+
+**Total weight**:
+Everything on a trip or kit: each entry's weight multiplied by its quantity.
+_Avoid_: pack weight, gross weight
+
+**Base weight**:
+Total weight minus worn weight and consumable weight. It's the number backpackers compare between setups.
+_Avoid_: dry weight, skin-out weight
+
+**Worn weight**:
+The weight of the worn entries.
+
+**Consumable weight**:
+The weight of consumable items that aren't worn. A worn consumable counts only as worn.
+
+**Unweighed item**:
+An item with no weight entered. It's counted on screen so totals are never silently short.
+_Avoid_: missing weight
+
+**Weight unit**:
+A person's display choice, metric (g, kg) or imperial (oz, lb). Weights are always stored the same way, whatever the setting.
+_Avoid_: units system
+
+## People
+
+**Household**:
+The owner of items and lists. In v1 each person has exactly one, created on first sign-in, and it's never shown in the app.
+_Avoid_: account, family, team, group
+
+**Profile**:
+A person's identity shared across Farmer-Forge outdoor apps: display name and the admin flag.
+_Avoid_: user record, account
+~~~
+
+- [ ] **Step 3: Verify Task 19**
+
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The logbook check signs in as Pat and Sam, adds events titled `CHECK …` (and two `CHECK` items, one archived) to Pat's household, then 1,205 more with one insert, downloads CSV files, intercepts some requests to play a capped, a short and a slow server, and deletes everything it added at the end. The earlier checks, Task 18's care check among them, are taken again from the plan on `main` and delete what they add; v1.3's details check still fails exactly its one field-list case (D59, D73).
+
+```bash
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in supabase/migrations/20261212000100_create_logbook.sql supabase/tests/02300_logbook.test.sql src/lib/logbook.ts src/pages/logbook/LogbookPage.tsx src/App.tsx src/components/ui/Nav.tsx docs/superpowers/Design.md CONTEXT.md; do plan_match 19 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "8 MATCH"
+timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
+# expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | tail -n 1
+# expect: Result: PASS
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/02300_logbook.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+'
+# expect: Files=1, Tests=24
+grep -E '^  (admin|pat|sam)@gearforge\.test: ' /tmp/gf-app-check.log | grep -c ' /logbook '
+# expect: 3   (every dev user's crawl reaches the Logbook page through the nav)
+git diff --name-status "$(git merge-base main HEAD)" -- supabase/migrations/ supabase/tests/ | grep -v '^A'; echo "existing migrations and tests untouched exit $?"
+# expect: only the line "existing migrations and tests untouched exit 1"   (a task only adds migration and test files)
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/logbook-check.mjs <<'EOF'
+// Task 19 check: the logbook and its CSV (spec 2026-12-12, sections 5 and 7), as Pat, with Sam for isolation.
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
+const PAT = '9ea70000-0000-4000-8000-000000000002';
+const SAM = '9ea70000-0000-4000-8000-000000000003';
+const sql = (q) => execFileSync('psql', [process.env.DATABASE_URL, '-X', '-q', '-t', '-A', '-c', q], { encoding: 'utf8' }).trim();
+const results = [];
+const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+const id = (owner, name) => sql(`select i.id from forge.item i join forge.household_member m on m.household_id = i.household_id where m.profile_id = '${owner}' and i.name = '${name}'`);
+const cleanUp = () => {
+  sql("delete from gear.item_event where title like 'CHECK %' or title like '=CHECK %' or title like E'\\tCHECK %'");
+  sql("delete from forge.item where name like 'CHECK %' or name like '-CHECK %'");
+};
+const pad = (n) => String(n).padStart(2, '0');
+const now = new Date();
+const TODAY = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+async function signIn(browser, url, email, secret) {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto(`${url}/sign-in`);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(secret);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).waitFor({ timeout: 10000 });
+  return page;
+}
+// Opens the logbook and waits until it shows the expected count.
+async function openLogbook(page, url, query, count) {
+  await page.goto(`${url}/logbook${query}`);
+  await page.getByRole('heading', { level: 1, name: 'Logbook' }).waitFor({ timeout: 10000 });
+  await page.getByText(count, { exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+}
+const countText = async (page) => ((await page.getByText(/^[\d,]+ (entry|entries)$/).first().textContent({ timeout: 10000 }).catch(() => '')) ?? '');
+const entries = (page) => page.locator('ul[aria-label^="Entries in"] > li').evaluateAll((lis) => lis.map((li) => li.getAttribute('aria-label')));
+const entry = (page, name) => page.getByRole('listitem', { name, exact: true });
+const download = (page) => page.getByRole('button', { name: /^(Download CSV|Preparing…)$/ });
+async function exportCsv(page) {
+  const [file] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), download(page).click()]);
+  return { name: file.suggestedFilename(), bytes: readFileSync(await file.path()) };
+}
+const csvText = (bytes) => bytes.toString('utf8');
+const lines = (bytes) => csvText(bytes).slice(1).split('\r\n');
+const HEADER = 'Date,Gear,Type,Kind,What happened,Notes,Cost,Done by,Archived';
+cleanUp();
+// A stuck or crashed check must still end with its results and a FAIL.
+const stop = (name) => {
+  ok(name, false);
+  cleanUp();
+  console.log(results.join('\n'));
+  process.exit(1);
+};
+setTimeout(() => stop('the check finished in time'), 330000).unref();
+process.on('unhandledRejection', (err) => stop(`the check ran without an unhandled error: ${String(err).split('\n')[0]}`));
+const { server, url } = await serveSpa('dist');
+const browser = await chromium.launch();
+try {
+  const pat = await signIn(browser, url, 'pat@gearforge.test', 'gearforge-pat');
+  const nav = (await pat.getByRole('navigation').getByRole('link').allTextContents()).join('|');
+  ok('the nav has a Logbook link, after Maintenance', nav.includes('Maintenance|Logbook|') &&
+    (await pat.getByRole('link', { name: 'Logbook', exact: true }).getAttribute('href')) === '/logbook', nav);
+  await openLogbook(pat, url, '', '0 entries');
+  ok('with nothing logged, the page says so, and there is nothing to download',
+    (await pat.getByText('Nothing logged yet.', { exact: true }).count()) === 1 &&
+    (await pat.getByText('Log events from a piece of gear\'s page.', { exact: true }).count()) === 1 &&
+    (await countText(pat)) === '0 entries' && (await download(pat).isDisabled()));
+
+  const hh = sql(`select default_household_id from forge.profile_setting where profile_id = '${PAT}'`);
+  const jacket = id(PAT, 'Rain jacket');
+  const tent = id(PAT, 'Tent, 2P');
+  const canoe = sql(`with i as (insert into forge.item (household_id, name, is_active) values (${hh}, 'CHECK Old canoe', false) returning id)
+    insert into forge.item_type (item_id, type_id, is_primary) select i.id, t.id, true from i, forge.type t where t.key = 'paddle' returning item_id`);
+  const minus = sql(`insert into forge.item (household_id, name) values (${hh}, '-CHECK minus gear') returning id`);
+  const paddle = sql("select name from forge.type where key = 'paddle'");
+  const add = (item, kind, on, title, notes, cost, by) => sql(`insert into gear.item_event (item_id, kind, occurred_on, title, notes, cost, performed_by)
+    values (${item}, '${kind}', '${on}', ${title}, ${notes}, ${cost}, ${by})`);
+  add(jacket, 'repair', '2026-03-01', "'CHECK Fixed the zip'", "'Sewed the slider'", '12.5', "'Pat'");
+  add(tent, 'inspection', '2026-03-01', "'CHECK Pitched in the yard'", "'100% dry'", 'null', 'null');
+  add(canoe, 'maintenance', '2025-07-04', "'CHECK Waxed'", "'a_b note'", 'null', 'null');
+  add(tent, 'note', '2024-01-15', "'CHECK Oldest note'", 'null', 'null', 'null');
+  add(minus, 'modification', '2023-05-05', "'=CHECK csvcase formula'", `'+plus, "quoted"'`, '7', "'@pat'");
+  add(minus, 'purchase', '2023-05-04', "E'\\tCHECK csvcase tab'", "E'\\rCR first'", 'null', 'null');
+  add(minus, 'loan', '2023-05-03', "'CHECK csvcase plain'", "E'\\nLF first\\nsecond line'", 'null', 'null');
+  add(minus, 'milestone', '2023-05-02', "'CHECK csvcase accents'", "'Café – naïve'", 'null', "'-minus'");
+
+  await openLogbook(pat, url, '', '8 entries');
+  const years = await pat.locator('section[aria-label]').evaluateAll((s) => s.map((x) => x.getAttribute('aria-label')));
+  ok('entries are counted and grouped under years, newest first', (await countText(pat)) === '8 entries' && years.join('|') === '2026|2025|2024|2023', `${await countText(pat)} ${years.join('|')}`);
+  const in2026 = await pat.getByRole('list', { name: 'Entries in 2026' }).getByRole('listitem').evaluateAll((lis) => lis.map((li) => li.getAttribute('aria-label')));
+  ok('on one day, the newest entry comes first', in2026.join('|') === 'Mar 1, 2026 CHECK Pitched in the yard|Mar 1, 2026 CHECK Fixed the zip', in2026.join('|'));
+  const zip = (await entry(pat, 'Mar 1, 2026 CHECK Fixed the zip').textContent()) ?? '';
+  ok('an entry shows its kind, gear, type, cost, who and notes', ['repair', 'Rain jacket', 'Rain gear', '$12.50', 'by Pat', 'Sewed the slider'].every((t) => zip.includes(t)) &&
+    !zip.includes('archived') &&
+    (await entry(pat, 'Mar 1, 2026 CHECK Fixed the zip').getByRole('link', { name: 'Rain jacket' }).getAttribute('href')) === `/gear/${jacket}`, zip);
+  const waxed = (await entry(pat, 'Jul 4, 2025 CHECK Waxed').textContent()) ?? '';
+  ok('archived gear\'s entries are kept, marked archived', waxed.includes('CHECK Old canoe') && waxed.includes('archived') && waxed.includes(paddle), waxed);
+
+  const chips = (await pat.locator('button[aria-pressed]').allTextContents()).join('|');
+  ok('the kind chips are All and the eight kinds, in the event form\'s order', chips === 'All|Maintenance|Inspection|Repair|Modification|Purchase|Loan|Milestone|Note', chips);
+  await pat.getByRole('button', { name: 'Repair', exact: true }).click();
+  await pat.getByText('1 entry', { exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+  ok('a kind chip shows only that kind, and goes in the address', (await entries(pat)).join('|') === 'Mar 1, 2026 CHECK Fixed the zip' &&
+    new URL(pat.url()).searchParams.get('kind') === 'repair', `${(await entries(pat)).join('|')} ${pat.url()}`);
+  await pat.getByRole('button', { name: 'All', exact: true }).click();
+  await pat.getByLabel('Search gear, titles and notes').fill('YARD');
+  await pat.waitForURL(/[?&]q=YARD/, { timeout: 10000 }).catch(() => {});
+  await pat.getByText('1 entry', { exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+  ok('the search matches titles whatever the case, after a pause, and goes in the address', (await entries(pat)).join('|') === 'Mar 1, 2026 CHECK Pitched in the yard' &&
+    new URL(pat.url()).searchParams.get('kind') === null, `${(await entries(pat)).join('|')} ${pat.url()}`);
+  await openLogbook(pat, url, '?kind=maintenance&q=old%20canoe', '1 entry');
+  ok('the address brings the kind and the search back, and the search matches gear names', (await entries(pat)).join('|') === 'Jul 4, 2025 CHECK Waxed' &&
+    (await pat.getByRole('button', { name: 'Maintenance', exact: true }).getAttribute('aria-pressed')) === 'true' &&
+    (await pat.getByLabel('Search gear, titles and notes').inputValue()) === 'old canoe');
+  await openLogbook(pat, url, '?q=slider', '1 entry');
+  ok('and notes', (await entries(pat)).join('|') === 'Mar 1, 2026 CHECK Fixed the zip');
+  await openLogbook(pat, url, '?q=%25', '1 entry');
+  const percent = (await entries(pat)).join('|');
+  await openLogbook(pat, url, '?q=_', '1 entry');
+  ok('a % or a _ in the search matches only itself', percent === 'Mar 1, 2026 CHECK Pitched in the yard' && (await entries(pat)).join('|') === 'Jul 4, 2025 CHECK Waxed', `${percent} / ${(await entries(pat)).join('|')}`);
+  await openLogbook(pat, url, '?q=nothing-like-this', '0 entries');
+  ok('a search that matches nothing says so', (await pat.getByText('No entries match.', { exact: true }).count()) === 1 &&
+    (await pat.getByText('Nothing logged yet.', { exact: true }).count()) === 0 && (await download(pat).isDisabled()));
+
+  await openLogbook(pat, url, '?q=csvcase', '4 entries');
+  const csv = await exportCsv(pat);
+  const expected = '﻿' + [HEADER,
+    `2023-05-05,'-CHECK minus gear,,Modification,'=CHECK csvcase formula,"'+plus, ""quoted""",7.00,'@pat,no`,
+    `2023-05-04,'-CHECK minus gear,,Purchase,'\tCHECK csvcase tab,"'\rCR first",,,no`,
+    `2023-05-03,'-CHECK minus gear,,Loan,CHECK csvcase plain,"'\nLF first\nsecond line",,,no`,
+    `2023-05-02,'-CHECK minus gear,,Milestone,CHECK csvcase accents,Café – naïve,,'-minus,no`].map((l) => `${l}\r\n`).join('');
+  ok('the CSV is named for today', csv.name === `gearforge-logbook-${TODAY}.csv`, csv.name);
+  ok('it starts with a UTF-8 byte-order mark', csv.bytes.subarray(0, 3).toString('hex') === 'efbbbf');
+  ok('it guards every text cell a spreadsheet could run, then quotes, with \\r\\n line ends', csvText(csv.bytes) === expected, JSON.stringify(csvText(csv.bytes)).slice(0, 300));
+  await openLogbook(pat, url, '?q=waxed', '1 entry');
+  const archived = lines((await exportCsv(pat)).bytes);
+  ok('an archived item\'s row says so, with its type', archived[1] === `2025-07-04,CHECK Old canoe,${paddle},Maintenance,CHECK Waxed,a_b note,,,yes`, archived[1]);
+
+  sql(`insert into gear.item_event (item_id, kind, occurred_on, title) select ${tent}, 'note', date '2019-12-31' - g, 'CHECK bulk ' || g from generate_series(1, 1205) g`);
+  await openLogbook(pat, url, '', '1,213 entries');
+  ok('the newest 100 show first', (await countText(pat)) === '1,213 entries' && (await entries(pat)).length === 100, `${await countText(pat)} ${(await entries(pat)).length}`);
+  await pat.getByRole('button', { name: 'Show older entries', exact: true }).click();
+  await pat.locator('ul[aria-label^="Entries in"] > li').nth(199).waitFor({ timeout: 10000 }).catch(() => {});
+  const two = await entries(pat);
+  ok('Show older entries adds the next 100, in order', two.length === 200 && two[8] === 'Dec 30, 2019 CHECK bulk 1' && (two[199] ?? '').endsWith(' CHECK bulk 192'), `${two.length} ${two[8]} ${two[199]}`);
+
+  await openLogbook(pat, url, '?q=check%20bulk', '1,205 entries');
+  const bulk = lines((await exportCsv(pat)).bytes);
+  const bulkTitle = (l) => (l.match(/CHECK bulk \d+/) ?? [''])[0];
+  const titles = bulk.slice(1, -1).map(bulkTitle);
+  ok('the export holds every matching entry, past 1,000, in order', bulk[0] === HEADER && bulk.length === 1207 && bulk[1206] === '' &&
+    new Set(titles).size === 1205 && titles[0] === 'CHECK bulk 1' && titles[1204] === 'CHECK bulk 1205', `${bulk.length} ${titles[0]} ${titles[1204]}`);
+
+  // A server that returns at most 500 rows a request (PostgREST's max_rows)
+  // slows the export down but never shortens it.
+  let capped = 0;
+  await pat.route(/\/rest\/v1\/rpc\/logbook_entries\?.*limit=/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    const rows = response.ok() ? JSON.parse(body) : null;
+    capped++;
+    await route.fulfill({ response, body: Array.isArray(rows) ? JSON.stringify(rows.slice(0, 500)) : body });
+  });
+  const short = lines((await exportCsv(pat)).bytes);
+  ok('a server that sends fewer rows a request still gives the whole export', short.length === 1207 && new Set(short.slice(1, -1).map(bulkTitle)).size === 1205 && capped === 3,
+    `${short.length} rows, ${capped} requests`);
+  await pat.unroute(/\/rest\/v1\/rpc\/logbook_entries\?.*limit=/);
+
+  // An empty batch before the count is reached stops it: no file.
+  await pat.route(/\/rest\/v1\/rpc\/logbook_entries\?.*offset=1000/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+  let downloaded = false;
+  pat.once('download', () => { downloaded = true; });
+  await download(pat).click();
+  await pat.getByText('The export stopped early. Try again.', { exact: true }).waitFor({ timeout: 15000 }).catch(() => {});
+  await pat.waitForTimeout(1000);
+  ok('an export that comes back short stops with an error, and offers no file', (await pat.getByText('The export stopped early. Try again.', { exact: true }).count()) === 1 && !downloaded);
+  await pat.unroute(/\/rest\/v1\/rpc\/logbook_entries\?.*offset=1000/);
+
+  // While it builds, the button is disabled and says so.
+  await pat.route(/\/rest\/v1\/rpc\/logbook_entries\?.*limit=/, async (route) => { await new Promise((r) => setTimeout(r, 800)); await route.continue(); });
+  const slow = pat.waitForEvent('download', { timeout: 30000 });
+  await download(pat).click();
+  await pat.waitForTimeout(300);
+  const preparing = await download(pat).evaluate((b) => `${b.textContent}:${b.disabled}`).catch(() => '');
+  await (await slow).path();
+  ok('while it builds, the button reads Preparing… and is disabled', preparing === 'Preparing…:true', preparing);
+  await pat.unroute(/\/rest\/v1\/rpc\/logbook_entries\?.*limit=/);
+
+  const sam = await signIn(browser, url, 'sam@gearforge.test', 'gearforge-sam');
+  await openLogbook(sam, url, '', '0 entries');
+  const samEmpty = (await sam.getByText('Nothing logged yet.', { exact: true }).count()) === 1;
+  await openLogbook(sam, url, '?q=check', '0 entries');
+  ok('another household sees none of Pat\'s entries', samEmpty && (await sam.getByText('No entries match.', { exact: true }).count()) === 1 && (await countText(sam)) === '0 entries');
+} catch (err) {
+  ok('the check ran', false, err.message.split('\n')[0]);
+} finally {
+  await browser.close();
+  server.close();
+  cleanUp();
+}
+console.log(results.join('\n'));
+process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
+EOF
+timeout 400 node /tmp/gf-checks/logbook-check.mjs; echo "logbook check exit $?"
+# expect: 24 PASS lines and no FAIL line, then "logbook check exit 0"
+mkdir -p /tmp/gf-checks && for n in events-check care-check gear-check paging-check sort-check locations-check details-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > "/tmp/gf-checks/$n.mjs"; done; for n in events-check care-check gear-check paging-check sort-check locations-check details-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done
+# expect: eight lines: "events-check exit 0 17 0", "care-check exit 0 26 0", "gear-check exit 0 12 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order"   (exit code, PASS count, FAIL count, and the details check's one expected failure)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %')"
+# expect: 0,0,0   (the seed has no care tasks or events, and the checks delete what they add)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/seed.sql supabase/config.toml src/lib/items.ts src/lib/locations.ts src/lib/events.ts src/lib/care.ts src/lib/weight.ts src/pages/gear/ src/pages/maintenance/ && echo SEED ITEM PAGE MAINTENANCE AND DATA ACCESS UNCHANGED
+# expect: SEED ITEM PAGE MAINTENANCE AND DATA ACCESS UNCHANGED
+grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
+# expect: only the line "private-details grep exit 1"
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
+grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
+# expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
+grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
+# expect: only the line "UI words grep exit 1"   (pages use CONTEXT.md's words; data access lives in src/lib/ and src/auth/)
+{ grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'
+  grep -rnE '\bshadow(-(sm|md|lg|xl|2xl|inner))?\b' src/ --include='*.tsx' | grep -v 'src/components/ui/ConfirmDialog.tsx'
+  grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'window\.confirm' src/; } ; echo "style self-check done"
+# expect: only the line "style self-check done"   (the six greps from docs/superpowers/style-task.md print nothing)
+grep -rnE 'service_role|auth\.admin' src/ --exclude=database.types.ts; echo "service-role grep exit $?"
+# expect: only the line "service-role grep exit 1"   (Global Constraints 18)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+# expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e supabase/migrations/20261212000100_create_logbook.sql -e supabase/tests/02300_logbook.test.sql -e src/lib/logbook.ts -e src/pages/logbook/LogbookPage.tsx -e src/App.tsx -e src/components/ui/Nav.tsx -e docs/superpowers/Design.md -e CONTEXT.md; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
+```
+
+- [ ] **Step 4: Commit Task 19**
+
+Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
+
+```bash
+git add supabase/migrations/20261212000100_create_logbook.sql supabase/tests/02300_logbook.test.sql src docs/superpowers/Design.md CONTEXT.md ralphloop/task.md
+git commit -m "Task 19: The logbook"
+```
+
+**QC (for Shawn, in the browser):**
+- As Pat, log a few events with past dates on two pieces of gear, archive one of them, then open Logbook: the entries sit under year headings, newest first, and the archived gear's entries say so.
+- Pick a kind chip and type a search: the list narrows, the address keeps both, and a reload keeps them.
+- Download CSV and open it in a spreadsheet: one row per entry, accents shown correctly, and an entry titled "=1+1" shows as text, not 2.
+
+---
+
+## Self-Review Notes (v1.6)
+
+*(Architect's draft, 2026-12-12. Tasks 1 to 18 and their notes are unchanged; Task 19 comes after the v1.5 notes, so its section (which ratify reads) holds only its own steps. The only other edits are the title, the v1.6 lines in the header (the iteration paragraph, the spec and the goal), Global Constraints 7 and 17 (v1.6 sentences) and Review Focus 26.)*
+
+**How the code was checked.** Every file in Task 19 was written in a scratch copy of the repository at `main` (`6d75607`, the v1.5.1 app), and this section was generated from those files, so each block is the tested file byte for byte.
+- **A throwaway Supabase stack** on the loop server: its own `project_id`, ports 55531 to 55538. (While setting up, one reset and one test run reached GearForge's own review stack, because the scratch copy's configuration had been put back to `main`'s; that stack was rebuilt from `main` at once, the way the review app is always refreshed, and the scratch copy now refuses to run unless its configuration names the throwaway stack.)
+- **Results:** `supabase test db` passes **698** tests (674 on `main`, plus `02300`'s 24); the app check passes ("62 page loads": `/logbook` in every crawl, no console errors); lint, typecheck and build pass; the logbook check passes all **24** cases and leaves no event or `CHECK` item behind.
+- **The whole Verify, as the worker runs it:** the plan committed to a scratch `main`, Task 19's eight files extracted from it, `supabase db reset` and the types generated, then every Verify command run in the worker image: all 19 give their expected results (the logbook check 24 PASS; events 17, care 26, gear 12, paging 16, sort 20, locations 28, details 27 and its one expected failure; `0,0,0` left behind).
+- **Step 1 on its own:** nothing calls the view or the function until Step 2, so the app builds and behaves as before; Step 2's code compiles only against the types the gate writes after Step 1 (Global Constraints 6).
+
+**Found while testing.** A literal byte-order mark first went into `logbook.ts` and failed lint (`no-irregular-whitespace`); the file now writes it as the escape `﻿`. The page's first comment used the word "household", which the UI-words grep refuses in pages.
+
+**Break-tests, database** (each change made in the migration, `supabase db reset` and `supabase test db` rerun and seen to fail, the change undone; failures out of `02300`'s 24, and `01000`'s where it applies): the view without `security_invoker`, 4; the function `security definer`, 3 (and `01000`, 2); `ilike` instead of `strpos`, 3; the fields joined by a space, 2; `anon` allowed to execute, 1 (and `01000`, 2); an inner join on the type, 3; the search not lower-cased, 2; the search not trimmed, 1; Task 18's event read rule widened back to `can_read_item`, 1 (and `02200`, 1). The blank-query clause can't be broken this way: `strpos` with an empty needle is 1, so a blank search matches every row with or without it; the clause states the spec's rule plainly, and a null query (which `strpos` would turn into no rows) is test 3.
+
+**Break-tests, browser** (each change built, the logbook check rerun and seen to fail, the change undone; failures out of 24): batches counted instead of the rows returned, 1 (the capped export never finishes, and the check stops there); a partial file allowed (no empty-batch or total check), 1; quoting before the guard, 1; no guard on a line feed, 1; no byte-order mark, 3; bare `\n` line ends, 4; oldest first, 4; ties oldest first, 1; pages of 50, 2; exporting only the loaded entries, 4; the Archived column inverted, 2; the kind kept out of the address, 1; no "Preparing…", 1; the search never sent, 8. Removing only the empty-batch error isn't caught, because the total check then refuses the short file; that is why both are there. Found while break-testing: a capped request past the end came back as an error, not a list, and crashed the check before it printed. The check now passes such responses through, and it ends with its results and a FAIL on any unhandled error, or after 330 seconds.
+
+**Spec coverage (sections 4, 5 and 7).**
+- Database (`02300`): the household's own events, archived gear's included, with the item's name, archived flag and primary type name (none for an item without a type), and the event's own fields; the search by gear name, title and notes, whatever the case, trimmed; a null, empty or blank query returning everything; `%`, `_`, `\` and `*` matching only themselves; a search never running from one field into the next; another household seeing none, and a person shared a kit seeing the item but no entry, through the view and the function; `anon` refused both; the view `security_invoker`, the function invoker and stable.
+- Browser (the logbook check): the nav link after Maintenance; the empty state and a disabled Download CSV; the count; year headings in order, newest first, the newest entry first on a day; an entry's kind, title, gear link, type, cost, who and notes; the archived badge; the kind chips in the event form's order, a chip and the search in the address, and the address bringing both back; the search by title, gear name and notes, and `%` and `_` literally; "No entries match."; the file name; the BOM; a whole CSV compared byte for byte (the guard on `=`, `+`, `-`, `@`, tab, CR and LF in Gear, Kind, What happened, Notes and Done by, before the quoting; an empty Type; a cost written `7.00`; `\r\n`); an archived row with its type; the newest 100, then 100 more; an export of 1,205 entries in order; the same export from a server capped at 500 rows a request; an empty batch stopping the export with its message and no file; "Preparing…" while it builds; Sam seeing none of Pat's.
+- Not tested in the browser: a total that comes back larger than the count (it needs an event logged during an export); `loadAllEntries` refuses it the same way as an empty batch.
+
+**Task boundaries.** One task: the view and function are used only by the page, and Step 1 leaves a working app. No ratify proof run: no existing grant, policy or definer function changes; the view and function follow `01000`'s rules.
+
+**Order check.** Tasks 17 and 18 create `gear.item_event`, its household-only read rule, `formatCost`, `formatDate`, `todayLocal`, `EVENT_KINDS` and `KIND_LABELS` before Task 19 uses them. The migration and its tests come in Step 1, and the code that uses them in Step 2, after the gate has written their types.
