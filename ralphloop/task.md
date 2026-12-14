@@ -1,4 +1,4 @@
-# GearForge Implementation Plan (v1, v1.1, v1.2, v1.3, v1.4, v1.5, v1.6, then v1.7)
+# GearForge Implementation Plan (v1, v1.1, v1.2, v1.3, v1.4, v1.5, v1.6, v1.7, then v1.8)
 
 > For the loop: `doloop.sh` makes one worker call per unchecked step, in order, inside Task N's own worktree, and opens one PR per task after the gate has passed after every ticked step and ratify has written `RATIFIED: Task N`. The gate is `supabase db reset` and `supabase test db`, the dev seed, `supabase gen types` into `src/lib/database.types.ts`, then `ralphloop/app-check.sh` (lint, typecheck, `vite build`, and a headless Chromium crawl of the build that fails on any console error). Task 1 is manual infrastructure, checked off by hand; `doloop.sh` refuses it. **Tasks 2 and 3 run with `doloop.sh` only, one at a time, and Task 3 by hand with `ralphloop/ratify-proof.md` (ratify's proof run); `chain.sh` starts at Task 4,** because it has no way to stop before Task 3. **ForgeDB v0.2.0's files land on `main` after Task 3 merges and before Task 4 starts, never while a task is open** (decisions file, D1). Task 4 Step 1 blocks if the proof isn't recorded (and says how to recover), or if ForgeDB v0.2.0's files aren't on `main` byte for byte.
 > **v1.1, the second iteration (Tasks 9 to 13):** Tasks 1 to 8 are done and merged; `doloop.sh` and `chain.sh` start at Task 9, the first task with an unticked step. `chain.sh` may run Tasks 9 to 13 unattended. Task 9 is the database (invites, the beta gate on first-time setup, suspend, the admin functions); Task 10 the invite-only setup and the paused page; Task 11 the admin area; Task 12 paging through gear; Task 13 the README and a full regression pass. Between Task 9 and Task 10 merging, first-time setup on `main` doesn't work (the client insert is gone and the app doesn't call `gear.redeem_invite` yet); nobody sets up during the chain. Decisions: `docs/superpowers/reviews/2026-11-21-architect-decisions.md`.
@@ -8,7 +8,8 @@
 > **v1.5, the sixth iteration (Tasks 17 and 18):** Tasks 1 to 16 are done and merged; `doloop.sh` runs Tasks 17 and 18 one at a time; each `RATIFIED` task's PR is merged by the planner after their check and a Codex gate `APPROVE` (Shawn, 2026-12-12: every merge needs one), so `chain.sh`'s auto-merge isn't used. Task 17 is the event log (`gear.item_event`, a History card on a gear item's page); Task 18 is care tasks (`gear.care_task`, the `gear.care_due` view, a Care card, a Maintenance page and a due badge on My gear). Both are GearForge-only tables in `gear`; ForgeDB doesn't change. Decisions: `docs/superpowers/reviews/2026-11-30-architect-decisions.md`.
 > **v1.6, the seventh iteration (Task 19):** Tasks 1 to 18 are done and merged; `doloop.sh` runs Task 19 on its own, and its `RATIFIED` PR is merged by the planner after their check and a Codex gate `APPROVE` (Shawn, 2026-12-12), so `chain.sh` isn't used. Task 19 is the logbook: a `security_invoker` view `gear.logbook` and a `security invoker` search function `gear.logbook_entries` over the event log, a Logbook page, and a CSV export. No table changes; ForgeDB doesn't change. Decisions: `docs/superpowers/reviews/2026-12-12-architect-decisions.md`.
 > **v1.7, the eighth iteration (Task 20):** Tasks 1 to 19 are done and merged; `doloop.sh` runs Task 20 on its own, merged the same way as Task 19 (the planner's check and a Codex gate `APPROVE`). Task 20 is photos of gear: a table `gear.item_photo`, a private Storage bucket `item-photos` with its storage policies, a Photos card on a gear item's page, and the item's files removed before the item is deleted. It is the first task to use Storage; the loop server's stack runs the Storage service, and Step 1 checks it first. ForgeDB doesn't change. Decisions: `docs/superpowers/reviews/2026-12-12-architect-decisions.md` (D92 on). **v1.7.1:** after the Codex gate on Task 20's first PR, `removeItemPhotoFiles` checks each of the item's files again with one signing call instead of listing the item's folder (D110); Task 20 runs again.
-> Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding), and for v1.1 `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (binding), and for v1.2 `docs/superpowers/specs/2026-11-26-gearforge-gear-sort-design.md` (binding), and for v1.3 `docs/superpowers/specs/2026-11-27-gearforge-gear-details-design.md` (binding), and for v1.4 `docs/superpowers/specs/2026-11-28-gearforge-storage-locations-design.md` (binding), and for v1.5 `docs/superpowers/specs/2026-11-30-gearforge-maintenance-design.md` (binding), and for v1.6 `docs/superpowers/specs/2026-12-12-gearforge-logbook-design.md` (binding), and for v1.7 `docs/superpowers/specs/2026-12-12-gearforge-photos-design.md` (binding). Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
+> **v1.8, the ninth iteration (Tasks 21 and 22):** Tasks 1 to 20 are done and merged; `doloop.sh` runs Task 21, then Task 22, one at a time, each merged by the planner after their check and a Codex gate `APPROVE`, so `chain.sh` isn't used. v1.8 restyles the app into the Forge Outdoors family (Shawn chose direction B, "Campsites frame, compact data") and calls it **Gear** on screen. Task 21 is the tokens, the fonts, the favicon, `Design.md`, `style-task.md` and every shared component but two; Task 22 is the header bar, the weight panel, the two layouts, the kit and trip pages, the tab title and the name. Front end only: no migration, test, seed, query or route changes; the three font packages land on `main` with this plan (Task 1 Step 7), so no task installs a package. Decisions: `docs/superpowers/reviews/2026-12-13-architect-decisions.md` (D111 on).
+> Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding), and for v1.1 `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (binding), and for v1.2 `docs/superpowers/specs/2026-11-26-gearforge-gear-sort-design.md` (binding), and for v1.3 `docs/superpowers/specs/2026-11-27-gearforge-gear-details-design.md` (binding), and for v1.4 `docs/superpowers/specs/2026-11-28-gearforge-storage-locations-design.md` (binding), and for v1.5 `docs/superpowers/specs/2026-11-30-gearforge-maintenance-design.md` (binding), and for v1.6 `docs/superpowers/specs/2026-12-12-gearforge-logbook-design.md` (binding), and for v1.7 `docs/superpowers/specs/2026-12-12-gearforge-photos-design.md` (binding), and for v1.8 `docs/superpowers/specs/2026-12-13-gearforge-look-and-feel-design.md` (binding). Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
 
 **Goal:** Build GearForge v1 on ForgeDB v0.2.0: sign-in and first-time setup, a gear list, kits, and trips with check-off and weights, in a dense React and TypeScript app over Supabase. Everything app-specific lives in the `gear` schema and the app; ForgeDB's files stay byte for byte, and nothing goes in `public`.
 
@@ -26,6 +27,8 @@
 
 **Goal (v1.7):** Keep photos of each piece of gear (a main photo, and up to 20 in all, with captions), private to the household, upright and without their location data.
 
+**Goal (v1.8):** Give every page the Forge Outdoors look, with a chunky frame (the header bar, page titles, cards and main buttons) around dense data, and call the app Gear wherever a person reads its name. Nothing it does changes.
+
 ## Global Constraints
 
 1. **Read first.** Every SQL step: `forge/db-conventions.md` (with its GearForge additions) and the spec (v1.1 tasks: both specs). Every UI step: `docs/superpowers/style-task.md` and `docs/superpowers/Design.md`. All UI copy uses `CONTEXT.md`'s words: gear, item, type, kit, trip, list entry, quantity, worn, consumable, archived, ticked, tick all, base weight. The UI never says "household" or "collection" (the UI-words grep, rule 11).
@@ -37,8 +40,8 @@
 4. **Tests are never weakened.** Never edit, rename or delete an existing file in `supabase/tests/`, never lower a `plan(n)`, never change an expected value. A task's own new test files are written exactly as given, once. **The one exception (v1.1, decisions file D1 and D26):** Task 9 replaces four of GearForge's own tests with the full versions it gives: `01000_gear_conventions.test.sql` (test 9 names the only gear functions that may be `security definer`, and new tests 16 to 19 hold those to their checks and grants; 15 tests become 19), `01100_profile_setting.test.sql` (test 4 becomes "a person cannot insert their own setting", because setup now goes through `gear.redeem_invite`; the owner makes the fixture rows; still 19 tests, and tests 12 and 13 unchanged), and `01300_list_contents.test.sql` and `01400_save_item.test.sql` (one fixture statement each, which sets their two users up, because the gear functions now refuse anyone not set up; no assertion changes). Writing them is not a broken rule: don't log `BLOCKED:` for it, and ratify must not reject it, as long as plan-match prints `MATCH` for all four. No other existing test file may change, and these four never change again. **The v1.3 exception (decisions file, D46):** Task 15 replaces two more of GearForge's own tests with the full versions it gives, because each asserted that a type offers exactly the four standard fields: `01200_gear_vocabulary.test.sql` (test 4 now looks only at sort orders 1 to 4) and `01700_admin_types.test.sql` (test 3 expects the 11 fields a new type now gets). Each changes in that one assertion and its header comment, and keeps its `plan()` count (6 and 17). The same rules apply: plan-match must print `MATCH` for both, don't log `BLOCKED:` for writing them, ratify must not reject them, and no other existing test may change.
 5. **Migrations are applied by the gate, not by hand.** Workers have `psql` and `pg_prove` but no Supabase CLI and no Docker. To check a migration a step has just written, apply only that file inside a transaction that rolls back (`{ echo 'begin;'; cat <file>; echo 'rollback;'; } | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q`). After the gate, `$DATABASE_URL` holds this branch's migrations plus the seed; Verify steps read it and undo what they change.
 6. **Order, and the generated types.** Inside a task: migrations first, then the tests that need them, because the gate runs `supabase test db` after every step. `src/lib/database.types.ts` is written by the gate (`supabase gen types typescript --local --schema public,forge,gear`) after every ticked step, and committed with the checkpoint: **never create or edit it.** Its types for a new table or function appear only after the gate has run on the step that creates it, so app code that uses them comes in a later step (this plan is ordered that way).
-7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open. **v1.1:** `main` now has ForgeDB **v0.2.1** (tag `v0.2.1`, commit `e5b9203`: v0.2.0 plus `20261116000400_make_is_current_user_admin_use_is_app_admin.sql` and test `00800`), 32 files; Tasks 9 and 13 check their sha256 values (counts 15 and 17). v1.1 migrations start at `20261121000100`, its tests at `01500`. **v1.3:** its migration is `20261127000100`, its test `01900`. **v1.4:** its migration is `20261128000100`, its test `02000`. **v1.5:** Task 17's migration is `20261130000100` and test `02100`; Task 18's are `20261130000200` and `02200`. **v1.6:** Task 19's migration is `20261212000100` and its test `02300`. **v1.7:** Task 20's migration is `20261212000200` and its test `02400`.
-8. **Never touch** `supabase/config.toml` (the gate refuses a changed one), anything under `ralphloop/` except ticking boxes in `ralphloop/task.md` and appending to `ralphloop/activity.md`, `src/lib/database.types.ts`, any `.env` file, or any hosted Supabase project. Never call `mcp__claude_ai_Supabase__*` tools, `supabase link`, `db push` or `functions deploy`. **`npm install` runs exactly once, in Task 2 Step 1**, where it writes `package-lock.json`; after that, `package.json` changes only where a step gives it, and nobody adds a package.
+7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open. **v1.1:** `main` now has ForgeDB **v0.2.1** (tag `v0.2.1`, commit `e5b9203`: v0.2.0 plus `20261116000400_make_is_current_user_admin_use_is_app_admin.sql` and test `00800`), 32 files; Tasks 9 and 13 check their sha256 values (counts 15 and 17). v1.1 migrations start at `20261121000100`, its tests at `01500`. **v1.3:** its migration is `20261127000100`, its test `01900`. **v1.4:** its migration is `20261128000100`, its test `02000`. **v1.5:** Task 17's migration is `20261130000100` and test `02100`; Task 18's are `20261130000200` and `02200`. **v1.6:** Task 19's migration is `20261212000100` and its test `02300`. **v1.7:** Task 20's migration is `20261212000200` and its test `02400`. **v1.8:** no migration and no test (Tasks 21 and 22 are front end only).
+8. **Never touch** `supabase/config.toml` (the gate refuses a changed one), anything under `ralphloop/` except ticking boxes in `ralphloop/task.md` and appending to `ralphloop/activity.md`, `src/lib/database.types.ts`, any `.env` file, or any hosted Supabase project. Never call `mcp__claude_ai_Supabase__*` tools, `supabase link`, `db push` or `functions deploy`. **`npm install` runs exactly once, in Task 2 Step 1**, where it writes `package-lock.json`; after that, `package.json` changes only where a step gives it, and nobody adds a package. **v1.8:** the planner added the three Fontsource packages (`@fontsource-variable/archivo`, `@fontsource/alfa-slab-one`, `@fontsource/yellowtail`, 5.3.1, exact) to `package.json` and `package-lock.json` on `main`, with this plan (Task 1 Step 7, D111); the loop installs them with `npm ci` like every other package. Tasks 21 and 22 never touch either file, and Task 21 Step 1 blocks if they are missing.
 9. **Errors the model raises:** access refused is `42501`; an integrity rule broken (a kit inside itself, a bad `weight_unit`, a quantity under 1) is `23514`; vocabulary in use is `23503`; a bad argument to a check-off function is `22023`. Tests assert these codes. The app shows a plain sentence for the cycle case (`23514` from "+ Kit") and the database's message otherwise. **v1.1:** an admin function called by anyone but an app admin, a suspended caller of a gear function, a caller who never finished setup, an invite that is missing, used or revoked, and an admin changing their own admin or suspended flag are all `42501`; removing the last admin, suspending an admin and making a suspended person an admin are `23514`; a bad argument to an admin function (an unknown person or type, a blank name) is `22023`; a type key already taken is `23505`. Setup shows the invite-only message for `42501`. **v1.6:** `gear.logbook_entries` only reads, and refuses no one `gear.item_event`'s read rule lets in: a suspended or never-set-up member reads their household's entries there as they can through `gear.item_event` (D91). **v1.7:** a 21st photo, and unsetting the main photo, are `23514`; adding a photo row or uploading a file outside the caller's household, at a path of the wrong shape, or as a suspended or never-set-up member is `42501` (from row level security, or a 4xx from the Storage API); their updates and deletes raise nothing and change no row (row level security hides the rows from them); such a member still reads the household's photos (D91).
 10. **Verification hygiene.** pgTAP files create their own users with `tests.create_user()` inside a transaction that rolls back, name their rows `TEST …`, look vocabulary up by key, and sort text with `collate "C"`; nothing a test creates survives it, and no test depends on seed rows. The browser checks in Verify are written to `/tmp/gf-checks/` (never into the repository), sign in as the seed's dev users, start and stop their own server (`ralphloop/serve-spa.mjs`), and undo every change they make; each ends with one `PASS`/`FAIL` line per case and exits 0 only if every case passes.
 11. **Verify compares with the merge base, and every command line stands alone.** Every Verify compares the worktree with `git merge-base main HEAD` (where the task branched), never with `main`'s current tip, so a change landing on `main` mid-task breaks nothing. Each command line in a Verify block runs on its own (anything it needs, like `plan_match` or a token, is defined on that line); files written to `/tmp` by an earlier line are reused. Every Verify also checks that the task changed only the files its **Files** line lists, plus its own boxes in `ralphloop/task.md` (and nothing else in that file), `ralphloop/activity.md` and the generated types. **The greps:** each Verify repeats the ones that apply, word for word, and each must give exactly its `# expect:` line:
@@ -53,12 +56,15 @@
 # expect: only the line "UI words grep exit 1"   (pages use CONTEXT.md's words; data access lives in src/lib/ and src/auth/)
     { grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'
   grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'
-  grep -rnE '\bshadow(-(sm|md|lg|xl|2xl|inner))?\b' src/ --include='*.tsx' | grep -v 'src/components/ui/ConfirmDialog.tsx'
+  grep -rnP '\bshadow(?:-(?:sm|md|lg|xl|2xl|inner))?(?![-\w])' src/ --include='*.ts' --include='*.tsx'
   grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'
   grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
-  grep -rnE 'window\.confirm' src/; } ; echo "style self-check done"
-# expect: only the line "style self-check done"   (the six greps from docs/superpowers/style-task.md print nothing)
+  grep -rnE 'window\.confirm' src/
+  grep -rnE 'fonts\.(googleapis|gstatic)\.com' src/ index.html
+  grep -rnF 'style={{' src/ --include='*.tsx' | grep -v '^src/components/ui/WeightSummary.tsx:'; } ; echo "style self-check done"
+# expect: only the line "style self-check done"   (the eight greps from docs/superpowers/style-task.md print nothing)
     ```
+    **v1.8:** the style self-check is the eight greps above, from Task 21's `style-task.md` (the shadow grep now allows only the two block shadows, ConfirmDialog included, and two greps are new: fonts from Google, and an inline style outside the weight panel). Tasks 1 to 20's Verify blocks keep the six greps they ran with; Tasks 21 and 22 run the eight.
 12. **Worker-only steps.** A step whose title starts "Worker only:" checks the repository before the task's files exist (Task 4 Step 1). **Ratify skips those steps**: afterwards `ralphloop/activity.md` is hidden from ratify, so they can't be re-run. The checks that still hold afterwards are repeated in the task's Verify.
 13. **The allowed dev-only passwords.** `forge/db-conventions.md` and spec section 2 forbid passwords in `supabase/`, `docs/` and the README. The one exception (Shawn, spec section 10): the local seed's three `.test` users and their dev-only passwords `gearforge-admin`, `gearforge-pat` and `gearforge-sam`, bcrypt-hashed with `extensions.crypt` in `supabase/seed.sql` (Task 3), listed in the README (Task 8) and used by the loop's console check and this plan's browser checks. They are written so the private-details grep stays clean (never `password =` or `password:`). Writing them is not a broken rule: don't log `BLOCKED:` for it, and ratify must not reject it. Any other password, key or secret is still forbidden.
 14. **Every command finishes on its own.** Wrap anything that could hang in `timeout`. Run nothing that listens or waits for input: no `vite` dev server, no `npm run dev`, no `tail -f`.
@@ -102,6 +108,8 @@
 
 27. **Another household's photos, a file at a path the policies can't parse, a photo that keeps where it was taken, or an item with 21 photos or two main ones (Task 20):** `gear.item_photo`'s rows and the `item-photos` bucket's files are household-only (D80): `gear.is_photo_path_mine` accepts only `<household_id>/<item_id>/<uuid>.jpg` naming an item of a household the caller belongs to, and returns false, never an error, for anything else (`02400`: malformed paths, a leading zero, ids past `int`, another household's item). The insert policy also requires the path's item to be the row's. Writes need a member who is set up and not suspended; reads don't (D91). There is no update policy on files, and the bucket is private, 5 MB, JPEG only. The triggers take a per-item advisory lock before they count or pick the main photo: the race command in Task 20's Verify adds two photos at once and ends with one main photo and 20, not 21 (without the lock: one photo refused, and 21); when the main photo and the newest other photo are deleted at once, the delete trigger tries again until the last photo is main (without the retry: no main photo); and Make main and Delete go through `gear.make_item_photo_main` and `gear.delete_item_photo`, which take the lock before any row, so a delete of the main photo and a make main queue instead of deadlocking (without the lock first, either way round: `deadlocks 1`). In the browser, the photos check uploads a PNG and a 3000x1000 JPEG carrying an EXIF block with GPS and orientation 6, and reads the stored files back: JPEGs, upright (683x2048, red above blue), with no APP1 segment. Sam and anon can't read, sign, list, upload or delete Pat's files, or see the rows, through the Storage and REST APIs; a failed file removal keeps the item, and so does a Storage that reports success but keeps the files (each file is looked up again afterwards, D110). Break-tested: see Task 20's notes.
 
+28. **A restyle that changes what the app does, a recipe Tailwind drops without a word, text that can't be read, or a font from somewhere else (Tasks 21 and 22):** the earlier browser checks (gear, kit, trip, setup, paging, sort, locations, details, events, care, logbook, photos) run again after each task, from the plan on `main`, with only the selector and sentences v1.8 changes on purpose swapped (D118), and must give `main`'s results: the kit and trip checks tick, add, edit and remove through the restyled Checkbox (an `appearance-none` input, D112), Button and List row, and read the weight panel's figures in the same text as before (D117). Task 21 Step 1 builds the 105 new utilities from an `@source inline(…)` list before any component uses them, and Task 22's Verify proves all 105 again from the app's own files; a utility that isn't in the CSS stops the task. The style self-check gains two greps (Google fonts, inline styles outside the weight panel), its shadow grep allows only the block shadows, and Task 21's Verify plants one violation of each of the eight and expects each caught on its own line. The look check (Task 22) asserts the colours, the three fonts loaded from the app's own files (no request to Google), the header on one row at 1440 and its scrolling pill row at 390, the panel beside the list at 1440 and above it at 390, rows at least 44px on a phone, Packed equal to the group counts and `list_weight`, and no inline style outside the panel. Contrast: every text pairing the components use is in the spec's table (section 4); ratify reads the diff for others. Break-tested: see the v1.8 notes.
+
 ## Task 1: Manual infrastructure (done by hand, before the loop)
 
 - [x] **Step 1: The first commit on `main`: README, `.gitignore`, `CONTEXT.md`, ADRs 0001 to 0003 and the spec copy**
@@ -110,6 +118,7 @@
 - [x] **Step 4: Worker image `gearforge-claude-worker:latest` (Node 22, `pg_prove`, `jq`, Playwright 1.64.1 with headless Chromium) built on the loop server from `ralphloop/worker.Dockerfile`**
 - [x] **Step 5: Secrets on the loop server, outside the repository: the Supabase env file and the loop's env file with a GearForge-only PAT**
 - [x] **Step 6: The dense `docs/superpowers/Design.md` and `docs/superpowers/style-task.md`, approved by Shawn and merged to `main` (PR #3, via PR #4)**
+- [x] **Step 7: v1.8: the three Fontsource packages (`@fontsource-variable/archivo`, `@fontsource/alfa-slab-one`, `@fontsource/yellowtail`, 5.3.1, exact) added to `package.json` and `package-lock.json` on `main` by the planner, in the v1.8 plan's PR (D111)**
 
 ## Task 2: Scaffold
 
@@ -26171,3 +26180,2954 @@ git commit -m "Task 20: Photos of gear"
 **Codex gate on the plan, round 1** (`CHANGES REQUESTED`, 1 Med): the delete trigger takes the item's lock only after its row is locked, so a delete of the main photo and a make main at the same moment could deadlock, against the spec's "serialises every change to an item's photos". Fixed, and the spec revised to match (marked "Codex gate, plan round 1"): the app's Make main and Delete now call `gear.make_item_photo_main` and `gear.delete_item_photo`, `security invoker` functions that take the item's lock before they touch any row (D109). `02400` gains four tests (`plan(55)`): each function does its job, and another household can neither make a photo main (`42501`) nor delete one; both functions are in the "runs as the caller" list. The race command gains both orders of the race (one session holds the lock, then makes a photo main or deletes the main one, while the other does the reverse) and counts deadlocks. Break-tested: Delete without the lock first prints `2 photos, 1 main, another` and `deadlocks 1`; Make main without it, `3 photos, 1 main, the one made main` and `deadlocks 1`; the promotion tried once, `1 photos, 0 main`; Make main refusing nothing fails 1 test; either function `security definer` fails 2 (and `01000`, 2). After the fixes: **753** tests, `race: 2 photos, 1 main; 20 photos; 1 photos, 1 main; 2 photos, 1 main, the one made main; 2 photos, 1 main, the one made main; deadlocks 0`, lint and build pass, and the photos check passes all 30 cases. The whole Verify was replayed again: all 19 Verify commands give their expected results (`7 MATCH`; 753 tests; `02400` 55; the race line above with `deadlocks 0`; the photos check 30 PASS; the earlier checks as before; `0,0,0,0,0` left behind).
 
 **v1.7.1: the Codex gate on Task 20's first PR** (`CHANGES REQUESTED`, 1 Med): `removeItemPhotoFiles` listed only the first 1,000 entries of the item's folder, so enough leftover files (from row inserts whose clean-up also failed) could hide a photo's file that was still there, and the item would be deleted with that file left behind. Now it looks up exactly the item's files again with one `createSignedUrls` call: a file that is gone comes back with an error, one still there with a URL (D110). No listing, so nothing to page through. The photos check passes all 30 cases, its silent-removal case among them. Break-tested: the result ignored (`still < 0`), 2 failures; the entries counted the wrong way round, 2 failures (the normal delete then refuses). Lint and build pass. Only `src/lib/photos.ts`'s block, these notes, Review Focus 27 and the header's v1.7.1 sentence change; the PR was closed and Task 20 runs again from the start.
+
+---
+
+## Task 21: The Forge Outdoors look: tokens, fonts and the shared components
+
+The first half of the restyle (spec 2026-12-13, look and feel, sections 4, 5 and 7): the `@theme` tokens take the family's colours (the scale names stay, so the pages' classes read in the new palette), the brand tokens, the two block shadows and the text shadow are added, the three fonts are imported from the Fontsource packages already on `main` (Task 1 Step 7), the family badge becomes the favicon, and every shared component but Nav and WeightSummary takes its new recipe. `Design.md` is rewritten for the new look and `style-task.md` gets the new shadow check and two new checks. Front end only: no migration, no test, no seed, no query, no route and no package change. Task 22 does the header bar, the weight panel, the two layouts, the kit and trip pages and the name.
+
+**Files:** Create `public/forge-outdoors-badge.svg`. Replace `src/index.css`, `src/main.tsx`, `index.html` (the favicon), `src/components/ui/buttonStyles.ts`, `fieldStyles.ts`, `Checkbox.tsx`, `Chip.tsx`, `Card.tsx`, `Table.tsx`, `ListRow.tsx`, `GroupHeader.tsx`, `Figures.tsx`, `Badge.tsx`, `Alert.tsx`, `EmptyState.tsx`, `ConfirmDialog.tsx` and `PageHeader.tsx` (all in `src/components/ui/`), `docs/superpowers/Design.md` and `docs/superpowers/style-task.md`.
+
+**Interfaces:** Consumes: the packages `@fontsource-variable/archivo`, `@fontsource/alfa-slab-one` and `@fontsource/yellowtail` at 5.3.1 (on `main`, Task 1 Step 7); every component's existing props and callers. Produces: the tokens `card`, `cream`, `mustard`, `mustard-dark`, `teal`, `teal-deep`, `font-display`, `font-script`, `shadow-block`, `shadow-block-sm`, `text-shadow-block`; `Card`'s new prop `flush?: boolean` (default false); `Checkbox` still a real `<input type="checkbox">` with the same props (D112). No component's name, file, props or behaviour changes otherwise.
+
+- [ ] **Step 1: Check the font packages, write the tokens, the fonts and the favicon, and prove every new utility**
+
+First, before writing anything, check that the plan's font packages are on this branch and installed:
+
+```bash
+grep -cE '"@fontsource(-variable/archivo|/alfa-slab-one|/yellowtail)": "5\.3\.1"' package.json; ls node_modules/@fontsource-variable/archivo/wght.css node_modules/@fontsource/alfa-slab-one/latin-400.css node_modules/@fontsource/yellowtail/latin-400.css | wc -l
+# expect: two lines: 3, then 3
+```
+
+Anything else: append the line `BLOCKED: Task 21 Step 1: the Fontsource packages aren't on main or aren't installed` to `ralphloop/activity.md` and stop, writing nothing; never install a package (Global Constraints 8).
+
+Tailwind drops a class it doesn't know without a word, so this step proves every utility v1.8 relies on before any component uses it: this step's `src/index.css` lists all 105 (each with its variant, as the components and pages will write it) in an `@source inline(…)`, so the build writes a rule for each; Step 2 gives the file again without the list. Nothing else changes until Step 2: the app looks the same, in the new colours.
+
+Create `src/index.css` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~css
+@import "tailwindcss";
+
+/* Task 21 Step 1 only: the utility proof (every utility v1.8 adds, so Tailwind
+   writes each one into the build before any component uses it). Step 2 gives
+   this file again without it. */
+@source inline("-m-1 -m-1.5 2xl:inline active:shadow-none active:translate-x-px active:translate-y-px appearance-none bg-card bg-cream bg-gray-900 bg-gray-900/60 bg-mustard bg-teal-deep bg-transparent border-2 border-3 border-b-3 border-b-4 border-danger-700 border-dashed border-gray-900 border-t-2 border-teal-deep border-warning-700 border-y-2 checked:bg-accent-600 divide-dashed divide-gray-300 first:border-t-0 flex-nowrap focus-visible:ring-cream focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-accent-600 focus-visible:ring-offset-gray-50 focus-visible:ring-offset-gray-900 focus:ring-gray-900 focus:ring-offset-2 focus:ring-offset-gray-50 font-bold font-display font-extrabold font-script gap-y-3 h-10 h-12 h-2.5 h-3 h-5 h-full hover:bg-gray-100 hover:bg-mustard-dark hover:text-gray-50 justify-between leading-tight lg:flex lg:flex-col lg:gap-6 lg:items-start lg:justify-between lg:order-last lg:shrink-0 lg:space-y-0 lg:text-3xl lg:w-80 min-h-11 order-last overflow-hidden p-1 p-1.5 p-5 pb-4 peer-checked:block peer-disabled:opacity-50 px-4 py-2.5 py-3 rounded-2xl rounded-lg rounded-sm rounded-xl shadow-block shadow-block-sm shrink-0 sm:h-14 sm:min-h-0 sm:px-8 sm:py-8 sm:text-4xl sm:w-14 text-2xl text-3xl text-cream text-lg text-shadow-block text-teal-deep tracking-wider tracking-widest w-12 w-3 w-5 xl:flex-1 xl:hidden xl:order-none xl:w-auto");
+
+/* Design tokens: docs/superpowers/Design.md is the source of truth (the Forge
+   Outdoors look). The scale names stay; their values are the family's colours,
+   so gray-50 is paper, gray-900 is ink and accent-600 is Gear's rust. */
+@theme {
+  --color-gray-50: #f3e9d2;
+  --color-gray-100: #e7dcc2;
+  --color-gray-200: #d6c8ab;
+  --color-gray-300: #9c8f80;
+  --color-gray-400: #73665a;
+  --color-gray-500: #66594e;
+  --color-gray-600: #54473e;
+  --color-gray-700: #3d332d;
+  --color-gray-800: #332a25;
+  --color-gray-900: #2b2420;
+
+  --color-accent-50: #f5e1d6;
+  --color-accent-100: #e9c3b0;
+  --color-accent-400: #c8694b;
+  --color-accent-500: #b9563a;
+  --color-accent-600: #a8462a;
+  --color-accent-700: #7f3320;
+
+  --color-success-50: #dcefea;
+  --color-success-100: #b9ded5;
+  --color-success-500: #2f8f89;
+  --color-success-700: #1f6b66;
+  --color-warning-50: #f8ecc9;
+  --color-warning-100: #efd89a;
+  --color-warning-500: #e8a93a;
+  --color-warning-700: #8a5a0c;
+  --color-danger-50: #f7e1da;
+  --color-danger-100: #ecc0b3;
+  --color-danger-500: #b8381f;
+  --color-danger-700: #9a2e1d;
+
+  --color-card: #fbf4e4;
+  --color-cream: #f5ead6;
+  --color-mustard: #e8a93a;
+  --color-mustard-dark: #d4952a;
+  --color-teal: #2f8f89;
+  --color-teal-deep: #1f6b66;
+
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --font-display: "Alfa Slab One", serif;
+  --font-script: "Yellowtail", cursive;
+
+  --shadow-block: 5px 5px 0 0 var(--color-gray-900);
+  --shadow-block-sm: 3px 3px 0 0 var(--color-gray-900);
+  --text-shadow-block: 2px 2px 0 var(--color-gray-900);
+}
+
+body {
+  @apply bg-gray-50 font-sans text-gray-700;
+}
+~~~
+
+Create `src/main.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router';
+import '@fontsource-variable/archivo/wght.css';
+import '@fontsource/alfa-slab-one/latin-400.css';
+import '@fontsource/yellowtail/latin-400.css';
+import App from './App.tsx';
+import { SessionProvider } from './auth/session.tsx';
+import './index.css';
+
+const root = document.getElementById('root');
+if (!root) throw new Error('index.html has no #root element');
+
+createRoot(root).render(
+  <StrictMode>
+    <SessionProvider>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </SessionProvider>
+  </StrictMode>,
+);
+~~~
+
+Create `index.html` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/forge-outdoors-badge.svg" />
+    <title>GearForge</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+~~~
+
+The family badge, from Campsites byte for byte (Design.md: Nav). It is SVG text; `public/` holds no other file.
+
+Create `public/forge-outdoors-badge.svg` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~svg
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60" role="img" aria-label="Forge Outdoors">
+  <circle cx="30" cy="30" r="29" fill="#2b2420"/>
+  <circle cx="30" cy="30" r="25" fill="#f5ead6"/>
+  <circle cx="30" cy="30" r="20" fill="#2f8f89" stroke="#2b2420" stroke-width="2"/>
+  <circle cx="30" cy="29" r="9" fill="#e8a93a" stroke="#2b2420" stroke-width="1.5"/>
+  <path d="M 12 40 Q 30 32 48 40 L 46 44 Q 30 52 14 44 Z" fill="#2b2420"/>
+  <polygon points="23,40 30,29 37,40" fill="#e8a93a" stroke="#2b2420" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>
+~~~
+
+Then build, and look for each utility's rule in the built CSS (run from the worktree root):
+
+```bash
+timeout 600 npx vite build > /tmp/gf-proof-build.log 2>&1; echo "build exit $?"
+# expect: build exit 0
+C=$(ls dist/assets/*.css) && n=0 && m=0 && for t in -m-1 -m-1.5 2xl:inline active:shadow-none active:translate-x-px active:translate-y-px appearance-none bg-card bg-cream bg-gray-900 bg-gray-900/60 bg-mustard bg-teal-deep bg-transparent border-2 border-3 border-b-3 border-b-4 border-danger-700 border-dashed border-gray-900 border-t-2 border-teal-deep border-warning-700 border-y-2 checked:bg-accent-600 divide-dashed divide-gray-300 first:border-t-0 flex-nowrap focus-visible:ring-cream focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-accent-600 focus-visible:ring-offset-gray-50 focus-visible:ring-offset-gray-900 focus:ring-gray-900 focus:ring-offset-2 focus:ring-offset-gray-50 font-bold font-display font-extrabold font-script gap-y-3 h-10 h-12 h-2.5 h-3 h-5 h-full hover:bg-gray-100 hover:bg-mustard-dark hover:text-gray-50 justify-between leading-tight lg:flex lg:flex-col lg:gap-6 lg:items-start lg:justify-between lg:order-last lg:shrink-0 lg:space-y-0 lg:text-3xl lg:w-80 min-h-11 order-last overflow-hidden p-1 p-1.5 p-5 pb-4 peer-checked:block peer-disabled:opacity-50 px-4 py-2.5 py-3 rounded-2xl rounded-lg rounded-sm rounded-xl shadow-block shadow-block-sm shrink-0 sm:h-14 sm:min-h-0 sm:px-8 sm:py-8 sm:text-4xl sm:w-14 text-2xl text-3xl text-cream text-lg text-shadow-block text-teal-deep tracking-wider tracking-widest w-12 w-3 w-5 xl:flex-1 xl:hidden xl:order-none xl:w-auto; do n=$((n+1)); e=$(printf '%s' "$t" | sed -E 's/([:./%])/\\\1/g'); case "$e" in [0-9]*) e="\\3${e:0:1} ${e:1}";; esac; grep -qP "\Q.$e\E(?![\w\\\\-])" "$C" || { echo "MISSING $t"; m=$((m+1)); }; done; echo "utility proof: $n checked, $m missing"
+# expect: only the line "utility proof: 105 checked, 0 missing"
+```
+
+If the build fails, or a utility is missing: append the line `BLOCKED: Task 21 Step 1: <the build error, or the MISSING lines>` to `ralphloop/activity.md` and stop. Never change a recipe or use another class to get round it (Global Constraints 3); a missing utility is the planner's to fix.
+
+- [ ] **Step 2: Restyle the shared components, and rewrite Design.md and style-task.md**
+
+Each component keeps its name, file, props and behaviour; only its classes change, except `Card` (the `flush` prop) and `Checkbox` (the input drawn as the box, D112). The kit and trip pages still use their own list panel until Task 22, so their first group header keeps a top border for now. `src/index.css` loses Step 1's utility list.
+
+Create `src/index.css` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~css
+@import "tailwindcss";
+
+/* Design tokens: docs/superpowers/Design.md is the source of truth (the Forge
+   Outdoors look). The scale names stay; their values are the family's colours,
+   so gray-50 is paper, gray-900 is ink and accent-600 is Gear's rust. */
+@theme {
+  --color-gray-50: #f3e9d2;
+  --color-gray-100: #e7dcc2;
+  --color-gray-200: #d6c8ab;
+  --color-gray-300: #9c8f80;
+  --color-gray-400: #73665a;
+  --color-gray-500: #66594e;
+  --color-gray-600: #54473e;
+  --color-gray-700: #3d332d;
+  --color-gray-800: #332a25;
+  --color-gray-900: #2b2420;
+
+  --color-accent-50: #f5e1d6;
+  --color-accent-100: #e9c3b0;
+  --color-accent-400: #c8694b;
+  --color-accent-500: #b9563a;
+  --color-accent-600: #a8462a;
+  --color-accent-700: #7f3320;
+
+  --color-success-50: #dcefea;
+  --color-success-100: #b9ded5;
+  --color-success-500: #2f8f89;
+  --color-success-700: #1f6b66;
+  --color-warning-50: #f8ecc9;
+  --color-warning-100: #efd89a;
+  --color-warning-500: #e8a93a;
+  --color-warning-700: #8a5a0c;
+  --color-danger-50: #f7e1da;
+  --color-danger-100: #ecc0b3;
+  --color-danger-500: #b8381f;
+  --color-danger-700: #9a2e1d;
+
+  --color-card: #fbf4e4;
+  --color-cream: #f5ead6;
+  --color-mustard: #e8a93a;
+  --color-mustard-dark: #d4952a;
+  --color-teal: #2f8f89;
+  --color-teal-deep: #1f6b66;
+
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --font-display: "Alfa Slab One", serif;
+  --font-script: "Yellowtail", cursive;
+
+  --shadow-block: 5px 5px 0 0 var(--color-gray-900);
+  --shadow-block-sm: 3px 3px 0 0 var(--color-gray-900);
+  --text-shadow-block: 2px 2px 0 var(--color-gray-900);
+}
+
+body {
+  @apply bg-gray-50 font-sans text-gray-700;
+}
+~~~
+
+Create `src/components/ui/buttonStyles.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+// Button and ButtonLink share these classes (Design.md: Button).
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
+
+const VARIANT: Record<ButtonVariant, string> = {
+  primary:
+    'bg-mustard text-gray-900 border-gray-900 shadow-block-sm hover:bg-mustard-dark active:translate-x-px active:translate-y-px active:shadow-none',
+  secondary: 'bg-card text-gray-900 border-gray-900 hover:bg-gray-100',
+  danger: 'bg-transparent text-danger-700 border-danger-700 hover:bg-danger-50',
+  ghost: 'text-accent-700 hover:text-gray-900 hover:underline',
+};
+
+const BOXED = 'rounded-full border-2 px-4 py-2 text-sm font-bold';
+const ALL =
+  'inline-flex items-center disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-50';
+
+export function buttonClasses(variant: ButtonVariant): string {
+  const box = variant === 'ghost' ? 'text-sm font-bold' : BOXED;
+  return `${ALL} ${box} ${VARIANT[variant]}`;
+}
+~~~
+
+Create `src/components/ui/fieldStyles.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+// Shared by Input, Select and WeightInput (Design.md: Input, Select and Textarea).
+export const LABEL_CLASSES = 'block text-sm font-semibold text-gray-900 mb-1';
+export const HELP_CLASSES = 'mt-1 text-sm text-gray-500';
+export const ERROR_CLASSES = 'mt-1 text-sm text-danger-700';
+
+export function fieldClasses(hasError: boolean): string {
+  const border = hasError ? 'border-danger-500' : 'border-gray-900';
+  return `w-full rounded-lg border-2 ${border} bg-card px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-accent-500 focus:ring-2 focus:ring-gray-900 focus:ring-offset-2 focus:ring-offset-gray-50`;
+}
+~~~
+
+Create `src/components/ui/Checkbox.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useId, type InputHTMLAttributes } from 'react';
+
+type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'id' | 'type'> & {
+  label: string;
+};
+
+// The one checkbox (Design.md: Checkbox). Pages never write a bare checkbox
+// input. The real input is drawn as the box itself (appearance-none), so a
+// click lands on it; the tick is an SVG over it that lets clicks through.
+// The label's padding, undone by the same negative margin, gives a 32px hit
+// area without moving the row.
+export default function Checkbox({ label, ...props }: CheckboxProps) {
+  const id = useId();
+  return (
+    <label htmlFor={id} className="-m-1.5 inline-flex items-center gap-2 p-1.5 text-sm text-gray-700">
+      <span className="relative inline-flex h-5 w-5 shrink-0">
+        <input
+          id={id}
+          type="checkbox"
+          className="peer h-5 w-5 appearance-none rounded border-2 border-gray-900 bg-card checked:bg-accent-600 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-50"
+          {...props}
+        />
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          fill="none"
+          className="pointer-events-none absolute inset-0 hidden h-5 w-5 text-cream peer-checked:block peer-disabled:opacity-50"
+        >
+          <path d="M5 10.5l3 3 7-7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+      {label}
+    </label>
+  );
+}
+~~~
+
+Create `src/components/ui/Chip.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import type { ReactNode } from 'react';
+
+type ChipProps = {
+  selected: boolean;
+  onClick: () => void;
+  children: ReactNode;
+};
+
+// A filter you switch on and off (Design.md: Chip), such as a type on My gear.
+export default function Chip({ selected, onClick, children }: ChipProps) {
+  const tone = selected ? 'bg-accent-600 text-cream' : 'bg-card text-gray-900 hover:bg-gray-100';
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`inline-flex items-center rounded-full border-2 border-gray-900 px-3 py-1 text-sm font-semibold ${tone} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-50`}
+    >
+      {children}
+    </button>
+  );
+}
+~~~
+
+Create `src/components/ui/Card.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import type { ReactNode } from 'react';
+
+// A raised surface (Design.md: Card). flush drops the padding and clips the
+// contents, for a list panel whose rows and group headers run to the edges.
+export default function Card({ children, flush = false }: { children: ReactNode; flush?: boolean }) {
+  const inside = flush ? 'overflow-hidden' : 'p-4';
+  return <div className={`bg-card border-3 border-gray-900 rounded-xl shadow-block ${inside}`}>{children}</div>;
+}
+~~~
+
+Create `src/components/ui/Table.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import type { ReactNode } from 'react';
+
+// Design.md: Table. A card holds the table, which scrolls sideways inside it
+// at phone width; the page never does.
+export function Table({ children }: { children: ReactNode }) {
+  return (
+    <div className="bg-card border-3 border-gray-900 rounded-xl shadow-block overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">{children}</table>
+      </div>
+    </div>
+  );
+}
+
+export function THead({ children }: { children: ReactNode }) {
+  return (
+    <thead className="bg-gray-900 text-cream text-xs font-extrabold uppercase tracking-wider">
+      <tr>{children}</tr>
+    </thead>
+  );
+}
+
+export function TBody({ children }: { children: ReactNode }) {
+  return <tbody className="divide-y divide-dashed divide-gray-300">{children}</tbody>;
+}
+
+export function Tr({ children }: { children: ReactNode }) {
+  return <tr className="hover:bg-gray-50">{children}</tr>;
+}
+
+export function Th({ children, numeric = false }: { children?: ReactNode; numeric?: boolean }) {
+  return <th className={numeric ? 'px-4 py-2.5 text-right' : 'px-4 py-2.5 text-left'}>{children}</th>;
+}
+
+// How a column sorts the table now; null when another column does.
+export type SortDirection = 'ascending' | 'descending';
+
+// A header that sorts the table by its column (Design.md: Table, sortable
+// headers): the label is a button, and the sorted column shows ▲ or ▼ and
+// carries aria-sort. The page decides what a click does. The header is ink,
+// so its focus ring is cream.
+export function SortTh({
+  children,
+  numeric = false,
+  sorted,
+  onSort,
+}: {
+  children: ReactNode;
+  numeric?: boolean;
+  sorted: SortDirection | null;
+  onSort: () => void;
+}) {
+  return (
+    <th aria-sort={sorted ?? undefined} className={numeric ? 'px-4 py-2.5 text-right' : 'px-4 py-2.5 text-left'}>
+      <button
+        type="button"
+        onClick={onSort}
+        className="inline-flex items-center gap-1 uppercase tracking-wider hover:text-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900"
+      >
+        {children}
+        <span aria-hidden="true" className={sorted === null ? 'invisible' : 'text-cream'}>
+          {sorted === 'descending' ? '▼' : '▲'}
+        </span>
+      </button>
+    </th>
+  );
+}
+
+export function Td({ children, numeric = false }: { children?: ReactNode; numeric?: boolean }) {
+  return <td className={numeric ? 'px-4 py-2 text-right tabular-nums' : 'px-4 py-2 text-left'}>{children}</td>;
+}
+~~~
+
+Create `src/components/ui/ListRow.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import type { ReactNode } from 'react';
+
+type ListRowProps = {
+  checkbox?: ReactNode;
+  name: string;
+  quantity: number;
+  weight: string;
+  badges?: ReactNode;
+  action?: ReactNode;
+};
+
+// One item on a kit or trip, on a single line (Design.md: List row). At
+// least 44px tall below sm, for a thumb.
+export default function ListRow({ checkbox, name, quantity, weight, badges, action }: ListRowProps) {
+  return (
+    <div className="flex min-h-11 items-center gap-3 px-4 py-1.5 text-sm hover:bg-gray-50 sm:min-h-0">
+      {checkbox}
+      <span className="flex-1 truncate text-gray-900">{name}</span>
+      <span className="w-10 text-right tabular-nums">{quantity}</span>
+      <span className="w-20 text-right tabular-nums">{weight}</span>
+      {badges && <span className="flex flex-wrap gap-2">{badges}</span>}
+      {action}
+    </div>
+  );
+}
+~~~
+
+Create `src/components/ui/GroupHeader.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import type { ReactNode } from 'react';
+
+type GroupHeaderProps = {
+  title: ReactNode;
+  count?: string;
+  actions?: ReactNode;
+};
+
+// The heading over one kit's rows, or over a list's own entries
+// (Design.md: Group header). count is the ticked count on a trip ("4/6").
+// The first one in a flush Card has no top border (the Card's own is there).
+export default function GroupHeader({ title, count, actions }: GroupHeaderProps) {
+  return (
+    <div className="flex items-center gap-3 bg-gray-100 border-y-2 border-gray-900 px-4 py-2 first:border-t-0">
+      <span className="flex-1 font-display text-lg text-gray-900">{title}</span>
+      {count && <span className="text-xs text-gray-600 tabular-nums">{count}</span>}
+      {actions}
+    </div>
+  );
+}
+~~~
+
+Create `src/components/ui/Figures.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+// A strip of labelled counts (Design.md: Figures), with the weight panel's
+// label and value styles: the admin report's totals.
+export type Figure = { label: string; value: number | string };
+
+export default function Figures({ figures }: { figures: Figure[] }) {
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      {figures.map((f) => (
+        <span key={f.label}>
+          <span className="text-xs font-extrabold uppercase tracking-wider text-gray-600">{f.label}</span>{' '}
+          <span className="font-bold text-gray-900 tabular-nums">{f.value}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+~~~
+
+Create `src/components/ui/Badge.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import type { ReactNode } from 'react';
+
+type Tone = 'neutral' | 'accent' | 'warning';
+
+const TONE: Record<Tone, string> = {
+  neutral: 'border-gray-900 text-gray-900',
+  accent: 'border-teal-deep text-teal-deep',
+  warning: 'border-warning-700 text-warning-700',
+};
+
+// Design.md: Badge. neutral for worn and archived, accent (drawn in teal) for
+// consumable, warning for no weight.
+export default function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full border-2 bg-card px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide ${TONE[tone]}`}
+    >
+      {children}
+    </span>
+  );
+}
+~~~
+
+Create `src/components/ui/Alert.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import type { ReactNode } from 'react';
+
+type Tone = 'info' | 'success' | 'warning' | 'danger';
+
+const TONE: Record<Tone, string> = {
+  info: 'bg-accent-50 border-accent-100 text-accent-700',
+  success: 'bg-success-50 border-success-100 text-success-700',
+  warning: 'bg-warning-50 border-warning-100 text-warning-700',
+  danger: 'bg-danger-50 border-danger-100 text-danger-700',
+};
+
+export default function Alert({ tone = 'info', children }: { tone?: Tone; children: ReactNode }) {
+  return (
+    <div role={tone === 'danger' ? 'alert' : 'status'} className={`rounded-lg border-2 p-3 text-sm ${TONE[tone]}`}>
+      {children}
+    </div>
+  );
+}
+~~~
+
+Create `src/components/ui/EmptyState.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import type { ReactNode } from 'react';
+
+type EmptyStateProps = {
+  title: string;
+  description?: string;
+  action?: ReactNode;
+};
+
+// Always says what to do next (Design.md: Empty state).
+export default function EmptyState({ title, description, action }: EmptyStateProps) {
+  return (
+    <div className="py-6 text-center">
+      <p className="font-display text-lg text-gray-900">{title}</p>
+      {description && <p className="text-sm text-gray-500 mt-1">{description}</p>}
+      {action && <div className="mt-3">{action}</div>}
+    </div>
+  );
+}
+~~~
+
+Create `src/components/ui/ConfirmDialog.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useEffect, type ReactNode } from 'react';
+import Button from './Button.tsx';
+
+type ConfirmDialogProps = {
+  open: boolean;
+  title: string;
+  children: ReactNode;
+  confirmLabel: string;
+  isDestructive?: boolean;
+  busy?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+};
+
+// The one confirmation pattern (Design.md: Confirm dialog). Every delete says
+// what else is affected. Escape cancels. Never the browser's own confirm().
+export default function ConfirmDialog({
+  open,
+  title,
+  children,
+  confirmLabel,
+  isDestructive = true,
+  busy = false,
+  onConfirm,
+  onCancel,
+}: ConfirmDialogProps) {
+  useEffect(() => {
+    if (!open) return;
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') onCancel();
+    }
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [open, onCancel]);
+
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4">
+      <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-dialog-title" className="w-full max-w-md bg-card border-3 border-gray-900 rounded-2xl shadow-block p-5">
+        <h2 id="confirm-dialog-title" className="font-display text-xl text-gray-900">
+          {title}
+        </h2>
+        <div className="mt-2 text-sm text-gray-600">{children}</div>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="secondary" onClick={onCancel} disabled={busy}>
+            Cancel
+          </Button>
+          <Button variant={isDestructive ? 'danger' : 'primary'} onClick={onConfirm} disabled={busy}>
+            {confirmLabel}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+~~~
+
+Create `src/components/ui/PageHeader.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import type { ReactNode } from 'react';
+
+type PageHeaderProps = {
+  title: string;
+  back?: ReactNode;
+  actions?: ReactNode;
+};
+
+// The top of every signed-in page (Design.md: Page header): an optional
+// "← Back to …" link, the h1, and the page's actions on the same line.
+export default function PageHeader({ title, back, actions }: PageHeaderProps) {
+  return (
+    <div>
+      {back && <div className="mb-1">{back}</div>}
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="flex-1 font-display text-3xl sm:text-4xl leading-tight text-accent-600">{title}</h1>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      </div>
+    </div>
+  );
+}
+~~~
+
+Create `docs/superpowers/Design.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~md
+# GearForge design system (Forge Outdoors look)
+
+The visual source of truth for GearForge. Every component, whether written by hand or by the loop, follows this file. Nothing outside it adds new colours, spacing values or component patterns. If something isn't covered here, add it here first, then use it (see `style-task.md`).
+
+**Status: the Forge Outdoors look** (spec `docs/superpowers/specs/2026-12-13-gearforge-look-and-feel-design.md`, v1.8; Shawn chose direction B, "Campsites frame, compact data", 2026-12-13). It replaces the v1 prototyping look. GearForge is **Gear** to the people who use it, one app in the Forge Outdoors family next to Campsites: the frame (header, page titles, cards, main buttons) is chunky like Campsites, and the data inside it (tables, kit and trip lists) stays dense. Gear's colour is **rust**, where Campsites' is teal.
+
+**Stack:** React 19, TypeScript, Tailwind CSS v4 (`@tailwindcss/vite`). The fonts are bundled with the app (Fontsource packages), never loaded from Google.
+
+## Principles
+
+- **Dense, not cramped.** The frame is chunky; the data isn't. Tables and lists keep single-line rows with thin dashed dividers, so a trip with 40 items still reads like a list. Body text stays at `text-sm` (14px); nothing a person reads in running text is smaller.
+- **Paper, ink and one colour.** Surfaces are paper and card, outlines and shadows are ink, and rust is the one accent. Mustard marks the main action and where you are; teal, mustard and cherry are for states.
+- **Numbers line up.** Every weight, quantity and count is right-aligned, in `tabular-nums`.
+- **One way to do each thing.** One button, one input, one table, one list row. Never two components that do the same job differently.
+- **Hard edges, no blur.** Shadows are solid ink offsets (the two block shadows); there are no soft shadows, gradients or animation for its own sake.
+
+## Colour tokens
+
+In `src/index.css`, after `@import "tailwindcss";`. Tailwind v4 reads these as utilities (`bg-accent-600`, `text-gray-500`, `bg-card`, …). The scale names stay from the prototyping look and take the family's colours, so a name no longer says its colour: `gray-50` is paper, `gray-900` is ink, `accent-600` is rust. This table is the one place that maps them.
+
+| Token | Value | Brand name | Main use |
+|---|---|---|---|
+| `gray-50` | `#f3e9d2` | paper | page background, row hover |
+| `gray-100` | `#e7dcc2` | sand | group header, secondary button and chip hover |
+| `gray-200` | `#d6c8ab` | — | light dividers (location tree line, photo borders) |
+| `gray-300` | `#9c8f80` | — | dashed row dividers |
+| `gray-400` | `#73665a` | — | placeholder text, spinner |
+| `gray-500` | `#66594e` | — | muted text |
+| `gray-600` | `#54473e` | — | dialog body, small labels |
+| `gray-700` | `#3d332d` | — | body text |
+| `gray-800` | `#332a25` | — | (kept for the scale) |
+| `gray-900` | `#2b2420` | ink | titles, strong text, outlines, shadows, table head |
+| `accent-50` | `#f5e1d6` | rust tint | Alert info background |
+| `accent-100` | `#e9c3b0` | — | Alert info border |
+| `accent-400` | `#c8694b` | — | (kept for the scale) |
+| `accent-500` | `#b9563a` | — | field focus border |
+| `accent-600` | `#a8462a` | **rust** | header bar, page titles, links, chips on, ticks, base segment |
+| `accent-700` | `#7f3320` | rust-deep | nav pills, ghost buttons, links on sand |
+| `success-50` / `100` / `500` / `700` | `#dcefea` / `#b9ded5` / `#2f8f89` / `#1f6b66` | teal family | success alert |
+| `warning-50` / `100` / `500` / `700` | `#f8ecc9` / `#efd89a` / `#e8a93a` / `#8a5a0c` | mustard family | warning alert, no-weight and due text |
+| `danger-50` / `100` / `500` / `700` | `#f7e1da` / `#ecc0b3` / `#b8381f` / `#9a2e1d` | cherry family | danger button and alert, errors |
+| `card` | `#fbf4e4` | card | every raised surface (cards, the table card, fields, the dialog) |
+| `cream` | `#f5ead6` | cream | text and ticks on rust and ink, table head text |
+| `mustard` | `#e8a93a` | mustard | Primary button, the active nav pill, the packed bar |
+| `mustard-dark` | `#d4952a` | — | Primary hover |
+| `teal` | `#2f8f89` | teal | (the family badge only) |
+| `teal-deep` | `#1f6b66` | teal-deep | Badge accent tone (consumable), consumables segment |
+
+The values are Campsites' `--rt-*` tokens wherever they exist and the hub's Gear colours (rust and rust-deep).
+
+**Usage**
+- **Page background:** `bg-gray-50` (paper). Raised surfaces are `bg-card`; there is no `bg-white`.
+- **Text:** primary `text-gray-900`, body `text-gray-700`, muted `text-gray-500`.
+- **Outlines:** `border-gray-900` (ink) on controls and frames. Light dividers `border-gray-200`; row dividers `divide-dashed divide-gray-300`.
+- **Links:** `text-accent-600`, hover `text-accent-700`. **On sand (`gray-100`), a link is `text-accent-700`**, because rust on sand is only 4.31:1.
+- **Contrast:** every text colour on its background is at least 4.5:1 (the spec's table, section 4). Row hover is paper, never sand, so a rust link in a hovered row keeps its contrast.
+- **Never** use a raw hex value or a Tailwind colour outside this palette (no `blue-500`, `red-400`, `bg-[#…]`).
+
+## Typography
+
+Three families, bundled with the app and imported once in `src/main.tsx` (Fontsource: `@fontsource-variable/archivo`, `@fontsource/alfa-slab-one`, `@fontsource/yellowtail`, pinned):
+
+| Token | Family | Use |
+|---|---|---|
+| `font-sans` | Archivo (variable), then `system-ui, sans-serif` | everything by default |
+| `font-display` | Alfa Slab One, then `serif` | page titles, group headers, empty-state titles, the panel's total, dialog titles |
+| `font-script` | Yellowtail, then `cursive` | the "Forge Outdoors" wordmark only |
+
+| Role | Classes |
+|---|---|
+| Page title (h1) | `font-display text-3xl sm:text-4xl leading-tight text-accent-600` |
+| Section title (h2) | `text-base font-semibold text-gray-900` |
+| Group heading (h3) | `text-sm font-semibold text-gray-900` |
+| Body text | `text-sm text-gray-700` |
+| Muted or help text | `text-sm text-gray-500` |
+| Form label | `text-sm font-semibold text-gray-900` |
+| Small label (table head, badges, pills, figure labels) | `text-xs font-extrabold uppercase tracking-wider` (the only places `text-xs` is used, with the trip's ticked count) |
+| Numbers (weights, quantities, counts) | add `tabular-nums text-right` |
+
+**Text shadow:** `text-shadow-block` (`2px 2px 0` ink), on the wordmark and the panel's total only. Use Tailwind's default line height elsewhere.
+
+## Spacing
+
+Use only Tailwind's default scale: `0.5` = 2px, `1` = 4px, `1.5` = 6px, `2` = 8px, `2.5` = 10px, `3` = 12px, `4` = 16px, `5` = 20px, `6` = 24px, `8` = 32px, `11` = 44px (the phone row height). **No arbitrary values** (`p-[13px]`).
+
+| Where | Classes |
+|---|---|
+| Page container | `max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-8` |
+| Between page sections | `space-y-4` |
+| Inside a card or panel | `p-4` (the dialog `p-5`) |
+| Between form fields | `space-y-3` |
+| Label to input | `mb-1` |
+| Button | `px-4 py-2` |
+| Input | `px-3 py-2` |
+| Table cell | `px-4 py-2` (head `px-4 py-2.5`) |
+| List row | `px-4 py-1.5` |
+| Between inline items (chips, buttons) | `gap-2` |
+
+## Radius and elevation
+
+- **Radius:** `rounded-full` for pills (buttons, nav links, chips, badges, bars), `rounded-lg` for inputs and alerts, `rounded-xl` for cards, the table card and the weight panel, `rounded-2xl` for the dialog, `rounded` (4px) for the checkbox box.
+- **Borders:** `border-2` on controls (buttons, inputs, chips, checkboxes, pills, badges), `border-3` on frames (cards, the table card, the weight panel, the dialog), `border-b-4` under the header bar.
+- **Shadows** (in `@theme`): `shadow-block` (`5px 5px 0 0` ink) on frames, and `shadow-block-sm` (`3px 3px 0 0` ink) on the Primary button and Sign out, which drop it when pressed (`active:shadow-none` with a 1px nudge). **No soft shadows** (`shadow`, `shadow-sm` … `shadow-2xl`, `shadow-inner`) anywhere.
+- **Focus:** every focus ring is the **ink ring**, `focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-50` (fields use `focus:` for it, so it shows however they are reached). On rust (the header bar) it is the **cream ring**, `ring-cream` with `ring-offset-accent-600`, and on ink (a table head) `ring-cream` with `ring-offset-gray-900`.
+
+## Components
+
+All of these live in `src/components/ui/`, one component per file, and are the only way to draw these things. Pages compose them; pages never restyle them.
+
+### Button (`Button.tsx`)
+
+Four variants only. Prop `variant`: `primary` | `secondary` | `danger` | `ghost`. Prop `size` is not offered.
+
+```
+primary:   bg-mustard text-gray-900 border-gray-900 shadow-block-sm hover:bg-mustard-dark
+           active:translate-x-px active:translate-y-px active:shadow-none
+secondary: bg-card text-gray-900 border-gray-900 hover:bg-gray-100
+danger:    bg-transparent text-danger-700 border-danger-700 hover:bg-danger-50
+ghost:     text-sm font-bold text-accent-700 hover:text-gray-900 hover:underline (no padding, border or background)
+all but ghost: rounded-full border-2 px-4 py-2 text-sm font-bold
+all:       inline-flex items-center disabled:opacity-50 disabled:cursor-not-allowed, the ink ring
+```
+
+Use Primary for the one main action on a screen, Secondary for everything else, Danger for destructive actions (delete, remove), and Ghost for low-emphasis ones (cancel, "tick all"). A disabled button isn't pressed, so it never moves.
+
+### Button link (`ButtonLink.tsx`)
+
+A react-router `Link` drawn exactly like a Button, with the same four variants (the classes live in `buttonStyles.ts`, shared by both). Use it whenever the action **goes to another page** ("Add item", "New kit", "← Back to kits"), and Button when it **does something** on this page. Navigation is always a real link, so every page can be reached by `<a href>` (the loop's console check follows links, never buttons).
+
+**A link out of GearForge** (only the manual link on the gear form) is a plain `<a href target="_blank" rel="noopener noreferrer">` with the ghost Button classes (`buttonClasses('ghost')`), labelled "Open link". It is shown only for an `http:` or `https:` address; any other value (a `javascript:` link, a bare word) shows no link.
+
+### Input, Select and Textarea (`Input.tsx`, `Select.tsx`, `Textarea.tsx`)
+
+```
+label:  block text-sm font-semibold text-gray-900 mb-1
+field:  w-full rounded-lg border-2 border-gray-900 bg-card px-3 py-2 text-sm text-gray-900
+        placeholder:text-gray-400
+        focus:outline-none focus:border-accent-500, and the ink ring (focus:ring-2 focus:ring-gray-900
+        focus:ring-offset-2 focus:ring-offset-gray-50)
+error:  border-danger-500, and a text-sm text-danger-700 message below (mt-1)
+help:   text-sm text-gray-500 below (mt-1)
+```
+
+The classes live in `fieldStyles.ts`. Each takes `label`, `error` and `help` props and wires `id`/`htmlFor` itself. Any field whose purpose isn't obvious from its label gets a `help` line: a hint at the point of use, never a paragraph.
+
+### WeightInput (`WeightInput.tsx`)
+
+A number field with the user's unit shown at its right edge (`g`, or `oz`, in `text-gray-500`; the field's `pr-8` keeps its text clear of it). The user types in their unit; the component reports **grams** (an integer) to its parent. Same field classes as Input. Empty means "no weight".
+
+### MeasureInput (`MeasureInput.tsx`)
+
+A number field with its unit shown at its right edge, for every number trait except weight: `USD` (purchase price), `L` (packed volume), and `cm` or `in` for length, by the user's unit setting. Same markup and field classes as WeightInput (`pr-12` for the longer units). The parent gives the text to start with and a `parse` function from `src/lib/measure.ts`, which turns what the user typed into the stored number (a length always in **centimetres**, to one decimal) or `'invalid'`, shown as the same error line as WeightInput. Empty means "no value". Weight keeps WeightInput.
+
+### Checkbox (`Checkbox.tsx`)
+
+A real `<input type="checkbox">`, drawn as the box itself, with the same props as a plain checkbox:
+
+```
+label:  -m-1.5 inline-flex items-center gap-2 p-1.5 text-sm text-gray-700
+        (the padding, undone by the negative margin, gives a 32px hit area without moving the row)
+box:    peer h-5 w-5 appearance-none rounded border-2 border-gray-900 bg-card
+        checked:bg-accent-600 disabled:opacity-50, the ink ring
+tick:   an SVG over the box (pointer-events-none absolute inset-0, aria-hidden), text-cream,
+        hidden peer-checked:block peer-disabled:opacity-50
+```
+
+Always the shared `<Checkbox label="…" />`. A bare `<input type="checkbox">` is never written in a page. A tick with no visible label (a trip's rows) passes `label=""` and an `aria-label`.
+
+### Card (`Card.tsx`)
+
+`bg-card border-3 border-gray-900 rounded-xl shadow-block p-4`. Use cards only where something must stand apart (a form, a summary, a list panel), never one inside another.
+
+Prop **`flush`** (default false): no padding, and `overflow-hidden`, for a list panel whose group headers and rows run to the edges (the kit and trip lists).
+
+### Table (`Table.tsx`: `Table`, `Th`, `Td`)
+
+```
+card:       bg-card border-3 border-gray-900 rounded-xl shadow-block overflow-hidden,
+            around an overflow-x-auto wrapper holding the table (w-full text-sm)
+header row: bg-gray-900 text-cream text-xs font-extrabold uppercase tracking-wider; cells px-4 py-2.5
+cells:      px-4 py-2 text-left, numeric cells text-right tabular-nums
+rows:       divide-y divide-dashed divide-gray-300, hover:bg-gray-50
+```
+
+`Table.tsx` exports `Table`, `THead`, `TBody`, `Tr`, `Th`, `SortTh` and `Td`. `Th`, `SortTh` and `Td` take `numeric` to right-align. The table scrolls sideways inside its card at phone width; the page never does.
+
+**Sortable headers (`SortTh`, v1.2).** A column that sorts the table has `SortTh` in place of `Th`. Its label is a button in the header's own type (no padding, border or background), with an arrow after it:
+
+```
+button: inline-flex items-center gap-1 uppercase tracking-wider hover:text-gray-50
+        focus-visible:outline-none, the cream ring on ink (ring-cream, ring-offset-gray-900)
+arrow:  ▲ ascending, ▼ descending, text-cream, aria-hidden; invisible when the column isn't sorted (so headers don't shift)
+```
+
+The sorted header carries `aria-sort` (`ascending` or `descending`); the others carry none. Clicking a header sorts by that column, ascending; clicking the sorted header reverses it. The sort lives in the address with the page's filter (My gear), so paging follows it. A sort is a button, never a link: it changes this page, it doesn't go to another one.
+
+### List row (`ListRow.tsx`)
+
+One item on a kit or trip. A single line at every width over 400px:
+
+```
+row:  flex min-h-11 items-center gap-3 px-4 py-1.5 text-sm hover:bg-gray-50 sm:min-h-0
+      [checkbox, trip only] [name, flex-1, truncate, text-gray-900] [quantity] [weight] [badges] [row action]
+```
+
+Below `sm` a row is at least 44px tall, for a thumb. Quantity and weight are right-aligned and `tabular-nums`, in fixed-width columns (`w-10` and `w-20`), so the columns line up down the list. A group's rows sit in one `divide-y divide-dashed divide-gray-300` container.
+
+### Location tree (on the Locations page)
+
+Locations nested as lists, one level inside another (v1.4):
+
+```
+level:     ul space-y-2; a nested level adds mt-1 border-l border-gray-200 pl-4
+location:  li aria-label="<its path>"
+  line:    flex flex-wrap items-center gap-2
+           [name: h3, Group heading] [count: text-sm text-gray-500 tabular-nums, "3 items"]
+           [Rename] [Move] [Delete]: Button ghost, each with aria-label "<action> <path>"
+  editing: an inline form (mt-1 flex max-w-md flex-wrap items-end gap-2): a name Input or an
+           "into" Select ("Top level" first), then Save (primary) and Cancel (ghost)
+  gear:    ul mt-1 space-y-0.5 pl-4; each item a link (the ghost link colours) and its type in text-gray-500
+```
+
+A path is the names from the top joined with " › " ("Garage › Shelf 2 › Blue bin"), and every picker lists locations by path. Deleting a location always asks first (Confirm dialog), saying what happens to its gear and to the locations inside it.
+
+### Event history (on a gear item's page)
+
+The item's events in a Card under its form (v1.5):
+
+```
+title:    h2, Section title: "History"
+list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<date> <title>"
+  line:   flex flex-wrap items-center gap-2
+          [date: text-sm text-gray-500 tabular-nums, "May 1, 2026"] [kind: Badge neutral, lower case]
+          [title: text-sm font-medium text-gray-900] [cost: text-sm text-gray-700 tabular-nums, "$12.50"]
+          [who: text-sm text-gray-500, "by me"]
+  notes:  text-sm text-gray-700, line breaks kept
+  actions: Edit, Delete (Button ghost, aria-label "<action> <title>")
+none:     text-sm text-gray-500 "Nothing logged yet."
+form:     a Group heading (h3, outside the form, border-t border-gray-200 pt-3): "Log an event" or "Edit the event";
+          Date, Kind, What happened, Notes (Textarea), Cost (MeasureInput, USD), Done by; "Log event" or "Save event" (primary), Cancel (ghost) when editing
+```
+
+Newest first: by date, then the newest entry. Delete asks first (Confirm dialog). Dates are shown with `formatDate` from `src/lib/dates.ts`.
+
+### Care tasks (on a gear item's page, and the Maintenance page)
+
+The Care card sits between the gear form and the History card (v1.5), laid out like Event history:
+
+```
+title:    h2, Section title: "Care"
+list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<task>"
+  line:   [task: text-sm font-medium text-gray-900] [type task: Badge neutral "all <Type>"] [interval: text-sm text-gray-500, "every 365 days" / "as needed"]
+  dates:  text-sm text-gray-700: "Last done May 1, 2026" or "Not done yet", then " · Next due …", or, overdue, " · Overdue since …" in text-warning-700 font-medium
+  how:    instructions, text-sm text-gray-500, line breaks kept
+  actions: Log it, Edit, Delete (Button ghost, aria-label "Log it: <task>", "Edit care task: <task>", "Delete care task: <task>")
+none:     text-sm text-gray-500 "No care tasks yet."
+form:     Group heading outside the form (as in Event history): "Add a care task" or "Edit the care task";
+          Task, Instructions (Textarea), Every (days) with its help line, and, when adding, the Checkbox "For every <Type> item"
+```
+
+**Log it** opens an inline form in its place (`LogCareForm`, the same on both pages): Done on (today), Note, Log (primary), Cancel (ghost). It logs a maintenance event titled with the task.
+
+**The Maintenance page** (`/maintenance`): an h2 section per group, **Overdue** then **Due in the next 30 days**, each a Table: Gear (a link), Care task, Due (overdue in text-warning-700 font-medium), Last done, and Log it. Nothing due: an Empty state.
+
+### Photos (on a gear item's page)
+
+The Photos card sits between the Care card and the History card (v1.7):
+
+```
+title:    h2, Section title: "Photos"; then Add photos (Button secondary; "Uploading…" and disabled while it works;
+          disabled once the item holds 20), with a hidden file input, aria-label "Choose photos" (JPEG, PNG or WebP, several at once)
+full:     text-sm text-gray-500 "An item holds up to 20 photos."
+list:     ul flex flex-wrap items-start gap-3, aria-label "Photos"; each li aria-label "Main photo: <caption>" or "Photo: <caption>"
+  main:   first, w-full max-w-xs; img w-full rounded border border-gray-200
+  others: newest first, w-24; img h-24 w-24 rounded border border-gray-200 object-cover
+  missing: text-sm text-gray-500 "This photo's file is missing." in place of the img
+  caption: text-sm text-gray-700; the img's alt is the caption, else "Main photo" or "Photo"
+  actions: Make main (not on the main photo), Edit caption (not on a missing file), Delete (Button ghost, aria-label "<action>: <li label>", "Delete <li label>")
+caption:  an inline form, aria-label "Edit the caption": Input "Caption" (up to 200 characters), Save caption (primary), Cancel (ghost)
+none:     text-sm text-gray-500 "No photos yet."
+```
+
+Each file is turned into a JPEG of at most 2,048 px on its longer side, upright and without its EXIF, before it is uploaded, one at a time (`src/lib/photos.ts`). A file that can't be added is named in an Alert, warning; once the item holds 20, the rest are skipped and counted there. Delete asks first (Confirm dialog); deleting the main photo makes the newest other photo the main one. Deleting the item deletes its photos' files first.
+
+### Logbook (the Logbook page)
+
+The Logbook page (`/logbook`, v1.6): every event on the household's gear, newest first, laid out like Event history:
+
+```
+header:   Page header "Logbook"; actions: the count (text-sm text-gray-500 tabular-nums, "1 entry", "1,213 entries"), then Download CSV
+          (Button secondary; "Preparing…" and disabled while it builds; disabled when nothing matches)
+filters:  Input "Search gear, titles and notes" (type search, w-full sm:w-64), then Chips: All, then the eight kinds in the event form's order
+years:    a section per year (aria-label "<year>"): a Group header with the year, then ul divide-y divide-gray-200, aria-label "Entries in <year>"
+  entry:  li px-2 py-2 space-y-0.5, aria-label "<date> <title>"
+  line:   as Event history, [date] [kind] [title], then [gear: a link, text-sm text-accent-600 hover:text-accent-700 hover:underline]
+          [archived gear: Badge neutral "archived"] [type: text-sm text-gray-500] [cost] [who]
+  notes:  as Event history
+more:     Show older entries (Button secondary) while older entries remain; "Loading…" and disabled while it loads
+none:     Empty state "Nothing logged yet." with "Log events from a piece of gear's page."; with a kind or a search, "No entries match."
+```
+
+The newest 100 first, then 100 more at a time. The kind and the search are kept in the address (`?kind=repair&q=zip`); the search applies 300 ms after typing stops. A failed load, a failed Show older entries and a failed export each show an Alert, danger. The CSV holds every entry that matches (`src/lib/logbook.ts`).
+
+### Group header (`GroupHeader.tsx`)
+
+The heading over one kit's rows on a kit or trip, or over its own entries ("Trip only"):
+
+```
+flex items-center gap-3 bg-gray-100 border-y-2 border-gray-900 px-4 py-2 first:border-t-0
+  [name: flex-1 font-display text-lg text-gray-900; a kit link in it is text-accent-700]
+  [ticked count "4/6": text-xs text-gray-600 tabular-nums] [Tick all, Remove: Button ghost]
+```
+
+The first header in a flush Card has no top border (the Card's own frame is there).
+
+### Weight panel (`WeightSummary.tsx`)
+
+The totals beside a kit's or trip's list. Props: `weight`, `unit`, and on a trip `packed` (`{ ticked, total }`: the rows with a tick, of all its rows).
+
+```
+frame:   bg-card border-3 border-gray-900 rounded-xl shadow-block overflow-hidden
+band:    bg-accent-600 border-b-3 border-gray-900 px-4 py-3
+         "Total": block text-xs font-extrabold uppercase tracking-widest text-cream
+         total:   block font-display text-2xl lg:text-3xl text-cream text-shadow-block tabular-nums
+body:    p-4 space-y-3
+  bar:   (when the total is above 0) flex h-3 rounded-full border-2 border-gray-900 overflow-hidden, aria-hidden;
+         a segment per part above 0, its width its share of the total: base bg-accent-600, worn bg-gray-900,
+         consumables bg-teal-deep
+  figures: flex flex-wrap gap-x-4 gap-y-1, from lg a column (lg:flex-col) with each value at the right
+         (lg:justify-between); each: a swatch (h-3 w-3 rounded-sm border-2 border-gray-900, the segment's colour,
+         aria-hidden), the label (text-xs font-extrabold uppercase tracking-wider text-gray-600), the value
+         (font-bold text-gray-900 tabular-nums); order Base, Worn, Consumables
+  no weight: (unweighed_count > 0) border-t-2 border-dashed border-gray-900 pt-3 text-sm font-semibold
+         text-warning-700 "3 items have no weight"
+packed:  (a trip with rows) px-4 pb-4, then border-t-2 border-dashed border-gray-900 pt-3 space-y-2:
+         "Packed" (the label style) and "4 of 18" (font-bold tabular-nums), and a track
+         h-2.5 rounded-full border-2 border-gray-900 bg-cream holding a bg-mustard fill
+```
+
+**Inline styles:** the bar's segments and the packed fill are sized with `style={{ width: '<n>%' }}`. These are the **only** inline styles in the app (the style self-check enforces it).
+
+Weights are formatted by one shared helper (`src/lib/weight.ts`):
+- **metric:** grams below 1,000 g ("850 g"), kilograms with one decimal from there ("11.4 kg");
+- **imperial:** ounces below 16 oz, with one decimal ("12.3 oz"), then pounds and ounces ("3 lb 4.1 oz").
+
+### Badge (`Badge.tsx`)
+
+`inline-flex items-center rounded-full border-2 bg-card px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide`. Tones:
+- `neutral` (`border-gray-900 text-gray-900`) for **worn** and **archived**;
+- `accent` (`border-teal-deep text-teal-deep`) for **consumable**: drawn in teal, so it reads apart from rust links;
+- `warning` (`border-warning-700 text-warning-700`) for **no weight** and **due** (v1.5: gear with an overdue care task).
+
+On the admin pages (v1.1): `accent` for **admin** and a **pending** invite, `warning` for **suspended** and a **revoked** invite, `neutral` for a **used** invite.
+
+### Figures (`Figures.tsx`)
+
+A strip of labelled counts, with the weight panel's label and value styles: the admin report's totals (v1.1). It is not a panel.
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-xs font-extrabold uppercase tracking-wider text-gray-600,
+               value font-bold text-gray-900 tabular-nums
+```
+
+Prop `figures`: a list of `{ label, value }`. Weights never go in it (they are the weight panel's).
+
+### Chip (`Chip.tsx`)
+
+A filter that is switched on or off, such as a type on My gear. A row of chips sits in `flex flex-wrap gap-2`, and one of them ("All") clears the filter.
+
+```
+base:     inline-flex items-center rounded-full border-2 border-gray-900 px-3 py-1 text-sm font-semibold, the ink ring
+on:       bg-accent-600 text-cream
+off:      bg-card text-gray-900 hover:bg-gray-100
+```
+
+It is a button with `aria-pressed`. Never use a chip for navigation (that is a ButtonLink) or for an action.
+
+### Alert (`Alert.tsx`)
+
+```
+base:    rounded-lg border-2 p-3 text-sm
+info:    bg-accent-50 border-accent-100 text-accent-700
+success: bg-success-50 border-success-100 text-success-700
+warning: bg-warning-50 border-warning-100 text-warning-700
+danger:  bg-danger-50 border-danger-100 text-danger-700
+```
+
+### Empty state (`EmptyState.tsx`)
+
+`py-6 text-center`, with the title in `font-display text-lg text-gray-900` and the description in `text-sm text-gray-500 mt-1`. The action, if any, is a Button at `mt-3`. It always says what to do next ("No gear yet. Add your first item.").
+
+### Spinner (`Spinner.tsx`)
+
+One inline spinner, `h-4 w-4` in `text-gray-400`, with "Loading…" beside it in `text-sm text-gray-500`. There is no other loading pattern.
+
+### Confirm dialog (`ConfirmDialog.tsx`)
+
+```
+overlay: fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4
+panel:   w-full max-w-md bg-card border-3 border-gray-900 rounded-2xl shadow-block p-5
+title:   font-display text-xl text-gray-900
+body:    mt-2 text-sm text-gray-600
+actions: mt-4 flex justify-end gap-2: [Cancel: secondary] [Confirm]
+```
+
+Every delete confirms first and says what else is affected ("Delete Cook kit? It is used by 2 trips."). Confirm is Danger for destructive actions and Primary otherwise. Escape cancels. Never `window.confirm`.
+
+### Pager (`Pager.tsx`)
+
+Previous and next through a list, above an item's form (v1.1): "← Previous · 3 of 27 · Next →".
+
+```
+flex flex-wrap items-center gap-2 text-sm
+  [← Previous: ButtonLink ghost] [· text-gray-500] [3 of 27: text-gray-500 tabular-nums] [·] [Next →: ButtonLink ghost]
+```
+
+Previous and Next are links (so the console check can follow them). At either end that one is a disabled ghost Button instead: no wrap-around. The links keep the list's filter in the address, so paging follows the list the person came from.
+
+### Page header (`PageHeader.tsx`)
+
+The top of every signed-in page:
+
+```
+[back: optional "← Back to …" ButtonLink ghost, mb-1]
+flex flex-wrap items-center gap-2
+  [h1: flex-1 font-display text-3xl sm:text-4xl leading-tight text-accent-600] [actions: flex flex-wrap items-center gap-2]
+```
+
+Props: `title`, `back` and `actions`. The page's one Primary action goes in `actions`.
+
+### Nav (`Nav.tsx`): the Forge Outdoors header bar
+
+```
+bar:     nav bg-accent-600 border-b-4 border-gray-900; inside, flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3
+brand:   a link to /, aria-label "Forge Outdoors · Gear home", the cream ring:
+         [badge: img /forge-outdoors-badge.svg, alt "", h-12 w-12 sm:h-14 sm:w-14]
+         [wordmark "Forge Outdoors": font-script text-3xl sm:text-4xl text-cream text-shadow-block]
+         [app label "Gear": text-xs font-extrabold uppercase tracking-widest text-cream, hidden sm:inline xl:hidden 2xl:inline]
+pills:   a row: order-last w-full -m-1 p-1 flex flex-nowrap gap-2 overflow-x-auto, from xl xl:order-none xl:w-auto xl:flex-1
+         each: inline-flex items-center h-10 px-3 rounded-full border-2 border-gray-900 text-xs font-extrabold
+         uppercase tracking-wider shrink-0, the cream ring; off: bg-accent-700 text-cream hover:bg-gray-900;
+         active: bg-mustard text-gray-900
+sign out: a button at the right end (ml-auto), the Primary button's classes with the cream ring
+```
+
+Links: Gear, Kits, Trips, Locations (v1.4), Maintenance (v1.5), Logbook (v1.6), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The signed-in layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own); the person's name isn't in the bar (it is on Profile). From `xl` the brand, the pills and Sign out share one row; below `xl` the pills take a row of their own that scrolls sideways, and the page never does. The public layout renders `<Nav brandOnly />`: the brand alone, with no pills and no Sign out. A detail page also has a "← Back to …" ghost link above its title.
+
+The badge (`public/forge-outdoors-badge.svg`, the family's, from Campsites) is also the favicon, and the tab title is "Gear · Forge Outdoors".
+
+## Layout
+
+- **Every page:** the header bar, then the page container with the h1 at the top, and the page's main action (a Primary button) on the same line as the h1, at the right.
+- **Forms and settings:** single column, `max-w-md`.
+- **Field groups on a form:** fields that belong together (on the gear form: Purchase and condition, Expiry, Size and material) sit after the main fields in a `<section aria-labelledby>` with a Group heading (h3, Typography) and `space-y-3 pt-1`. A group with no fields shows no heading.
+- **Lists (gear, kits, trips):** full container width, a Table, or List rows in a flush Card.
+- **A kit or trip:** from `lg`, two columns (`lg:flex lg:items-start lg:gap-6`): the add panels, the empty state and the list on the left (`min-w-0 flex-1 space-y-4`), the weight panel on the right (`lg:order-last lg:w-80 lg:shrink-0`). Below `lg` the panel comes first and the list follows. The trip's date form sits above the columns, and the archive card below them.
+- **Phone width:** everything stacks to one column. A table scrolls inside its card, the nav pills scroll in their row, and the page body never scrolls sideways.
+
+## What not to do
+
+- No arbitrary Tailwind values (`p-[17px]`, `text-[15px]`, `bg-[#…]`). A value the scale lacks becomes a token in `@theme` and a line here.
+- No colours outside the palette, including Tailwind's defaults (`blue-500`, `red-400`), and no `bg-white`.
+- No soft shadows; only `shadow-block` and `shadow-block-sm`.
+- No Google Fonts or any other font URL: the fonts are bundled.
+- No inline style (`style={{ … }}`), except the weight panel's bar and packed widths.
+- No `text-xs` for anything a person reads as body text.
+- No rust text on sand (`gray-100`): use `accent-700` there.
+- No second component that does an existing component's job.
+~~~
+
+Create `docs/superpowers/style-task.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~md
+# Loop instructions: styling and UI consistency
+
+This keeps GearForge's UI consistent across many unattended loop passes, because "looks right" is something tests and type-checks don't catch. The worker prompt (rule 8) points every UI-touching step here.
+
+## Before touching any UI code
+
+1. Read `docs/superpowers/Design.md` if you haven't this session. It is the single source of truth for colours, spacing, type and component patterns.
+2. Check `src/components/ui/` for a component that already does what you need (Button, ButtonLink, Input, Select, Textarea, WeightInput, Checkbox, Chip, Card, Table, ListRow, GroupHeader, WeightSummary, Figures, Badge, Alert, EmptyState, Spinner, ConfirmDialog, Pager, PageHeader, Nav). If it exists, import and use it. Never write a one-off version.
+3. If the component you need is listed in `Design.md` but doesn't exist yet, create it in `src/components/ui/` exactly as `Design.md` describes, then use it.
+
+## While building
+
+- Use only the tokens, spacing scale and patterns in `Design.md`. No new hex value, no Tailwind colour outside the palette, no arbitrary value (`p-[13px]`), no shadow but the two block shadows, no font from outside the app, and no inline style but the weight panel's widths.
+- If you genuinely need a pattern `Design.md` doesn't have, do both in the **same step**: add it to `Design.md` with the same level of detail as the existing entries, and implement it in `src/components/ui/`. Never improvise inline.
+- Prefer composing existing components over new markup, even for a page that feels unique.
+
+## Self-check before ticking a UI step
+
+Run these from the worktree root. Each must print nothing:
+
+```bash
+grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'                     # arbitrary values (p-[13px], bg-[#fff]), in strings, templates or clsx()
+grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'   # colours outside the palette
+grep -rnP '\bshadow(?:-(?:sm|md|lg|xl|2xl|inner))?(?![-\w])' src/ --include='*.ts' --include='*.tsx'   # soft shadows (only the block shadows are allowed)
+grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'   # hand-rolled buttons, including a multi-line <button
+grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'  # hand-rolled checkboxes
+grep -rnE 'window\.confirm' src/                                                    # native confirm
+grep -rnE 'fonts\.(googleapis|gstatic)\.com' src/ index.html                          # fonts from Google (they are bundled with the app)
+grep -rnF 'style={{' src/ --include='*.tsx' | grep -v '^src/components/ui/WeightSummary.tsx:'   # inline styles (only the weight panel's widths)
+```
+
+Then confirm by reading the step's own files:
+- Weights, quantities and counts are right-aligned and `tabular-nums`, and are formatted only by `src/lib/weight.ts`.
+- If a shared component was added, `Design.md` was updated in the same step.
+
+If any check fails, fix it before ticking the step. Later steps tend to build on an inconsistency rather than fix it.
+
+## Definition of done for a UI step
+
+It renders and passes the gate, and also:
+- it uses only `src/components/ui/` components and `Design.md` tokens;
+- it doesn't duplicate an existing pattern with slightly different styling;
+- it looks like it belongs on the same page as every other screen built so far.
+
+## Escalation
+
+If you keep wanting to deviate from `Design.md` for the same reason, the design system is missing something. Add it to `Design.md` properly; never deviate quietly.
+~~~
+
+- [ ] **Step 3: Verify Task 21**
+
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The earlier browser checks are taken again from the plan where this task branched, with one change: the kit and trip checks find a group header by its classes, which this task changes (`bg-gray-50 border-y` becomes `bg-gray-100 border-y-2`), so the command swaps that selector and nothing else (D118). The care and details checks keep the one failure each that they have on `main` (D104).
+
+```bash
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/index.css src/main.tsx index.html public/forge-outdoors-badge.svg src/components/ui/buttonStyles.ts src/components/ui/fieldStyles.ts src/components/ui/Checkbox.tsx src/components/ui/Chip.tsx src/components/ui/Card.tsx src/components/ui/Table.tsx src/components/ui/ListRow.tsx src/components/ui/GroupHeader.tsx src/components/ui/Figures.tsx src/components/ui/Badge.tsx src/components/ui/Alert.tsx src/components/ui/EmptyState.tsx src/components/ui/ConfirmDialog.tsx src/components/ui/PageHeader.tsx docs/superpowers/Design.md docs/superpowers/style-task.md; do plan_match 21 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "20 MATCH"
+timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
+# expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+|^Result: [A-Z]+'
+# expect: two lines: "Files=32, Tests=753", then "Result: PASS"   (the same suite as on main: v1.8 changes no database file)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/ forge/ src/lib/ src/auth/ src/App.tsx package.json package-lock.json CONTEXT.md README.md && echo DATABASE DATA ACCESS AND PACKAGES UNCHANGED
+# expect: DATABASE DATA ACCESS AND PACKAGES UNCHANGED   (no migration, test, seed, query, route or package changes; the gate's generated types are byte-identical)
+{ grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\bshadow(?:-(?:sm|md|lg|xl|2xl|inner))?(?![-\w])' src/ --include='*.ts' --include='*.tsx'
+  grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'window\.confirm' src/
+  grep -rnE 'fonts\.(googleapis|gstatic)\.com' src/ index.html
+  grep -rnF 'style={{' src/ --include='*.tsx' | grep -v '^src/components/ui/WeightSummary.tsx:'; } ; echo "style self-check done"
+# expect: only the line "style self-check done"   (the eight greps from docs/superpowers/style-task.md print nothing)
+printf '%s\n' "const a = 'p-[13px]';" "const b = 'bg-blue-500';" "const c = 'shadow-md';" 'const d = <button type="button">x</button>;' 'const e = <input type="checkbox" />;' "window.confirm('x');" "const f = 'fonts.googleapis.com/css2';" 'const g = <div style={{ width: 1 }} />;' > src/zz-style-selftest.tsx; hits=$({ grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\bshadow(?:-(?:sm|md|lg|xl|2xl|inner))?(?![-\w])' src/ --include='*.ts' --include='*.tsx'
+  grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'window\.confirm' src/
+  grep -rnE 'fonts\.(googleapis|gstatic)\.com' src/ index.html
+  grep -rnF 'style={{' src/ --include='*.tsx' | grep -v '^src/components/ui/WeightSummary.tsx:'; } | cut -d: -f1,2 | sort -t: -k2,2n | tr '\n' ' ' | sed 's/ $//'); rm -f src/zz-style-selftest.tsx; echo "style self-test: $hits"
+# expect: only the line "style self-test: src/zz-style-selftest.tsx:1 src/zz-style-selftest.tsx:2 src/zz-style-selftest.tsx:3 src/zz-style-selftest.tsx:4 src/zz-style-selftest.tsx:5 src/zz-style-selftest.tsx:6 src/zz-style-selftest.tsx:7 src/zz-style-selftest.tsx:8"   (each of the eight greps catches its own planted line and nothing else, then the file is gone)
+grep -c '@source' src/index.css; echo "utility list exit $?"
+# expect: two lines: 0, then "utility list exit 1"   (Step 2's index.css dropped Step 1's list)
+mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done
+# expect: fourteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks; the kit and trip checks tick, untick, add and remove through the restyled Checkbox, Button and List row)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos')"
+# expect: 0,0,0,0,0   (the seed has no care tasks, events or photos, and the checks delete what they add, files included)
+grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
+# expect: only the line "private-details grep exit 1"
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
+grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
+# expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
+grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
+# expect: only the line "UI words grep exit 1"   (pages use CONTEXT.md's words; data access lives in src/lib/ and src/auth/)
+grep -rnE 'service_role|auth\.admin' src/ --exclude=database.types.ts; echo "service-role grep exit $?"
+# expect: only the line "service-role grep exit 1"   (Global Constraints 18)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+# expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/index.css -e src/main.tsx -e index.html -e public/forge-outdoors-badge.svg -e src/components/ui/buttonStyles.ts -e src/components/ui/fieldStyles.ts -e src/components/ui/Checkbox.tsx -e src/components/ui/Chip.tsx -e src/components/ui/Card.tsx -e src/components/ui/Table.tsx -e src/components/ui/ListRow.tsx -e src/components/ui/GroupHeader.tsx -e src/components/ui/Figures.tsx -e src/components/ui/Badge.tsx -e src/components/ui/Alert.tsx -e src/components/ui/EmptyState.tsx -e src/components/ui/ConfirmDialog.tsx -e src/components/ui/PageHeader.tsx -e docs/superpowers/Design.md -e docs/superpowers/style-task.md; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
+```
+
+- [ ] **Step 4: Commit Task 21**
+
+Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
+
+```bash
+git add src/index.css src/main.tsx index.html public/forge-outdoors-badge.svg src/components/ui docs/superpowers/Design.md docs/superpowers/style-task.md ralphloop/task.md
+git commit -m "Task 21: The Forge Outdoors look: tokens, fonts and the shared components"
+```
+
+**QC (for Shawn, in the browser):**
+- Every page is paper-coloured with ink text, and the titles are in the slab font in rust.
+- Buttons are pills: the main one mustard with a hard shadow that presses in, the others outlined.
+- My gear's table sits in a card with a dark header row and dashed lines between rows; sorting still works from the header.
+- On a trip, ticking a row draws a rust box with a cream tick.
+
+---
+
+## Task 22: The Forge Outdoors look: the header bar, the weight panel, the kit and trip pages, and the name
+
+The second half (spec 2026-12-13, sections 5 and 6): Nav becomes the Forge Outdoors header bar (the badge and the wordmark on a rust bar, pill links, Sign out as a mustard pill; the brand alone on the public pages; the person's name leaves the bar), WeightSummary becomes the weight panel (the total on a rust band, a base / worn / consumables bar, and on a trip how much is packed), the kit and trip pages put the panel beside the list from `lg` in a flush Card, and the app is called **Gear** wherever a person sees its name (Shawn, naming). Front end only, like Task 21: no migration, test, seed, query, route or package change.
+
+**Files:** Replace `src/components/ui/Nav.tsx`, `src/components/ui/WeightSummary.tsx`, `src/components/auth/RequireAuth.tsx`, `src/components/PublicLayout.tsx`, `src/pages/trips/TripDetailPage.tsx`, `src/pages/kits/KitDetailPage.tsx`, `index.html` (the title), and, for the name only, `src/pages/HomePage.tsx`, `src/pages/SetupPage.tsx`, `src/pages/SignUpPage.tsx`, `src/pages/admin/AdminPage.tsx` and `src/pages/admin/AdminUsersPage.tsx`.
+
+**Interfaces:** Consumes: everything Task 21 produces (the tokens, `Card`'s `flush`, the restyled components); `formatWeight` (weight.ts); `ListWeight` (lists.ts: `totalG`, `baseG`, `wornG`, `consumableG`, `unweighedCount`); `groupRows` and the rows' `checkedAt` (unchanged). Produces: `Nav` props `isAdmin?`, `onSignOut?` and the new `brandOnly?: boolean` (the `displayName` prop is gone); `WeightSummary` props `weight`, `unit` and the new optional `packed?: Packed`, with `export type Packed = { ticked: number; total: number }`.
+
+- [ ] **Step 1: The header bar, the weight panel and the two layouts**
+
+Nav keeps its links, their order and targets, and the admin rule; Sign out stays a button. The weight panel keeps the text the earlier kit and trip checks read: the "Total" label's grandparent holds exactly the total, the three figures and the no-weight line, and Packed sits outside it (D117). Its bar and packed widths are the app's only inline styles (Design.md). The pages don't use `packed` until Step 2.
+
+Create `src/components/ui/Nav.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { Link, NavLink } from 'react-router';
+
+const LINKS = [
+  { to: '/gear', label: 'Gear' },
+  { to: '/kits', label: 'Kits' },
+  { to: '/trips', label: 'Trips' },
+  { to: '/locations', label: 'Locations' },
+  { to: '/maintenance', label: 'Maintenance' },
+  { to: '/logbook', label: 'Logbook' },
+  { to: '/profile', label: 'Profile' },
+];
+
+// On the rust bar a focus ring is cream, offset by the bar's own colour.
+const CREAM_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-accent-600';
+const PILL = `inline-flex items-center h-10 px-3 rounded-full border-2 border-gray-900 text-xs font-extrabold uppercase tracking-wider shrink-0 ${CREAM_RING}`;
+
+function pillClass({ isActive }: { isActive: boolean }): string {
+  return `${PILL} ${isActive ? 'bg-mustard text-gray-900' : 'bg-accent-700 text-cream hover:bg-gray-900'}`;
+}
+
+type NavProps = {
+  isAdmin?: boolean;
+  onSignOut?: () => void;
+  brandOnly?: boolean;
+};
+
+// The Forge Outdoors header bar (Design.md: Nav). The signed-in layout renders
+// it once for every signed-in page, with the pill links (app admins also get
+// Admin) and Sign out; the public layout renders it brandOnly. From xl the
+// brand, pills and Sign out share one row; below xl the pills take a row of
+// their own that scrolls sideways.
+export default function Nav({ isAdmin = false, onSignOut, brandOnly = false }: NavProps) {
+  const links = isAdmin ? [...LINKS, { to: '/admin', label: 'Admin' }] : LINKS;
+  return (
+    <nav className="bg-accent-600 border-b-4 border-gray-900">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
+        <Link to="/" aria-label="Forge Outdoors · Gear home" className={`inline-flex items-center gap-3 rounded-full ${CREAM_RING}`}>
+          <img src="/forge-outdoors-badge.svg" alt="" className="h-12 w-12 sm:h-14 sm:w-14" />
+          <span className="font-script text-3xl sm:text-4xl text-cream text-shadow-block">Forge Outdoors</span>
+          <span className="hidden sm:inline xl:hidden 2xl:inline text-xs font-extrabold uppercase tracking-widest text-cream">Gear</span>
+        </Link>
+        {!brandOnly && (
+          <>
+            <div className="order-last w-full -m-1 p-1 flex flex-nowrap gap-2 overflow-x-auto xl:order-none xl:w-auto xl:flex-1">
+              {links.map((l) => (
+                <NavLink key={l.to} to={l.to} className={pillClass}>
+                  {l.label}
+                </NavLink>
+              ))}
+            </div>
+            {onSignOut && (
+              <button
+                type="button"
+                onClick={onSignOut}
+                className={`ml-auto inline-flex items-center rounded-full border-2 border-gray-900 bg-mustard px-4 py-2 text-sm font-bold text-gray-900 shadow-block-sm hover:bg-mustard-dark active:translate-x-px active:translate-y-px active:shadow-none ${CREAM_RING}`}
+              >
+                Sign out
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </nav>
+  );
+}
+~~~
+
+Create `src/components/ui/WeightSummary.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import type { WeightUnit } from '../../auth/account.ts';
+import type { ListWeight } from '../../lib/lists.ts';
+import { formatWeight } from '../../lib/weight.ts';
+
+// How much of a trip is ticked: rows with a tick, of all its rows.
+export type Packed = { ticked: number; total: number };
+
+const PARTS = [
+  { label: 'Base', grams: (w: ListWeight) => w.baseG, fill: 'bg-accent-600' },
+  { label: 'Worn', grams: (w: ListWeight) => w.wornG, fill: 'bg-gray-900' },
+  { label: 'Consumables', grams: (w: ListWeight) => w.consumableG, fill: 'bg-teal-deep' },
+];
+
+// A share of a whole as a CSS width. These widths are the only inline styles
+// in the app (Design.md: Weight panel).
+function share(part: number, whole: number): string {
+  return `${(part / whole) * 100}%`;
+}
+
+// The weight panel beside a kit's or trip's list (Design.md: Weight panel):
+// the total on a rust band, a bar and figures for base, worn and
+// consumables, the no-weight warning, and on a trip how much is packed.
+export default function WeightSummary({ weight, unit, packed }: { weight: ListWeight; unit: WeightUnit; packed?: Packed }) {
+  return (
+    <div className="bg-card border-3 border-gray-900 rounded-xl shadow-block overflow-hidden">
+      <div>
+        <div className="bg-accent-600 border-b-3 border-gray-900 px-4 py-3">
+          <span className="block text-xs font-extrabold uppercase tracking-widest text-cream">Total</span>{' '}
+          <span className="block font-display text-2xl lg:text-3xl text-cream text-shadow-block tabular-nums">
+            {formatWeight(weight.totalG, unit)}
+          </span>
+        </div>
+        <div className="p-4 space-y-3">
+          {weight.totalG > 0 && (
+            <div aria-hidden="true" className="flex h-3 rounded-full border-2 border-gray-900 overflow-hidden">
+              {PARTS.filter((p) => p.grams(weight) > 0).map((p) => (
+                <div key={p.label} className={p.fill} style={{ width: share(p.grams(weight), weight.totalG) }} />
+              ))}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-x-4 gap-y-1 lg:flex-col">
+            {PARTS.map((p) => (
+              <span key={p.label} className="flex items-center gap-2 lg:justify-between">
+                <span className="inline-flex items-center gap-2">
+                  <span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-sm border-2 border-gray-900 ${p.fill}`} />
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-gray-600">{p.label}</span>
+                </span>{' '}
+                <span className="font-bold text-gray-900 tabular-nums">{formatWeight(p.grams(weight), unit)}</span>
+              </span>
+            ))}
+          </div>
+          {weight.unweighedCount > 0 && (
+            <p className="border-t-2 border-dashed border-gray-900 pt-3 text-sm font-semibold text-warning-700">
+              {weight.unweighedCount === 1 ? '1 item has no weight' : `${weight.unweighedCount} items have no weight`}
+            </p>
+          )}
+        </div>
+      </div>
+      {packed && packed.total > 0 && (
+        <div className="px-4 pb-4">
+          <div className="border-t-2 border-dashed border-gray-900 pt-3 space-y-2">
+            <p className="flex items-center justify-between text-sm">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-gray-600">Packed</span>
+              <span className="font-bold text-gray-900 tabular-nums">
+                {packed.ticked} of {packed.total}
+              </span>
+            </p>
+            <div aria-hidden="true" className="h-2.5 rounded-full border-2 border-gray-900 bg-cream overflow-hidden">
+              <div className="h-full bg-mustard" style={{ width: share(packed.ticked, packed.total) }} />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `src/components/auth/RequireAuth.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
+import { AccountContext, loadAccount, type Account, type AccountContextValue } from '../../auth/account.ts';
+import { signOut, useSession } from '../../auth/session.tsx';
+import Alert from '../ui/Alert.tsx';
+import Button from '../ui/Button.tsx';
+import Nav from '../ui/Nav.tsx';
+import PageHeader from '../ui/PageHeader.tsx';
+import Spinner from '../ui/Spinner.tsx';
+
+type Loaded = { userId: string; account: Account | null; error: string | null };
+
+function Page({ children }: { children: ReactNode }) {
+  return <main className="max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-8">{children}</main>;
+}
+
+// The signed-in layout. Nothing below it renders until the session and the
+// account are known. It owns Nav for every signed-in page (a MyGear lesson),
+// and sends anyone who hasn't finished first-time setup to /setup. A
+// suspended person sees only the paused message, on every page. The account
+// is loaded again on every move to another page (keeping the page shown
+// meanwhile), so a suspension takes effect without a reload.
+export default function RequireAuth() {
+  const session = useSession();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const userId = session?.user.id ?? null;
+  const email = session?.user.email ?? '';
+  const pathname = location.pathname;
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    loadAccount(userId, email).then(
+      (account) => {
+        if (active) setLoaded({ userId, account, error: null });
+      },
+      (err: unknown) => {
+        if (active) setLoaded({ userId, account: null, error: err instanceof Error ? err.message : String(err) });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [userId, email, pathname]);
+
+  const refresh = useCallback(async () => {
+    if (!userId) return;
+    const account = await loadAccount(userId, email);
+    setLoaded({ userId, account, error: null });
+  }, [userId, email]);
+
+  const value = useMemo<AccountContextValue | null>(
+    () => (loaded?.account ? { ...loaded.account, refresh } : null),
+    [loaded, refresh],
+  );
+
+  async function handleSignOut() {
+    await signOut();
+    navigate('/sign-in', { replace: true });
+  }
+
+  if (session === undefined) {
+    return (
+      <Page>
+        <Spinner />
+      </Page>
+    );
+  }
+  if (session === null) return <Navigate to="/sign-in" replace />;
+  if (!loaded || loaded.userId !== session.user.id) {
+    return (
+      <Page>
+        <Spinner />
+      </Page>
+    );
+  }
+  if (loaded.error || !value) {
+    return (
+      <Page>
+        <Alert tone="danger">Your account couldn't be loaded: {loaded.error}</Alert>
+      </Page>
+    );
+  }
+
+  if (value.isSuspended) {
+    return (
+      <Page>
+        <div className="max-w-md space-y-4">
+          <PageHeader title="Access paused" />
+          <Alert tone="warning">Your access to Gear is paused. Your gear, kits and trips are kept.</Alert>
+          <Button variant="secondary" onClick={() => void handleSignOut()}>
+            Sign out
+          </Button>
+        </div>
+      </Page>
+    );
+  }
+
+  const onSetup = location.pathname === '/setup';
+  if (!value.isSetUp && !onSetup) return <Navigate to="/setup" replace />;
+  if (value.isSetUp && onSetup) return <Navigate to="/" replace />;
+
+  return (
+    <AccountContext.Provider value={value}>
+      <Nav isAdmin={value.isAdmin} onSignOut={handleSignOut} />
+      <Page>
+        <Outlet />
+      </Page>
+    </AccountContext.Provider>
+  );
+}
+~~~
+
+Create `src/components/PublicLayout.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { Outlet } from 'react-router';
+import Nav from './ui/Nav.tsx';
+
+// Pages for people who aren't signed in: home, sign in, create account. The
+// header bar shows the brand only.
+export default function PublicLayout() {
+  return (
+    <>
+      <Nav brandOnly />
+      <main className="max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-8">
+        <Outlet />
+      </main>
+    </>
+  );
+}
+~~~
+
+- [ ] **Step 2: The kit and trip pages, the title and the name**
+
+Both pages put the weight panel and the list in two columns from `lg` (the panel first below `lg`), and the list in `Card flush`, each group a header and then one container of rows with dashed dividers; a kit link on a sand header is `text-accent-700`. The trip gives the panel `packed`: its ticked rows of all its rows, from the same rows the group counts use. The tab title becomes "Gear · Forge Outdoors", and every "GearForge" a person can read becomes "Gear"; comments keep "GearForge".
+
+Create `src/pages/trips/TripDetailPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { Fragment, useCallback, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { useAccount } from '../../auth/account.ts';
+import AddItemPanel from '../../components/lists/AddItemPanel.tsx';
+import AddKitPanel from '../../components/lists/AddKitPanel.tsx';
+import EntryBadges from '../../components/lists/EntryBadges.tsx';
+import EntryEditor from '../../components/lists/EntryEditor.tsx';
+import TripDatesForm from '../../components/lists/TripDatesForm.tsx';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import GroupHeader from '../../components/ui/GroupHeader.tsx';
+import ListRow from '../../components/ui/ListRow.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import WeightSummary from '../../components/ui/WeightSummary.tsx';
+import { formatDateRange } from '../../lib/dates.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { loadItems } from '../../lib/items.ts';
+import {
+  addEntry,
+  addKit,
+  deleteList,
+  groupRows,
+  loadList,
+  loadListRefs,
+  removeEntry,
+  removeKit,
+  setListArchived,
+  updateEntry,
+} from '../../lib/lists.ts';
+import { loadTripDates, saveTripDates, setTicked, tickRows } from '../../lib/trips.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatWeight } from '../../lib/weight.ts';
+
+const BACK = (
+  <ButtonLink to="/trips" variant="ghost">
+    ← Back to trips
+  </ButtonLink>
+);
+
+// A trip: its kits (linked) and trip-only items, ticked off one at a time or a
+// kit's heading at once, with the weight panel beside the list (above it on a
+// phone).
+export default function TripDetailPage() {
+  const { tripId } = useParams();
+  const id = Number(tripId);
+  const { weightUnit } = useAccount();
+  const navigate = useNavigate();
+  const load = useCallback(async () => {
+    if (!Number.isInteger(id)) return null;
+    const [detail, items, kits, dates] = await Promise.all([
+      loadList(id, 'trip'),
+      loadItems(),
+      loadListRefs('kit'),
+      loadTripDates([id]),
+    ]);
+    return detail ? { detail, items, kits, dates: dates.get(id) ?? { start: null, end: null } } : null;
+  }, [id]);
+  const { state, reload } = useLoad(load);
+  const [panel, setPanel] = useState<'item' | 'kit' | 'dates' | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status === 'error') return <Alert tone="danger">This trip couldn't be loaded: {state.error}</Alert>;
+  if (!state.data) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Trip not found" back={BACK} />
+        <EmptyState title="There's no such trip in your lists." description="Go back to your trips and pick one from there." />
+      </div>
+    );
+  }
+
+  const { detail, items, kits, dates } = state.data;
+  const ownIds = new Set(detail.rows.filter((r) => r.viaId === detail.id).map((r) => r.itemId));
+  const childIds = new Set(detail.childKits.map((k) => k.id));
+  const addableItems = items.filter((i) => i.isActive && !ownIds.has(i.id));
+  // "+ Kit" offers only kits: a trip never sits inside another list.
+  const addableKits = kits.filter((k) => k.isActive && !childIds.has(k.id));
+  const groups = groupRows(detail, 'Trip only', false);
+  const allRows = groups.flatMap((g) => g.rows);
+  const packed = { ticked: allRows.filter((r) => r.checkedAt !== null).length, total: allRows.length };
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      await reload();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title={detail.name}
+        back={BACK}
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => setPanel(panel === 'kit' ? null : 'kit')}>
+              + Kit
+            </Button>
+            <Button variant="primary" onClick={() => setPanel(panel === 'item' ? null : 'item')}>
+              + Item
+            </Button>
+          </>
+        }
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-gray-500">{formatDateRange(dates.start, dates.end)}</span>
+        <Button variant="ghost" onClick={() => setPanel(panel === 'dates' ? null : 'dates')}>
+          {dates.start || dates.end ? 'Edit dates' : 'Set dates'}
+        </Button>
+      </div>
+      {!detail.isActive && <Alert tone="info">This trip is archived: it is hidden from your trips list.</Alert>}
+      {error && <Alert tone="danger">{error}</Alert>}
+      {panel === 'dates' && (
+        <Card>
+          <TripDatesForm
+            initial={dates}
+            submitLabel="Save dates"
+            busy={busy}
+            onCancel={() => setPanel(null)}
+            onSave={(next) =>
+              void run(async () => {
+                await saveTripDates(detail.id, next, dates);
+                setPanel(null);
+              })
+            }
+          />
+        </Card>
+      )}
+      <div className="space-y-4 lg:flex lg:items-start lg:gap-6 lg:space-y-0">
+        <div className="lg:order-last lg:w-80 lg:shrink-0">
+          <WeightSummary weight={detail.weight} unit={weightUnit} packed={packed} />
+        </div>
+        <div className="min-w-0 flex-1 space-y-4">
+          {panel === 'item' && (
+            <AddItemPanel
+              items={addableItems}
+              busy={busy}
+              help="If the item is also in one of this trip's kits, this entry replaces the kit's on this trip only."
+              onCancel={() => setPanel(null)}
+              onAdd={(itemId, quantity, isWorn) =>
+                void run(async () => {
+                  await addEntry(detail.id, itemId, quantity, isWorn);
+                  setPanel(null);
+                })
+              }
+            />
+          )}
+          {panel === 'kit' && (
+            <AddKitPanel
+              kits={addableKits}
+              busy={busy}
+              onCancel={() => setPanel(null)}
+              onAdd={(kitId) =>
+                void run(async () => {
+                  await addKit(detail.id, kitId);
+                  setPanel(null);
+                })
+              }
+            />
+          )}
+          {groups.length === 0 ? (
+            <EmptyState title="Nothing on this trip yet." description="Add a kit, or a trip-only item, with the buttons above." />
+          ) : (
+            <Card flush>
+              {groups.map((group) => {
+                const unticked = group.rows.filter((r) => r.checkedAt === null).map((r) => r.itemId);
+                const ticked = group.rows.length - unticked.length;
+                return (
+                  <Fragment key={group.viaId}>
+                    <GroupHeader
+                      title={
+                        group.isOwn ? (
+                          group.title
+                        ) : (
+                          <span className="inline-flex flex-wrap items-center gap-2">
+                            <Link to={`/kits/${group.viaId}`} className="text-accent-700 hover:text-gray-900 hover:underline">
+                              {group.title}
+                            </Link>
+                            {detail.childKits.some((k) => k.id === group.viaId && !k.isActive) && <Badge tone="neutral">archived</Badge>}
+                          </span>
+                        )
+                      }
+                      count={`${ticked}/${group.rows.length}`}
+                      actions={
+                        <>
+                          {group.rows.length > 0 && (
+                            <Button variant="ghost" disabled={busy || unticked.length === 0} onClick={() => void run(() => tickRows(detail.id, unticked))}>
+                              Tick all
+                            </Button>
+                          )}
+                          {group.isDirectKit && (
+                            <Button variant="ghost" disabled={busy} onClick={() => void run(() => removeKit(detail.id, group.viaId))}>
+                              Remove
+                            </Button>
+                          )}
+                        </>
+                      }
+                    />
+                    {group.rows.length === 0 && <p className="px-4 py-2 text-sm text-gray-500">No gear in this kit yet.</p>}
+                    <div className="divide-y divide-dashed divide-gray-300">
+                      {group.rows.map((row) => (
+                        <Fragment key={row.itemId}>
+                          <ListRow
+                            checkbox={
+                              <Checkbox
+                                label=""
+                                aria-label={`Ticked: ${row.itemName}`}
+                                checked={row.checkedAt !== null}
+                                disabled={busy}
+                                onChange={(e) => void run(() => setTicked(detail.id, row.itemId, e.target.checked))}
+                              />
+                            }
+                            name={row.itemName}
+                            quantity={row.quantity}
+                            weight={formatWeight(row.lineWeightG, weightUnit)}
+                            badges={<EntryBadges row={row} />}
+                            action={
+                              group.isOwn && (
+                                <Button variant="ghost" onClick={() => setEditing(editing === row.itemId ? null : row.itemId)}>
+                                  Edit
+                                </Button>
+                              )
+                            }
+                          />
+                          {group.isOwn && editing === row.itemId && (
+                            <EntryEditor
+                              initialQuantity={row.quantity}
+                              initialWorn={row.isWorn}
+                              busy={busy}
+                              onCancel={() => setEditing(null)}
+                              onSave={(quantity, isWorn) =>
+                                void run(async () => {
+                                  await updateEntry(detail.id, row, quantity, isWorn);
+                                  setEditing(null);
+                                })
+                              }
+                              onRemove={() =>
+                                void run(async () => {
+                                  await removeEntry(detail.id, row.itemId);
+                                  setEditing(null);
+                                })
+                              }
+                            />
+                          )}
+                        </Fragment>
+                      ))}
+                    </div>
+                  </Fragment>
+                );
+              })}
+            </Card>
+          )}
+        </div>
+      </div>
+      <Card>
+        <div className="space-y-3">
+          <p className="text-sm text-gray-500">
+            {detail.isActive
+              ? 'Archiving hides the trip from your trips list. Its kits, gear and ticks are kept.'
+              : 'Unarchive the trip to show it in your trips list again.'}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" disabled={busy} onClick={() => void run(() => setListArchived(detail.id, detail.isActive))}>
+              {detail.isActive ? 'Archive trip' : 'Unarchive trip'}
+            </Button>
+            <Button variant="danger" disabled={busy} onClick={() => setConfirming(true)}>
+              Delete trip
+            </Button>
+          </div>
+        </div>
+      </Card>
+      <ConfirmDialog
+        open={confirming}
+        title={`Delete ${detail.name}?`}
+        confirmLabel="Delete trip"
+        busy={busy}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => {
+          setBusy(true);
+          deleteList(detail.id).then(
+            () => navigate('/trips', { replace: true }),
+            (err: unknown) => {
+              setConfirming(false);
+              setBusy(false);
+              setError(errorMessage(err));
+            },
+          );
+        }}
+      >
+        Its ticks and trip-only entries go with it. Its kits and gear are kept. This can’t be undone.
+      </ConfirmDialog>
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/kits/KitDetailPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { Fragment, useCallback, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { useAccount } from '../../auth/account.ts';
+import AddItemPanel from '../../components/lists/AddItemPanel.tsx';
+import AddKitPanel from '../../components/lists/AddKitPanel.tsx';
+import EntryBadges from '../../components/lists/EntryBadges.tsx';
+import EntryEditor from '../../components/lists/EntryEditor.tsx';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import GroupHeader from '../../components/ui/GroupHeader.tsx';
+import ListRow from '../../components/ui/ListRow.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import WeightSummary from '../../components/ui/WeightSummary.tsx';
+import { errorCode, errorMessage } from '../../lib/errors.ts';
+import { loadItems } from '../../lib/items.ts';
+import {
+  addEntry,
+  addKit,
+  countKitUses,
+  deleteList,
+  groupRows,
+  loadList,
+  loadListRefs,
+  removeEntry,
+  removeKit,
+  setListArchived,
+  updateEntry,
+} from '../../lib/lists.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatWeight } from '../../lib/weight.ts';
+
+const BACK = (
+  <ButtonLink to="/kits" variant="ghost">
+    ← Back to kits
+  </ButtonLink>
+);
+
+// A kit: the same layout as a trip (the weight panel beside the list), without
+// ticking. Its own entries can be edited here; a nested kit's entries are
+// edited on that kit's page.
+export default function KitDetailPage() {
+  const { kitId } = useParams();
+  const id = Number(kitId);
+  const { weightUnit } = useAccount();
+  const navigate = useNavigate();
+  const load = useCallback(async () => {
+    if (!Number.isInteger(id)) return null;
+    const [detail, items, kits] = await Promise.all([loadList(id, 'kit'), loadItems(), loadListRefs('kit')]);
+    return detail ? { detail, items, kits } : null;
+  }, [id]);
+  const { state, reload } = useLoad(load);
+  const [panel, setPanel] = useState<'item' | 'kit' | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<number | null>(null);
+
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status === 'error') return <Alert tone="danger">This kit couldn't be loaded: {state.error}</Alert>;
+  if (!state.data) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Kit not found" back={BACK} />
+        <EmptyState title="There's no such kit in your lists." description="Go back to your kits and pick one from there." />
+      </div>
+    );
+  }
+
+  const { detail, items, kits } = state.data;
+  const ownIds = new Set(detail.rows.filter((r) => r.viaId === detail.id).map((r) => r.itemId));
+  const childIds = new Set(detail.childKits.map((k) => k.id));
+  const addableItems = items.filter((i) => i.isActive && !ownIds.has(i.id));
+  const addableKits = kits.filter((k) => k.isActive && k.id !== detail.id && !childIds.has(k.id));
+  const groups = groupRows(detail, detail.name, true);
+
+  async function run(action: () => Promise<void>, kitError?: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      await reload();
+    } catch (err) {
+      setError(kitError && errorCode(err) === '23514' ? kitError : errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title={detail.name}
+        back={BACK}
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => setPanel(panel === 'kit' ? null : 'kit')}>
+              + Kit
+            </Button>
+            <Button variant="primary" onClick={() => setPanel(panel === 'item' ? null : 'item')}>
+              + Item
+            </Button>
+          </>
+        }
+      />
+      {!detail.isActive && <Alert tone="info">This kit is archived: it is hidden, and drops out of every trip that uses it.</Alert>}
+      {error && <Alert tone="danger">{error}</Alert>}
+      <div className="space-y-4 lg:flex lg:items-start lg:gap-6 lg:space-y-0">
+        <div className="lg:order-last lg:w-80 lg:shrink-0">
+          <WeightSummary weight={detail.weight} unit={weightUnit} />
+        </div>
+        <div className="min-w-0 flex-1 space-y-4">
+          {panel === 'item' && (
+            <AddItemPanel
+              items={addableItems}
+              busy={busy}
+              onCancel={() => setPanel(null)}
+              onAdd={(itemId, quantity, isWorn) =>
+                void run(async () => {
+                  await addEntry(detail.id, itemId, quantity, isWorn);
+                  setPanel(null);
+                })
+              }
+            />
+          )}
+          {panel === 'kit' && (
+            <AddKitPanel
+              kits={addableKits}
+              busy={busy}
+              onCancel={() => setPanel(null)}
+              onAdd={(kitIdToAdd) =>
+                void run(async () => {
+                  await addKit(detail.id, kitIdToAdd);
+                  setPanel(null);
+                }, 'That kit already holds this one, so it can’t also go inside it.')
+              }
+            />
+          )}
+          {groups.length === 0 ? (
+            <EmptyState title="This kit is empty." description="Add an item or another kit with the buttons above." />
+          ) : (
+            <Card flush>
+              {groups.map((group) => (
+                <Fragment key={group.viaId}>
+                  <GroupHeader
+                    title={
+                      group.isOwn ? (
+                        group.title
+                      ) : (
+                        <span className="inline-flex flex-wrap items-center gap-2">
+                          <Link to={`/kits/${group.viaId}`} className="text-accent-700 hover:text-gray-900 hover:underline">
+                            {group.title}
+                          </Link>
+                          {detail.childKits.some((k) => k.id === group.viaId && !k.isActive) && <Badge tone="neutral">archived</Badge>}
+                        </span>
+                      )
+                    }
+                    actions={
+                      group.isDirectKit && (
+                        <Button variant="ghost" disabled={busy} onClick={() => void run(() => removeKit(detail.id, group.viaId))}>
+                          Remove
+                        </Button>
+                      )
+                    }
+                  />
+                  {group.rows.length === 0 && <p className="px-4 py-2 text-sm text-gray-500">No gear in this kit yet.</p>}
+                  <div className="divide-y divide-dashed divide-gray-300">
+                    {group.rows.map((row) => (
+                      <Fragment key={row.itemId}>
+                        <ListRow
+                          name={row.itemName}
+                          quantity={row.quantity}
+                          weight={formatWeight(row.lineWeightG, weightUnit)}
+                          badges={<EntryBadges row={row} />}
+                          action={
+                            group.isOwn && (
+                              <Button variant="ghost" onClick={() => setEditing(editing === row.itemId ? null : row.itemId)}>
+                                Edit
+                              </Button>
+                            )
+                          }
+                        />
+                        {group.isOwn && editing === row.itemId && (
+                          <EntryEditor
+                            initialQuantity={row.quantity}
+                            initialWorn={row.isWorn}
+                            busy={busy}
+                            onCancel={() => setEditing(null)}
+                            onSave={(quantity, isWorn) =>
+                              void run(async () => {
+                                await updateEntry(detail.id, row, quantity, isWorn);
+                                setEditing(null);
+                              })
+                            }
+                            onRemove={() =>
+                              void run(async () => {
+                                await removeEntry(detail.id, row.itemId);
+                                setEditing(null);
+                              })
+                            }
+                          />
+                        )}
+                      </Fragment>
+                    ))}
+                  </div>
+                </Fragment>
+              ))}
+            </Card>
+          )}
+        </div>
+      </div>
+      <Card>
+        <div className="space-y-3">
+          <p className="text-sm text-gray-500">
+            {detail.isActive
+              ? 'Archiving keeps the kit but hides it, and it drops out of every trip, past trips included.'
+              : 'Unarchive the kit to bring it back on every trip that uses it.'}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" disabled={busy} onClick={() => void run(() => setListArchived(detail.id, detail.isActive))}>
+              {detail.isActive ? 'Archive kit' : 'Unarchive kit'}
+            </Button>
+            <Button
+              variant="danger"
+              disabled={busy}
+              onClick={() => void countKitUses(detail.id).then(setConfirming, (err: unknown) => setError(errorMessage(err)))}
+            >
+              Delete kit
+            </Button>
+          </div>
+        </div>
+      </Card>
+      <ConfirmDialog
+        open={confirming !== null}
+        title={`Delete ${detail.name}?`}
+        confirmLabel="Delete kit"
+        busy={busy}
+        onCancel={() => setConfirming(null)}
+        onConfirm={() => {
+          setBusy(true);
+          deleteList(detail.id).then(
+            () => navigate('/kits', { replace: true }),
+            (err: unknown) => {
+              setConfirming(null);
+              setBusy(false);
+              setError(errorMessage(err));
+            },
+          );
+        }}
+      >
+        {confirming === 0
+          ? 'No trip or kit uses it.'
+          : `It is used by ${confirming} ${confirming === 1 ? 'trip or kit' : 'trips and kits'}, and will be removed from ${
+              confirming === 1 ? 'it' : 'them'
+            }.`}{' '}
+        Its gear is kept. This can’t be undone.
+      </ConfirmDialog>
+    </div>
+  );
+}
+~~~
+
+Create `index.html` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/forge-outdoors-badge.svg" />
+    <title>Gear · Forge Outdoors</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+~~~
+
+Create `src/pages/HomePage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { Navigate } from 'react-router';
+import { useSession } from '../auth/session.tsx';
+import ButtonLink from '../components/ui/ButtonLink.tsx';
+import PageHeader from '../components/ui/PageHeader.tsx';
+import Spinner from '../components/ui/Spinner.tsx';
+
+export default function HomePage() {
+  const session = useSession();
+  if (session === undefined) return <Spinner />;
+  // Signed in: My gear is the starting page.
+  if (session) return <Navigate to="/gear" replace />;
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Gear" />
+      <p className="text-sm text-gray-700">
+        A private, text-first gear list and trip packing planner. Keep your gear, group it into kits, and plan trips from
+        those kits, with weights you can trust.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <ButtonLink to="/sign-in" variant="primary">
+          Sign in
+        </ButtonLink>
+        <ButtonLink to="/sign-up" variant="secondary">
+          Create account
+        </ButtonLink>
+      </div>
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/SetupPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
+import { setUpAccount, useAccount } from '../auth/account.ts';
+import { forgetInvite, inviteCode, rememberedInvite } from '../auth/invite.ts';
+import AccountForm from '../components/account/AccountForm.tsx';
+import Alert from '../components/ui/Alert.tsx';
+import Card from '../components/ui/Card.tsx';
+import PageHeader from '../components/ui/PageHeader.tsx';
+import { errorCode } from '../lib/errors.ts';
+
+// First-time setup, shown once: RequireAuth sends people here until their
+// settings row exists (and has already run forge.ensure_profile()). During
+// the beta it needs the invite code from the link (in the address, or kept
+// in this browser when the link was opened), unless the person is an app
+// admin (who never uses one up); gear.redeem_invite() checks it again on the
+// server.
+export default function SetupPage() {
+  const account = useAccount();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [remembered] = useState(rememberedInvite);
+  const invite = inviteCode(params) ?? remembered;
+  const [isRefused, setIsRefused] = useState(false);
+
+  if (isRefused || (invite === null && !account.isAdmin)) {
+    return (
+      <div className="max-w-md space-y-4">
+        <PageHeader title="Invite only" />
+        <Alert tone="warning">
+          Gear is invite-only during the beta. Ask the person who invited you for a new link.
+        </Alert>
+        <p className="text-sm text-gray-500">If you have an invite link you haven't used yet, open it again.</p>
+        <p className="text-sm text-gray-500">Signed in as {account.email}.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-md space-y-4">
+      <PageHeader title="Welcome to Gear" />
+      <p className="text-sm text-gray-500">Two things before you start. You can change both later on your profile.</p>
+      <Card>
+        <AccountForm
+          initialName={account.displayName ?? ''}
+          initialUnit={account.weightUnit}
+          submitLabel="Continue"
+          onSave={async (name, unit) => {
+            try {
+              await setUpAccount(account, account.isAdmin ? null : invite, name, unit);
+            } catch (err) {
+              // The invite was used, revoked or never existed.
+              if (errorCode(err) === '42501') {
+                forgetInvite();
+                setIsRefused(true);
+                return;
+              }
+              throw err;
+            }
+            forgetInvite();
+            await account.refresh();
+            navigate('/', { replace: true });
+          }}
+        />
+      </Card>
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/SignUpPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useEffect, useState } from 'react';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
+import { inviteCode, rememberInvite, withInvite } from '../auth/invite.ts';
+import { signUp, useSession } from '../auth/session.tsx';
+import Alert from '../components/ui/Alert.tsx';
+import Button from '../components/ui/Button.tsx';
+import ButtonLink from '../components/ui/ButtonLink.tsx';
+import Card from '../components/ui/Card.tsx';
+import Input from '../components/ui/Input.tsx';
+import PageHeader from '../components/ui/PageHeader.tsx';
+
+export default function SignUpPage() {
+  const session = useSession();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const invite = inviteCode(params);
+  // Kept in this browser too, in case the address loses it (Task 10).
+  useEffect(() => rememberInvite(invite), [invite]);
+  const [email, setEmail] = useState('');
+  const [secret, setSecret] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  if (session) return <Navigate to={invite ? withInvite('/setup', invite) : '/'} replace />;
+
+  async function submit() {
+    setBusy(true);
+    setError(null);
+    const result = await signUp(email, secret, withInvite('/setup', invite));
+    setBusy(false);
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    if (result.needsConfirmation) {
+      setConfirm(true);
+      return;
+    }
+    navigate(withInvite('/setup', invite), { replace: true });
+  }
+
+  return (
+    <div className="max-w-md space-y-4">
+      <PageHeader
+        title="Create account"
+        back={
+          <ButtonLink to="/" variant="ghost">
+            ← Back to home
+          </ButtonLink>
+        }
+      />
+      {invite && (
+        <Alert tone="info">
+          You have an invite to Gear. Create an account, or sign in if you already have one (from Campsites, for
+          example).
+        </Alert>
+      )}
+      <Card>
+        {confirm ? (
+          <div className="space-y-3">
+            <Alert tone="success">Check your email for a link to confirm your account, then sign in.</Alert>
+            <ButtonLink to={withInvite('/sign-in', invite)} variant="secondary">
+              Sign in
+            </ButtonLink>
+          </div>
+        ) : (
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit();
+            }}
+          >
+            {error && <Alert tone="danger">{error}</Alert>}
+            <Input label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Input
+              label="Password"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={6}
+              help="At least 6 characters."
+              value={secret}
+              onChange={(e) => setSecret(e.target.value)}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" variant="primary" disabled={busy}>
+                Create account
+              </Button>
+              <ButtonLink to={withInvite('/sign-in', invite)} variant="ghost">
+                I already have an account
+              </ButtonLink>
+            </div>
+          </form>
+        )}
+      </Card>
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/admin/AdminPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback } from 'react';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import Figures from '../../components/ui/Figures.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
+import { byLastActivity, loadAdminReport, loadAdminUsers } from '../../lib/admin.ts';
+import { formatDay } from '../../lib/dates.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+
+// The admin report (spec 2026-11-21, section 6): totals at the top, then one
+// row per GearForge user, most recently active first. Counts and dates only.
+// (Which other apps people use is left out of v1.1: decisions file, D2.)
+export default function AdminPage() {
+  const load = useCallback(async () => {
+    const [report, users] = await Promise.all([loadAdminReport(), loadAdminUsers()]);
+    return { report, people: byLastActivity(users) };
+  }, []);
+  const { state } = useLoad(load);
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Admin" />
+      <div className="flex flex-wrap gap-2">
+        <ButtonLink to="/admin/users">Users</ButtonLink>
+        <ButtonLink to="/admin/invites">Invites</ButtonLink>
+        <ButtonLink to="/admin/types">Gear types</ButtonLink>
+      </div>
+      {state.status === 'loading' && <Spinner />}
+      {state.status === 'error' && <Alert tone="danger">The report couldn't be loaded: {state.error}</Alert>}
+      {state.status === 'ready' && (
+        <>
+          <Card>
+            <div className="space-y-2">
+              <Figures
+                figures={[
+                  { label: 'People', value: state.data.report.gearUserCount },
+                  { label: 'Active in 7 days', value: state.data.report.active7DayCount },
+                  { label: 'Active in 30 days', value: state.data.report.active30DayCount },
+                  { label: 'Suspended', value: state.data.report.suspendedCount },
+                  { label: 'Admins', value: state.data.report.adminCount },
+                ]}
+              />
+              <Figures
+                figures={[
+                  { label: 'Invites pending', value: state.data.report.invitePendingCount },
+                  { label: 'Invites used', value: state.data.report.inviteUsedCount },
+                  { label: 'Items', value: state.data.report.itemCount },
+                  { label: 'Kits', value: state.data.report.kitCount },
+                  { label: 'Trips', value: state.data.report.tripCount },
+                ]}
+              />
+              <p className="text-sm text-gray-500">Active means signed in. Gear keeps no page-view logs.</p>
+            </div>
+          </Card>
+          <h2 className="text-base font-semibold text-gray-900">People, by last activity</h2>
+          {state.data.people.length === 0 ? (
+            <EmptyState title="Nobody uses Gear yet." description="Create an invite and send someone the link." />
+          ) : (
+            <Table>
+              <THead>
+                <Th>Person</Th>
+                <Th>Joined</Th>
+                <Th>Last sign-in</Th>
+                <Th numeric>Items</Th>
+                <Th numeric>Kits</Th>
+                <Th numeric>Trips</Th>
+                <Th>Last change</Th>
+                <Th />
+              </THead>
+              <TBody>
+                {state.data.people.map((u) => (
+                  <Tr key={u.profileId}>
+                    <Td>
+                      <div className="text-gray-900">{u.displayName ?? u.email}</div>
+                      {u.displayName && <div className="text-gray-500">{u.email}</div>}
+                    </Td>
+                    <Td>{formatDay(u.createdAt)}</Td>
+                    <Td>{formatDay(u.lastSignInAt)}</Td>
+                    <Td numeric>{u.itemCount}</Td>
+                    <Td numeric>{u.kitCount}</Td>
+                    <Td numeric>{u.tripCount}</Td>
+                    <Td>{formatDay(u.lastChangeAt)}</Td>
+                    <Td>
+                      <div className="flex flex-wrap gap-2">
+                        {u.isAdmin && <Badge tone="accent">admin</Badge>}
+                        {u.isSuspended && <Badge tone="warning">suspended</Badge>}
+                      </div>
+                    </Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/admin/AdminUsersPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useState } from 'react';
+import { useAccount } from '../../auth/account.ts';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
+import { loadAdminUsers, setUserAdmin, setUserSuspended, type AdminUser } from '../../lib/admin.ts';
+import { formatDay } from '../../lib/dates.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+
+type Change = { user: AdminUser; kind: 'admin' | 'suspend'; value: boolean };
+
+const BACK = (
+  <ButtonLink to="/admin" variant="ghost">
+    ← Back to admin
+  </ButtonLink>
+);
+
+function nameOf(user: AdminUser): string {
+  return user.displayName ?? user.email;
+}
+
+// What the confirm dialog says for each change.
+function describe(change: Change): { title: string; body: string; label: string; isDestructive: boolean } {
+  const name = nameOf(change.user);
+  if (change.kind === 'admin' && change.value) {
+    return {
+      title: `Make ${name} an admin?`,
+      body: 'An admin sees every user, creates invites, suspends people and changes gear types. Admins never see anyone’s gear, kits or trips. The admin flag is shared with every app on this project built on ForgeDB.',
+      label: 'Make admin',
+      isDestructive: false,
+    };
+  }
+  if (change.kind === 'admin') {
+    return { title: `Remove admin from ${name}?`, body: 'They keep their own gear and lose the admin pages.', label: 'Remove admin', isDestructive: true };
+  }
+  if (change.value) {
+    return {
+      title: `Suspend ${name}?`,
+      body: 'They will see only “Your access to Gear is paused” until you unsuspend them. Their gear, kits and trips are kept.',
+      label: 'Suspend',
+      isDestructive: true,
+    };
+  }
+  return { title: `Unsuspend ${name}?`, body: 'They get their Gear access back.', label: 'Unsuspend', isDestructive: false };
+}
+
+// Everyone who uses GearForge (spec 2026-11-21, section 5): their flags,
+// dates and counts, with Make admin / Remove admin and Suspend / Unsuspend.
+// Nobody can change their own flags here, an admin can't be suspended, and a
+// suspended person can't be made an admin (decisions file, D25).
+export default function AdminUsersPage() {
+  const { userId } = useAccount();
+  const { state, reload } = useLoad(loadAdminUsers);
+  const [change, setChange] = useState<Change | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function apply(next: Change) {
+    setBusy(true);
+    setError(null);
+    try {
+      if (next.kind === 'admin') await setUserAdmin(next.user.profileId, next.value);
+      else await setUserSuspended(next.user.profileId, next.value);
+      await reload();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+      setChange(null);
+    }
+  }
+
+  const dialog = change ? describe(change) : null;
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Users" back={BACK} />
+      <p className="text-sm text-gray-500">
+        Everyone who uses Gear. You see counts and dates, never anyone’s gear. An admin can’t be suspended: remove
+        their admin flag first.
+      </p>
+      {error && <Alert tone="danger">Couldn't change that: {error}</Alert>}
+      {state.status === 'loading' && <Spinner />}
+      {state.status === 'error' && <Alert tone="danger">The users couldn't be loaded: {state.error}</Alert>}
+      {state.status === 'ready' && (
+        <Table>
+          <THead>
+            <Th>Person</Th>
+            <Th>Joined</Th>
+            <Th>Last sign-in</Th>
+            <Th numeric>Items</Th>
+            <Th numeric>Kits</Th>
+            <Th numeric>Trips</Th>
+            <Th>Last change</Th>
+            <Th />
+          </THead>
+          <TBody>
+            {state.data.map((u) => {
+              const isSelf = u.profileId === userId;
+              return (
+                <Tr key={u.profileId}>
+                  <Td>
+                    <div className="text-gray-900">
+                      {nameOf(u)}
+                      {isSelf && <span className="text-gray-500"> (you)</span>}
+                    </div>
+                    {u.displayName && <div className="text-gray-500">{u.email}</div>}
+                    <div className="mt-1 flex flex-wrap gap-2">
+                      {u.isAdmin && <Badge tone="accent">admin</Badge>}
+                      {u.isSuspended && <Badge tone="warning">suspended</Badge>}
+                    </div>
+                  </Td>
+                  <Td>{formatDay(u.createdAt)}</Td>
+                  <Td>{formatDay(u.lastSignInAt)}</Td>
+                  <Td numeric>{u.itemCount}</Td>
+                  <Td numeric>{u.kitCount}</Td>
+                  <Td numeric>{u.tripCount}</Td>
+                  <Td>{formatDay(u.lastChangeAt)}</Td>
+                  <Td>
+                    {!isSelf && (
+                      <div className="flex flex-wrap gap-2">
+                        {!u.isSuspended && (
+                          <Button disabled={busy} onClick={() => setChange({ user: u, kind: 'admin', value: !u.isAdmin })}>
+                            {u.isAdmin ? 'Remove admin' : 'Make admin'}
+                          </Button>
+                        )}
+                        {!u.isAdmin && (
+                          <Button
+                            variant={u.isSuspended ? 'secondary' : 'danger'}
+                            disabled={busy}
+                            onClick={() => setChange({ user: u, kind: 'suspend', value: !u.isSuspended })}
+                          >
+                            {u.isSuspended ? 'Unsuspend' : 'Suspend'}
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </Td>
+                </Tr>
+              );
+            })}
+          </TBody>
+        </Table>
+      )}
+      <ConfirmDialog
+        open={change !== null}
+        title={dialog?.title ?? ''}
+        confirmLabel={dialog?.label ?? ''}
+        isDestructive={dialog?.isDestructive ?? false}
+        busy={busy}
+        onCancel={() => setChange(null)}
+        onConfirm={() => {
+          if (change) void apply(change);
+        }}
+      >
+        {dialog?.body}
+      </ConfirmDialog>
+    </div>
+  );
+}
+~~~
+
+- [ ] **Step 3: Verify Task 22**
+
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The look check signs in as Pat, ticks one row of Boundary Waters and unticks it. The earlier browser checks are taken again from the plan where this task branched, with only the strings v1.8 changes on purpose swapped: the group header's classes (as in Task 21) and three sentences that now say "Gear" (D118).
+
+```bash
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/components/ui/Nav.tsx src/components/ui/WeightSummary.tsx src/components/auth/RequireAuth.tsx src/components/PublicLayout.tsx src/pages/trips/TripDetailPage.tsx src/pages/kits/KitDetailPage.tsx index.html src/pages/HomePage.tsx src/pages/SetupPage.tsx src/pages/SignUpPage.tsx src/pages/admin/AdminPage.tsx src/pages/admin/AdminUsersPage.tsx; do plan_match 22 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "12 MATCH"
+timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
+# expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+|^Result: [A-Z]+'
+# expect: two lines: "Files=32, Tests=753", then "Result: PASS"   (the same suite as on main: v1.8 changes no database file)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/ forge/ src/lib/ src/auth/ src/App.tsx package.json package-lock.json CONTEXT.md README.md && echo DATABASE DATA ACCESS AND PACKAGES UNCHANGED
+# expect: DATABASE DATA ACCESS AND PACKAGES UNCHANGED   (no migration, test, seed, query, route or package changes; the gate's generated types are byte-identical)
+git diff --quiet "$(git merge-base main HEAD)" -- src/index.css src/main.tsx public/ docs/ src/components/ui/buttonStyles.ts src/components/ui/fieldStyles.ts src/components/ui/Checkbox.tsx src/components/ui/Chip.tsx src/components/ui/Card.tsx src/components/ui/Table.tsx src/components/ui/ListRow.tsx src/components/ui/GroupHeader.tsx src/components/ui/Figures.tsx src/components/ui/Badge.tsx src/components/ui/Alert.tsx src/components/ui/EmptyState.tsx src/components/ui/ConfirmDialog.tsx src/components/ui/PageHeader.tsx && echo TASK 21 FILES UNCHANGED
+# expect: TASK 21 FILES UNCHANGED
+grep -rn 'GearForge' src/ index.html | grep -vE '^[^:]+:[0-9]+:\s*(//|/?\*|\{/\*)'; echo "name check exit $?"
+# expect: only the line "name check exit 1"   (no "GearForge" a person can read; comments keep it)
+{ grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\bshadow(?:-(?:sm|md|lg|xl|2xl|inner))?(?![-\w])' src/ --include='*.ts' --include='*.tsx'
+  grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'window\.confirm' src/
+  grep -rnE 'fonts\.(googleapis|gstatic)\.com' src/ index.html
+  grep -rnF 'style={{' src/ --include='*.tsx' | grep -v '^src/components/ui/WeightSummary.tsx:'; } ; echo "style self-check done"
+# expect: only the line "style self-check done"   (the eight greps from docs/superpowers/style-task.md print nothing)
+C=$(ls dist/assets/*.css) && n=0 && m=0 && for t in -m-1 -m-1.5 2xl:inline active:shadow-none active:translate-x-px active:translate-y-px appearance-none bg-card bg-cream bg-gray-900 bg-gray-900/60 bg-mustard bg-teal-deep bg-transparent border-2 border-3 border-b-3 border-b-4 border-danger-700 border-dashed border-gray-900 border-t-2 border-teal-deep border-warning-700 border-y-2 checked:bg-accent-600 divide-dashed divide-gray-300 first:border-t-0 flex-nowrap focus-visible:ring-cream focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-accent-600 focus-visible:ring-offset-gray-50 focus-visible:ring-offset-gray-900 focus:ring-gray-900 focus:ring-offset-2 focus:ring-offset-gray-50 font-bold font-display font-extrabold font-script gap-y-3 h-10 h-12 h-2.5 h-3 h-5 h-full hover:bg-gray-100 hover:bg-mustard-dark hover:text-gray-50 justify-between leading-tight lg:flex lg:flex-col lg:gap-6 lg:items-start lg:justify-between lg:order-last lg:shrink-0 lg:space-y-0 lg:text-3xl lg:w-80 min-h-11 order-last overflow-hidden p-1 p-1.5 p-5 pb-4 peer-checked:block peer-disabled:opacity-50 px-4 py-2.5 py-3 rounded-2xl rounded-lg rounded-sm rounded-xl shadow-block shadow-block-sm shrink-0 sm:h-14 sm:min-h-0 sm:px-8 sm:py-8 sm:text-4xl sm:w-14 text-2xl text-3xl text-cream text-lg text-shadow-block text-teal-deep tracking-wider tracking-widest w-12 w-3 w-5 xl:flex-1 xl:hidden xl:order-none xl:w-auto; do n=$((n+1)); e=$(printf '%s' "$t" | sed -E 's/([:./%])/\\\1/g'); case "$e" in [0-9]*) e="\\3${e:0:1} ${e:1}";; esac; grep -qP "\Q.$e\E(?![\w\\\\-])" "$C" || { echo "MISSING $t"; m=$((m+1)); }; done; echo "utility proof: $n checked, $m missing"
+# expect: only the line "utility proof: 105 checked, 0 missing"   (every utility Step 1 of Task 21 proved is now written by the app's own files, with no list)
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/look-check.mjs <<'EOF'
+// Task 22 check: the Forge Outdoors look in the production build (spec 2026-12-13, look and feel, sections 4 to 6), as Pat, at 1440x900 and 390x844.
+// It ticks one row of Boundary Waters and unticks it again.
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
+const sql = (q) => execFileSync('psql', [process.env.DATABASE_URL, '-X', '-q', '-t', '-A', '-c', q], { encoding: 'utf8' }).trim();
+const as = (uid, q) => sql(`begin; set local role authenticated; select set_config('request.jwt.claims', '{"sub":"${uid}","role":"authenticated"}', true); ${q}; commit;`).split('\n').pop();
+const PAT = '9ea70000-0000-4000-8000-000000000002';
+const results = [];
+const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+const id = (name) => sql(`select id from forge.collection where name = '${name}'`);
+const BWCA = id('Boundary Waters');
+const BASE_KIT = id('Base kit');
+const ticks = (trip) => sql(`select count(*) from forge.collection_check where collection_id = ${trip}`);
+const TICKS_BEFORE = ticks(BWCA);
+const WIDE = { width: 1440, height: 900 };
+const PHONE = { width: 390, height: 844 };
+const PAPER = 'rgb(243, 233, 210)';
+const RUST = 'rgb(168, 70, 42)';
+const INK = 'rgb(43, 36, 32)';
+const MUSTARD = 'rgb(232, 169, 58)';
+const CARD = 'rgb(251, 244, 228)';
+// Every request the pages make, to prove the fonts come from the app itself.
+const requests = [];
+async function signIn(context, url) {
+  const page = await context.newPage();
+  page.on('request', (r) => requests.push(r.url()));
+  await page.goto(`${url}/sign-in`);
+  await page.getByLabel('Email').fill('pat@gearforge.test');
+  await page.getByLabel('Password').fill('gearforge-pat');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForURL('**/gear', { timeout: 10000 });
+  return page;
+}
+const style = (locator, prop) => locator.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
+const box = (locator) => locator.boundingBox();
+const nav = (page) => page.getByRole('navigation');
+const pills = (page) => nav(page).getByRole('link').filter({ hasNotText: 'Forge Outdoors' });
+const panel = (page) => page.getByText('Total', { exact: true }).locator('xpath=../../..');
+const list = (page) => page.locator('div.bg-card.border-3', { has: page.locator('div.bg-gray-100.border-y-2') });
+async function openTrip(page, url) {
+  await page.goto(`${url}/trips/${BWCA}`);
+  await page.getByRole('heading', { level: 1, name: 'Boundary Waters' }).waitFor({ timeout: 10000 });
+  await page.getByText('Total', { exact: true }).waitFor({ timeout: 10000 });
+}
+// "4 of 18" from the panel, and the group headers' counts ("2/8") added up.
+const packedText = async (page) => `Packed ${(await page.getByText('Packed', { exact: true }).locator('xpath=following-sibling::span').textContent()).replace(/\s+/g, ' ').trim()}`;
+async function groupSums(page) {
+  const counts = await page.locator('div.bg-gray-100.border-y-2 > span.tabular-nums').allTextContents();
+  return counts.map((c) => c.split('/').map(Number)).reduce(([t, a], [x, y]) => [t + x, a + y], [0, 0]);
+}
+const settle = (page) => page.getByRole('button', { name: '+ Item' }).and(page.locator(':enabled')).waitFor({ timeout: 10000 }).then(() => page.waitForTimeout(300));
+const { server, url } = await serveSpa('dist');
+const browser = await chromium.launch();
+try {
+  // Signed out: the brand bar alone, the tab title and the favicon.
+  const out = await (await browser.newContext({ viewport: WIDE })).newPage();
+  out.on('request', (r) => requests.push(r.url()));
+  await out.goto(`${url}/sign-in`);
+  await out.getByLabel('Email').waitFor({ timeout: 10000 });
+  ok('the tab title is Gear · Forge Outdoors', (await out.title()) === 'Gear · Forge Outdoors', await out.title());
+  ok('the favicon is the family badge', (await out.locator('link[rel="icon"]').getAttribute('href')) === '/forge-outdoors-badge.svg');
+  ok('signed out, the bar shows the brand only',
+    (await nav(out).getByRole('link', { name: 'Forge Outdoors · Gear home', exact: true }).count()) === 1 &&
+    (await nav(out).getByRole('link').count()) === 1 && (await out.getByRole('button', { name: 'Sign out' }).count()) === 0);
+
+  // Signed in, wide.
+  const wide = await browser.newContext({ viewport: WIDE });
+  const pat = await signIn(wide, url);
+  await pat.getByRole('table').waitFor({ timeout: 10000 });
+  await pat.evaluate(() => document.fonts.ready);
+  ok('the page is paper and the bar rust', (await style(pat.locator('body'), 'background-color')) === PAPER &&
+    (await style(nav(pat), 'background-color')) === RUST, `${await style(pat.locator('body'), 'background-color')} ${await style(nav(pat), 'background-color')}`);
+  ok('the fonts are Archivo, Alfa Slab One and Yellowtail, and loaded',
+    (await style(pat.locator('body'), 'font-family')).startsWith('"Archivo Variable"') &&
+    (await style(pat.getByRole('heading', { level: 1 }), 'font-family')).startsWith('"Alfa Slab One"') &&
+    (await style(nav(pat).getByText('Forge Outdoors', { exact: true }), 'font-family')).startsWith('Yellowtail') &&
+    (await pat.evaluate(() => ['16px "Archivo Variable"', '16px "Alfa Slab One"', '16px Yellowtail'].every((f) => document.fonts.check(f)))),
+    await style(pat.getByRole('heading', { level: 1 }), 'font-family'));
+  ok('the page title is rust', (await style(pat.getByRole('heading', { level: 1 }), 'color')) === RUST);
+  ok('the bar names the brand for screen readers, and not the person',
+    (await nav(pat).getByRole('link', { name: 'Forge Outdoors · Gear home', exact: true }).count()) === 1 &&
+    !((await nav(pat).textContent()) ?? '').includes('Pat'));
+  const pillNames = (await pills(pat).allTextContents()).join('|');
+  ok('the pills are the same links as before', pillNames === 'Gear|Kits|Trips|Locations|Maintenance|Logbook|Profile', pillNames);
+  ok('the page you are on is the mustard pill', (await style(pills(pat).filter({ hasText: /^Gear$/ }), 'background-color')) === MUSTARD &&
+    (await style(pills(pat).filter({ hasText: /^Kits$/ }), 'background-color')) === 'rgb(127, 51, 32)');
+  const brandBox = await box(nav(pat).getByRole('link', { name: 'Forge Outdoors · Gear home', exact: true }));
+  const firstPill = await box(pills(pat).first());
+  const signOutBox = await box(pat.getByRole('button', { name: 'Sign out' }));
+  const mid = (b) => b.y + b.height / 2;
+  ok('at 1440, brand, pills and Sign out share one row', Math.abs(mid(firstPill) - mid(brandBox)) < 8 && Math.abs(mid(signOutBox) - mid(brandBox)) < 8 &&
+    firstPill.x > brandBox.x + brandBox.width && signOutBox.x > firstPill.x, `${mid(brandBox)} ${mid(firstPill)} ${mid(signOutBox)}`);
+  ok('the table has an ink head in a card with a block shadow',
+    (await style(pat.locator('thead'), 'background-color')) === INK &&
+    (await style(pat.locator('div.bg-card', { has: pat.getByRole('table') }).first(), 'box-shadow')).includes('5px 5px 0px 0px'));
+
+  // The trip: the panel beside the list, and Packed.
+  await openTrip(pat, url);
+  const p = await box(panel(pat));
+  const l = await box(list(pat));
+  ok('at 1440, the weight panel is beside the list, on the right', p.x >= l.x + l.width && Math.abs(p.y - l.y) < 4 && p.width > 300 && p.width < 330,
+    `panel ${Math.round(p.x)},${Math.round(p.y)} ${Math.round(p.width)} list ${Math.round(l.x)},${Math.round(l.y)} ${Math.round(l.width)}`);
+  ok('the panel shows the total on a rust band', (await style(pat.getByText('Total', { exact: true }).locator('xpath=..'), 'background-color')) === RUST);
+  const [weighed, base, worn, cons] = as(PAT, `select total_g || ',' || base_g || ',' || worn_g || ',' || consumable_g from gear.list_weight(${BWCA})`).split(',').map(Number);
+  const segments = await panel(pat).locator('div.flex.h-3 > div[style]').evaluateAll((els) => els.map((e) => parseFloat(e.style.width)));
+  const want = [base, worn, cons].filter((g) => g > 0).map((g) => (g / weighed) * 100);
+  ok('the bar has a segment per part above zero, sized by its share', segments.length === want.length && segments.every((w, i) => Math.abs(w - want[i]) < 0.01),
+    `${segments.join(' ')} vs ${want.join(' ')}`);
+  const [itemCount, checkedCount] = as(PAT, `select item_count || ',' || checked_count from gear.list_weight(${BWCA})`).split(',').map(Number);
+  const [ticked, total] = await groupSums(pat);
+  ok('Packed counts the ticked rows of all rows, as the group counts and list_weight do',
+    (await packedText(pat)) === `Packed ${ticked} of ${total}` && ticked === checkedCount && total === itemCount, `${await packedText(pat)}; groups ${ticked}/${total}; db ${checkedCount}/${itemCount}`);
+  const row = pat.getByRole('checkbox', { name: /^Ticked: / }).and(pat.locator(':not(:checked)')).first();
+  const rowName = (await row.getAttribute('aria-label')).replace('Ticked: ', '');
+  await pat.getByLabel(`Ticked: ${rowName}`).click();
+  await settle(pat);
+  ok('ticking a row adds one to Packed', (await packedText(pat)) === `Packed ${ticked + 1} of ${total}`, await packedText(pat));
+  ok('a ticked box is rust with the tick drawn', (await style(pat.getByLabel(`Ticked: ${rowName}`), 'background-color')) === RUST &&
+    (await pat.getByLabel(`Ticked: ${rowName}`).locator('xpath=following-sibling::*[local-name()="svg"]').isVisible()));
+  await pat.getByLabel(`Ticked: ${rowName}`).click();
+  await settle(pat);
+  ok('unticking takes it back', (await packedText(pat)) === `Packed ${ticked} of ${total}` && ticks(BWCA) === TICKS_BEFORE);
+  ok('the only inline styles are the panel\'s widths', (await pat.locator('[style]').evaluateAll((els) =>
+    els.filter((e) => !e.closest('div.shadow-block') || !e.parentElement.matches('[aria-hidden="true"]')).length)) === 0);
+
+  // The kit: the same columns, and no Packed.
+  await pat.goto(`${url}/kits/${BASE_KIT}`);
+  await pat.getByRole('heading', { level: 1, name: 'Base kit' }).waitFor({ timeout: 10000 });
+  await pat.getByText('Total', { exact: true }).waitFor({ timeout: 10000 });
+  const kp = await box(panel(pat));
+  const kl = await box(list(pat));
+  ok('a kit has the panel beside its list too, with no Packed', kp.x >= kl.x + kl.width && (await pat.getByText('Packed', { exact: true }).count()) === 0);
+
+  // On a phone.
+  const phone = await browser.newContext({ viewport: PHONE });
+  const small = await signIn(phone, url);
+  await small.getByRole('table').waitFor({ timeout: 10000 });
+  const sBrand = await box(nav(small).getByRole('link', { name: 'Forge Outdoors · Gear home', exact: true }));
+  const sPill = await box(pills(small).first());
+  const sOut = await box(small.getByRole('button', { name: 'Sign out' }));
+  ok('at 390, Sign out stays on the brand row and the pills get their own', Math.abs(mid(sOut) - mid(sBrand)) < 8 && sPill.y >= sBrand.y + sBrand.height,
+    `${mid(sBrand)} ${mid(sOut)} ${sPill.y}`);
+  const scroller = pills(small).first().locator('xpath=..');
+  ok('at 390, the pill row scrolls sideways and the page does not',
+    (await scroller.evaluate((e) => e.scrollWidth > e.clientWidth)) && (await small.evaluate(() => document.documentElement.scrollWidth)) <= 390,
+    `${await small.evaluate(() => document.documentElement.scrollWidth)}`);
+  await openTrip(small, url);
+  const sp = await box(panel(small));
+  const sl = await box(list(small));
+  const rowHeight = (await box(small.locator('div.hover\\:bg-gray-50', { has: small.getByRole('checkbox') }).first())).height;
+  ok('at 390, the panel comes before the list, and rows are at least 44px tall', sp.y + sp.height <= sl.y && rowHeight >= 44 &&
+    (await small.evaluate(() => document.documentElement.scrollWidth)) <= 390, `row ${rowHeight}`);
+
+  ok('no request leaves the app for fonts', !requests.some((r) => /fonts\.(googleapis|gstatic)\.com/.test(r)) &&
+    requests.some((r) => /\/assets\/archivo-latin-wght-normal-[^/]*\.woff2$/.test(r)), `${requests.filter((r) => /woff2?$/.test(r)).length} font requests`);
+} catch (err) {
+  ok('the check ran', false, err.message.split('\n')[0]);
+} finally {
+  await browser.close();
+  server.close();
+}
+ok('it left Boundary Waters as it found it', ticks(BWCA) === TICKS_BEFORE);
+console.log(results.join('\n'));
+process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
+EOF
+timeout 400 node /tmp/gf-checks/look-check.mjs; echo "look check exit $?"
+# expect: 25 PASS lines and no FAIL line, then "look check exit 0"
+mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done
+# expect: fourteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks; the setup check reads the new name and the paused page)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos')"
+# expect: 0,0,0,0,0   (the seed has no care tasks, events or photos, and the checks delete what they add, files included)
+grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
+# expect: only the line "private-details grep exit 1"
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
+grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
+# expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
+grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
+# expect: only the line "UI words grep exit 1"   (pages use CONTEXT.md's words; data access lives in src/lib/ and src/auth/)
+grep -rnE 'service_role|auth\.admin' src/ --exclude=database.types.ts; echo "service-role grep exit $?"
+# expect: only the line "service-role grep exit 1"   (Global Constraints 18)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+# expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/components/ui/Nav.tsx -e src/components/ui/WeightSummary.tsx -e src/components/auth/RequireAuth.tsx -e src/components/PublicLayout.tsx -e src/pages/trips/TripDetailPage.tsx -e src/pages/kits/KitDetailPage.tsx -e index.html -e src/pages/HomePage.tsx -e src/pages/SetupPage.tsx -e src/pages/SignUpPage.tsx -e src/pages/admin/AdminPage.tsx -e src/pages/admin/AdminUsersPage.tsx; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
+```
+
+- [ ] **Step 4: Commit Task 22**
+
+Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
+
+```bash
+git add src/components/ui/Nav.tsx src/components/ui/WeightSummary.tsx src/components/auth/RequireAuth.tsx src/components/PublicLayout.tsx src/pages index.html ralphloop/task.md
+git commit -m "Task 22: The Forge Outdoors look: the header bar, the weight panel, the kit and trip pages, and the name"
+```
+
+**QC (for Shawn, in the browser):**
+- The header is the Forge Outdoors bar: the badge and "Forge Outdoors" on rust, pill links with the current page in mustard, and Sign out at the right. The tab says "Gear · Forge Outdoors" and shows the badge.
+- On a phone, the pills sit on their own row and scroll sideways; nothing else on the page scrolls sideways.
+- A trip shows the weight panel beside the list on a laptop (above it on a phone), with the bar, the figures and "Packed 4 of 18"; ticking a row moves Packed.
+- Signed out, the home and sign-in pages show the brand bar alone, and the home page's title says "Gear".
+
+---
+
+## Self-Review Notes (v1.8)
+
+*(Architect's draft, 2026-12-13. Tasks 1 to 20 and their notes are unchanged, except Task 1's new Step 7 (ticked: the font packages are in this plan's PR). Tasks 21 and 22 come after the v1.7 notes, so their sections, which ratify reads, hold only their own steps. The other edits are the title, the v1.8 lines in the header (the iteration paragraph, the spec and the goal), Global Constraints 7, 8 and 11 (v1.8 sentences, and the eight-grep style self-check), and Review Focus 28.)*
+
+**How the code was checked.** Every file in Tasks 21 and 22 was written in a scratch copy of the repository at `main` (`1f6b08e`, Task 20 merged). These sections were generated from those files, so each block is the tested file byte for byte.
+- **On the planning machine:** lint, typecheck and build pass. The name check prints nothing, and the eight style greps print nothing.
+- **On a throwaway Supabase stack** on the loop server (its own `project_id`, ports 55531 to 55538; the scratch copy refuses a Supabase command unless its configuration names that stack): `supabase test db` passes the same **753** tests as `main` (32 files). The dev seed loads, and the generated types are byte-identical to `main`'s.
+- **The whole plan, as the loop runs it.** The plan was committed to a scratch `main`, and each task's files were extracted from it. The gate ran (`db reset`, `test db`, the seed, the types), then every command of each step ran in the worker image.
+  - **Task 21 Step 1:** the package check gives `3` and `3`, the build passes, and the proof prints `utility proof: 105 checked, 0 missing`.
+  - **Task 21's Verify:** all 17 commands give their expected results: `20 MATCH`; the app check with 62 page loads; `Files=32, Tests=753`; the style self-check; the self-test's eight lines; the list gone; the earlier checks as `main` gives them; `0,0,0,0,0`; the greps.
+  - **Task 22's Verify** (with Task 21 merged into the scratch `main`): all 19 commands give their expected results, among them `12 MATCH`, the name check, `utility proof: 105 checked, 0 missing` from the app's own files, and the look check's 25 PASS.
+  - **The one exception, on both tasks:** the private-details grep. It also read `supabase/.temp/`, where the scratch stack's CLI writes its start-up keys; a worker's worktree has no such folder, as in v1.7's replay.
+- **The in-between state** (Task 21 merged, Task 22 not) was checked on its own: the gate's app check passes, and the earlier checks give `main`'s results with only the group header's selector swapped.
+- **The earlier checks on `main`'s build**, to set the expectations: the details and care checks fail one case each (D104), as in v1.7. The auth and admin checks fail on `main` too, for reasons older than v1.8 (D118), so they aren't rerun.
+
+**Break-tests.** Each change below was made, rebuilt and checked, then undone.
+- **The utility proof:**
+  - Run without Step 1's `index.css`, it prints `14 missing`: every brand token (`bg-card`, `text-cream`, `shadow-block`, `font-display` …).
+  - Two invented classes (`border-4x`, `w-5x`) give `MISSING` and `107 checked, 2 missing`.
+  - The lookup is anchored, so `w-5` isn't satisfied by `w-50`.
+- **The style self-test:** each of the eight greps catches its own planted line and no other. The file is removed in the same command.
+- **The look check**, with the number of failing cases for each break:
+
+  | Break | Failing cases |
+  |---|---|
+  | the pills on public pages | 1 |
+  | no two columns | 1 |
+  | the panel after the list in the page (it shows only on a phone) | 1 |
+  | Packed counting groups instead of rows | 3 |
+  | the pills on the brand row on a phone | 1 |
+  | the old tab title | 1 |
+  | the person's name back in the bar | 2 |
+  | an inline style on the page title | 1 |
+  | no Archivo | 2 (the font case and the font-request case) |
+  | phone rows under 44px | 1 |
+  | the bar's segments not sized by weight | 1 |
+
+  One first attempt wasn't a real break: `order-last` on the panel outside `lg` changes nothing, because that container isn't flex below `lg`. Moving the panel after the list in the page is, and its one case fails.
+- **The earlier checks as a guard:** with the group header's classes changed and the command's selector not swapped, the kit and trip checks fail. That is why D118 swaps exactly that selector.
+
+**What the checks cover.**
+- **Behaviour unchanged:** the twelve earlier browser checks give `main`'s results after each task, through the restyled components. The kit and trip checks tick, untick, add, edit and remove rows through the new Checkbox, Button and List row, and read the weight panel's figures in the same text as before (D117). The setup check reads the new name and the paused page.
+- **The look:** the look check (D124).
+- **The rules:** the style self-check, its self-test and the name check.
+- **The database:** untouched. The suite and the types are the same as `main`'s, and `supabase/`, `src/lib/`, `src/auth/`, `App.tsx` and the package files are unchanged in both tasks.
+- **Not tested in the loop:**
+  - the exact pixels: the planner screenshots the review app at 1440 and 390 before each merge (spec section 8);
+  - text contrast pairings beyond the spec's table: ratify reads the diff;
+  - the hover and focus states.
+
+**Task boundaries.**
+- **Task 21** leaves a working app in the new colours and components. The only gaps are on the kit and trip pages: the old bar, the old strip of totals, and group headers without a top border (D121).
+- **Task 22** needs Task 21's tokens, `Card`'s `flush` and the restyled components.
+- No ratify proof run: no grant, policy, definer function or test changes.
+
+**Order check.**
+- The font packages are on `main` before Task 21 (Task 1 Step 7), and Task 21 Step 1 checks them first.
+- The tokens and the proof come before any component uses them.
+- `Design.md` and `style-task.md` change in Task 21 Step 2, so Task 22's worker reads the new rules.
+- `Card`'s `flush` exists before Task 22 uses it.
+- The look check comes in Task 22, when everything it checks exists.
