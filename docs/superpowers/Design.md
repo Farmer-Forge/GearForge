@@ -378,6 +378,8 @@ off:      bg-card text-gray-900 hover:bg-gray-100
 
 It is a button with `aria-pressed`. Never use a chip for navigation (that is a ButtonLink) or for an action.
 
+**On a phone (v1.9),** a row of chips that can grow with the data (My gear's types) would fill the first screen, so below `sm` one Select takes its place, with the same choices and "All types" first: the Select sits in `sm:hidden`, the chips in `hidden flex-wrap gap-2 sm:flex`. The Logbook's fixed, short set of kinds stays chips.
+
 ### Alert (`Alert.tsx`)
 
 ```
@@ -446,7 +448,7 @@ pills:   a row: order-last w-full -m-1 p-1 flex flex-nowrap gap-2 overflow-x-aut
 sign out: a button at the right end (ml-auto), the Primary button's classes with the cream ring
 ```
 
-Links: Gear, Kits, Trips, Locations (v1.4), Maintenance (v1.5), Logbook (v1.6), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The signed-in layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own); the person's name isn't in the bar (it is on Profile). From `xl` the brand, the pills and Sign out share one row; below `xl` the pills take a row of their own that scrolls sideways, and the page never does. The public layout renders `<Nav brandOnly />`: the brand alone, with no pills and no Sign out. A detail page also has a "← Back to …" ghost link above its title.
+Links: Gear, Kits, Trips, Locations (v1.4), Maintenance (v1.5), Logbook (v1.6), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The signed-in layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own); the person's name isn't in the bar (it is on Profile). From `xl` the brand, the pills and Sign out share one row; below `xl` the pills take a row of their own that scrolls sideways, and the page never does. That row scrolls to the current page's pill by itself (v1.9), so a phone never shows a bar with no pill lit. The public layout renders `<Nav brandOnly />`: the brand alone, with no pills and no Sign out. A detail page also has a "← Back to …" ghost link above its title.
 
 The badge (`public/forge-outdoors-badge.svg`, the family's, from Campsites) is also the favicon, and the tab title is "Gear · Forge Outdoors".
 

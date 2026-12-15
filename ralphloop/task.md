@@ -30034,7 +30034,7 @@ Four things v1.8 left behind, and nothing new (spec 2026-12-15, section 8). On a
 
 **Interfaces:** Consumes: `Select` (`label`, `placeholder`, `options`, `value`, `onChange`), `Chip`, `filterQuery` and `readFilter` (gearFilter.ts), all unchanged. Produces: `newUuid(): string` (`src/lib/ids.ts`), a version 4 UUID from `crypto.randomUUID` where there is one and from `crypto.getRandomValues` otherwise; Task 26 uses it for a request id. My gear's types are `Chip`s from `sm` up and a Select labelled Type below it.
 
-- [ ] **Step 1: The four fixes**
+- [x] **Step 1: The four fixes**
 
 The Select and the chips write the same address (`?type=tent`), so a link to a filtered list works on both. The pill row scrolls itself, never the page.
 

@@ -1,4 +1,5 @@
 import { failOn } from './errors.ts';
+import { newUuid } from './ids.ts';
 import { supabase } from './supabase.ts';
 
 // Photos of gear (spec 2026-12-12, photos): a row per photo in
@@ -91,7 +92,7 @@ export async function convertPhoto(file: File): Promise<Blob> {
 
 // The file first, then its row; if the row is refused, the file goes too.
 export async function addPhoto(itemId: number, householdId: number, jpeg: Blob): Promise<void> {
-  const path = `${householdId}/${itemId}/${crypto.randomUUID()}.jpg`;
+  const path = `${householdId}/${itemId}/${newUuid()}.jpg`;
   const upload = await supabase.storage.from(BUCKET).upload(path, jpeg, { contentType: 'image/jpeg', upsert: false });
   failOn(upload.error);
   const { error } = await supabase.schema('gear').from('item_photo').insert({ item_id: itemId, storage_path: path });

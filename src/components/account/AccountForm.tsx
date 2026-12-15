@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { WeightUnit } from '../../auth/account.ts';
+import { errorMessage } from '../../lib/errors.ts';
 import Alert from '../ui/Alert.tsx';
 import Button from '../ui/Button.tsx';
 import Input from '../ui/Input.tsx';
@@ -34,7 +35,7 @@ export default function AccountForm({ initialName, initialUnit, submitLabel, onS
       await onSave(name, unit);
       setSaved(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -55,7 +56,7 @@ export default function AccountForm({ initialName, initialUnit, submitLabel, onS
         autoComplete="nickname"
         value={name}
         onChange={(e) => setName(e.target.value)}
-        help="Shown at the top of every page."
+        help="Optional. Gear’s admins see it next to your email."
       />
       <Select
         label="Weight unit"

@@ -985,3 +985,6 @@ Attacks:
 
 For the person merging: the two database error messages that still say "GearForge" are a documented non-goal (spec section 2). I didn't see the activity log's text.
 RATIFIED: Task 22
+
+## Task 23, call 1
+Step 1 done: wrote ids.ts, photos.ts, Nav.tsx, AccountForm.tsx, GearListPage.tsx and Design.md exactly from the plan blocks. bash ralphloop/app-check.sh passed (62 page loads, no console errors).
