@@ -992,3 +992,8 @@ Step 1 done: wrote ids.ts, photos.ts, Nav.tsx, AccountForm.tsx, GearListPage.tsx
 
 ## Task 23, call 3
 Step 2 (Verify) done: ran every command in the block; all matched expected output (6 MATCH, app check passed, pg_prove 753/PASS, phone check 11 PASS, browser checks with the two expected failures, all greps clean, leftovers 0,0,0,0,0,0,0).
+
+## Task 23, call 4
+- Step 3 (Commit) done. ids.ts, photos.ts, Nav.tsx, AccountForm.tsx, GearListPage.tsx and Design.md are all in git log main..HEAD --stat from the checkpoint commits; nothing new to commit. No unchecked steps remain in Task 23.
+
+TASK 23 COMPLETE
