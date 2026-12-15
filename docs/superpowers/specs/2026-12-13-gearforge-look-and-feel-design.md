@@ -129,7 +129,7 @@ Row hover is paper (`gray-50`), never sand, so a rust link in a hovered row stay
 
 ### Fonts
 
-Three families, **bundled with the app through Fontsource packages**, never loaded from Google (the planner's call: no outside request in the console check, no tracking, and it works offline on the local stacks). All three are under the SIL Open Font License.
+Three families, **bundled with the app through Fontsource packages**, never loaded from Google (the planner's call: no outside request in the console check, no tracking, and it works offline on the local stacks). Archivo and Alfa Slab One are under the SIL Open Font License 1.1, and Yellowtail under the Apache License 2.0 (corrected after the plan review: the package's licence field).
 
 | Token | Family | Package | Use |
 |---|---|---|---|

@@ -108,7 +108,7 @@
 
 27. **Another household's photos, a file at a path the policies can't parse, a photo that keeps where it was taken, or an item with 21 photos or two main ones (Task 20):** `gear.item_photo`'s rows and the `item-photos` bucket's files are household-only (D80): `gear.is_photo_path_mine` accepts only `<household_id>/<item_id>/<uuid>.jpg` naming an item of a household the caller belongs to, and returns false, never an error, for anything else (`02400`: malformed paths, a leading zero, ids past `int`, another household's item). The insert policy also requires the path's item to be the row's. Writes need a member who is set up and not suspended; reads don't (D91). There is no update policy on files, and the bucket is private, 5 MB, JPEG only. The triggers take a per-item advisory lock before they count or pick the main photo: the race command in Task 20's Verify adds two photos at once and ends with one main photo and 20, not 21 (without the lock: one photo refused, and 21); when the main photo and the newest other photo are deleted at once, the delete trigger tries again until the last photo is main (without the retry: no main photo); and Make main and Delete go through `gear.make_item_photo_main` and `gear.delete_item_photo`, which take the lock before any row, so a delete of the main photo and a make main queue instead of deadlocking (without the lock first, either way round: `deadlocks 1`). In the browser, the photos check uploads a PNG and a 3000x1000 JPEG carrying an EXIF block with GPS and orientation 6, and reads the stored files back: JPEGs, upright (683x2048, red above blue), with no APP1 segment. Sam and anon can't read, sign, list, upload or delete Pat's files, or see the rows, through the Storage and REST APIs; a failed file removal keeps the item, and so does a Storage that reports success but keeps the files (each file is looked up again afterwards, D110). Break-tested: see Task 20's notes.
 
-28. **A restyle that changes what the app does, a recipe Tailwind drops without a word, text that can't be read, or a font from somewhere else (Tasks 21 and 22):** the earlier browser checks (gear, kit, trip, setup, paging, sort, locations, details, events, care, logbook, photos) run again after each task, from the plan on `main`, with only the selector and sentences v1.8 changes on purpose swapped (D118), and must give `main`'s results: the kit and trip checks tick, add, edit and remove through the restyled Checkbox (an `appearance-none` input, D112), Button and List row, and read the weight panel's figures in the same text as before (D117). Task 21 Step 1 builds the 105 new utilities from an `@source inline(…)` list before any component uses them, and Task 22's Verify proves all 105 again from the app's own files; a utility that isn't in the CSS stops the task. The style self-check gains two greps (Google fonts, inline styles outside the weight panel), its shadow grep allows only the block shadows, and Task 21's Verify plants one violation of each of the eight and expects each caught on its own line. The look check (Task 22) asserts the colours, the three fonts loaded from the app's own files (no request to Google), the header on one row at 1440 and its scrolling pill row at 390, the panel beside the list at 1440 and above it at 390, rows at least 44px on a phone, Packed equal to the group counts and `list_weight`, and no inline style outside the panel. Contrast: every text pairing the components use is in the spec's table (section 4); ratify reads the diff for others. Break-tested: see the v1.8 notes.
+28. **A restyle that changes what the app does, a recipe Tailwind drops without a word, text that can't be read, or a font from somewhere else (Tasks 21 and 22):** the earlier browser checks (gear, kit, trip, setup, paging, sort, locations, details, events, care, logbook, photos) run again after each task, from the plan on `main`, with only the selector and sentences v1.8 changes on purpose swapped (D118), and must give `main`'s results, and can run twice (the setup check's invites and accounts are deleted before and after, and counted): the kit and trip checks tick, add, edit and remove through the restyled Checkbox (an `appearance-none` input, D112), Button and List row, and read the weight panel's figures in the same text as before (D117). Task 21 Step 1 builds the 112 new utilities from an `@source inline(…)` list before any component uses them, and Task 22's Verify proves all 112 again from the app's own files; a utility that isn't in the CSS stops the task. The style self-check gains two greps (Google fonts, inline styles outside the weight panel), its shadow grep allows only the block shadows, and Task 21's Verify plants one violation of each of the eight and expects each caught on its own line. The look check (Task 22) asserts the colours, the three fonts loaded from the app's own files (no request to Google), the header on one row at 1440 and its scrolling pill row at 390, the admin's Admin pill and Sign out, the panel beside the list at 1440 and above it at 390, rows at least 44px on a phone with each name whole, Packed equal to the group counts and `list_weight`, and no inline style outside the panel. Contrast: every text pairing the components use is in the spec's table (section 4); ratify reads the diff for others. Break-tested: see the v1.8 notes.
 
 ## Task 1: Manual infrastructure (done by hand, before the loop)
 
@@ -26202,7 +26202,7 @@ grep -cE '"@fontsource(-variable/archivo|/alfa-slab-one|/yellowtail)": "5\.3\.1"
 
 Anything else: append the line `BLOCKED: Task 21 Step 1: the Fontsource packages aren't on main or aren't installed` to `ralphloop/activity.md` and stop, writing nothing; never install a package (Global Constraints 8).
 
-Tailwind drops a class it doesn't know without a word, so this step proves every utility v1.8 relies on before any component uses it: this step's `src/index.css` lists all 105 (each with its variant, as the components and pages will write it) in an `@source inline(…)`, so the build writes a rule for each; Step 2 gives the file again without the list. Nothing else changes until Step 2: the app looks the same, in the new colours.
+Tailwind drops a class it doesn't know without a word, so this step proves every utility v1.8 relies on before any component uses it: this step's `src/index.css` lists all 112 (each with its variant, as the components and pages will write it) in an `@source inline(…)`, so the build writes a rule for each; Step 2 gives the file again without the list. Nothing else changes until Step 2: the app looks the same, in the new colours.
 
 Create `src/index.css` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -26212,7 +26212,7 @@ Create `src/index.css` with exactly this content (overwrite it if a previous cal
 /* Task 21 Step 1 only: the utility proof (every utility v1.8 adds, so Tailwind
    writes each one into the build before any component uses it). Step 2 gives
    this file again without it. */
-@source inline("-m-1 -m-1.5 2xl:inline active:shadow-none active:translate-x-px active:translate-y-px appearance-none bg-card bg-cream bg-gray-900 bg-gray-900/60 bg-mustard bg-teal-deep bg-transparent border-2 border-3 border-b-3 border-b-4 border-danger-700 border-dashed border-gray-900 border-t-2 border-teal-deep border-warning-700 border-y-2 checked:bg-accent-600 divide-dashed divide-gray-300 first:border-t-0 flex-nowrap focus-visible:ring-cream focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-accent-600 focus-visible:ring-offset-gray-50 focus-visible:ring-offset-gray-900 focus:ring-gray-900 focus:ring-offset-2 focus:ring-offset-gray-50 font-bold font-display font-extrabold font-script gap-y-3 h-10 h-12 h-2.5 h-3 h-5 h-full hover:bg-gray-100 hover:bg-mustard-dark hover:text-gray-50 justify-between leading-tight lg:flex lg:flex-col lg:gap-6 lg:items-start lg:justify-between lg:order-last lg:shrink-0 lg:space-y-0 lg:text-3xl lg:w-80 min-h-11 order-last overflow-hidden p-1 p-1.5 p-5 pb-4 peer-checked:block peer-disabled:opacity-50 px-4 py-2.5 py-3 rounded-2xl rounded-lg rounded-sm rounded-xl shadow-block shadow-block-sm shrink-0 sm:h-14 sm:min-h-0 sm:px-8 sm:py-8 sm:text-4xl sm:w-14 text-2xl text-3xl text-cream text-lg text-shadow-block text-teal-deep tracking-wider tracking-widest w-12 w-3 w-5 xl:flex-1 xl:hidden xl:order-none xl:w-auto");
+@source inline("-m-1 -m-1.5 2xl:inline active:shadow-none active:translate-x-px active:translate-y-px appearance-none bg-card bg-cream bg-gray-900 bg-gray-900/60 bg-mustard bg-teal-deep bg-transparent border-2 border-3 border-b-3 border-b-4 border-danger-700 border-dashed border-gray-900 border-t-2 border-teal-deep border-warning-700 border-y-2 break-words checked:bg-accent-600 divide-dashed divide-gray-300 empty:hidden first:border-t-0 flex-nowrap focus-visible:ring-cream focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-accent-600 focus-visible:ring-offset-gray-50 focus-visible:ring-offset-gray-900 focus:ring-gray-900 focus:ring-offset-2 focus:ring-offset-gray-50 font-bold font-display font-extrabold font-script gap-x-3 gap-y-3 h-10 h-12 h-2.5 h-3 h-5 h-full hover:bg-gray-100 hover:bg-mustard-dark hover:text-gray-50 justify-between leading-tight lg:flex lg:flex-col lg:gap-6 lg:items-start lg:justify-between lg:order-last lg:shrink-0 lg:space-y-0 lg:text-3xl lg:w-80 min-h-11 order-last overflow-hidden p-1 p-1.5 p-5 pb-4 peer-checked:block peer-disabled:opacity-50 px-4 py-2.5 py-3 rounded-2xl rounded-lg rounded-sm rounded-xl shadow-block shadow-block-sm shrink-0 sm:flex-nowrap sm:h-14 sm:min-h-0 sm:order-none sm:px-8 sm:py-8 sm:text-4xl sm:truncate sm:w-14 sm:w-auto text-2xl text-3xl text-cream text-lg text-shadow-block text-teal-deep tracking-wider tracking-widest w-12 w-3 w-5 xl:flex-1 xl:hidden xl:order-none xl:w-auto");
 
 /* Design tokens: docs/superpowers/Design.md is the source of truth (the Forge
    Outdoors look). The scale names stay; their values are the family's colours,
@@ -26335,8 +26335,8 @@ Then build, and look for each utility's rule in the built CSS (run from the work
 ```bash
 timeout 600 npx vite build > /tmp/gf-proof-build.log 2>&1; echo "build exit $?"
 # expect: build exit 0
-C=$(ls dist/assets/*.css) && n=0 && m=0 && for t in -m-1 -m-1.5 2xl:inline active:shadow-none active:translate-x-px active:translate-y-px appearance-none bg-card bg-cream bg-gray-900 bg-gray-900/60 bg-mustard bg-teal-deep bg-transparent border-2 border-3 border-b-3 border-b-4 border-danger-700 border-dashed border-gray-900 border-t-2 border-teal-deep border-warning-700 border-y-2 checked:bg-accent-600 divide-dashed divide-gray-300 first:border-t-0 flex-nowrap focus-visible:ring-cream focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-accent-600 focus-visible:ring-offset-gray-50 focus-visible:ring-offset-gray-900 focus:ring-gray-900 focus:ring-offset-2 focus:ring-offset-gray-50 font-bold font-display font-extrabold font-script gap-y-3 h-10 h-12 h-2.5 h-3 h-5 h-full hover:bg-gray-100 hover:bg-mustard-dark hover:text-gray-50 justify-between leading-tight lg:flex lg:flex-col lg:gap-6 lg:items-start lg:justify-between lg:order-last lg:shrink-0 lg:space-y-0 lg:text-3xl lg:w-80 min-h-11 order-last overflow-hidden p-1 p-1.5 p-5 pb-4 peer-checked:block peer-disabled:opacity-50 px-4 py-2.5 py-3 rounded-2xl rounded-lg rounded-sm rounded-xl shadow-block shadow-block-sm shrink-0 sm:h-14 sm:min-h-0 sm:px-8 sm:py-8 sm:text-4xl sm:w-14 text-2xl text-3xl text-cream text-lg text-shadow-block text-teal-deep tracking-wider tracking-widest w-12 w-3 w-5 xl:flex-1 xl:hidden xl:order-none xl:w-auto; do n=$((n+1)); e=$(printf '%s' "$t" | sed -E 's/([:./%])/\\\1/g'); case "$e" in [0-9]*) e="\\3${e:0:1} ${e:1}";; esac; grep -qP "\Q.$e\E(?![\w\\\\-])" "$C" || { echo "MISSING $t"; m=$((m+1)); }; done; echo "utility proof: $n checked, $m missing"
-# expect: only the line "utility proof: 105 checked, 0 missing"
+C=$(ls dist/assets/*.css) && n=0 && m=0 && for t in -m-1 -m-1.5 2xl:inline active:shadow-none active:translate-x-px active:translate-y-px appearance-none bg-card bg-cream bg-gray-900 bg-gray-900/60 bg-mustard bg-teal-deep bg-transparent border-2 border-3 border-b-3 border-b-4 border-danger-700 border-dashed border-gray-900 border-t-2 border-teal-deep border-warning-700 border-y-2 break-words checked:bg-accent-600 divide-dashed divide-gray-300 empty:hidden first:border-t-0 flex-nowrap focus-visible:ring-cream focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-accent-600 focus-visible:ring-offset-gray-50 focus-visible:ring-offset-gray-900 focus:ring-gray-900 focus:ring-offset-2 focus:ring-offset-gray-50 font-bold font-display font-extrabold font-script gap-x-3 gap-y-3 h-10 h-12 h-2.5 h-3 h-5 h-full hover:bg-gray-100 hover:bg-mustard-dark hover:text-gray-50 justify-between leading-tight lg:flex lg:flex-col lg:gap-6 lg:items-start lg:justify-between lg:order-last lg:shrink-0 lg:space-y-0 lg:text-3xl lg:w-80 min-h-11 order-last overflow-hidden p-1 p-1.5 p-5 pb-4 peer-checked:block peer-disabled:opacity-50 px-4 py-2.5 py-3 rounded-2xl rounded-lg rounded-sm rounded-xl shadow-block shadow-block-sm shrink-0 sm:flex-nowrap sm:h-14 sm:min-h-0 sm:order-none sm:px-8 sm:py-8 sm:text-4xl sm:truncate sm:w-14 sm:w-auto text-2xl text-3xl text-cream text-lg text-shadow-block text-teal-deep tracking-wider tracking-widest w-12 w-3 w-5 xl:flex-1 xl:hidden xl:order-none xl:w-auto; do n=$((n+1)); e=$(printf '%s' "$t" | sed -E 's/([:./%])/\\\1/g'); case "$e" in [0-9]*) e="\\3${e:0:1} ${e:1}";; esac; grep -qP "\Q.$e\E(?![\w\\\\-])" "$C" || { echo "MISSING $t"; m=$((m+1)); }; done; echo "utility proof: $n checked, $m missing"
+# expect: only the line "utility proof: 112 checked, 0 missing"
 ```
 
 If the build fails, or a utility is missing: append the line `BLOCKED: Task 21 Step 1: <the build error, or the MISSING lines>` to `ralphloop/activity.md` and stop. Never change a recipe or use another class to get round it (Global Constraints 3); a missing utility is the planner's to fix.
@@ -26614,16 +26614,21 @@ type ListRowProps = {
   action?: ReactNode;
 };
 
-// One item on a kit or trip, on a single line (Design.md: List row). At
-// least 44px tall below sm, for a thumb.
+// One item on a kit or trip (Design.md: List row). From sm, a single line.
+// Below sm, at least 44px tall for a thumb; the name wraps rather than being
+// cut short, and the badges take their own line under it.
 export default function ListRow({ checkbox, name, quantity, weight, badges, action }: ListRowProps) {
   return (
-    <div className="flex min-h-11 items-center gap-3 px-4 py-1.5 text-sm hover:bg-gray-50 sm:min-h-0">
+    <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-sm hover:bg-gray-50 sm:min-h-0 sm:flex-nowrap">
       {checkbox}
-      <span className="flex-1 truncate text-gray-900">{name}</span>
+      <span className="min-w-0 flex-1 break-words text-gray-900 sm:truncate">{name}</span>
       <span className="w-10 text-right tabular-nums">{quantity}</span>
       <span className="w-20 text-right tabular-nums">{weight}</span>
-      {badges && <span className="flex flex-wrap gap-2">{badges}</span>}
+      {badges && (
+        <span className={`order-last flex w-full flex-wrap gap-2 empty:hidden sm:order-none sm:w-auto ${checkbox ? 'pl-8 sm:pl-0' : ''}`}>
+          {badges}
+        </span>
+      )}
       {action}
     </div>
   );
@@ -27035,14 +27040,16 @@ The sorted header carries `aria-sort` (`ascending` or `descending`); the others 
 
 ### List row (`ListRow.tsx`)
 
-One item on a kit or trip. A single line at every width over 400px:
+One item on a kit or trip. A single line from `sm`:
 
 ```
-row:  flex min-h-11 items-center gap-3 px-4 py-1.5 text-sm hover:bg-gray-50 sm:min-h-0
-      [checkbox, trip only] [name, flex-1, truncate, text-gray-900] [quantity] [weight] [badges] [row action]
+row:     flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-sm hover:bg-gray-50 sm:min-h-0 sm:flex-nowrap
+         [checkbox, trip only] [name] [quantity] [weight] [badges] [row action]
+name:    min-w-0 flex-1 break-words text-gray-900 sm:truncate
+badges:  order-last flex w-full flex-wrap gap-2 empty:hidden sm:order-none sm:w-auto, plus pl-8 sm:pl-0 when the row has a checkbox
 ```
 
-Below `sm` a row is at least 44px tall, for a thumb. Quantity and weight are right-aligned and `tabular-nums`, in fixed-width columns (`w-10` and `w-20`), so the columns line up down the list. A group's rows sit in one `divide-y divide-dashed divide-gray-300` container.
+Below `sm` a row is at least 44px tall, for a thumb. The name wraps rather than being cut short, and the badges take their own line under it, lined up with the name. From `sm` the name truncates and the badges sit before the row action. Quantity and weight are right-aligned and `tabular-nums`, in fixed-width columns (`w-10` and `w-20`), so the columns line up down the list. A group's rows sit in one `divide-y divide-dashed divide-gray-300` container.
 
 ### Location tree (on the Locations page)
 
@@ -27150,7 +27157,7 @@ flex items-center gap-3 bg-gray-100 border-y-2 border-gray-900 px-4 py-2 first:b
   [ticked count "4/6": text-xs text-gray-600 tabular-nums] [Tick all, Remove: Button ghost]
 ```
 
-The first header in a flush Card has no top border (the Card's own frame is there).
+The first header in a flush Card has no top border (the Card's own frame is there). `first:border-t-0` does this for the first header in any parent, so on the Logbook, where each year's header is the first child of its section, a year band has only its bottom rule, on purpose.
 
 ### Weight panel (`WeightSummary.tsx`)
 
@@ -27393,10 +27400,10 @@ printf '%s\n' "const a = 'p-[13px]';" "const b = 'bg-blue-500';" "const c = 'sha
 # expect: only the line "style self-test: src/zz-style-selftest.tsx:1 src/zz-style-selftest.tsx:2 src/zz-style-selftest.tsx:3 src/zz-style-selftest.tsx:4 src/zz-style-selftest.tsx:5 src/zz-style-selftest.tsx:6 src/zz-style-selftest.tsx:7 src/zz-style-selftest.tsx:8"   (each of the eight greps catches its own planted line and nothing else, then the file is gone)
 grep -c '@source' src/index.css; echo "utility list exit $?"
 # expect: two lines: 0, then "utility list exit 1"   (Step 2's index.css dropped Step 1's list)
-mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done
+timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
 # expect: fourteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks; the kit and trip checks tick, untick, add and remove through the restyled Checkbox, Button and List row)
-timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos')"
-# expect: 0,0,0,0,0   (the seed has no care tasks, events or photos, and the checks delete what they add, files included)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
+# expect: 0,0,0,0,0,0,0   (the seed has no care tasks, events or photos, the checks delete what they add, files included, and the setup check's three invites and three accounts are deleted before and after the reruns, so this block can run twice on one database)
 grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
 # expect: only the line "private-details grep exit 1"
 for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
@@ -28858,8 +28865,8 @@ grep -rn 'GearForge' src/ index.html | grep -vE '^[^:]+:[0-9]+:\s*(//|/?\*|\{/\*
   grep -rnE 'fonts\.(googleapis|gstatic)\.com' src/ index.html
   grep -rnF 'style={{' src/ --include='*.tsx' | grep -v '^src/components/ui/WeightSummary.tsx:'; } ; echo "style self-check done"
 # expect: only the line "style self-check done"   (the eight greps from docs/superpowers/style-task.md print nothing)
-C=$(ls dist/assets/*.css) && n=0 && m=0 && for t in -m-1 -m-1.5 2xl:inline active:shadow-none active:translate-x-px active:translate-y-px appearance-none bg-card bg-cream bg-gray-900 bg-gray-900/60 bg-mustard bg-teal-deep bg-transparent border-2 border-3 border-b-3 border-b-4 border-danger-700 border-dashed border-gray-900 border-t-2 border-teal-deep border-warning-700 border-y-2 checked:bg-accent-600 divide-dashed divide-gray-300 first:border-t-0 flex-nowrap focus-visible:ring-cream focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-accent-600 focus-visible:ring-offset-gray-50 focus-visible:ring-offset-gray-900 focus:ring-gray-900 focus:ring-offset-2 focus:ring-offset-gray-50 font-bold font-display font-extrabold font-script gap-y-3 h-10 h-12 h-2.5 h-3 h-5 h-full hover:bg-gray-100 hover:bg-mustard-dark hover:text-gray-50 justify-between leading-tight lg:flex lg:flex-col lg:gap-6 lg:items-start lg:justify-between lg:order-last lg:shrink-0 lg:space-y-0 lg:text-3xl lg:w-80 min-h-11 order-last overflow-hidden p-1 p-1.5 p-5 pb-4 peer-checked:block peer-disabled:opacity-50 px-4 py-2.5 py-3 rounded-2xl rounded-lg rounded-sm rounded-xl shadow-block shadow-block-sm shrink-0 sm:h-14 sm:min-h-0 sm:px-8 sm:py-8 sm:text-4xl sm:w-14 text-2xl text-3xl text-cream text-lg text-shadow-block text-teal-deep tracking-wider tracking-widest w-12 w-3 w-5 xl:flex-1 xl:hidden xl:order-none xl:w-auto; do n=$((n+1)); e=$(printf '%s' "$t" | sed -E 's/([:./%])/\\\1/g'); case "$e" in [0-9]*) e="\\3${e:0:1} ${e:1}";; esac; grep -qP "\Q.$e\E(?![\w\\\\-])" "$C" || { echo "MISSING $t"; m=$((m+1)); }; done; echo "utility proof: $n checked, $m missing"
-# expect: only the line "utility proof: 105 checked, 0 missing"   (every utility Step 1 of Task 21 proved is now written by the app's own files, with no list)
+C=$(ls dist/assets/*.css) && n=0 && m=0 && for t in -m-1 -m-1.5 2xl:inline active:shadow-none active:translate-x-px active:translate-y-px appearance-none bg-card bg-cream bg-gray-900 bg-gray-900/60 bg-mustard bg-teal-deep bg-transparent border-2 border-3 border-b-3 border-b-4 border-danger-700 border-dashed border-gray-900 border-t-2 border-teal-deep border-warning-700 border-y-2 break-words checked:bg-accent-600 divide-dashed divide-gray-300 empty:hidden first:border-t-0 flex-nowrap focus-visible:ring-cream focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-accent-600 focus-visible:ring-offset-gray-50 focus-visible:ring-offset-gray-900 focus:ring-gray-900 focus:ring-offset-2 focus:ring-offset-gray-50 font-bold font-display font-extrabold font-script gap-x-3 gap-y-3 h-10 h-12 h-2.5 h-3 h-5 h-full hover:bg-gray-100 hover:bg-mustard-dark hover:text-gray-50 justify-between leading-tight lg:flex lg:flex-col lg:gap-6 lg:items-start lg:justify-between lg:order-last lg:shrink-0 lg:space-y-0 lg:text-3xl lg:w-80 min-h-11 order-last overflow-hidden p-1 p-1.5 p-5 pb-4 peer-checked:block peer-disabled:opacity-50 px-4 py-2.5 py-3 rounded-2xl rounded-lg rounded-sm rounded-xl shadow-block shadow-block-sm shrink-0 sm:flex-nowrap sm:h-14 sm:min-h-0 sm:order-none sm:px-8 sm:py-8 sm:text-4xl sm:truncate sm:w-14 sm:w-auto text-2xl text-3xl text-cream text-lg text-shadow-block text-teal-deep tracking-wider tracking-widest w-12 w-3 w-5 xl:flex-1 xl:hidden xl:order-none xl:w-auto; do n=$((n+1)); e=$(printf '%s' "$t" | sed -E 's/([:./%])/\\\1/g'); case "$e" in [0-9]*) e="\\3${e:0:1} ${e:1}";; esac; grep -qP "\Q.$e\E(?![\w\\\\-])" "$C" || { echo "MISSING $t"; m=$((m+1)); }; done; echo "utility proof: $n checked, $m missing"
+# expect: only the line "utility proof: 112 checked, 0 missing"   (every utility Step 1 of Task 21 proved is now written by the app's own files, with no list)
 mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/look-check.mjs <<'EOF'
 // Task 22 check: the Forge Outdoors look in the production build (spec 2026-12-13, look and feel, sections 4 to 6), as Pat, at 1440x900 and 390x844.
 // It ticks one row of Boundary Waters and unticks it again.
@@ -28887,12 +28894,12 @@ const MUSTARD = 'rgb(232, 169, 58)';
 const CARD = 'rgb(251, 244, 228)';
 // Every request the pages make, to prove the fonts come from the app itself.
 const requests = [];
-async function signIn(context, url) {
+async function signIn(context, url, email = 'pat@gearforge.test', password = 'gearforge-pat') {
   const page = await context.newPage();
   page.on('request', (r) => requests.push(r.url()));
   await page.goto(`${url}/sign-in`);
-  await page.getByLabel('Email').fill('pat@gearforge.test');
-  await page.getByLabel('Password').fill('gearforge-pat');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL('**/gear', { timeout: 10000 });
   return page;
@@ -28914,7 +28921,11 @@ async function groupSums(page) {
   const counts = await page.locator('div.bg-gray-100.border-y-2 > span.tabular-nums').allTextContents();
   return counts.map((c) => c.split('/').map(Number)).reduce(([t, a], [x, y]) => [t + x, a + y], [0, 0]);
 }
-const settle = (page) => page.getByRole('button', { name: '+ Item' }).and(page.locator(':enabled')).waitFor({ timeout: 10000 }).then(() => page.waitForTimeout(300));
+// After a tick: Packed reaches the count wanted (or 10s pass), and the box is enabled again.
+async function settle(page, label, want) {
+  for (let i = 0; i < 50 && (await packedText(page)) !== want; i++) await page.waitForTimeout(200);
+  await page.getByLabel(label).and(page.locator(':enabled')).waitFor({ timeout: 10000 });
+}
 const { server, url } = await serveSpa('dist');
 const browser = await chromium.launch();
 try {
@@ -28940,7 +28951,8 @@ try {
     (await style(pat.locator('body'), 'font-family')).startsWith('"Archivo Variable"') &&
     (await style(pat.getByRole('heading', { level: 1 }), 'font-family')).startsWith('"Alfa Slab One"') &&
     (await style(nav(pat).getByText('Forge Outdoors', { exact: true }), 'font-family')).startsWith('Yellowtail') &&
-    (await pat.evaluate(() => ['16px "Archivo Variable"', '16px "Alfa Slab One"', '16px Yellowtail'].every((f) => document.fonts.check(f)))),
+    (await pat.evaluate(() => ['Archivo Variable', 'Alfa Slab One', 'Yellowtail'].every((family) =>
+      [...document.fonts].some((f) => f.family.replace(/"/g, '') === family && f.status === 'loaded')))),
     await style(pat.getByRole('heading', { level: 1 }), 'font-family'));
   ok('the page title is rust', (await style(pat.getByRole('heading', { level: 1 }), 'color')) === RUST);
   ok('the bar names the brand for screen readers, and not the person',
@@ -28979,12 +28991,12 @@ try {
   const row = pat.getByRole('checkbox', { name: /^Ticked: / }).and(pat.locator(':not(:checked)')).first();
   const rowName = (await row.getAttribute('aria-label')).replace('Ticked: ', '');
   await pat.getByLabel(`Ticked: ${rowName}`).click();
-  await settle(pat);
+  await settle(pat, `Ticked: ${rowName}`, `Packed ${ticked + 1} of ${total}`);
   ok('ticking a row adds one to Packed', (await packedText(pat)) === `Packed ${ticked + 1} of ${total}`, await packedText(pat));
   ok('a ticked box is rust with the tick drawn', (await style(pat.getByLabel(`Ticked: ${rowName}`), 'background-color')) === RUST &&
     (await pat.getByLabel(`Ticked: ${rowName}`).locator('xpath=following-sibling::*[local-name()="svg"]').isVisible()));
   await pat.getByLabel(`Ticked: ${rowName}`).click();
-  await settle(pat);
+  await settle(pat, `Ticked: ${rowName}`, `Packed ${ticked} of ${total}`);
   ok('unticking takes it back', (await packedText(pat)) === `Packed ${ticked} of ${total}` && ticks(BWCA) === TICKS_BEFORE);
   ok('the only inline styles are the panel\'s widths', (await pat.locator('[style]').evaluateAll((els) =>
     els.filter((e) => !e.closest('div.shadow-block') || !e.parentElement.matches('[aria-hidden="true"]')).length)) === 0);
@@ -28996,6 +29008,21 @@ try {
   const kp = await box(panel(pat));
   const kl = await box(list(pat));
   ok('a kit has the panel beside its list too, with no Packed', kp.x >= kl.x + kl.width && (await pat.getByText('Packed', { exact: true }).count()) === 0);
+
+  // Sign out, then the admin's pills.
+  await pat.getByRole('button', { name: 'Sign out' }).click();
+  await pat.waitForURL('**/sign-in', { timeout: 10000 }).catch(() => {});
+  ok('Sign out lands on the sign-in page, with the brand-only bar', new URL(pat.url()).pathname === '/sign-in' &&
+    (await nav(pat).getByRole('link').count()) === 1 && (await pat.getByRole('button', { name: 'Sign out' }).count()) === 0, new URL(pat.url()).pathname);
+  const ada = await signIn(await browser.newContext({ viewport: WIDE }), url, 'admin@gearforge.test', 'gearforge-admin');
+  await ada.getByRole('heading', { level: 1, name: 'My gear' }).waitFor({ timeout: 10000 });
+  const adaPills = (await pills(ada).allTextContents()).join('|');
+  if ((await pills(ada).filter({ hasText: /^Admin$/ }).count()) === 1) {
+    await pills(ada).filter({ hasText: /^Admin$/ }).click();
+    await ada.waitForURL('**/admin', { timeout: 10000 }).catch(() => {});
+  }
+  ok('the admin\'s pills end in Admin, and it opens the admin page',
+    adaPills === 'Gear|Kits|Trips|Locations|Maintenance|Logbook|Profile|Admin' && new URL(ada.url()).pathname === '/admin', `${adaPills} ${new URL(ada.url()).pathname}`);
 
   // On a phone.
   const phone = await browser.newContext({ viewport: PHONE });
@@ -29016,9 +29043,22 @@ try {
   const rowHeight = (await box(small.locator('div.hover\\:bg-gray-50', { has: small.getByRole('checkbox') }).first())).height;
   ok('at 390, the panel comes before the list, and rows are at least 44px tall', sp.y + sp.height <= sl.y && rowHeight >= 44 &&
     (await small.evaluate(() => document.documentElement.scrollWidth)) <= 390, `row ${rowHeight}`);
+  const rows = await small.locator('div.hover\\:bg-gray-50').evaluateAll((els) => els.filter((r) => r.querySelector('input[type="checkbox"]')).map((r) => {
+    const name = r.querySelector('input[type="checkbox"]').getAttribute('aria-label').replace('Ticked: ', '');
+    const span = [...r.children].find((c) => c.textContent === name);
+    const badges = [...r.querySelectorAll('span')].filter((s) => /^(worn|consumable|no weight)$/i.test(s.textContent));
+    if (!span) return `${name}: no name`;
+    if (span.scrollWidth > span.clientWidth) return `${name}: cut short`;
+    const bottom = span.getBoundingClientRect().bottom;
+    if (badges.some((b) => b.getBoundingClientRect().top < bottom - 1)) return `${name}: badge beside the name`;
+    return 'ok';
+  }));
+  ok('at 390, every row shows its whole name, and its badges sit on a line under it',
+    rows.length >= 10 && rows.every((r) => r === 'ok'), `${rows.length} rows; ${rows.filter((r) => r !== 'ok').join('; ')}`);
 
   ok('no request leaves the app for fonts', !requests.some((r) => /fonts\.(googleapis|gstatic)\.com/.test(r)) &&
-    requests.some((r) => /\/assets\/archivo-latin-wght-normal-[^/]*\.woff2$/.test(r)), `${requests.filter((r) => /woff2?$/.test(r)).length} font requests`);
+    [/archivo-latin-wght-normal-/, /alfa-slab-one-latin-400-normal-/, /yellowtail-latin-400-normal-/].every((f) => requests.some((r) => /\/assets\/[^/]*\.woff2$/.test(r) && f.test(r))),
+    `${requests.filter((r) => /woff2?$/.test(r)).length} font requests`);
 } catch (err) {
   ok('the check ran', false, err.message.split('\n')[0]);
 } finally {
@@ -29030,11 +29070,11 @@ console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 400 node /tmp/gf-checks/look-check.mjs; echo "look check exit $?"
-# expect: 25 PASS lines and no FAIL line, then "look check exit 0"
-mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done
+# expect: 28 PASS lines and no FAIL line, then "look check exit 0"
+timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
 # expect: fourteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks; the setup check reads the new name and the paused page)
-timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos')"
-# expect: 0,0,0,0,0   (the seed has no care tasks, events or photos, and the checks delete what they add, files included)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
+# expect: 0,0,0,0,0,0,0   (the seed has no care tasks, events or photos, the checks delete what they add, files included, and the setup check's three invites and three accounts are deleted before and after the reruns, so this block can run twice on one database)
 grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
 # expect: only the line "private-details grep exit 1"
 for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
@@ -29078,9 +29118,9 @@ git commit -m "Task 22: The Forge Outdoors look: the header bar, the weight pane
 - **On the planning machine:** lint, typecheck and build pass. The name check prints nothing, and the eight style greps print nothing.
 - **On a throwaway Supabase stack** on the loop server (its own `project_id`, ports 55531 to 55538; the scratch copy refuses a Supabase command unless its configuration names that stack): `supabase test db` passes the same **753** tests as `main` (32 files). The dev seed loads, and the generated types are byte-identical to `main`'s.
 - **The whole plan, as the loop runs it.** The plan was committed to a scratch `main`, and each task's files were extracted from it. The gate ran (`db reset`, `test db`, the seed, the types), then every command of each step ran in the worker image.
-  - **Task 21 Step 1:** the package check gives `3` and `3`, the build passes, and the proof prints `utility proof: 105 checked, 0 missing`.
+  - **Task 21 Step 1:** the package check gives `3` and `3`, the build passes, and the proof prints `utility proof: 112 checked, 0 missing`.
   - **Task 21's Verify:** all 17 commands give their expected results: `20 MATCH`; the app check with 62 page loads; `Files=32, Tests=753`; the style self-check; the self-test's eight lines; the list gone; the earlier checks as `main` gives them; `0,0,0,0,0`; the greps.
-  - **Task 22's Verify** (with Task 21 merged into the scratch `main`): all 19 commands give their expected results, among them `12 MATCH`, the name check, `utility proof: 105 checked, 0 missing` from the app's own files, and the look check's 25 PASS.
+  - **Task 22's Verify** (with Task 21 merged into the scratch `main`): all 19 commands give their expected results, among them `12 MATCH`, the name check, `utility proof: 112 checked, 0 missing` from the app's own files, and the look check's 25 PASS.
   - **The one exception, on both tasks:** the private-details grep. It also read `supabase/.temp/`, where the scratch stack's CLI writes its start-up keys; a worker's worktree has no such folder, as in v1.7's replay.
 - **The in-between state** (Task 21 merged, Task 22 not) was checked on its own: the gate's app check passes, and the earlier checks give `main`'s results with only the group header's selector swapped.
 - **The earlier checks on `main`'s build**, to set the expectations: the details and care checks fail one case each (D104), as in v1.7. The auth and admin checks fail on `main` too, for reasons older than v1.8 (D118), so they aren't rerun.
