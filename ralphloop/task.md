@@ -31034,7 +31034,7 @@ The badge (`public/forge-outdoors-badge.svg`, the family's, from Campsites) is a
 - No second component that does an existing component's job.
 ~~~
 
-- [ ] **Step 2: Verify Task 23**
+- [x] **Step 2: Verify Task 23**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The phone check signs in as Pat and changes nothing. The earlier browser checks are taken again from the plan where this task branched, with only the swaps D140 lists, and their counts are `main`'s. Task 23 swaps only what Task 22 did.
 
