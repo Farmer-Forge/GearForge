@@ -26191,7 +26191,7 @@ The first half of the restyle (spec 2026-12-13, look and feel, sections 4, 5 and
 
 **Interfaces:** Consumes: the packages `@fontsource-variable/archivo`, `@fontsource/alfa-slab-one` and `@fontsource/yellowtail` at 5.3.1 (on `main`, Task 1 Step 7); every component's existing props and callers. Produces: the tokens `card`, `cream`, `mustard`, `mustard-dark`, `teal`, `teal-deep`, `font-display`, `font-script`, `shadow-block`, `shadow-block-sm`, `text-shadow-block`; `Card`'s new prop `flush?: boolean` (default false); `Checkbox` still a real `<input type="checkbox">` with the same props (D112). No component's name, file, props or behaviour changes otherwise.
 
-- [ ] **Step 1: Check the font packages, write the tokens, the fonts and the favicon, and prove every new utility**
+- [x] **Step 1: Check the font packages, write the tokens, the fonts and the favicon, and prove every new utility**
 
 First, before writing anything, check that the plan's font packages are on this branch and installed:
 
