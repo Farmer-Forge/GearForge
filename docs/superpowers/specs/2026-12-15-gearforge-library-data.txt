@@ -1,0 +1,258 @@
+# GearForge library, starting content. Source of truth for the migration.
+# [types]   key | name
+# [items]   key | name | type | typical weight in grams | flags (c = consumable)
+# [kits]    key | name | group | default entries (shared = use the gear you have, own = always its own) | description
+# [entries] kit: item xN (w = worn) ...      [nested] parent: child = name the copy gets
+[types]
+hammock | Hammock
+camp_furniture | Camp furniture
+cooler | Cooler
+lantern | Lantern
+rope_hardware | Rope and hardware
+safety_signal | Safety and signals
+boat_accessory | Boat accessory
+vehicle_gear | Vehicle gear
+rv_gear | RV gear
+[items]
+tent_1p | 1-person tent | tent | 1100 |
+tent_2p | 2-person tent | tent | 1800 |
+tent_4p | 4-person tent | tent | 3900 |
+tent_6p | 6-person cabin tent | tent | 9500 |
+tent_footprint | Tent footprint | tent | 250 |
+tarp | Tarp, 10 x 10 ft | tarp | 650 |
+bivy | Bivy | bivy | 500 |
+hammock | Hammock with straps | hammock | 700 |
+sleeping_bag_20f | 20°F sleeping bag | sleeping_bag | 1200 |
+sleeping_bag_40f | 40°F sleeping bag | sleeping_bag | 850 |
+sleeping_bag_camp | Car camping sleeping bag | sleeping_bag | 2200 |
+quilt_20f | 20°F quilt | quilt | 700 |
+blanket | Blanket | quilt | 1500 |
+bedding_set | Sheets and blankets | quilt | 2500 |
+pad_inflatable | Inflatable sleeping pad | sleeping_pad | 500 |
+pad_foam | Foam sleeping pad | sleeping_pad | 410 |
+air_mattress | Air mattress, queen | sleeping_pad | 4000 |
+pillow_inflatable | Inflatable pillow | pillow | 80 |
+pillow_bed | Bed pillow | pillow | 700 |
+backpack_60l | Backpack, 60 L | backpack | 1700 |
+day_pack | Day pack | backpack | 600 |
+dry_bag_10l | Dry bag, 10 L | dry_bag | 110 |
+dry_bag_20l | Dry bag, 20 L | dry_bag | 150 |
+dry_pack_65l | Dry pack, 65 L | dry_bag | 1100 |
+deck_bag | Deck bag | dry_bag | 700 |
+dry_box | Dry box | dry_bag | 900 |
+phone_pouch | Waterproof phone pouch | dry_bag | 40 |
+food_bag | Food bag | stuff_sack | 45 |
+stuff_sack | Stuff sack | stuff_sack | 35 |
+stove_canister | Canister stove | stove | 90 |
+stove_two_burner | Two-burner stove | stove | 5000 |
+pot_1l | Cook pot, 1 L | cookware | 150 |
+mug | Mug | cookware | 110 |
+skillet | Cast iron skillet | cookware | 2400 |
+camp_cookset | Pots and pans set | cookware | 1800 |
+dish_set | Plates and bowls for 4 | cookware | 900 |
+coffee_maker | Coffee maker | cookware | 600 |
+cutting_board_knife | Cutting board and knife | cookware | 450 |
+dish_kit | Dishwashing kit | cookware | 400 |
+spork | Spork | utensil | 15 |
+cutlery_set | Cutlery for 4 | utensil | 300 |
+cooking_utensils | Cooking utensils | utensil | 500 |
+water_filter | Squeeze water filter | water_filter | 90 |
+water_tablets | Water treatment tablets | water_filter | 20 | c
+water_bottle | Water bottle, 1 L | water_container | 150 |
+water_bladder | Water bladder, 2 L | water_container | 170 |
+water_jug | Water jug, 7 gal | water_container | 1100 |
+hydration_hands_free | Hands-free hydration system | water_container | 300 |
+fuel_canister | Fuel canister, 100 g | fuel | 200 | c
+propane_1lb | Propane cylinder, 1 lb | fuel | 830 | c
+firewood | Firewood, 1 bundle | fuel | 9000 | c
+meal_freeze_dried | Freeze-dried dinner | food | 150 | c
+trail_snacks | Trail snacks, 1 day | food | 450 | c
+energy_gel | Energy gel | food | 32 | c
+electrolyte_mix | Electrolyte mix, 1 serving | food | 12 | c
+water_1l | Water, 1 L | water | 1000 | c
+base_layer | Base layer, top and bottom | clothing | 350 |
+fleece | Fleece jacket | clothing | 350 |
+puffy | Insulated jacket | clothing | 380 |
+hiking_pants | Hiking pants | clothing | 350 |
+quick_dry_shirt | Quick-dry shirt | clothing | 180 |
+sun_shirt | Sun shirt | clothing | 200 |
+warm_hat | Warm hat | clothing | 60 |
+sun_hat | Sun hat | clothing | 90 |
+gloves | Gloves | clothing | 60 |
+socks | Socks, spare pair | clothing | 75 |
+neck_gaiter | Neck gaiter | clothing | 40 |
+change_of_clothes | Change of clothes | clothing | 900 |
+splash_jacket | Splash jacket | clothing | 450 |
+paddling_gloves | Paddling gloves | clothing | 60 |
+rain_jacket | Rain jacket | rain_gear | 320 |
+rain_pants | Rain pants | rain_gear | 250 |
+poncho | Poncho | rain_gear | 300 |
+hiking_boots | Hiking boots | footwear | 1200 |
+trail_shoes | Trail shoes | footwear | 620 |
+camp_sandals | Camp sandals | footwear | 350 |
+river_shoes | River shoes | footwear | 600 |
+headlamp | Headlamp | headlamp | 85 |
+flashlight | Flashlight | headlamp | 150 |
+lantern | Lantern | lantern | 500 |
+map_compass | Map and compass | navigation | 130 |
+gps | GPS unit | navigation | 230 |
+river_map | River map | navigation | 60 |
+road_atlas | Road atlas | navigation | 900 |
+power_bank | Power bank, 10,000 mAh | electronics | 200 |
+charging_cables | Charging cables | electronics | 60 |
+phone | Phone | electronics | 200 |
+spare_batteries | Spare batteries | electronics | 35 | c
+car_charger | Car phone charger | electronics | 50 |
+bandages | Bandages, assorted | first_aid | 20 |
+gauze | Gauze pads | first_aid | 30 |
+medical_tape | Medical tape | first_aid | 40 |
+antiseptic_wipes | Antiseptic wipes | first_aid | 15 |
+antibiotic_ointment | Antibiotic ointment | first_aid | 20 |
+blister_care | Blister care | first_aid | 15 |
+pain_reliever | Pain reliever | first_aid | 15 |
+antihistamine | Antihistamine | first_aid | 10 |
+anti_diarrheal | Anti-diarrheal | first_aid | 5 |
+elastic_wrap | Elastic wrap | first_aid | 60 |
+tweezers | Tweezers | first_aid | 15 |
+trauma_shears | Trauma shears | first_aid | 70 |
+triangular_bandage | Triangular bandage | first_aid | 40 |
+splint | Moldable splint | first_aid | 120 |
+trauma_dressing | Trauma dressing | first_aid | 60 |
+tourniquet | Tourniquet | first_aid | 80 |
+cpr_mask | CPR mask | first_aid | 50 |
+cold_pack | Instant cold pack | first_aid | 130 |
+burn_gel | Burn gel | first_aid | 30 |
+eye_wash | Eye wash | first_aid | 130 |
+nitrile_gloves | Nitrile gloves | first_aid | 15 |
+first_aid_guide | First aid guide | first_aid | 60 |
+first_aid_bag | First aid bag, light | first_aid | 25 |
+first_aid_dry_bag | First aid dry bag | first_aid | 60 |
+first_aid_case | First aid case | first_aid | 500 |
+duct_tape | Duct tape, small roll | repair_kit | 30 |
+patch_kit | Patch kit | repair_kit | 25 |
+pole_splint | Tent pole splint | repair_kit | 20 |
+needle_thread | Needle and thread | repair_kit | 10 |
+epoxy_putty | Epoxy putty | repair_kit | 60 |
+zip_ties | Zip ties | repair_kit | 20 |
+touring_kayak | Touring kayak | boat | 25000 |
+race_kayak | Race kayak | boat | 14000 |
+rec_kayak | Recreational kayak | boat | 22000 |
+canoe | Canoe | boat | 27000 |
+kayak_paddle | Kayak paddle | paddle | 950 |
+wing_paddle | Wing paddle | paddle | 750 |
+canoe_paddle | Canoe paddle | paddle | 650 |
+spare_paddle | Spare paddle | paddle | 1000 |
+pfd | PFD | pfd | 700 |
+pfd_race | Low-profile PFD | pfd | 450 |
+spray_skirt | Spray skirt | spray_skirt | 500 |
+bilge_pump | Bilge pump | boat_accessory | 350 |
+paddle_float | Paddle float | boat_accessory | 250 |
+paddle_leash | Paddle leash | boat_accessory | 100 |
+boat_sponge | Boat sponge | boat_accessory | 30 |
+seat_pad | Seat pad | boat_accessory | 300 |
+boat_lights | Bow and stern lights | boat_accessory | 150 |
+kayak_cart | Kayak cart | boat_accessory | 3000 |
+paracord | Paracord, 50 ft | rope_hardware | 100 |
+throw_bag | Throw bag | rope_hardware | 500 |
+bow_stern_lines | Bow and stern lines | rope_hardware | 300 |
+cam_straps | Cam straps, pair | rope_hardware | 400 |
+whistle | Whistle | safety_signal | 15 |
+signal_mirror | Signal mirror | safety_signal | 40 |
+emergency_blanket | Emergency blanket | safety_signal | 60 |
+satellite_messenger | Satellite messenger | safety_signal | 110 |
+bear_spray | Bear spray | safety_signal | 320 |
+fire_extinguisher | Fire extinguisher | safety_signal | 1800 |
+road_triangles | Reflective triangles | safety_signal | 1500 |
+safety_vest | High-visibility vest | safety_signal | 150 |
+toothbrush | Toothbrush and paste | toiletries | 60 |
+toilet_kit | Toilet paper and trowel | toiletries | 120 |
+sunscreen | Sunscreen | toiletries | 90 |
+insect_repellent | Insect repellent | toiletries | 90 |
+lip_balm | Lip balm | toiletries | 10 |
+hand_sanitizer | Hand sanitizer | toiletries | 60 |
+camp_towel | Camp towel | toiletries | 100 |
+toiletry_bag | Toiletry bag | toiletries | 900 |
+anti_chafe | Anti-chafe balm | toiletries | 45 |
+pocket_knife | Pocket knife | knife_tool | 90 |
+multitool | Multitool | knife_tool | 240 |
+hatchet | Hatchet | knife_tool | 700 |
+mallet | Mallet | knife_tool | 450 |
+folding_shovel | Folding shovel | knife_tool | 1000 |
+tool_set | Basic tool set | knife_tool | 2500 |
+camp_chair | Camp chair | camp_furniture | 3500 |
+folding_table | Folding table | camp_furniture | 6000 |
+canopy | Pop-up canopy | camp_furniture | 20000 |
+outdoor_rug | Outdoor rug | camp_furniture | 3000 |
+cooler_hard | Hard cooler | cooler | 7000 |
+cooler_soft | Soft cooler | cooler | 1200 |
+ice | Ice, 10 lb bag | cooler | 4500 | c
+jumper_cables | Jumper cables | vehicle_gear | 2000 |
+jump_starter | Jump starter | vehicle_gear | 600 |
+tire_inflator | Tire inflator | vehicle_gear | 1100 |
+tire_gauge | Tire gauge | vehicle_gear | 60 |
+tire_plug_kit | Tire plug kit | vehicle_gear | 300 |
+jack_lug_wrench | Jack and lug wrench | vehicle_gear | 5000 |
+tow_strap | Tow strap | vehicle_gear | 2200 |
+work_gloves | Work gloves | vehicle_gear | 120 |
+ice_scraper | Ice scraper | vehicle_gear | 300 |
+fresh_water_hose | Drinking water hose, 25 ft | rv_gear | 1500 |
+pressure_regulator | Water pressure regulator | rv_gear | 200 |
+inline_filter | Inline water filter | rv_gear | 400 |
+sewer_hose | Sewer hose kit | rv_gear | 3200 |
+leveling_blocks | Leveling blocks | rv_gear | 4000 |
+wheel_chocks | Wheel chocks | rv_gear | 1500 |
+surge_protector | Surge protector | rv_gear | 1200 |
+power_adapter | Power adapter | rv_gear | 400 |
+rv_extension_cord | RV extension cord, 25 ft | rv_gear | 4000 |
+toilet_treatment | Holding tank treatment | rv_gear | 500 | c
+disposable_gloves | Disposable gloves, 1 box | rv_gear | 300 | c
+rv_toilet_paper | RV toilet paper | rv_gear | 500 | c
+bear_canister | Bear canister | other | 1000 |
+trekking_poles | Trekking poles | other | 480 |
+fire_starter | Lighter and fire starter | other | 50 |
+broom | Broom and dustpan | other | 600 |
+trash_bags | Trash bags | other | 200 | c
+id_cash | ID, cash and cards | other | 60 |
+[kits]
+backpacking | Backpacking kit | Hiking | shared | Two or three nights on foot, everything on your back.
+day_hike | Day hike kit | Hiking | shared | A day out, with enough to get through a surprise.
+car_camping | Car camping kit | Camping | shared | A weekend at a campsite, parked next to the tent.
+rv | RV kit | Camping | shared | Hookups, leveling and living outside the RV.
+kayak_float | Kayak float kit | Paddling | shared | A relaxed river trip with a night or two on a gravel bar.
+kayak_race | Kayak race kit | Paddling | shared | A long-distance river race, day and night.
+canoe_trip | Canoe trip kit | Paddling | shared | Several days by canoe, portages included.
+vehicle | Vehicle kit | Vehicle | shared | Lives in the car, for breakdowns and bad weather.
+cook_backpacking | Backpacking cook kit | Small kits | shared | One pot, one stove, one spoon.
+camp_kitchen | Camp kitchen | Small kits | shared | Cooking for four at a picnic table.
+first_aid_backpacking | Backpacking first aid kit | Small kits | own | Light: blisters, cuts and aches.
+first_aid_paddling | Paddling first aid kit | Small kits | own | Waterproof, for a group on the river.
+first_aid_race | Race first aid kit | Small kits | own | Tiny and waterproof: what fits in a PFD pocket or deck bag.
+first_aid_vehicle | Vehicle first aid kit | Small kits | own | Full size, for whatever you come across.
+repair_backpacking | Backpacking repair kit | Small kits | own | Tent, pad and pack fixes.
+repair_paddling | Paddling repair kit | Small kits | own | Hull, skirt and rigging fixes.
+[entries]
+backpacking: tent_2p, tent_footprint, sleeping_bag_20f, pad_inflatable, pillow_inflatable, backpack_60l, food_bag, water_filter, water_bottle x2, headlamp, map_compass, power_bank, charging_cables, rain_jacket, fleece, base_layer, hiking_pants w, quick_dry_shirt w, trail_shoes w, socks, warm_hat, toothbrush, toilet_kit, sunscreen, insect_repellent, whistle, pocket_knife, trekking_poles w, meal_freeze_dried x2, trail_snacks x3
+day_hike: day_pack, water_bottle x2, rain_jacket, fleece, headlamp, map_compass, sunscreen, insect_repellent, whistle, emergency_blanket, pocket_knife, fire_starter, sun_hat w, trail_shoes w, trail_snacks
+car_camping: tent_4p, tent_footprint, sleeping_bag_camp, air_mattress, pillow_bed, camp_chair x2, folding_table, canopy, lantern, headlamp, hatchet, mallet, cooler_hard, ice, water_jug, firewood, fire_starter, rain_jacket, change_of_clothes, toiletry_bag, sunscreen, insect_repellent, trash_bags
+rv: fresh_water_hose, pressure_regulator, inline_filter, sewer_hose, disposable_gloves, leveling_blocks, wheel_chocks, surge_protector, power_adapter, rv_extension_cord, toilet_treatment, rv_toilet_paper, tool_set, flashlight, fire_extinguisher, bedding_set, pillow_bed x2, camp_chair x2, outdoor_rug, broom, trash_bags, toiletry_bag
+kayak_float: rec_kayak, kayak_paddle, pfd w, bilge_pump, dry_bag_10l, dry_bag_20l x2, phone_pouch, throw_bag, cam_straps, tent_2p, sleeping_bag_40f, pad_inflatable, camp_chair, headlamp, river_map, water_bottle x2, cooler_soft, ice, sun_hat w, sun_shirt w, river_shoes w, change_of_clothes, rain_jacket, sunscreen, insect_repellent, toilet_kit, whistle, pocket_knife, trash_bags
+kayak_race: race_kayak, wing_paddle, spare_paddle, pfd_race w, spray_skirt w, bilge_pump, boat_lights, deck_bag, seat_pad, hydration_hands_free, headlamp, spare_batteries, gps, river_map, phone_pouch, satellite_messenger, whistle, emergency_blanket, sun_shirt w, sun_hat w, paddling_gloves w, splash_jacket, neck_gaiter, sunscreen, lip_balm, anti_chafe, energy_gel x12, electrolyte_mix x8, water_1l x3
+canoe_trip: canoe, canoe_paddle x2, spare_paddle, pfd w, bow_stern_lines, throw_bag, bilge_pump, dry_pack_65l x2, dry_bag_20l, tent_2p, tarp, paracord, sleeping_bag_20f, pad_inflatable, headlamp, map_compass, water_filter, water_bottle x2, rain_jacket, rain_pants, fleece, change_of_clothes, sun_hat w, river_shoes w, camp_sandals, toothbrush, toilet_kit, sunscreen, insect_repellent, whistle, pocket_knife, meal_freeze_dried x4, trail_snacks x4
+vehicle: jumper_cables, jump_starter, tire_inflator, tire_gauge, tire_plug_kit, jack_lug_wrench, tow_strap, work_gloves, folding_shovel, ice_scraper, flashlight, road_triangles, safety_vest, fire_extinguisher, multitool, duct_tape, blanket, poncho, car_charger, road_atlas, water_1l x2
+cook_backpacking: stove_canister, fuel_canister, pot_1l, mug, spork, fire_starter
+camp_kitchen: stove_two_burner, propane_1lb x2, skillet, camp_cookset, dish_set, cutlery_set, cooking_utensils, cutting_board_knife, coffee_maker, dish_kit
+first_aid_backpacking: first_aid_bag, bandages, gauze, medical_tape, antiseptic_wipes, antibiotic_ointment, blister_care, pain_reliever, antihistamine, anti_diarrheal, tweezers
+first_aid_paddling: first_aid_dry_bag, bandages, gauze, medical_tape, antiseptic_wipes, antibiotic_ointment, pain_reliever, antihistamine, anti_diarrheal, elastic_wrap, triangular_bandage, splint, trauma_shears, tweezers, emergency_blanket, nitrile_gloves
+first_aid_race: first_aid_dry_bag, bandages, medical_tape, antiseptic_wipes, blister_care, pain_reliever, antihistamine, anti_diarrheal
+first_aid_vehicle: first_aid_case, bandages x2, gauze x2, medical_tape, antiseptic_wipes x2, antibiotic_ointment, burn_gel, eye_wash, pain_reliever, antihistamine, elastic_wrap x2, triangular_bandage, splint, cold_pack x2, trauma_dressing x2, tourniquet, trauma_shears, tweezers, cpr_mask, nitrile_gloves x2, emergency_blanket x2, first_aid_guide
+repair_backpacking: duct_tape, patch_kit, pole_splint, needle_thread, zip_ties
+repair_paddling: duct_tape, epoxy_putty, patch_kit, zip_ties, multitool
+[nested]
+backpacking: first_aid_backpacking = Backpacking first aid kit, cook_backpacking = Backpacking cook kit, repair_backpacking = Backpacking repair kit
+day_hike: first_aid_backpacking = Day hike first aid kit
+car_camping: camp_kitchen = Car camping kitchen, first_aid_vehicle = Car camping first aid kit
+rv: camp_kitchen = RV kitchen, first_aid_vehicle = RV first aid kit
+kayak_float: first_aid_paddling = Kayak float first aid kit, cook_backpacking = Kayak float cook kit, repair_paddling = Kayak float repair kit
+kayak_race: first_aid_race = Kayak race first aid kit, repair_paddling = Kayak race repair kit
+canoe_trip: first_aid_paddling = Canoe trip first aid kit, cook_backpacking = Canoe trip cook kit, repair_paddling = Canoe trip repair kit
+vehicle: first_aid_vehicle = Vehicle first aid kit

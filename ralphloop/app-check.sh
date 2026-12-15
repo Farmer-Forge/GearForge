@@ -52,7 +52,7 @@ npx vite build
 USERS=""
 if [ -n "${DATABASE_URL:-}" ]; then
     USERS=$(psql "$DATABASE_URL" -X -q -t -A -c \
-        "select string_agg(email, ',' order by email collate \"C\") from auth.users where email in ('admin@gearforge.test', 'pat@gearforge.test', 'sam@gearforge.test')" 2>/dev/null || true)
+        "select string_agg(email, ',' order by email collate \"C\") from auth.users where email in ('admin@gearforge.test', 'pat@gearforge.test', 'robin@gearforge.test', 'sam@gearforge.test')" 2>/dev/null || true)
 fi
 
 echo "== app check: console check"

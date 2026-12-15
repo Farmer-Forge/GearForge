@@ -36,6 +36,7 @@ if (!BUILD_DIR || !SUPABASE_URL || !ANON_KEY) {
 const PASSWORDS = {
   'admin@gearforge.test': 'gearforge-admin',
   'pat@gearforge.test': 'gearforge-pat',
+  'robin@gearforge.test': 'gearforge-robin',
   'sam@gearforge.test': 'gearforge-sam',
 };
 const USERS = (process.env.CONSOLE_CHECK_USERS || '').split(',').map((s) => s.trim()).filter(Boolean);

@@ -2,6 +2,24 @@
 
 A private, text-first gear list and trip packing planner for long-distance paddlers and backpackers, built on the ForgeDB item model. Each person keeps their own gear, groups it into kits, and plans trips from those kits.
 
+## Library
+
+**Library**:
+The gear Farmer-Forge describes for everyone, each piece with a type and a typical weight.
+_Avoid_: catalogue, database
+
+**Library item**:
+One generic piece of gear in the library, such as "Headlamp". Nobody owns it; a person's item can come from it.
+_Avoid_: product, generic item
+
+**Kit template**:
+A ready-made kit for one use that a person copies and changes. The copy is theirs and never follows the template. On screen: "ready-made kit".
+_Avoid_: base kit, preset
+
+**Typical weight**:
+A library item's weight, used for an item that came from it until the person enters their own. Shown with `~`.
+_Avoid_: default weight, estimate
+
 ## Gear
 
 **Item**:
@@ -23,6 +41,14 @@ _Avoid_: taxonomy, categories
 **Consumable**:
 An item that gets used up on a trip, such as food, fuel or water. It belongs to the item, so it's the same on every list.
 _Avoid_: disposable, supplies
+
+**Needed**:
+An item a person's kit calls for that they don't have yet. On screen: "still need". It's never ticked and never in a total.
+_Avoid_: wishlist, missing
+
+**Separate item**:
+An item that belongs to one kit only, such as the bandages in a first aid kit, so no other kit offers to share it.
+_Avoid_: dedicated, duplicate
 
 **Archived**:
 An item or list that is kept but hidden. An archived item or kit drops out of every trip, past trips included.
@@ -59,8 +85,8 @@ Either a kit or a trip: a named group of items and kits.
 _Avoid_: collection (outside ForgeDB code)
 
 **Kit**:
-A reusable group of items and other kits that is packed together, such as a base kit or a cook kit. A kit is linked into trips, never copied, so changing a kit changes every trip that uses it.
-_Avoid_: set, bundle, loadout, template
+The bag, bin or box a person grabs for one use, with the items and smaller kits in it, such as a kayak race kit holding its own first aid kit. A kit is linked into trips, never copied, so changing a kit changes every trip that uses it.
+_Avoid_: set, bundle, loadout, template (a kit is not a kit template), base kit
 
 **Trip**:
 The packing list for one outing. It links kits and holds trip-only items. A trip never sits inside another list.
@@ -95,7 +121,7 @@ _Avoid_: check kit, select all
 ## Weight
 
 **Total weight**:
-Everything on a trip or kit: each entry's weight multiplied by its quantity.
+Everything on a trip or kit that the person has: each entry's weight multiplied by its quantity. Needed items are left out.
 _Avoid_: pack weight, gross weight
 
 **Base weight**:
@@ -109,7 +135,7 @@ The weight of the worn entries.
 The weight of consumable items that aren't worn. A worn consumable counts only as worn.
 
 **Unweighed item**:
-An item with no weight entered. It's counted on screen so totals are never silently short.
+An item with neither a weight of its own nor a typical one. It's counted on screen so totals are never silently short.
 _Avoid_: missing weight
 
 **Weight unit**:
