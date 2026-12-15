@@ -953,3 +953,8 @@ RATIFIED: Task 21
 
 ## Task 22, call 3
 - Step 3 done. Ran the whole Verify block (extracted to /tmp/verify22.sh). Every result matched: 17 MATCH, app check passed (62 page loads), pg_prove Files=32 Tests=753 PASS, database/Task 21 files unchanged, name check clean, style self-check clean, utility proof 112/0 missing, look check 29 PASS, earlier checks 12/12/18/20/16/20/28/27+1/17/25+1/24/30 (only the two expected failures), leftovers 0,0,0,0,0,0,0, all greps clean, loop/config unchanged, ticks only, no unlisted files.
+
+## Task 22, call 4
+- Step 4 (Commit) done. The checkpoint commits already hold Nav, WeightSummary, RequireAuth, PublicLayout, the pages and index.html (confirmed in git log main..HEAD --stat); git add/commit had nothing new to commit, as expected. No unchecked steps remain in Task 22.
+
+TASK 22 COMPLETE
