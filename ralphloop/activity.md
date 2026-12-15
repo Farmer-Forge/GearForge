@@ -908,3 +908,6 @@ RATIFIED: Task 20
 ## Task 21, call 2
 - Step 2 done. Extracted the 17 fenced files from the plan (index.css without the utility list, 14 ui components/styles, Design.md, style-task.md) verbatim with a node script (no python here).
 - Verified: all style-task self-check greps print nothing; bash ralphloop/app-check.sh passed (62 page loads, no console errors).
+
+## Task 21, call 3
+- Step 3 done. Ran the whole Verify block (extracted to a script). Every result matched: 20 MATCH, app check passed (62 page loads), pg_prove Files=32 Tests=753 PASS, unchanged-files check, style self-check clean and self-test caught all 8 lines, no @source left, browser checks 12/12/18/20/16/20/28/27+1/17/25+1/24/30 (only the two expected failures), leftovers 0,0,0,0,0,0,0, all greps clean, loop/config unchanged, ticks only, no unlisted files.

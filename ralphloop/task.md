@@ -27367,7 +27367,7 @@ It renders and passes the gate, and also:
 If you keep wanting to deviate from `Design.md` for the same reason, the design system is missing something. Add it to `Design.md` properly; never deviate quietly.
 ~~~
 
-- [ ] **Step 3: Verify Task 21**
+- [x] **Step 3: Verify Task 21**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The earlier browser checks are taken again from the plan where this task branched, with two changes. The kit and trip checks find a group header by its classes, which this task changes (`bg-gray-50 border-y` becomes `bg-gray-100 border-y-2`), so the command swaps that selector. The events check's two empty-history cases count "Nothing logged yet." the moment the History heading shows, before the events have loaded, so the command makes them wait for the text (up to 10s) instead. Nothing else changes (D118). The care and details checks keep the one failure each that they have on `main` (D104).
 
