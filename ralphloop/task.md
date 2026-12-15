@@ -29660,7 +29660,7 @@ export default function MaintenancePage() {
 }
 ~~~
 
-- [ ] **Step 3: Verify Task 22**
+- [x] **Step 3: Verify Task 22**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The look check signs in as Pat, ticks one row of Boundary Waters and unticks it. The earlier browser checks are taken again from the plan where this task branched, with only these swaps: the group header's classes and the events check's wait (both as in Task 21), and three sentences that now say "Gear" (D118).
 
