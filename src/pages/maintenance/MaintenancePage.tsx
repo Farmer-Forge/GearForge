@@ -48,7 +48,7 @@ export default function MaintenancePage() {
     const id = `maintenance-${title.toLowerCase().replace(/[^a-z]+/g, '-')}`;
     return (
       <section aria-labelledby={id} className="space-y-2">
-        <h2 id={id} className="text-base font-semibold text-gray-900">
+        <h2 id={id} className="font-display text-xl text-gray-900">
           {title}
         </h2>
         <Table>

@@ -27741,7 +27741,7 @@ export default function PublicLayout() {
 }
 ~~~
 
-- [ ] **Step 2: The kit and trip pages, the title and the name**
+- [x] **Step 2: The kit and trip pages, the title and the name**
 
 Both pages put the weight panel and the list in two columns from `lg` (the panel first below `lg`), and the list in `Card flush`, each group a header and then one container of rows with dashed dividers; a kit link on a sand header is `text-accent-700`. The trip gives the panel `packed`: its ticked rows of all its rows, from the same rows the group counts use. The row editor that opens under a row moves to the rows' `px-4`, and its top rule becomes the dividers' dashed `gray-300` (it keeps `border-t`, which the earlier kit and trip checks find it by). The section titles (h2) on an item's page, the Maintenance page and the Admin page take the display font, as the spec's type table says (Design.md: Section title). The tab title becomes "Gear · Forge Outdoors", and every "GearForge" a person can read becomes "Gear"; comments keep "GearForge".
 

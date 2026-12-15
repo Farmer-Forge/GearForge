@@ -946,3 +946,7 @@ RATIFIED: Task 21
 ## Task 22, call 1
 - Step 1 done. Extracted Nav, WeightSummary, RequireAuth, PublicLayout verbatim from the plan with a node script (/tmp/ext22.cjs, matches "Create `path` with exactly this content" + ~~~ block).
 - Verified: bash ralphloop/app-check.sh passed (62 page loads, no console errors). Pages do not use `packed` until Step 2.
+
+## Task 22, call 2
+- Step 2 done. Extracted the 13 fenced files of Step 2 verbatim with a node script (/tmp/ext22b.cjs).
+- Verified: bash ralphloop/app-check.sh passed (62 page loads, no console errors).

@@ -20,7 +20,7 @@ export default function EntryEditor({ initialQuantity, initialWorn, busy, onSave
   const isValid = Number.isInteger(parsed) && parsed >= 1;
 
   return (
-    <div className="flex flex-wrap items-end gap-2 border-t border-gray-200 px-2 py-2">
+    <div className="flex flex-wrap items-end gap-2 border-t border-dashed border-gray-300 px-4 py-2">
       <div className="w-24">
         <Input
           label="Quantity"

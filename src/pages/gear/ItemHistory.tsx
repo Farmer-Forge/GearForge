@@ -90,7 +90,7 @@ export default function ItemHistory({ itemId, refresh = 0, onChange }: ItemHisto
   return (
     <Card>
       <section aria-labelledby="item-history-title" className="space-y-3">
-        <h2 id="item-history-title" className="text-base font-semibold text-gray-900">
+        <h2 id="item-history-title" className="font-display text-xl text-gray-900">
           History
         </h2>
         {state.status === 'loading' && <Spinner />}

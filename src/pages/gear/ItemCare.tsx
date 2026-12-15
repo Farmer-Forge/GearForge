@@ -77,7 +77,7 @@ export default function ItemCare({ itemId, typeId, typeName, refresh, onLogged }
   return (
     <Card>
       <section aria-labelledby="item-care-title" className="space-y-3">
-        <h2 id="item-care-title" className="text-base font-semibold text-gray-900">
+        <h2 id="item-care-title" className="font-display text-xl text-gray-900">
           Care
         </h2>
         {state.status === 'loading' && <Spinner />}

@@ -27,7 +27,7 @@ export default function SetupPage() {
       <div className="max-w-md space-y-4">
         <PageHeader title="Invite only" />
         <Alert tone="warning">
-          GearForge is invite-only during the beta. Ask the person who invited you for a new link.
+          Gear is invite-only during the beta. Ask the person who invited you for a new link.
         </Alert>
         <p className="text-sm text-gray-500">If you have an invite link you haven't used yet, open it again.</p>
         <p className="text-sm text-gray-500">Signed in as {account.email}.</p>
@@ -37,7 +37,7 @@ export default function SetupPage() {
 
   return (
     <div className="max-w-md space-y-4">
-      <PageHeader title="Welcome to GearForge" />
+      <PageHeader title="Welcome to Gear" />
       <p className="text-sm text-gray-500">Two things before you start. You can change both later on your profile.</p>
       <Card>
         <AccountForm
