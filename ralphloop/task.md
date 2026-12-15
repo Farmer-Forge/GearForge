@@ -27447,7 +27447,7 @@ The second half (spec 2026-12-13, sections 5 and 6): Nav becomes the Forge Outdo
 
 **Interfaces:** Consumes: everything Task 21 produces (the tokens, `Card`'s `flush`, the restyled components); `formatWeight` (weight.ts); `ListWeight` (lists.ts: `totalG`, `baseG`, `wornG`, `consumableG`, `unweighedCount`); `groupRows` and the rows' `checkedAt` (unchanged). Produces: `Nav` props `isAdmin?`, `onSignOut?` and the new `brandOnly?: boolean` (the `displayName` prop is gone); `WeightSummary` props `weight`, `unit` and the new optional `packed?: Packed`, with `export type Packed = { ticked: number; total: number }`.
 
-- [ ] **Step 1: The header bar, the weight panel and the two layouts**
+- [x] **Step 1: The header bar, the weight panel and the two layouts**
 
 Nav keeps its links, their order and targets, and the admin rule; Sign out stays a button. The weight panel keeps the text the earlier kit and trip checks read: the "Total" label's grandparent holds exactly the total, the three figures and the no-weight line, and Packed sits outside it (D117). Its bar and packed widths are the app's only inline styles (Design.md). The pages don't use `packed` until Step 2.
 
@@ -27741,7 +27741,7 @@ export default function PublicLayout() {
 }
 ~~~
 
-- [ ] **Step 2: The kit and trip pages, the title and the name**
+- [x] **Step 2: The kit and trip pages, the title and the name**
 
 Both pages put the weight panel and the list in two columns from `lg` (the panel first below `lg`), and the list in `Card flush`, each group a header and then one container of rows with dashed dividers; a kit link on a sand header is `text-accent-700`. The trip gives the panel `packed`: its ticked rows of all its rows, from the same rows the group counts use. The row editor that opens under a row moves to the rows' `px-4`, and its top rule becomes the dividers' dashed `gray-300` (it keeps `border-t`, which the earlier kit and trip checks find it by). The section titles (h2) on an item's page, the Maintenance page and the Admin page take the display font, as the spec's type table says (Design.md: Section title). The tab title becomes "Gear · Forge Outdoors", and every "GearForge" a person can read becomes "Gear"; comments keep "GearForge".
 
@@ -29660,7 +29660,7 @@ export default function MaintenancePage() {
 }
 ~~~
 
-- [ ] **Step 3: Verify Task 22**
+- [x] **Step 3: Verify Task 22**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The look check signs in as Pat, ticks one row of Boundary Waters and unticks it. The earlier browser checks are taken again from the plan where this task branched, with only these swaps: the group header's classes and the events check's wait (both as in Task 21), and three sentences that now say "Gear" (D118).
 
@@ -29921,7 +29921,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 22**
+- [x] **Step 4: Commit Task 22**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

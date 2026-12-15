@@ -52,7 +52,7 @@ export default function SignUpPage() {
       />
       {invite && (
         <Alert tone="info">
-          You have an invite to GearForge. Create an account, or sign in if you already have one (from Campsites, for
+          You have an invite to Gear. Create an account, or sign in if you already have one (from Campsites, for
           example).
         </Alert>
       )}

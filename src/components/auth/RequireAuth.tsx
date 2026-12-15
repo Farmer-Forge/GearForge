@@ -11,7 +11,7 @@ import Spinner from '../ui/Spinner.tsx';
 type Loaded = { userId: string; account: Account | null; error: string | null };
 
 function Page({ children }: { children: ReactNode }) {
-  return <main className="max-w-6xl mx-auto px-3 sm:px-4 py-4">{children}</main>;
+  return <main className="max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-8">{children}</main>;
 }
 
 // The signed-in layout. Nothing below it renders until the session and the
@@ -89,7 +89,7 @@ export default function RequireAuth() {
       <Page>
         <div className="max-w-md space-y-4">
           <PageHeader title="Access paused" />
-          <Alert tone="warning">Your access to GearForge is paused. Your gear, kits and trips are kept.</Alert>
+          <Alert tone="warning">Your access to Gear is paused. Your gear, kits and trips are kept.</Alert>
           <Button variant="secondary" onClick={() => void handleSignOut()}>
             Sign out
           </Button>
@@ -104,7 +104,7 @@ export default function RequireAuth() {
 
   return (
     <AccountContext.Provider value={value}>
-      <Nav displayName={value.displayName ?? value.email} isAdmin={value.isAdmin} onSignOut={handleSignOut} />
+      <Nav isAdmin={value.isAdmin} onSignOut={handleSignOut} />
       <Page>
         <Outlet />
       </Page>

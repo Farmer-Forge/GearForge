@@ -42,12 +42,12 @@ function describe(change: Change): { title: string; body: string; label: string;
   if (change.value) {
     return {
       title: `Suspend ${name}?`,
-      body: 'They will see only “Your access to GearForge is paused” until you unsuspend them. Their gear, kits and trips are kept.',
+      body: 'They will see only “Your access to Gear is paused” until you unsuspend them. Their gear, kits and trips are kept.',
       label: 'Suspend',
       isDestructive: true,
     };
   }
-  return { title: `Unsuspend ${name}?`, body: 'They get their GearForge access back.', label: 'Unsuspend', isDestructive: false };
+  return { title: `Unsuspend ${name}?`, body: 'They get their Gear access back.', label: 'Unsuspend', isDestructive: false };
 }
 
 // Everyone who uses GearForge (spec 2026-11-21, section 5): their flags,
@@ -82,7 +82,7 @@ export default function AdminUsersPage() {
     <div className="space-y-4">
       <PageHeader title="Users" back={BACK} />
       <p className="text-sm text-gray-500">
-        Everyone who uses GearForge. You see counts and dates, never anyone’s gear. An admin can’t be suspended: remove
+        Everyone who uses Gear. You see counts and dates, never anyone’s gear. An admin can’t be suspended: remove
         their admin flag first.
       </p>
       {error && <Alert tone="danger">Couldn't change that: {error}</Alert>}

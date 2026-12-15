@@ -942,3 +942,46 @@ For the person merging (none of this is a Task 21 defect; all of it is Task 22's
 
 I did not see the worker's activity log.
 RATIFIED: Task 21
+
+## Task 22, call 1
+- Step 1 done. Extracted Nav, WeightSummary, RequireAuth, PublicLayout verbatim from the plan with a node script (/tmp/ext22.cjs, matches "Create `path` with exactly this content" + ~~~ block).
+- Verified: bash ralphloop/app-check.sh passed (62 page loads, no console errors). Pages do not use `packed` until Step 2.
+
+## Task 22, call 2
+- Step 2 done. Extracted the 13 fenced files of Step 2 verbatim with a node script (/tmp/ext22b.cjs).
+- Verified: bash ralphloop/app-check.sh passed (62 page loads, no console errors).
+
+## Task 22, call 3
+- Step 3 done. Ran the whole Verify block (extracted to /tmp/verify22.sh). Every result matched: 17 MATCH, app check passed (62 page loads), pg_prove Files=32 Tests=753 PASS, database/Task 21 files unchanged, name check clean, style self-check clean, utility proof 112/0 missing, look check 29 PASS, earlier checks 12/12/18/20/16/20/28/27+1/17/25+1/24/30 (only the two expected failures), leftovers 0,0,0,0,0,0,0, all greps clean, loop/config unchanged, ticks only, no unlisted files.
+
+## Task 22, call 4
+- Step 4 (Commit) done. The checkpoint commits already hold Nav, WeightSummary, RequireAuth, PublicLayout, the pages and index.html (confirmed in git log main..HEAD --stat); git add/commit had nothing new to commit, as expected. No unchecked steps remain in Task 22.
+
+TASK 22 COMPLETE
+
+## Task 22, ratify
+I ran every command in Task 22's Step 3 (Verify) exactly as written, in three parts so each stayed inside the time limit, cleanup included. Every result matched what the plan expects:
+- plan-match: "17 MATCH".
+- app check exit 0: "CONSOLE CHECK PASSED: 62 page loads, no console errors."
+- pg_prove: "Files=32, Tests=753" and "Result: PASS".
+- These all printed what they should: DATABASE DATA ACCESS AND PACKAGES UNCHANGED, TASK 21 FILES UNCHANGED, name check exit 1, style self-check done, and "utility proof: 112 checked, 0 missing".
+- The look check: 29 PASS, 0 FAIL, exit 0. Packed read 4 of 18, matching the group counts and gear.list_weight. The bar segments matched list_weight's shares. The panel sits beside the list at 1440 and above it at 390. Phone rows are 44px. The fonts are loaded from the app's own /assets with no request to Google. Boundary Waters was left as found.
+- The earlier browser checks gave exactly the fourteen expected lines, including the one known FAIL each in the details and care checks.
+- The leftover count was 0,0,0,0,0,0,0.
+- The private-details, public, source, UI-words and service-role greps were all clean. LOOP AND CONFIG UNCHANGED printed, task.md shows only box ticks, and the unlisted-files check gave exit 1.
+
+Diff review: the 17 files changed are exactly the ones on the Files line, plus this task's four step ticks in ralphloop/task.md. None of these were touched: supabase/, migrations, tests, the seed, src/lib, src/auth, routes, packages, config.toml, the generated types or the Task 21 files.
+- The name changes are exactly the strings in spec section 6, and comments still say GearForge.
+- The only inline styles are WeightSummary's two width styles. share() is only called when the total is above zero (totalG > 0, packed.total > 0), so it never divides by zero.
+- The Sign out button is the plan-given hand-written Primary recipe in Nav.tsx (D123).
+- Colour pairs I checked against the spec's contrast table: cream on rust and on rust-deep, ink on mustard, accent-700 links on sand, warning-700 on card, and gray-600 labels on card. gray-600 isn't listed in the table, but it is darker than gray-500, which is listed at 6.17 on card. All pass.
+- No catch was emptied and no console.error was removed or overridden.
+
+Attacks:
+- Sam, with his own token over REST, got empty results for Pat's trip (id 4), its check rows and gear.list_weight on it.
+- In the production build at 1024px (the lg boundary), Sam opening Pat's trip and kit URLs gets "Trip not found" / "Kit not found", with no console errors. The header bar never shows the person's name.
+- The route guard is unchanged apart from the Nav props and the paused sentence.
+- This task changes no database file, so the data-access attack surface is the same as on main.
+
+For the person merging: the two database error messages that still say "GearForge" are a documented non-goal (spec section 2). I didn't see the activity log's text.
+RATIFIED: Task 22

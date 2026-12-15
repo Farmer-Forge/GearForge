@@ -89,7 +89,7 @@ export default function ItemPhotos({ itemId }: { itemId: number }) {
     <Card>
       <section aria-labelledby="item-photos-title" className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 id="item-photos-title" className="flex-1 text-base font-semibold text-gray-900">
+          <h2 id="item-photos-title" className="flex-1 font-display text-xl text-gray-900">
             Photos
           </h2>
           <Button disabled={busy || full || state.status !== 'ready'} onClick={() => input.current?.click()}>

@@ -41,8 +41,9 @@ const BACK = (
   </ButtonLink>
 );
 
-// A kit: the same layout as a trip, without ticking. Its own entries can be
-// edited here; a nested kit's entries are edited on that kit's page.
+// A kit: the same layout as a trip (the weight panel beside the list), without
+// ticking. Its own entries can be edited here; a nested kit's entries are
+// edited on that kit's page.
 export default function KitDetailPage() {
   const { kitId } = useParams();
   const id = Number(kitId);
@@ -109,102 +110,110 @@ export default function KitDetailPage() {
       />
       {!detail.isActive && <Alert tone="info">This kit is archived: it is hidden, and drops out of every trip that uses it.</Alert>}
       {error && <Alert tone="danger">{error}</Alert>}
-      <WeightSummary weight={detail.weight} unit={weightUnit} />
-      {panel === 'item' && (
-        <AddItemPanel
-          items={addableItems}
-          busy={busy}
-          onCancel={() => setPanel(null)}
-          onAdd={(itemId, quantity, isWorn) =>
-            void run(async () => {
-              await addEntry(detail.id, itemId, quantity, isWorn);
-              setPanel(null);
-            })
-          }
-        />
-      )}
-      {panel === 'kit' && (
-        <AddKitPanel
-          kits={addableKits}
-          busy={busy}
-          onCancel={() => setPanel(null)}
-          onAdd={(kitIdToAdd) =>
-            void run(async () => {
-              await addKit(detail.id, kitIdToAdd);
-              setPanel(null);
-            }, 'That kit already holds this one, so it can’t also go inside it.')
-          }
-        />
-      )}
-      {groups.length === 0 ? (
-        <EmptyState title="This kit is empty." description="Add an item or another kit with the buttons above." />
-      ) : (
-        <div className="bg-white border border-gray-200 rounded">
-          {groups.map((group) => (
-            <div key={group.viaId}>
-              <GroupHeader
-                title={
-                  group.isOwn ? (
-                    group.title
-                  ) : (
-                    <span className="inline-flex flex-wrap items-center gap-2">
-                      <Link to={`/kits/${group.viaId}`} className="text-accent-600 hover:text-accent-700 hover:underline">
-                        {group.title}
-                      </Link>
-                      {detail.childKits.some((k) => k.id === group.viaId && !k.isActive) && <Badge tone="neutral">archived</Badge>}
-                    </span>
-                  )
-                }
-                actions={
-                  group.isDirectKit && (
-                    <Button variant="ghost" disabled={busy} onClick={() => void run(() => removeKit(detail.id, group.viaId))}>
-                      Remove
-                    </Button>
-                  )
-                }
-              />
-              {group.rows.length === 0 && <p className="px-2 py-1 text-sm text-gray-500">No gear in this kit yet.</p>}
-              {group.rows.map((row) => (
-                <Fragment key={row.itemId}>
-                  <ListRow
-                    name={row.itemName}
-                    quantity={row.quantity}
-                    weight={formatWeight(row.lineWeightG, weightUnit)}
-                    badges={<EntryBadges row={row} />}
-                    action={
-                      group.isOwn && (
-                        <Button variant="ghost" onClick={() => setEditing(editing === row.itemId ? null : row.itemId)}>
-                          Edit
+      <div className="space-y-4 lg:flex lg:items-start lg:gap-6 lg:space-y-0">
+        <div className="lg:order-last lg:w-80 lg:shrink-0">
+          <WeightSummary weight={detail.weight} unit={weightUnit} />
+        </div>
+        <div className="min-w-0 flex-1 space-y-4">
+          {panel === 'item' && (
+            <AddItemPanel
+              items={addableItems}
+              busy={busy}
+              onCancel={() => setPanel(null)}
+              onAdd={(itemId, quantity, isWorn) =>
+                void run(async () => {
+                  await addEntry(detail.id, itemId, quantity, isWorn);
+                  setPanel(null);
+                })
+              }
+            />
+          )}
+          {panel === 'kit' && (
+            <AddKitPanel
+              kits={addableKits}
+              busy={busy}
+              onCancel={() => setPanel(null)}
+              onAdd={(kitIdToAdd) =>
+                void run(async () => {
+                  await addKit(detail.id, kitIdToAdd);
+                  setPanel(null);
+                }, 'That kit already holds this one, so it can’t also go inside it.')
+              }
+            />
+          )}
+          {groups.length === 0 ? (
+            <EmptyState title="This kit is empty." description="Add an item or another kit with the buttons above." />
+          ) : (
+            <Card flush>
+              {groups.map((group) => (
+                <Fragment key={group.viaId}>
+                  <GroupHeader
+                    title={
+                      group.isOwn ? (
+                        group.title
+                      ) : (
+                        <span className="inline-flex flex-wrap items-center gap-2">
+                          <Link to={`/kits/${group.viaId}`} className="text-accent-700 hover:text-gray-900 hover:underline">
+                            {group.title}
+                          </Link>
+                          {detail.childKits.some((k) => k.id === group.viaId && !k.isActive) && <Badge tone="neutral">archived</Badge>}
+                        </span>
+                      )
+                    }
+                    actions={
+                      group.isDirectKit && (
+                        <Button variant="ghost" disabled={busy} onClick={() => void run(() => removeKit(detail.id, group.viaId))}>
+                          Remove
                         </Button>
                       )
                     }
                   />
-                  {group.isOwn && editing === row.itemId && (
-                    <EntryEditor
-                      initialQuantity={row.quantity}
-                      initialWorn={row.isWorn}
-                      busy={busy}
-                      onCancel={() => setEditing(null)}
-                      onSave={(quantity, isWorn) =>
-                        void run(async () => {
-                          await updateEntry(detail.id, row, quantity, isWorn);
-                          setEditing(null);
-                        })
-                      }
-                      onRemove={() =>
-                        void run(async () => {
-                          await removeEntry(detail.id, row.itemId);
-                          setEditing(null);
-                        })
-                      }
-                    />
-                  )}
+                  {group.rows.length === 0 && <p className="px-4 py-2 text-sm text-gray-500">No gear in this kit yet.</p>}
+                  <div className="divide-y divide-dashed divide-gray-300">
+                    {group.rows.map((row) => (
+                      <Fragment key={row.itemId}>
+                        <ListRow
+                          name={row.itemName}
+                          quantity={row.quantity}
+                          weight={formatWeight(row.lineWeightG, weightUnit)}
+                          badges={<EntryBadges row={row} />}
+                          action={
+                            group.isOwn && (
+                              <Button variant="ghost" onClick={() => setEditing(editing === row.itemId ? null : row.itemId)}>
+                                Edit
+                              </Button>
+                            )
+                          }
+                        />
+                        {group.isOwn && editing === row.itemId && (
+                          <EntryEditor
+                            initialQuantity={row.quantity}
+                            initialWorn={row.isWorn}
+                            busy={busy}
+                            onCancel={() => setEditing(null)}
+                            onSave={(quantity, isWorn) =>
+                              void run(async () => {
+                                await updateEntry(detail.id, row, quantity, isWorn);
+                                setEditing(null);
+                              })
+                            }
+                            onRemove={() =>
+                              void run(async () => {
+                                await removeEntry(detail.id, row.itemId);
+                                setEditing(null);
+                              })
+                            }
+                          />
+                        )}
+                      </Fragment>
+                    ))}
+                  </div>
                 </Fragment>
               ))}
-            </div>
-          ))}
+            </Card>
+          )}
         </div>
-      )}
+      </div>
       <Card>
         <div className="space-y-3">
           <p className="text-sm text-gray-500">

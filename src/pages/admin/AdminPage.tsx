@@ -54,12 +54,12 @@ export default function AdminPage() {
                   { label: 'Trips', value: state.data.report.tripCount },
                 ]}
               />
-              <p className="text-sm text-gray-500">Active means signed in. GearForge keeps no page-view logs.</p>
+              <p className="text-sm text-gray-500">Active means signed in. Gear keeps no page-view logs.</p>
             </div>
           </Card>
-          <h2 className="text-base font-semibold text-gray-900">People, by last activity</h2>
+          <h2 className="font-display text-xl text-gray-900">People, by last activity</h2>
           {state.data.people.length === 0 ? (
-            <EmptyState title="Nobody uses GearForge yet." description="Create an invite and send someone the link." />
+            <EmptyState title="Nobody uses Gear yet." description="Create an invite and send someone the link." />
           ) : (
             <Table>
               <THead>

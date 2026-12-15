@@ -11,7 +11,7 @@ export default function HomePage() {
   if (session) return <Navigate to="/gear" replace />;
   return (
     <div className="space-y-4">
-      <PageHeader title="GearForge" />
+      <PageHeader title="Gear" />
       <p className="text-sm text-gray-700">
         A private, text-first gear list and trip packing planner. Keep your gear, group it into kits, and plan trips from
         those kits, with weights you can trust.
