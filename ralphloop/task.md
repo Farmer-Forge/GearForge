@@ -30456,6 +30456,9 @@ export default function GearListPage() {
   // where the chips would fill the first screen, one select.
   const byKey = new Map<string, string>();
   for (const i of shownItems(items, filter)) if (i.typeKey && i.typeName) byKey.set(i.typeKey, i.typeName);
+  // The type chosen stays a choice when its last item leaves the list, so the
+  // select never says All types while a type still filters.
+  if (typeKey && !byKey.has(typeKey)) byKey.set(typeKey, items.find((i) => i.typeKey === typeKey)?.typeName ?? typeKey);
   const types = [...byKey].sort((a, b) => a[1].localeCompare(b[1]));
   const rows = filterItems(items, filter);
   const itemQuery = filterQuery(filter);
@@ -31096,6 +31099,12 @@ try {
   await type.selectOption({ label: 'All types' });
   await phone.waitForURL((u) => u.search === '', { timeout: 10000 }).catch(() => {});
   ok('All types shows everything again', new URL(phone.url()).search === '' && (await phone.locator('tbody tr').count()) > 20);
+  await phone.goto(`${url}/gear?type=hovercraft`);
+  await phone.getByText('Nothing matches.').waitFor({ timeout: 10000 });
+  const stays = await type.inputValue();
+  await type.selectOption({ label: 'All types' });
+  await phone.getByRole('table').waitFor({ timeout: 10000 }).catch(() => {});
+  ok('a type with nothing to show stays chosen, so All types can be picked', stays === 'hovercraft' && (await phone.locator('tbody tr').count()) > 20, stays);
   // With the fonts half a second late, as on a first visit: they make the pills wider.
   await phone.route('**/*.woff2', async (route) => {
     await new Promise((r) => setTimeout(r, 500));
@@ -31133,7 +31142,7 @@ console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 400 node /tmp/gf-checks/phone-check.mjs; echo "phone check exit $?"
-# expect: 10 PASS lines and no FAIL line, then "phone check exit 0"   (as Pat, at 390 and 1440)
+# expect: 11 PASS lines and no FAIL line, then "phone check exit 0"   (as Pat, at 390 and 1440)
 timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
 # expect: fifteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
@@ -33139,10 +33148,10 @@ select forge.ensure_profile();
 select tests.clear_authentication();
 update gear.profile_setting set is_suspended = true where profile_id = :'sue'::uuid;
 select tests.authenticate_as(:'sue'::uuid);
-select throws_ok($$select * from gear.create_kits_from_templates(gen_random_uuid(), '[]', '[{"ref": "k", "name": "TEST k"}]')$$, '42501', null, 'a suspended person makes no kits');
+select throws_ok($$select * from gear.create_kits_from_templates(gen_random_uuid(), '[]', '[{"ref": "k", "name": "TEST k"}]')$$, '42501', 'your access to Gear is paused', 'a suspended person makes no kits');
 select throws_ok($$insert into gear.kit_request (request_id, result) values (gen_random_uuid(), '[]')$$, '42501', null, 'and records no request');
 select tests.authenticate_as(:'lee'::uuid);
-select throws_ok($$select * from gear.create_kits_from_templates(gen_random_uuid(), '[]', '[{"ref": "k", "name": "TEST k"}]')$$, '42501', null, 'nor does someone who never finished setup');
+select throws_ok($$select * from gear.create_kits_from_templates(gen_random_uuid(), '[]', '[{"ref": "k", "name": "TEST k"}]')$$, '42501', 'finish setting up Gear first (during the beta it needs an invite)', 'nor does someone who never finished setup');
 select tests.authenticate_as_anon();
 select throws_ok($$select * from gear.create_kits_from_templates(gen_random_uuid(), '[]', '[{"ref": "k", "name": "TEST k"}]')$$, '42501', null, 'nor anyone signed out');
 select tests.clear_authentication();
@@ -33220,7 +33229,7 @@ EOF
 timeout 60 bash /tmp/gf-checks/two-sessions.sh
 # expect: four lines: "SAME KIT", "done before: f,t", "THE SECOND WAITED", "kits and lamps: 1,1"   (the second call waits for the first, then answers with its kit)
 timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
-# expect: sixteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 10 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
+# expect: sixteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 11 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
 # expect: 0,0,0,0,0,0,0   (the seed has no care tasks, events or photos, the checks delete what they add, files included, and the setup check's three invites and three accounts are deleted before and after the reruns, so this block can run twice on one database)
 grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
@@ -35075,12 +35084,15 @@ export default function GearListPage() {
   const items = state.status === 'ready' ? state.data.items : [];
   const locations = state.status === 'ready' ? state.data.locations : null;
   const kitNames = state.status === 'ready' ? state.data.kitNames : new Map<number, string[]>();
-  const neededCount = items.filter((i) => i.isActive && i.isNeeded).length;
+  const neededCount = items.filter((i) => i.isNeeded && (i.isActive || showArchived)).length;
   const overdue = state.status === 'ready' ? state.data.overdue : new Set<number>();
   // One choice per type the shown gear uses, by name: chips, or on a phone,
   // where the chips would fill the first screen, one select.
   const byKey = new Map<string, string>();
   for (const i of shownItems(items, filter)) if (i.typeKey && i.typeName) byKey.set(i.typeKey, i.typeName);
+  // The type chosen stays a choice when its last item leaves the list, so the
+  // select never says All types while a type still filters.
+  if (typeKey && !byKey.has(typeKey)) byKey.set(typeKey, items.find((i) => i.typeKey === typeKey)?.typeName ?? typeKey);
   const types = [...byKey].sort((a, b) => a[1].localeCompare(b[1]));
   const rows = filterItems(items, filter);
   const itemQuery = filterQuery(filter);
@@ -35306,7 +35318,7 @@ export default function ItemFormPage() {
     const [item, items] = isExisting ? await Promise.all([loadItem(id), loadItems()]) : [null, []];
     return { vocabulary, locations, item, items };
   }, [id]);
-  const { state, reload } = useLoad(load);
+  const { state } = useLoad(load);
 
   if (state.status === 'loading') return <Spinner />;
   if (state.status === 'error') return <Alert tone="danger">This item couldn't be loaded: {state.error}</Alert>;
@@ -35335,7 +35347,6 @@ export default function ItemFormPage() {
       item={state.data.item}
       listPath={listPath}
       pager={pager}
-      onReload={reload}
     />
   );
 }
@@ -35438,13 +35449,14 @@ function FieldGroup({ title, children }: GroupProps) {
   );
 }
 
-type ItemFormProps = { vocabulary: Vocabulary; locations: Locations; item: GearItem | null; listPath: string; pager: ReactNode; onReload: () => Promise<void> };
+type ItemFormProps = { vocabulary: Vocabulary; locations: Locations; item: GearItem | null; listPath: string; pager: ReactNode };
 
-function ItemForm({ vocabulary, locations, item, listPath, pager, onReload }: ItemFormProps) {
+function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProps) {
   const { weightUnit } = useAccount();
   const navigate = useNavigate();
   const [typeId, setTypeId] = useState<number | null>(item?.typeId ?? null);
   const [name, setName] = useState(item?.name ?? '');
+  const [isNeeded, setIsNeeded] = useState(item?.isNeeded ?? false);
   const [values, setValues] = useState<Record<string, TraitValue | null>>(item?.values ?? {});
   // The item's one location (spec 2026-11-28); a new item starts with none.
   const [locationId, setLocationId] = useState<number | null>(item ? (locations.ofItem.get(item.id) ?? null) : null);
@@ -35504,11 +35516,12 @@ function ItemForm({ vocabulary, locations, item, listPath, pager, onReload }: It
   }
 
   // Got it, or Mark as still needed: the page stays, and what hangs on having
-  // it (care, photos and history) comes or goes.
-  function setNeeded(target: GearItem, isNeeded: boolean) {
+  // it (care, photos and history) comes or goes. Nothing is loaded again, so
+  // what was typed and not saved stays.
+  function setNeeded(target: GearItem, next: boolean) {
     void run(async () => {
-      await setItemNeeded(target.id, isNeeded);
-      await onReload();
+      await setItemNeeded(target.id, next);
+      setIsNeeded(next);
       setBusy(false);
     });
   }
@@ -35528,7 +35541,7 @@ function ItemForm({ vocabulary, locations, item, listPath, pager, onReload }: It
       <PageHeader title={item ? item.name : 'Add item'} back={<Back listPath={listPath} />} />
       {pager}
       <div className="max-w-md space-y-4">
-        {item?.isNeeded && (
+        {item && isNeeded && (
           <Alert tone="warning">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold">You still need this.</span>
@@ -35595,7 +35608,7 @@ function ItemForm({ vocabulary, locations, item, listPath, pager, onReload }: It
                   ? 'Archived gear is kept but hidden, and drops out of every kit and trip, past trips included.'
                   : 'This item is archived: it is hidden and is on no kit or trip.'}
               </p>
-              {item.isActive && !item.isNeeded && (
+              {item.isActive && !isNeeded && (
                 <p className="text-sm text-gray-500">Marking it as still needed takes its ticks off every trip, past trips included.</p>
               )}
               <div className="flex flex-wrap gap-2">
@@ -35611,7 +35624,7 @@ function ItemForm({ vocabulary, locations, item, listPath, pager, onReload }: It
                 >
                   {item.isActive ? 'Archive' : 'Unarchive'}
                 </Button>
-                {item.isActive && !item.isNeeded && (
+                {item.isActive && !isNeeded && (
                   <Button variant="secondary" disabled={busy} onClick={() => setNeeded(item, true)}>
                     Mark as still needed
                   </Button>
@@ -35629,7 +35642,7 @@ function ItemForm({ vocabulary, locations, item, listPath, pager, onReload }: It
             </div>
           </Card>
         )}
-        {item && !item.isNeeded && (
+        {item && !isNeeded && (
           <ItemCare
             itemId={item.id}
             typeId={item.typeId}
@@ -35638,8 +35651,8 @@ function ItemForm({ vocabulary, locations, item, listPath, pager, onReload }: It
             onLogged={() => setHistoryRefresh((k) => k + 1)}
           />
         )}
-        {item && !item.isNeeded && <ItemPhotos itemId={item.id} />}
-        {item && !item.isNeeded && <ItemHistory itemId={item.id} refresh={historyRefresh} onChange={() => setCareRefresh((k) => k + 1)} />}
+        {item && !isNeeded && <ItemPhotos itemId={item.id} />}
+        {item && !isNeeded && <ItemHistory itemId={item.id} refresh={historyRefresh} onChange={() => setCareRefresh((k) => k + 1)} />}
       </div>
       {item && (
         <ConfirmDialog
@@ -36331,12 +36344,14 @@ try {
   const sections = async () => (await page.getByRole('heading', { level: 2 }).allTextContents()).filter((t) => ['Care', 'Photos', 'History'].includes(t)).join(',');
   await page.getByRole('heading', { level: 2, name: 'History' }).waitFor({ timeout: 10000 });
   ok('an item Sam has shows its care, photos and history', (await sections()) === 'Care,Photos,History', await sections());
+  await page.getByLabel('Brand', { exact: true }).fill('CHECK unsaved');
   await page.getByRole('button', { name: 'Mark as still needed' }).click();
   await page.getByText('You still need this.').waitFor({ timeout: 10000 });
   ok('marked as still needed, it shows none of them', (await sections()) === '', await sections());
   ok('and its tick is gone, not the others', ticks() === '3:0', ticks());
   await page.getByRole('button', { name: 'Got it', exact: true }).click();
   await page.getByRole('heading', { level: 2, name: 'History' }).waitFor({ timeout: 10000 });
+  ok('what was typed and not saved is still there', (await page.getByLabel('Brand', { exact: true }).inputValue()) === 'CHECK unsaved');
   ok('Got it there brings them back', (await sections()) === 'Care,Photos,History' && sql(`select count(*) from gear.item_need where item_id = ${GPS}`) === '0');
 
   // A weight of one's own takes the typical one's place; emptied, it returns.
@@ -36357,9 +36372,15 @@ try {
   await phone.goto(`${url}/gear?need=1`);
   const got = phone.getByRole('button', { name: 'Got it: CHECK GPS' });
   await got.waitFor({ timeout: 10000 });
+  const type = phone.getByLabel('Type', { exact: true });
+  await type.selectOption({ index: 1 });
+  const gpsType = await type.locator('option:checked').textContent();
   const box = await got.boundingBox();
   ok('on a phone, Still need\'s Got it is in view', box !== null && box.x >= 0 && box.x + box.width <= 390, JSON.stringify(box));
   await got.click();
+  await phone.getByText('Nothing matches.').waitFor({ timeout: 10000 }).catch(() => {});
+  ok('with its type chosen, the type stays chosen once it is got', gpsType !== 'All types' && (await type.locator('option:checked').textContent()) === gpsType, gpsType);
+  await type.selectOption({ label: 'All types' });
   await phone.getByText('Nothing left to get.').waitFor({ timeout: 10000 }).catch(() => {});
   ok('and works there', (await phone.getByText('Nothing left to get.').count()) === 1 && sql(`select count(*) from gear.item_need where item_id = ${GPS}`) === '0');
 } catch (err) {
@@ -36374,9 +36395,9 @@ console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 400 node /tmp/gf-checks/needs-check.mjs; echo "needs check exit $?"
-# expect: 30 PASS lines and no FAIL line, then "needs check exit 0"   (as Sam, with gear it makes and deletes)
+# expect: 32 PASS lines and no FAIL line, then "needs check exit 0"   (as Sam, with gear it makes and deletes)
 timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
-# expect: sixteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 10 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
+# expect: sixteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 11 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
 # expect: 0,0,0,0,0,0,0   (the seed has no care tasks, events or photos, the checks delete what they add, files included, and the setup check's three invites and three accounts are deleted before and after the reruns, so this block can run twice on one database)
 grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
@@ -36732,10 +36753,21 @@ export function changeLine(
   itemKey: string,
   change: Partial<Pick<DraftLine, 'isOut' | 'isOwn'>>,
 ): KitDraft {
-  const kits = draft.kits.map((k) =>
-    k.ref === kitRef ? { ...k, lines: k.lines.map((l) => (l.itemKey === itemKey ? { ...l, ...change } : l)) } : k,
-  );
-  return settle({ ...draft, kits }, items);
+  const withLine = (d: KitDraft, lineChange: Partial<DraftLine>): KitDraft => ({
+    ...d,
+    kits: d.kits.map((k) => (k.ref === kitRef ? { ...k, lines: k.lines.map((l) => (l.itemKey === itemKey ? { ...l, ...lineChange } : l)) } : k)),
+  });
+  const next = withLine(draft, change);
+  const kit = next.kits.find((k) => k.ref === kitRef);
+  const line = kit?.lines.find((l) => l.itemKey === itemKey);
+  if (!kit || !line || line.isOut) return settle(next, items);
+  // The line that changed gives way: gear another line of this kit uses by now
+  // stays there, and this one starts with a new piece of its own.
+  const { itemId } = next.pieces[pieceRef(kit, line)] ?? (line.isOwn ? newPiece() : sharedPiece(items, itemKey));
+  const isUsed = itemId !== null && kit.lines.some((l) => l !== line && !l.isOut && pieceOf(next, kit, l).itemId === itemId);
+  if (!isUsed) return settle(next, items);
+  const pieces = { ...next.pieces, [pieceRef(kit, { ...line, isOwn: true })]: newPiece() };
+  return settle({ ...withLine(next, { isOwn: true }), pieces }, items);
 }
 
 export function changePiece(draft: KitDraft, items: GearItem[], ref: string, change: Partial<Piece>): KitDraft {
@@ -37012,14 +37044,14 @@ export function formatRoughWeight(grams: number, unit: WeightUnit): string {
 const POUNDS = /^(\d+(?:\.\d+)?|\.\d+)\s*lbs?\.?(?:\s*(\d+(?:\.\d+)?|\.\d+)\s*(?:oz)?\.?)?$/i;
 
 // Typed text to whole grams: null for empty, 'invalid' for anything that
-// isn't a number of zero or more. In ounces, pounds work too ("3 lb 4 oz"),
+// isn't a number of zero or more. In ounces, "12 oz" and pounds work too ("3 lb 4 oz"),
 // because nobody knows what a kayak weighs in ounces.
 export function inputToGrams(text: string, unit: WeightUnit): number | null | 'invalid' {
   const trimmed = text.trim();
   if (trimmed === '') return null;
   const pounds = unit === 'imperial' ? POUNDS.exec(trimmed) : null;
   if (pounds) return Math.round((Number(pounds[1]) * 16 + Number(pounds[2] ?? 0)) * GRAMS_PER_OUNCE);
-  const value = Number(trimmed);
+  const value = Number(unit === 'imperial' ? trimmed.replace(/([\d.])\s*oz\.?$/i, '$1') : trimmed);
   if (!Number.isFinite(value) || value < 0) return 'invalid';
   return Math.round(unit === 'metric' ? value : value * GRAMS_PER_OUNCE);
 }
@@ -37585,12 +37617,13 @@ export function failOn(error: SupabaseError): void {
   if (error) throw new DbError(error.message, error.code ?? null);
 }
 
-// What Chrome, Safari and Firefox say when no answer came back.
-const NO_ANSWER = /Failed to fetch|Load failed|NetworkError/;
+// What Chrome, Safari and Firefox say when no answer came back; a sentence
+// around it stays.
+const NO_ANSWER = /(?:TypeError: )?(?:Failed to fetch(?: \([^)]*\))?|Load failed(?: \([^)]*\))?|NetworkError when attempting to fetch resource\.?)/;
 
 export function errorMessage(err: unknown): string {
   const message = err instanceof Error ? err.message : String(err);
-  return NO_ANSWER.test(message) ? 'the connection was lost' : message;
+  return message.replace(NO_ANSWER, 'the connection was lost');
 }
 
 export function errorCode(err: unknown): string | null {
@@ -38848,7 +38881,7 @@ export default function ItemFormPage() {
     const [item, items] = isExisting ? await Promise.all([loadItem(id), loadItems()]) : [null, []];
     return { vocabulary, locations, library, item, items };
   }, [id]);
-  const { state, reload } = useLoad(load);
+  const { state } = useLoad(load);
 
   if (state.status === 'loading') return <Spinner />;
   if (state.status === 'error') return <Alert tone="danger">This item couldn't be loaded: {state.error}</Alert>;
@@ -38878,7 +38911,6 @@ export default function ItemFormPage() {
       item={state.data.item}
       listPath={listPath}
       pager={pager}
-      onReload={reload}
     />
   );
 }
@@ -38988,14 +39020,14 @@ type ItemFormProps = {
   item: GearItem | null;
   listPath: string;
   pager: ReactNode;
-  onReload: () => Promise<void>;
 };
 
-function ItemForm({ vocabulary, locations, library, item, listPath, pager, onReload }: ItemFormProps) {
+function ItemForm({ vocabulary, locations, library, item, listPath, pager }: ItemFormProps) {
   const { weightUnit } = useAccount();
   const navigate = useNavigate();
   const [typeId, setTypeId] = useState<number | null>(item?.typeId ?? null);
   const [name, setName] = useState(item?.name ?? '');
+  const [isNeeded, setIsNeeded] = useState(item?.isNeeded ?? false);
   // A new item's library item (spec 2026-12-15).
   const [chosen, setChosen] = useState<LibraryItem | null>(null);
   // The name the library filled in, to tell it from one the person typed.
@@ -39077,11 +39109,12 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager, onRel
   }
 
   // Got it, or Mark as still needed: the page stays, and what hangs on having
-  // it (care, photos and history) comes or goes.
-  function setNeeded(target: GearItem, isNeeded: boolean) {
+  // it (care, photos and history) comes or goes. Nothing is loaded again, so
+  // what was typed and not saved stays.
+  function setNeeded(target: GearItem, next: boolean) {
     void run(async () => {
-      await setItemNeeded(target.id, isNeeded);
-      await onReload();
+      await setItemNeeded(target.id, next);
+      setIsNeeded(next);
       setBusy(false);
     });
   }
@@ -39101,7 +39134,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager, onRel
       <PageHeader title={item ? item.name : 'Add item'} back={<Back listPath={listPath} />} />
       {pager}
       <div className="max-w-md space-y-4">
-        {item?.isNeeded && (
+        {item && isNeeded && (
           <Alert tone="warning">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold">You still need this.</span>
@@ -39169,7 +39202,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager, onRel
                   ? 'Archived gear is kept but hidden, and drops out of every kit and trip, past trips included.'
                   : 'This item is archived: it is hidden and is on no kit or trip.'}
               </p>
-              {item.isActive && !item.isNeeded && (
+              {item.isActive && !isNeeded && (
                 <p className="text-sm text-gray-500">Marking it as still needed takes its ticks off every trip, past trips included.</p>
               )}
               <div className="flex flex-wrap gap-2">
@@ -39185,7 +39218,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager, onRel
                 >
                   {item.isActive ? 'Archive' : 'Unarchive'}
                 </Button>
-                {item.isActive && !item.isNeeded && (
+                {item.isActive && !isNeeded && (
                   <Button variant="secondary" disabled={busy} onClick={() => setNeeded(item, true)}>
                     Mark as still needed
                   </Button>
@@ -39203,7 +39236,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager, onRel
             </div>
           </Card>
         )}
-        {item && !item.isNeeded && (
+        {item && !isNeeded && (
           <ItemCare
             itemId={item.id}
             typeId={item.typeId}
@@ -39212,8 +39245,8 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager, onRel
             onLogged={() => setHistoryRefresh((k) => k + 1)}
           />
         )}
-        {item && !item.isNeeded && <ItemPhotos itemId={item.id} />}
-        {item && !item.isNeeded && <ItemHistory itemId={item.id} refresh={historyRefresh} onChange={() => setCareRefresh((k) => k + 1)} />}
+        {item && !isNeeded && <ItemPhotos itemId={item.id} />}
+        {item && !isNeeded && <ItemHistory itemId={item.id} refresh={historyRefresh} onChange={() => setCareRefresh((k) => k + 1)} />}
       </div>
       {item && (
         <ConfirmDialog
@@ -39341,12 +39374,15 @@ export default function GearListPage() {
   const items = state.status === 'ready' ? state.data.items : [];
   const locations = state.status === 'ready' ? state.data.locations : null;
   const kitNames = state.status === 'ready' ? state.data.kitNames : new Map<number, string[]>();
-  const neededCount = items.filter((i) => i.isActive && i.isNeeded).length;
+  const neededCount = items.filter((i) => i.isNeeded && (i.isActive || showArchived)).length;
   const overdue = state.status === 'ready' ? state.data.overdue : new Set<number>();
   // One choice per type the shown gear uses, by name: chips, or on a phone,
   // where the chips would fill the first screen, one select.
   const byKey = new Map<string, string>();
   for (const i of shownItems(items, filter)) if (i.typeKey && i.typeName) byKey.set(i.typeKey, i.typeName);
+  // The type chosen stays a choice when its last item leaves the list, so the
+  // select never says All types while a type still filters.
+  if (typeKey && !byKey.has(typeKey)) byKey.set(typeKey, items.find((i) => i.typeKey === typeKey)?.typeName ?? typeKey);
   const types = [...byKey].sort((a, b) => a[1].localeCompare(b[1]));
   const rows = filterItems(items, filter);
   const itemQuery = filterQuery(filter);
@@ -40471,6 +40507,8 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
 const sql = (q) => execFileSync('psql', [process.env.DATABASE_URL, '-X', '-q', '-t', '-A', '-v', 'ON_ERROR_STOP=1', '-c', q], { encoding: 'utf8' }).trim();
+const { inputToGrams } = await import(`${process.cwd()}/src/lib/weight.ts`);
+const { errorMessage } = await import(`${process.cwd()}/src/lib/errors.ts`);
 const results = [];
 const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
 const WIDE = 'check-start-1@gearforge.test';
@@ -40493,6 +40531,23 @@ const items = (email) => Number(sql(`select count(*) from forge.item where house
 const needed = (email) => Number(sql(`select count(*) from gear.item_need n join forge.item i on i.id = n.item_id where i.household_id = ${home(email)}`));
 const ofItem = (email, key, what) => sql(`select string_agg(${what}, '|' order by i.id) from forge.item i join gear.item_source s on s.item_id = i.id join gear.library_item li on li.id = s.library_item_id where li.key = '${key}' and i.household_id = ${home(email)}`);
 
+const typed = ['12 oz', '12.5', '3 lb 4 oz', '3lb 4', '2 lb', 'oz', '-1', 'heavy', ''].map((t) => String(inputToGrams(t, 'imperial'))).join(',');
+ok('ounces and pounds are understood, and nonsense is not', typed === '340,354,1474,1474,907,invalid,invalid,invalid,null' && inputToGrams('12 oz', 'metric') === 'invalid', typed);
+const said = ['TypeError: Failed to fetch', 'TypeError: Failed to fetch (127.0.0.1:1)', 'Load failed', 'NetworkError when attempting to fetch resource.', 'It wasn\'t deleted: Failed to fetch', 'another reason'].map((m) => errorMessage(new Error(m))).join('|');
+ok('a lost connection is said in words, and the sentence around it stays', said === 'the connection was lost|the connection was lost|the connection was lost|the connection was lost|It wasn\'t deleted: the connection was lost|another reason', said);
+// Two things of one type in a kit: one is left out, its gear is used for the other, and then it is put back.
+const { buildKits, changeLine, changePiece, kitRequest, newDraft } = await import(`${process.cwd()}/src/lib/kitStart.ts`);
+const [one, two] = ['one', 'two'].map((key, i) => ({ id: i + 1, key, name: key, typeId: 1, weightG: 1, isConsumable: false }));
+const tiny = {
+  library: { items: [one, two], byKey: new Map([['one', one], ['two', two]]), templates: [{ key: 'k', name: 'K', description: '', groupName: '', isAlwaysSeparate: false, entries: [one, two].map((item) => ({ item, quantity: 1, isWorn: false })), small: [] }] },
+  items: [{ id: 9, name: 'X', isActive: true, typeId: 1, values: {}, source: { key: 'one', name: 'one', weightG: 1, isSeparate: false }, isNeeded: false }],
+  kitNames: [],
+};
+let pair = changeLine(buildKits({ ...newDraft(), picks: ['k'] }, tiny), tiny.items, 'k', 'one', { isOut: true });
+pair = changePiece(pair, tiny.items, 'two', { itemId: 9, chosen: 'picked', isHad: true });
+pair = kitRequest(changeLine(pair, tiny.items, 'k', 'one', { isOut: false }));
+const uses = pair.items.map((i) => `${i.library_item}:${i.item_id ?? 'new'}`).sort().join(',');
+ok('a thing put back leaves gear where it is used by now', uses === 'one:new,two:9' && pair.kits[0].entries.length === 2, uses);
 const { server, url } = await serveSpa('dist');
 const browser = await chromium.launch();
 const path = (page) => { const u = new URL(page.url()); return u.pathname + u.search; };
@@ -40727,9 +40782,9 @@ console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 400 node /tmp/gf-checks/start-check.mjs; echo "start check exit $?"
-# expect: 47 PASS lines and no FAIL line, then "start check exit 0"   (as two new people, whom it makes and deletes)
+# expect: 50 PASS lines and no FAIL line, then "start check exit 0"   (as two new people, whom it makes and deletes)
 timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" -e "s/\(one\|again\|three\)\.waitForURL('\*\*\/gear'/\1.waitForURL('**\/kits\/start'/" -e "s/path(\(one\|again\|three\)) === '\/gear'/path(\1) === '\/kits\/start'/" > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
-# expect: seventeen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 10 0", "needs-check exit 0 30 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
+# expect: seventeen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 11 0", "needs-check exit 0 32 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
 # expect: 0,0,0,0,0,0,0   (the seed has no care tasks, events or photos, the checks delete what they add, files included, and the setup check's three invites and three accounts are deleted before and after the reruns, so this block can run twice on one database)
 grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
@@ -41280,8 +41335,9 @@ export default function NewTripPage() {
                   , or add gear to the trip next.
                 </p>
               )}
-              {kits.map((kit) => (
-                <div key={`${kit.parentId ?? 0}-${kit.id}`} className={INDENT[Math.min(kit.depth, INDENT.length - 1)]}>
+              {kits.map((kit, i) => (
+                // A kit inside two kits is listed under both.
+                <div key={`${i}-${kit.id}`} className={INDENT[Math.min(kit.depth, INDENT.length - 1)]}>
                   <Checkbox label={kit.name} checked={picked.has(kit.id)} onChange={(e) => pick(kit.id, e.target.checked)} />
                 </div>
               ))}
@@ -41977,7 +42033,7 @@ EOF
 timeout 400 node /tmp/gf-checks/robin-check.mjs; echo "robin check exit $?"
 # expect: 18 PASS lines and no FAIL line, then "robin check exit 0"   (as Robin, Pat and the admin)
 timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" -e "s/\(one\|again\|three\)\.waitForURL('\*\*\/gear'/\1.waitForURL('**\/kits\/start'/" -e "s/path(\(one\|again\|three\)) === '\/gear'/path(\1) === '\/kits\/start'/" > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
-# expect: eighteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 10 0", "needs-check exit 0 30 0", "start-check exit 0 47 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
+# expect: eighteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 11 0", "needs-check exit 0 32 0", "start-check exit 0 50 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
 # expect: 6,14,0,0,0,0,0   (Robin's care tasks and events from the seed; nothing left by any check, so this block can run twice on one database)
 grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
@@ -42028,28 +42084,39 @@ git commit -m "Task 27: Kits on a new trip, the review person, and a full regres
 
 ## Self-Review Notes (v1.9)
 
-*(Architect's draft, 2026-12-15. Tasks 1 to 22 and their notes are unchanged. The other edits are the title, the v1.9 lines in the header (the iteration paragraph, the spec and the goal), Global Constraints 4, 7, 9, 13, 17 and 18 (v1.9 sentences), and Review Focus 29. This plan's pull request also holds the planner's own changes (D142): Robin in the console check's, the review app's and ratify's logins, `CONTEXT.md`, ADR 0004, the spec and its content file.)*
+*(Architect's draft, 2026-12-15. Tasks 1 to 22 and their notes are unchanged. The other edits are the title, the v1.9 lines in the header (the iteration paragraph, the spec and the goal), Global Constraints 4, 7, 9, 13, 17 and 18 (v1.9 sentences), and Review Focus 29. This plan's pull request also holds the planner's own changes (D142): Robin in the console check's, the review app's and ratify's logins, `CONTEXT.md`, ADR 0004, the spec and its content file, and the two plan-adversary reports.)*
 
 **How the code was checked.** Every file in Tasks 23 to 27 was written and run in a scratch copy of the repository at `main` (`1d8f297`, Task 22 merged). These sections were generated from those files, so each block is the tested file byte for byte, and the generator refuses to write a task whose Files line and commit differ.
 - **On a throwaway Supabase stack** on the loop server (its own `project_id`, ports 55531 to 55538; the scratch copy refuses a Supabase command unless its configuration names that stack).
-- **The whole plan, as the loop runs it:** (replay running).
+- **The replay.** The five tasks were run from this plan's text, in order, in the worker image, as the loop runs them: each step's files written from the plan, then the gate (reset, database tests, seed, generated types, app check), then the task's Verify after a fresh reset, and then the same Verify again without one. Every command gave its expected result both times.
 
-**Break-tests: the database.** Each change was made to a migration, the stack reset, the suite run, and the change undone. All 25 were caught: a library anyone can write; a source anyone can read; a need on another household's item; a suspended person writing a need or a source; the tick trigger on insert only, on delete only, deleting every tick, or callable; a needed item's tick still shown; the typical weight winning over the person's own; needed gear in the total, in the worn weight or in the item count; needed gear's care still due; a copy with no request id; gear of another household, or archived gear, in a copy; a need added to gear the person has; a retired library item; a request that isn't recorded; three levels of kits; a library item set on an old item; no weight limit; and another person's requests readable. Taking the set-up check out of the copy function alone changes nothing a test can see, because row level security refuses the same caller with the same `42501`; the check is there for its sentence.
+  | Task | Gates | Verify, twice | What it ended on |
+  |---|---|---|---|
+  | 23 | 1 | 18 of 18 | 753 database tests, 62 page loads |
+  | 24 | 2 | 19 of 19 | 920 database tests; Step 1 alone passes the old 753 |
+  | 25 | 2 | 17 of 17 | the needs check's 32 |
+  | 26 | 3 | 18 of 18 | the start check's 50, 64 page loads |
+  | 27 | 2 | 19 of 19 | the Robin check's 18, 89 page loads, and all eighteen earlier and new checks on the finished app |
 
-**Break-tests: the app.** Each change was made, rebuilt, checked with the task's own new check, and undone. All 60 were caught.
+  The two runs of a Verify differ only in the ids of the rows the checks make.
+
+**Break-tests: the database.** Each change was made to a migration, the stack reset, the suite run, and the change undone. All 27 were caught: a library anyone can write; a source anyone can read; a need on another household's item; a suspended person writing a need or a source; the tick trigger on insert only, on delete only, deleting every tick, or callable; a needed item's tick still shown; the typical weight winning over the person's own; needed gear in the total, in the worn weight or in the item count; needed gear's care still due; a copy with no request id; gear of another household, or archived gear, in a copy; a need added to gear the person has; a retired library item; a request that isn't recorded; three levels of kits; a library item set on an old item; no weight limit; another person's requests readable; and the copy function without its set-up check, or without its paused check.
+
+**Break-tests: the app.** Each change was made, rebuilt, checked with the task's own new check, and undone. All 66 were caught.
 
 | Check | Breaks caught |
 |---|---|
-| phone (Task 23) | the chips on a phone too; no Type select; the select on wide screens too; a pill row that doesn't follow the page; one that ignores a late font; ids only from `randomUUID`; ids of the wrong version; the old help on Display name |
-| needs (Task 25) | `itemWeight` without the library; no `~`; needed gear on My gear; Packed over every row; **Tick all** ticking needed gear; a tick box on needed gear; no need it badge; history on needed gear; **Got it** off a phone's screen; no typical help on the weight field; `~` in the Kits list from the wrong count; an item picker that says nothing about needs; Still need not kept in the address |
-| start (Task 26) | setup going home; nothing shared; first aid gear shared; left-out lines sent; left-out kits sent; nothing kept on a reload; a new request id on every try; pounds not understood; a button bar that doesn't stay; every field open; a draft kept after sign-out, and after finishing; the person's gear not found; the same kit name twice; the library link not saved; small kits in **Plan a trip with these**; a Rename that does nothing; the browser's own words for a lost connection; after a lost answer: the choices open, the fields open, **Back** open, or any answer opening them; a picked item that stays fixed; a refused save that stays locked, or doesn't bring the choices up to date; a kept draft never refreshed, with changed needs ignored, or with gear that is gone; a number pad for pounds; a cleared library item's name kept |
+| phone (Task 23) | the chips on a phone too; no Type select; the select on wide screens too; a pill row that doesn't follow the page; one that ignores a late font; ids only from `randomUUID`; ids of the wrong version; the old help on Display name; a chosen type with no gear left that drops out of the select |
+| needs (Task 25) | `itemWeight` without the library; no `~`; needed gear on My gear; Packed over every row; **Tick all** ticking needed gear; a tick box on needed gear; no need it badge; history on needed gear; **Got it** off a phone's screen; no typical help on the weight field; `~` in the Kits list from the wrong count; an item picker that says nothing about needs; Still need not kept in the address; a chosen type that drops out after **Got it**; **Got it** loading the page again |
+| start (Task 26) | setup going home; nothing shared; first aid gear shared; left-out lines sent; left-out kits sent; nothing kept on a reload; a new request id on every try; pounds not understood; a button bar that doesn't stay; every field open; a draft kept after sign-out, and after finishing; the person's gear not found; the same kit name twice; the library link not saved; small kits in **Plan a trip with these**; a Rename that does nothing; the browser's own words for a lost connection; after a lost answer: the choices open, the fields open, **Back** open, or any answer opening them; a picked item that stays fixed; a refused save that stays locked, or doesn't bring the choices up to date; a kept draft never refreshed, with changed needs ignored, or with gear that is gone; a number pad for pounds; a cleared library item's name kept; a left-out line that comes back taking gear another line has by now; "12 oz" not understood; the sentence around a lost connection gone |
 | robin (Task 27) | no kits ticked from the address; a second trip on a retry; a retry that writes every date, or every kit, again, or ignores a new name; a trip made without its kits; kits never added; small kits not nested; weights that differ between My gear and the kit |
 
-**What the break-tests changed.** Two things, both fixed before the replay:
+**What the break-tests changed.** Three things, all fixed before the replay:
 - **The pill row and a late font (an app bug).** The phone check failed now and then on `/profile`. Measured with the fonts held back 600 ms, the pills grew after the row had scrolled, and the current one ended 66px past the edge and stayed there. Nav now scrolls the row again once the fonts are ready, and the check always holds the fonts back.
 - **The Kits list's `~` (a weak check).** A break that used the wrong count passed, because the check's one kit had both a typical and a missing weight. It now also has a kit with only a missing one.
+- **The copy function's two refusals (a weak test).** Without its set-up check, or its paused check, every test still passed, because row level security refuses the same caller with the same `42501`. `02700` now expects each refusal's own sentence, which is what those two checks are for.
 
-**Round 1 (plan-adversary, 0 High, 8 Med, 3 Low).** All eleven are fixed; the gate rules on the three defaults.
+**Round 1 (plan-adversary, 0 High, 8 Med, 3 Low: `docs/superpowers/specs/2026-12-15-gearforge-v1.9-plan-adversary-r1.md`).** All eleven are fixed; the gate rules on the three defaults.
 - **F1 (Med, gate):** a choice changed after a save with no answer was thrown away. Once sent, the choices can't change until an answer comes, also after a reload (D143). The fields are off while a save runs, too.
 - **F2 (Med, gate):** an iPhone's number pad has no letters for "28 lb 8 oz". With imperial units the field opens the full keyboard (D132).
 - **F3 (Med):** Task 27's Step 1 and QC said that small kits tick with their kit. They don't, as the spec asks; the text now says what the page does.
@@ -42062,10 +42129,20 @@ git commit -m "Task 27: Kits on a new trip, the review person, and a full regres
 - **F10 (Low):** Profile, setup and the account's own error page use `errorMessage` as well (D138).
 - **F11 (Low):** New trip waits for the kits that were chosen for it, and can load them again.
 
-**Round 2 (a fresh plan-adversary: 0 High, 1 Med, 2 Low).** It found ten of round 1's eleven fixed, and all three below are fixed now.
+**Round 2 (a fresh plan-adversary, 0 High, 1 Med, 2 Low: the same name with `-r2`).** It found ten of round 1's eleven fixed, and all three below are fixed now.
 - **F4 (Med, still open):** Review Focus 29 said "Tasks 24 to 27", which the loop's filter reads as Task 24 only. It names each task now, and the loop's own function gives it to all four.
 - **F12 (Low):** after a lost answer, a refusal that comes before the request id is looked up (signed out, paused) opened the choices again. Only `22023` does now.
 - **F13 (Low):** gear picked with **Use something I have** and marked as needed meanwhile was unticked and couldn't be ticked. It can, and the page says why.
+
+**`/code-review` on the code (7 findings: 3 important, 4 small; none in the SQL or the seed).** All seven are fixed.
+- **My gear:** the chosen type stays in the list when its last item leaves the page, and the number on **Still need** follows **Show archived**.
+- **The item page:** **Got it** and **Mark as still needed** no longer load the item again, which threw away what was typed.
+- **Ready-made kits:** a line that is put back gives way when another line took its gear meanwhile.
+- **Errors:** only the browser's own words for a lost connection are replaced; the sentence around them stays.
+- **Weights:** with imperial units, "12 oz" is understood.
+- **New trip:** two kits with one name no longer share a React key.
+
+The number on **Still need** and the React key have no break-test of their own.
 
 **What the checks cover.**
 - **Who may do what:** `02600` and `02700`, as household members, other households, people who only see a shared list, suspended and never-set-up people, and `anon`.
