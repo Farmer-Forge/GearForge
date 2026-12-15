@@ -113,7 +113,7 @@
 
 28. **A restyle that changes what the app does, a recipe Tailwind drops without a word, text that can't be read, or a font from somewhere else (Tasks 21 and 22):** the earlier browser checks (gear, kit, trip, setup, paging, sort, locations, details, events, care, logbook, photos) run again after each task, from the plan on `main`, with only the selector and sentences v1.8 changes on purpose swapped, plus a wait in the events check's empty-history cases (D118), and must give `main`'s results, and can run twice (the setup check's invites and accounts are deleted before and after, and counted): the kit and trip checks tick, add, edit and remove through the restyled Checkbox (an `appearance-none` input, D112), Button and List row, and read the weight panel's figures in the same text as before (D117). Task 21 Step 1 builds the 112 new utilities from an `@source inline(…)` list before any component uses them, and Task 22's Verify proves all 112 again from the app's own files; a utility that isn't in the CSS stops the task. The style self-check gains two greps (Google fonts, inline styles outside the weight panel), its shadow grep allows only the block shadows, and Task 21's Verify plants one violation of each of the eight and expects each caught on its own line. The look check (Task 22) asserts the colours, the three fonts loaded from the app's own files (no request to Google), the header on one row at 1440 and its scrolling pill row at 390, the admin's Admin pill and Sign out, section titles in the display font, the panel beside the list at 1440 and above it at 390, rows at least 44px on a phone with each name whole, Packed equal to the group counts and `list_weight`, and no inline style outside the panel. Contrast: every text pairing the components use is in the spec's table (section 4); ratify reads the diff for others. Break-tested: see the v1.8 notes.
 
-29. **A kit made twice or half made, gear that isn't theirs in it, needed gear counted as packed, a typical weight that means two things, or a trigger function that does too much (Tasks 24 to 27):** `gear.create_kits_from_templates` is `security invoker` and takes an advisory lock on the request id before it looks for a finished one, so two overlapping calls make one set (Task 24's two-session check, `02700`), and any error leaves nothing. An `item_id` must be active and in the caller's own default household: another household's item, or one they only see through a shared list, is `22023` (`02700`). `gear.item_source` and `gear.item_need` follow their item: whoever can read the item reads them, and only a set-up, unsuspended member of its household writes them (`02600`). Needed gear is in no total, not in Packed, not ticked by **Tick all**, and a tick put on it through the API is never shown (`02600`, the needs check). The app's `itemWeight` and `gear.list_contents` use one rule, and the needs check compares the two on the same gear. `gear.clear_item_ticks` is the only definer function that isn't an admin one or `redeem_invite`: it returns `trigger`, no API role can call it, and it deletes only its row's item's ticks (`01000` tests 9 and 20, `02600`; D126). The library is read-only to every API role (`02500`). In the browser, choices survive a reload, are forgotten on skip and sign-out, and follow gear that changed meanwhile; once sent without an answer they can't change until one comes (the start check, D139, D143). Break-tested: see the v1.9 notes.
+29. **A kit made twice or half made, gear that isn't theirs in it, needed gear counted as packed, a typical weight that means two things, or a trigger function that does too much (Task 24, Task 25, Task 26, Task 27):** `gear.create_kits_from_templates` is `security invoker` and takes an advisory lock on the request id before it looks for a finished one, so two overlapping calls make one set (Task 24's two-session check, `02700`), and any error leaves nothing. An `item_id` must be active and in the caller's own default household: another household's item, or one they only see through a shared list, is `22023` (`02700`). `gear.item_source` and `gear.item_need` follow their item: whoever can read the item reads them, and only a set-up, unsuspended member of its household writes them (`02600`). Needed gear is in no total, not in Packed, not ticked by **Tick all**, and a tick put on it through the API is never shown (`02600`, the needs check). The app's `itemWeight` and `gear.list_contents` use one rule, and the needs check compares the two on the same gear. `gear.clear_item_ticks` is the only definer function that isn't an admin one or `redeem_invite`: it returns `trigger`, no API role can call it, and it deletes only its row's item's ticks (`01000` tests 9 and 20, `02600`; D126). The library is read-only to every API role (`02500`). In the browser, choices survive a reload, are forgotten on skip and sign-out, and follow gear that changed meanwhile; once sent without an answer they can't change until one comes (the start check, D139, D143). Break-tested: see the v1.9 notes.
 
 ## Task 1: Manual infrastructure (done by hand, before the loop)
 
@@ -37747,7 +37747,7 @@ export default function StartLine({ kit, line, draft, context, itemById, onChang
   const leader = line.isOwn ? null : leaderOf(draft, line.itemKey);
   const isFollower = leader !== null && leader.ref !== kit.ref;
   // Gear the person has can't be unticked here, only left out or replaced.
-  const isFixed = isFollower || piece.chosen === 'picked' || (item !== null && !item.isNeeded);
+  const isFixed = isFollower || (item !== null && !item.isNeeded);
   const usable = isFollower || kit.isAlwaysSeparate || item !== null ? [] : usableItems(draft, items, ref, libraryItem);
   const weight = item
     ? formatMaybeTypical(scale(itemWeight(item), line.quantity), weightUnit, hasTypicalWeight(item))
@@ -37789,9 +37789,12 @@ export default function StartLine({ kit, line, draft, context, itemById, onChang
           </>
         )}
         {!isFollower && piece.chosen === 'picked' && (
-          <Button variant="ghost" aria-label={`Use a new one instead: ${libraryItem.name}`} onClick={() => onChange(changePiece(draft, items, ref, { itemId: null, chosen: null, isHad: false }))}>
-            Use a new one instead
-          </Button>
+          <>
+            {item?.isNeeded && <span>It’s on your Still need list.</span>}
+            <Button variant="ghost" aria-label={`Use a new one instead: ${libraryItem.name}`} onClick={() => onChange(changePiece(draft, items, ref, { itemId: null, chosen: null, isHad: false }))}>
+              Use a new one instead
+            </Button>
+          </>
         )}
         {line.isOwn && !kit.isAlwaysSeparate && (
           <Button variant="ghost" aria-label={`Share it with other kits: ${libraryItem.name}`} onClick={() => onChange(changeLine(draft, items, kit.ref, line.itemKey, { isOwn: false }))}>
@@ -38302,8 +38305,10 @@ function StartFlow({ initialContext }: { initialContext: StartContext }) {
     } catch (err) {
       setError(errorMessage(err));
       // No code: no answer came, so the kits may be saved. The choices stay as
-      // they were sent, and Try again finds out.
-      if (!errorCode(err)) return;
+      // they were sent, and Try again finds out. After that, only 22023 says
+      // they weren't: the function raises it once it has looked for them, and
+      // anything else (signed out, paused) can come before.
+      if (!errorCode(err) || (draft.isSent && errorCode(err) !== '22023')) return;
       const refused = { ...draft, isSent: false };
       setDraft(refused);
       // Something chosen isn't there any more: bring the choices up to date.
@@ -40567,7 +40572,8 @@ try {
   let calls = 0;
   await page.route('**/rpc/create_kits_from_templates', async (route) => {
     calls += 1;
-    if (calls > 1) return route.continue();
+    if (calls === 2) return route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ code: '42501', message: 'CHECK paused', details: null, hint: null }) });
+    if (calls > 2) return route.continue();
     await route.fetch();
     return route.abort();
   });
@@ -40580,8 +40586,11 @@ try {
   await heading(page, 'Make it yours');
   ok('also after a reload', await locked());
   await page.getByRole('button', { name: 'Try again' }).click();
+  await page.getByText('CHECK paused').waitFor({ timeout: 10000 });
+  ok('and after an answer that can\'t say whether they are there', await locked());
+  await page.getByRole('button', { name: 'Try again' }).click();
   await heading(page, 'Your kits are ready');
-  ok('Try again finds them made', (await text(page.getByRole('main'))).includes('Your kits had already been saved.') && calls === 2, String(calls));
+  ok('Try again finds them made', (await text(page.getByRole('main'))).includes('Your kits had already been saved.') && calls === 3, String(calls));
   ok('one set of kits, the left-out one not among them', kitNames(WIDE) === 'CHECK Ridge hike|Day hike first aid kit|Kayak race first aid kit|Kayak race kit', kitNames(WIDE));
   ok('with quantities, worn, needed and left-out gear as chosen', inKit(WIDE, 'CHECK Ridge hike') === 'day_packx1? emergency_blanketx1 fire_starterx1? fleecex1? headlampx1 map_compassx1? pocket_knifex1? rain_jacketx1? sun_hatx1w sunscreenx1 trail_shoesx1w? trail_snacksx1? water_bottlex2? whistlex1?', inKit(WIDE, 'CHECK Ridge hike'));
   const nested = sql(`select string_agg(p.name || '>' || c.name, '|' order by c.name collate "C") from forge.collection_member m join forge.collection p on p.id = m.parent_collection_id join forge.collection c on c.id = m.child_collection_id where p.household_id = ${home(WIDE)}`);
@@ -40642,7 +40651,16 @@ try {
   ok('step 2 fits a phone, with its button in view', (await sideways(phone)) <= 0 && (await inView(phone, 'Next: make it yours')), String(await sideways(phone)));
   await phone.getByRole('button', { name: 'Use something I have: Headlamp' }).click();
   await phone.getByLabel('Use for Headlamp').selectOption({ label: 'CHECK Old lamp' });
-  ok('gear typed in by hand can stand in', await phone.getByLabel('Headlamp: using your CHECK Old lamp').isChecked());
+  const standIn = phone.getByLabel('Headlamp: using your CHECK Old lamp');
+  ok('gear typed in by hand can stand in', (await standIn.isChecked()) && (await standIn.isDisabled()));
+  const old = sql("select id from forge.item where name = 'CHECK Old lamp'");
+  sql(`insert into gear.item_need (item_id) values (${old})`);
+  await phone.reload();
+  await heading(phone, 'What do you have?');
+  ok('marked as needed meanwhile, it can be ticked again, and the page says why', !(await standIn.isChecked()) && (await standIn.isEnabled()) && (await phone.getByText('It’s on your Still need list.').count()) === 1);
+  sql(`delete from gear.item_need where item_id = ${old}`);
+  await phone.reload();
+  await heading(phone, 'What do you have?');
   await phone.getByRole('button', { name: 'Next: make it yours' }).click();
   await heading(phone, 'Make it yours');
   ok('with nothing new to describe, step 3 says so', (await phone.getByText('Nothing new to describe.').count()) === 1 && (await sideways(phone)) <= 0);
@@ -40709,7 +40727,7 @@ console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 400 node /tmp/gf-checks/start-check.mjs; echo "start check exit $?"
-# expect: 45 PASS lines and no FAIL line, then "start check exit 0"   (as two new people, whom it makes and deletes)
+# expect: 47 PASS lines and no FAIL line, then "start check exit 0"   (as two new people, whom it makes and deletes)
 timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" -e "s/\(one\|again\|three\)\.waitForURL('\*\*\/gear'/\1.waitForURL('**\/kits\/start'/" -e "s/path(\(one\|again\|three\)) === '\/gear'/path(\1) === '\/kits\/start'/" > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
 # expect: seventeen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 10 0", "needs-check exit 0 30 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
@@ -41959,7 +41977,7 @@ EOF
 timeout 400 node /tmp/gf-checks/robin-check.mjs; echo "robin check exit $?"
 # expect: 18 PASS lines and no FAIL line, then "robin check exit 0"   (as Robin, Pat and the admin)
 timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" -e "s/\(one\|again\|three\)\.waitForURL('\*\*\/gear'/\1.waitForURL('**\/kits\/start'/" -e "s/path(\(one\|again\|three\)) === '\/gear'/path(\1) === '\/kits\/start'/" > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
-# expect: eighteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 10 0", "needs-check exit 0 30 0", "start-check exit 0 45 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
+# expect: eighteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 10 0", "needs-check exit 0 30 0", "start-check exit 0 47 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
 # expect: 6,14,0,0,0,0,0   (Robin's care tasks and events from the seed; nothing left by any check, so this block can run twice on one database)
 grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
@@ -42014,17 +42032,17 @@ git commit -m "Task 27: Kits on a new trip, the review person, and a full regres
 
 **How the code was checked.** Every file in Tasks 23 to 27 was written and run in a scratch copy of the repository at `main` (`1d8f297`, Task 22 merged). These sections were generated from those files, so each block is the tested file byte for byte, and the generator refuses to write a task whose Files line and commit differ.
 - **On a throwaway Supabase stack** on the loop server (its own `project_id`, ports 55531 to 55538; the scratch copy refuses a Supabase command unless its configuration names that stack).
-- **The whole plan, as the loop runs it:** the replay is running while this draft is reviewed; its results go here before the gate.
+- **The whole plan, as the loop runs it:** (replay running).
 
 **Break-tests: the database.** Each change was made to a migration, the stack reset, the suite run, and the change undone. All 25 were caught: a library anyone can write; a source anyone can read; a need on another household's item; a suspended person writing a need or a source; the tick trigger on insert only, on delete only, deleting every tick, or callable; a needed item's tick still shown; the typical weight winning over the person's own; needed gear in the total, in the worn weight or in the item count; needed gear's care still due; a copy with no request id; gear of another household, or archived gear, in a copy; a need added to gear the person has; a retired library item; a request that isn't recorded; three levels of kits; a library item set on an old item; no weight limit; and another person's requests readable. Taking the set-up check out of the copy function alone changes nothing a test can see, because row level security refuses the same caller with the same `42501`; the check is there for its sentence.
 
-**Break-tests: the app.** Each change was made, rebuilt, checked with the task's own new check, and undone. All 58 were caught.
+**Break-tests: the app.** Each change was made, rebuilt, checked with the task's own new check, and undone. All 60 were caught.
 
 | Check | Breaks caught |
 |---|---|
 | phone (Task 23) | the chips on a phone too; no Type select; the select on wide screens too; a pill row that doesn't follow the page; one that ignores a late font; ids only from `randomUUID`; ids of the wrong version; the old help on Display name |
 | needs (Task 25) | `itemWeight` without the library; no `~`; needed gear on My gear; Packed over every row; **Tick all** ticking needed gear; a tick box on needed gear; no need it badge; history on needed gear; **Got it** off a phone's screen; no typical help on the weight field; `~` in the Kits list from the wrong count; an item picker that says nothing about needs; Still need not kept in the address |
-| start (Task 26) | setup going home; nothing shared; first aid gear shared; left-out lines sent; left-out kits sent; nothing kept on a reload; a new request id on every try; pounds not understood; a button bar that doesn't stay; every field open; a draft kept after sign-out, and after finishing; the person's gear not found; the same kit name twice; the library link not saved; small kits in **Plan a trip with these**; a Rename that does nothing; the browser's own words for a lost connection; after a lost answer: the choices open, the fields open, **Back** open; a refused save that stays locked, or doesn't bring the choices up to date; a kept draft never refreshed, with changed needs ignored, or with gear that is gone; a number pad for pounds; a cleared library item's name kept |
+| start (Task 26) | setup going home; nothing shared; first aid gear shared; left-out lines sent; left-out kits sent; nothing kept on a reload; a new request id on every try; pounds not understood; a button bar that doesn't stay; every field open; a draft kept after sign-out, and after finishing; the person's gear not found; the same kit name twice; the library link not saved; small kits in **Plan a trip with these**; a Rename that does nothing; the browser's own words for a lost connection; after a lost answer: the choices open, the fields open, **Back** open, or any answer opening them; a picked item that stays fixed; a refused save that stays locked, or doesn't bring the choices up to date; a kept draft never refreshed, with changed needs ignored, or with gear that is gone; a number pad for pounds; a cleared library item's name kept |
 | robin (Task 27) | no kits ticked from the address; a second trip on a retry; a retry that writes every date, or every kit, again, or ignores a new name; a trip made without its kits; kits never added; small kits not nested; weights that differ between My gear and the kit |
 
 **What the break-tests changed.** Two things, both fixed before the replay:
@@ -42043,6 +42061,11 @@ git commit -m "Task 27: Kits on a new trip, the review person, and a full regres
 - **F9 (Low, gate):** the card says what **Mark as still needed** does to the item's ticks (D144).
 - **F10 (Low):** Profile, setup and the account's own error page use `errorMessage` as well (D138).
 - **F11 (Low):** New trip waits for the kits that were chosen for it, and can load them again.
+
+**Round 2 (a fresh plan-adversary: 0 High, 1 Med, 2 Low).** It found ten of round 1's eleven fixed, and all three below are fixed now.
+- **F4 (Med, still open):** Review Focus 29 said "Tasks 24 to 27", which the loop's filter reads as Task 24 only. It names each task now, and the loop's own function gives it to all four.
+- **F12 (Low):** after a lost answer, a refusal that comes before the request id is looked up (signed out, paused) opened the choices again. Only `22023` does now.
+- **F13 (Low):** gear picked with **Use something I have** and marked as needed meanwhile was unticked and couldn't be ticked. It can, and the page says why.
 
 **What the checks cover.**
 - **Who may do what:** `02600` and `02700`, as household members, other households, people who only see a shared list, suspended and never-set-up people, and `anon`.
