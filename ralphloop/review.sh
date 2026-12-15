@@ -126,7 +126,7 @@ if [ "$WAIT_SECONDS" -gt 0 ]; then
 fi
 
 echo -e "\033[32m✅ Review app running (${MODE} build): http://${HOST}:${PORT}\033[0m"
-echo "   Dev logins: admin@gearforge.test / gearforge-admin, pat@gearforge.test / gearforge-pat, sam@gearforge.test / gearforge-sam"
+echo "   Dev logins: admin@gearforge.test / gearforge-admin, pat@gearforge.test / gearforge-pat, robin@gearforge.test / gearforge-robin, sam@gearforge.test / gearforge-sam"
 studio_line
 echo "   If a browser elsewhere on the network can't reach the app, open the port once — as yourself, not claude (it has no sudo):"
 echo "   sudo ufw allow from ${HOST%.*}.0/24 to any port ${PORT} proto tcp"

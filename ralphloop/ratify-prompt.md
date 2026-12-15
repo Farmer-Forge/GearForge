@@ -23,8 +23,9 @@ the gate reset from this branch's migrations and re-seeded (the gate's last
 run was on this branch). $SUPABASE_URL and $SUPABASE_ANON_KEY reach the local
 API. Once the seed task has run, the dev seed's logins are
 admin@gearforge.test / gearforge-admin (admin), pat@gearforge.test /
-gearforge-pat (gear, kits and trips) and sam@gearforge.test / gearforge-sam
-(another household).
+gearforge-pat (gear, kits and trips), sam@gearforge.test / gearforge-sam
+(another household) and, from v1.9's last task, robin@gearforge.test /
+gearforge-robin (ready-made kits).
 
 WHAT YOU ARE DELIBERATELY NOT GIVEN: the worker's activity log
 ('@LOG_FILE@'). In this checkout it is an empty read-only file, so reading it

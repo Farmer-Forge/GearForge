@@ -1,4 +1,4 @@
-# GearForge Implementation Plan (v1, v1.1, v1.2, v1.3, v1.4, v1.5, v1.6, v1.7, then v1.8)
+# GearForge Implementation Plan (v1, v1.1, v1.2, v1.3, v1.4, v1.5, v1.6, v1.7, v1.8, then v1.9)
 
 > For the loop: `doloop.sh` makes one worker call per unchecked step, in order, inside Task N's own worktree, and opens one PR per task after the gate has passed after every ticked step and ratify has written `RATIFIED: Task N`. The gate is `supabase db reset` and `supabase test db`, the dev seed, `supabase gen types` into `src/lib/database.types.ts`, then `ralphloop/app-check.sh` (lint, typecheck, `vite build`, and a headless Chromium crawl of the build that fails on any console error). Task 1 is manual infrastructure, checked off by hand; `doloop.sh` refuses it. **Tasks 2 and 3 run with `doloop.sh` only, one at a time, and Task 3 by hand with `ralphloop/ratify-proof.md` (ratify's proof run); `chain.sh` starts at Task 4,** because it has no way to stop before Task 3. **ForgeDB v0.2.0's files land on `main` after Task 3 merges and before Task 4 starts, never while a task is open** (decisions file, D1). Task 4 Step 1 blocks if the proof isn't recorded (and says how to recover), or if ForgeDB v0.2.0's files aren't on `main` byte for byte.
 > **v1.1, the second iteration (Tasks 9 to 13):** Tasks 1 to 8 are done and merged; `doloop.sh` and `chain.sh` start at Task 9, the first task with an unticked step. `chain.sh` may run Tasks 9 to 13 unattended. Task 9 is the database (invites, the beta gate on first-time setup, suspend, the admin functions); Task 10 the invite-only setup and the paused page; Task 11 the admin area; Task 12 paging through gear; Task 13 the README and a full regression pass. Between Task 9 and Task 10 merging, first-time setup on `main` doesn't work (the client insert is gone and the app doesn't call `gear.redeem_invite` yet); nobody sets up during the chain. Decisions: `docs/superpowers/reviews/2026-11-21-architect-decisions.md`.
@@ -9,7 +9,8 @@
 > **v1.6, the seventh iteration (Task 19):** Tasks 1 to 18 are done and merged; `doloop.sh` runs Task 19 on its own, and its `RATIFIED` PR is merged by the planner after their check and a Codex gate `APPROVE` (Shawn, 2026-12-12), so `chain.sh` isn't used. Task 19 is the logbook: a `security_invoker` view `gear.logbook` and a `security invoker` search function `gear.logbook_entries` over the event log, a Logbook page, and a CSV export. No table changes; ForgeDB doesn't change. Decisions: `docs/superpowers/reviews/2026-12-12-architect-decisions.md`.
 > **v1.7, the eighth iteration (Task 20):** Tasks 1 to 19 are done and merged; `doloop.sh` runs Task 20 on its own, merged the same way as Task 19 (the planner's check and a Codex gate `APPROVE`). Task 20 is photos of gear: a table `gear.item_photo`, a private Storage bucket `item-photos` with its storage policies, a Photos card on a gear item's page, and the item's files removed before the item is deleted. It is the first task to use Storage; the loop server's stack runs the Storage service, and Step 1 checks it first. ForgeDB doesn't change. Decisions: `docs/superpowers/reviews/2026-12-12-architect-decisions.md` (D92 on). **v1.7.1:** after the Codex gate on Task 20's first PR, `removeItemPhotoFiles` checks each of the item's files again with one signing call instead of listing the item's folder (D110); Task 20 runs again.
 > **v1.8, the ninth iteration (Tasks 21 and 22):** Tasks 1 to 20 are done and merged; `doloop.sh` runs Task 21, then Task 22, one at a time, each merged by the planner after their check and a Codex gate `APPROVE`, so `chain.sh` isn't used. v1.8 restyles the app into the Forge Outdoors family (Shawn chose direction B, "Campsites frame, compact data") and calls it **Gear** on screen. Task 21 is the tokens, the fonts, the favicon, `Design.md`, `style-task.md` and every shared component but two; Task 22 is the header bar, the weight panel, the two layouts, the kit and trip pages, the section titles, the row editor, the tab title and the name. Front end only: no migration, test, seed, query or route changes; the three font packages land on `main` with this plan (Task 1 Step 7), so no task installs a package. Decisions: `docs/superpowers/reviews/2026-12-13-architect-decisions.md` (D111 on).
-> Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding), and for v1.1 `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (binding), and for v1.2 `docs/superpowers/specs/2026-11-26-gearforge-gear-sort-design.md` (binding), and for v1.3 `docs/superpowers/specs/2026-11-27-gearforge-gear-details-design.md` (binding), and for v1.4 `docs/superpowers/specs/2026-11-28-gearforge-storage-locations-design.md` (binding), and for v1.5 `docs/superpowers/specs/2026-11-30-gearforge-maintenance-design.md` (binding), and for v1.6 `docs/superpowers/specs/2026-12-12-gearforge-logbook-design.md` (binding), and for v1.7 `docs/superpowers/specs/2026-12-12-gearforge-photos-design.md` (binding), and for v1.8 `docs/superpowers/specs/2026-12-13-gearforge-look-and-feel-design.md` (binding). Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
+> **v1.9, the tenth iteration (Tasks 23 to 27):** Tasks 1 to 22 are done and merged, and every step box in them is ticked. When this plan merges, the only open boxes are the 20 in Tasks 23 to 27, so the loop starts at Task 23 Step 1. `doloop.sh` runs Tasks 23 to 27 in order, one at a time, each merged by the planner after their check and a Codex gate `APPROVE`, so `chain.sh` isn't used. v1.9 is the gear library, ready-made kits and the first run. Task 23 is four small fixes and the type filter on a phone; Task 24 is all the SQL and its tests; Task 25 shows typical weights and what's still needed on the pages; Task 26 is the Ready-made kits pages, setup ending there, the library on Add item and Rename; Task 27 is New trip's kits, a fourth dev user, the README and a full regression pass. Suggesting new library gear and the admin's review of it are a later iteration. ForgeDB doesn't change. Decisions: `docs/superpowers/reviews/2026-12-15-architect-decisions.md` (D126 on).
+> Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding), and for v1.1 `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (binding), and for v1.2 `docs/superpowers/specs/2026-11-26-gearforge-gear-sort-design.md` (binding), and for v1.3 `docs/superpowers/specs/2026-11-27-gearforge-gear-details-design.md` (binding), and for v1.4 `docs/superpowers/specs/2026-11-28-gearforge-storage-locations-design.md` (binding), and for v1.5 `docs/superpowers/specs/2026-11-30-gearforge-maintenance-design.md` (binding), and for v1.6 `docs/superpowers/specs/2026-12-12-gearforge-logbook-design.md` (binding), and for v1.7 `docs/superpowers/specs/2026-12-12-gearforge-photos-design.md` (binding), and for v1.8 `docs/superpowers/specs/2026-12-13-gearforge-look-and-feel-design.md` (binding), and for v1.9 `docs/superpowers/specs/2026-12-15-gearforge-library-and-kits-design.md` (binding), with its content in `docs/superpowers/specs/2026-12-15-gearforge-library-data.txt`. Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
 
 **Goal:** Build GearForge v1 on ForgeDB v0.2.0: sign-in and first-time setup, a gear list, kits, and trips with check-off and weights, in a dense React and TypeScript app over Supabase. Everything app-specific lives in the `gear` schema and the app; ForgeDB's files stay byte for byte, and nothing goes in `public`.
 
@@ -29,6 +30,8 @@
 
 **Goal (v1.8):** Give every page the Forge Outdoors look, with a chunky frame (the header bar, page titles, cards and main buttons) around dense data, and call the app Gear wherever a person reads its name. Nothing it does changes.
 
+**Goal (v1.9):** Nobody starts from an empty app: a library of generic gear with typical weights, ready-made kits built from small nested kits, and a first run that goes from picking kits to a trip, saying what the person has and what they still need.
+
 ## Global Constraints
 
 1. **Read first.** Every SQL step: `forge/db-conventions.md` (with its GearForge additions) and the spec (v1.1 tasks: both specs). Every UI step: `docs/superpowers/style-task.md` and `docs/superpowers/Design.md`. All UI copy uses `CONTEXT.md`'s words: gear, item, type, kit, trip, list entry, quantity, worn, consumable, archived, ticked, tick all, base weight. The UI never says "household" or "collection" (the UI-words grep, rule 11).
@@ -37,12 +40,12 @@
    plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; };
    ```
 3. **No latitude, on any file.** If the gate or a Verify command fails: re-read the step and rewrite its files with exactly the plan's content (a transcription slip is the usual cause). If every file already prints `MATCH` and it still fails, append a line starting `BLOCKED:` to `ralphloop/activity.md` saying which step, which command and the error, and stop. Never fix a migration, the seed, a test, TypeScript, CSS or a config file differently from the plan, and never edit a file the plan doesn't give. A quiet fix ships unread in chain mode.
-4. **Tests are never weakened.** Never edit, rename or delete an existing file in `supabase/tests/`, never lower a `plan(n)`, never change an expected value. A task's own new test files are written exactly as given, once. **The one exception (v1.1, decisions file D1 and D26):** Task 9 replaces four of GearForge's own tests with the full versions it gives: `01000_gear_conventions.test.sql` (test 9 names the only gear functions that may be `security definer`, and new tests 16 to 19 hold those to their checks and grants; 15 tests become 19), `01100_profile_setting.test.sql` (test 4 becomes "a person cannot insert their own setting", because setup now goes through `gear.redeem_invite`; the owner makes the fixture rows; still 19 tests, and tests 12 and 13 unchanged), and `01300_list_contents.test.sql` and `01400_save_item.test.sql` (one fixture statement each, which sets their two users up, because the gear functions now refuse anyone not set up; no assertion changes). Writing them is not a broken rule: don't log `BLOCKED:` for it, and ratify must not reject it, as long as plan-match prints `MATCH` for all four. No other existing test file may change, and these four never change again. **The v1.3 exception (decisions file, D46):** Task 15 replaces two more of GearForge's own tests with the full versions it gives, because each asserted that a type offers exactly the four standard fields: `01200_gear_vocabulary.test.sql` (test 4 now looks only at sort orders 1 to 4) and `01700_admin_types.test.sql` (test 3 expects the 11 fields a new type now gets). Each changes in that one assertion and its header comment, and keeps its `plan()` count (6 and 17). The same rules apply: plan-match must print `MATCH` for both, don't log `BLOCKED:` for writing them, ratify must not reject them, and no other existing test may change.
+4. **Tests are never weakened.** Never edit, rename or delete an existing file in `supabase/tests/`, never lower a `plan(n)`, never change an expected value. A task's own new test files are written exactly as given, once. **The one exception (v1.1, decisions file D1 and D26):** Task 9 replaces four of GearForge's own tests with the full versions it gives: `01000_gear_conventions.test.sql` (test 9 names the only gear functions that may be `security definer`, and new tests 16 to 19 hold those to their checks and grants; 15 tests become 19), `01100_profile_setting.test.sql` (test 4 becomes "a person cannot insert their own setting", because setup now goes through `gear.redeem_invite`; the owner makes the fixture rows; still 19 tests, and tests 12 and 13 unchanged), and `01300_list_contents.test.sql` and `01400_save_item.test.sql` (one fixture statement each, which sets their two users up, because the gear functions now refuse anyone not set up; no assertion changes). Writing them is not a broken rule: don't log `BLOCKED:` for it, and ratify must not reject it, as long as plan-match prints `MATCH` for all four. No other existing test file may change, and these four never change again. **The v1.3 exception (decisions file, D46):** Task 15 replaces two more of GearForge's own tests with the full versions it gives, because each asserted that a type offers exactly the four standard fields: `01200_gear_vocabulary.test.sql` (test 4 now looks only at sort orders 1 to 4) and `01700_admin_types.test.sql` (test 3 expects the 11 fields a new type now gets). Each changes in that one assertion and its header comment, and keeps its `plan()` count (6 and 17). The same rules apply: plan-match must print `MATCH` for both, don't log `BLOCKED:` for writing them, ratify must not reject them, and no other existing test may change. **The v1.9 exception (decisions file, D126):** Task 24 replaces `01000_gear_conventions.test.sql` again, with the full version it gives, because it asserted that only the admin functions and `gear.redeem_invite` are `security definer`. Tests 9, 17 and 19 now leave out the one trigger function `gear.clear_item_ticks`, a new test 20 holds it to its own rule (it returns `trigger`, and no API role can call it), and the `plan()` count goes from 19 to 20. The sentence above that those four never change again stands for the other three. The same rules apply: plan-match must print `MATCH`, don't log `BLOCKED:` for writing it, ratify must not reject it, and no other existing test may change.
 5. **Migrations are applied by the gate, not by hand.** Workers have `psql` and `pg_prove` but no Supabase CLI and no Docker. To check a migration a step has just written, apply only that file inside a transaction that rolls back (`{ echo 'begin;'; cat <file>; echo 'rollback;'; } | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q`). After the gate, `$DATABASE_URL` holds this branch's migrations plus the seed; Verify steps read it and undo what they change.
 6. **Order, and the generated types.** Inside a task: migrations first, then the tests that need them, because the gate runs `supabase test db` after every step. `src/lib/database.types.ts` is written by the gate (`supabase gen types typescript --local --schema public,forge,gear`) after every ticked step, and committed with the checkpoint: **never create or edit it.** Its types for a new table or function appear only after the gate has run on the step that creates it, so app code that uses them comes in a later step (this plan is ordered that way).
-7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open. **v1.1:** `main` now has ForgeDB **v0.2.1** (tag `v0.2.1`, commit `e5b9203`: v0.2.0 plus `20261116000400_make_is_current_user_admin_use_is_app_admin.sql` and test `00800`), 32 files; Tasks 9 and 13 check their sha256 values (counts 15 and 17). v1.1 migrations start at `20261121000100`, its tests at `01500`. **v1.3:** its migration is `20261127000100`, its test `01900`. **v1.4:** its migration is `20261128000100`, its test `02000`. **v1.5:** Task 17's migration is `20261130000100` and test `02100`; Task 18's are `20261130000200` and `02200`. **v1.6:** Task 19's migration is `20261212000100` and its test `02300`. **v1.7:** Task 20's migration is `20261212000200` and its test `02400`. **v1.8:** no migration and no test (Tasks 21 and 22 are front end only).
+7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open. **v1.1:** `main` now has ForgeDB **v0.2.1** (tag `v0.2.1`, commit `e5b9203`: v0.2.0 plus `20261116000400_make_is_current_user_admin_use_is_app_admin.sql` and test `00800`), 32 files; Tasks 9 and 13 check their sha256 values (counts 15 and 17). v1.1 migrations start at `20261121000100`, its tests at `01500`. **v1.3:** its migration is `20261127000100`, its test `01900`. **v1.4:** its migration is `20261128000100`, its test `02000`. **v1.5:** Task 17's migration is `20261130000100` and test `02100`; Task 18's are `20261130000200` and `02200`. **v1.6:** Task 19's migration is `20261212000100` and its test `02300`. **v1.7:** Task 20's migration is `20261212000200` and its test `02400`. **v1.8:** no migration and no test (Tasks 21 and 22 are front end only). **v1.9:** Task 24's migrations are `20261215000100` to `20261215000400` and its tests `02500` to `02700`; Tasks 23 and 25 to 27 have none.
 8. **Never touch** `supabase/config.toml` (the gate refuses a changed one), anything under `ralphloop/` except ticking boxes in `ralphloop/task.md` and appending to `ralphloop/activity.md`, `src/lib/database.types.ts`, any `.env` file, or any hosted Supabase project. Never call `mcp__claude_ai_Supabase__*` tools, `supabase link`, `db push` or `functions deploy`. **`npm install` runs exactly once, in Task 2 Step 1**, where it writes `package-lock.json`; after that, `package.json` changes only where a step gives it, and nobody adds a package. **v1.8:** the planner added the three Fontsource packages (`@fontsource-variable/archivo`, `@fontsource/alfa-slab-one`, `@fontsource/yellowtail`, 5.3.1, exact) to `package.json` and `package-lock.json` on `main`, with this plan (Task 1 Step 7, D111); the loop installs them with `npm ci` like every other package. Tasks 21 and 22 never touch either file, and Task 21 Step 1 blocks if they are missing.
-9. **Errors the model raises:** access refused is `42501`; an integrity rule broken (a kit inside itself, a bad `weight_unit`, a quantity under 1) is `23514`; vocabulary in use is `23503`; a bad argument to a check-off function is `22023`. Tests assert these codes. The app shows a plain sentence for the cycle case (`23514` from "+ Kit") and the database's message otherwise. **v1.1:** an admin function called by anyone but an app admin, a suspended caller of a gear function, a caller who never finished setup, an invite that is missing, used or revoked, and an admin changing their own admin or suspended flag are all `42501`; removing the last admin, suspending an admin and making a suspended person an admin are `23514`; a bad argument to an admin function (an unknown person or type, a blank name) is `22023`; a type key already taken is `23505`. Setup shows the invite-only message for `42501`. **v1.6:** `gear.logbook_entries` only reads, and refuses no one `gear.item_event`'s read rule lets in: a suspended or never-set-up member reads their household's entries there as they can through `gear.item_event` (D91). **v1.7:** a 21st photo, and unsetting the main photo, are `23514`; adding a photo row or uploading a file outside the caller's household, at a path of the wrong shape, or as a suspended or never-set-up member is `42501` (from row level security, or a 4xx from the Storage API); their updates and deletes raise nothing and change no row (row level security hides the rows from them); such a member still reads the household's photos (D91).
+9. **Errors the model raises:** access refused is `42501`; an integrity rule broken (a kit inside itself, a bad `weight_unit`, a quantity under 1) is `23514`; vocabulary in use is `23503`; a bad argument to a check-off function is `22023`. Tests assert these codes. The app shows a plain sentence for the cycle case (`23514` from "+ Kit") and the database's message otherwise. **v1.1:** an admin function called by anyone but an app admin, a suspended caller of a gear function, a caller who never finished setup, an invite that is missing, used or revoked, and an admin changing their own admin or suspended flag are all `42501`; removing the last admin, suspending an admin and making a suspended person an admin are `23514`; a bad argument to an admin function (an unknown person or type, a blank name) is `22023`; a type key already taken is `23505`. Setup shows the invite-only message for `42501`. **v1.6:** `gear.logbook_entries` only reads, and refuses no one `gear.item_event`'s read rule lets in: a suspended or never-set-up member reads their household's entries there as they can through `gear.item_event` (D91). **v1.7:** a 21st photo, and unsetting the main photo, are `23514`; adding a photo row or uploading a file outside the caller's household, at a path of the wrong shape, or as a suspended or never-set-up member is `42501` (from row level security, or a 4xx from the Storage API); their updates and deletes raise nothing and change no row (row level security hides the rows from them); such a member still reads the household's photos (D91). **v1.9:** anything wrong with what `gear.create_kits_from_templates` is given is `22023` (an unknown or retired library item, an `item_id` that isn't active gear of the caller's own household, an entry or a kit that names nothing, a quantity under 1), and an unknown library item given to `gear.save_item_with_location` is too; a suspended or never-set-up caller is `42501`, from the functions and from row level security on `gear.item_source` and `gear.item_need`.
 10. **Verification hygiene.** pgTAP files create their own users with `tests.create_user()` inside a transaction that rolls back, name their rows `TEST …`, look vocabulary up by key, and sort text with `collate "C"`; nothing a test creates survives it, and no test depends on seed rows. The browser checks in Verify are written to `/tmp/gf-checks/` (never into the repository), sign in as the seed's dev users, start and stop their own server (`ralphloop/serve-spa.mjs`), and undo every change they make; each ends with one `PASS`/`FAIL` line per case and exits 0 only if every case passes.
 11. **Verify compares with the merge base, and every command line stands alone.** Every Verify compares the worktree with `git merge-base main HEAD` (where the task branched), never with `main`'s current tip, so a change landing on `main` mid-task breaks nothing. Each command line in a Verify block runs on its own (anything it needs, like `plan_match` or a token, is defined on that line); files written to `/tmp` by an earlier line are reused. Every Verify also checks that the task changed only the files its **Files** line lists, plus its own boxes in `ralphloop/task.md` (and nothing else in that file), `ralphloop/activity.md` and the generated types. **The greps:** each Verify repeats the ones that apply, word for word, and each must give exactly its `# expect:` line:
     ```bash
@@ -66,12 +69,12 @@
     ```
     **v1.8:** the style self-check is the eight greps above, from Task 21's `style-task.md` (the shadow grep now allows only the two block shadows, ConfirmDialog included, and two greps are new: fonts from Google, and an inline style outside the weight panel). Tasks 1 to 20's Verify blocks keep the six greps they ran with; Tasks 21 and 22 run the eight.
 12. **Worker-only steps.** A step whose title starts "Worker only:" checks the repository before the task's files exist (Task 4 Step 1). **Ratify skips those steps**: afterwards `ralphloop/activity.md` is hidden from ratify, so they can't be re-run. The checks that still hold afterwards are repeated in the task's Verify.
-13. **The allowed dev-only passwords.** `forge/db-conventions.md` and spec section 2 forbid passwords in `supabase/`, `docs/` and the README. The one exception (Shawn, spec section 10): the local seed's three `.test` users and their dev-only passwords `gearforge-admin`, `gearforge-pat` and `gearforge-sam`, bcrypt-hashed with `extensions.crypt` in `supabase/seed.sql` (Task 3), listed in the README (Task 8) and used by the loop's console check and this plan's browser checks. They are written so the private-details grep stays clean (never `password =` or `password:`). Writing them is not a broken rule: don't log `BLOCKED:` for it, and ratify must not reject it. Any other password, key or secret is still forbidden.
+13. **The allowed dev-only passwords.** `forge/db-conventions.md` and spec section 2 forbid passwords in `supabase/`, `docs/` and the README. The one exception (Shawn, spec section 10): the local seed's three `.test` users and their dev-only passwords `gearforge-admin`, `gearforge-pat` and `gearforge-sam`, bcrypt-hashed with `extensions.crypt` in `supabase/seed.sql` (Task 3), listed in the README (Task 8) and used by the loop's console check and this plan's browser checks. They are written so the private-details grep stays clean (never `password =` or `password:`). Writing them is not a broken rule: don't log `BLOCKED:` for it, and ratify must not reject it. Any other password, key or secret is still forbidden. **v1.9:** Task 27 adds a fourth `.test` user to the seed and the README, `robin@gearforge.test`, with the dev-only password `gearforge-robin`, under the same exception.
 14. **Every command finishes on its own.** Wrap anything that could hang in `timeout`. Run nothing that listens or waits for input: no `vite` dev server, no `npm run dev`, no `tail -f`.
 15. **Tick only your own step.** When you check off a step, change only that step's own line in `ralphloop/task.md`, in the current task's section. Every step line in this file is unique, so never use a replace-all edit or a `sed` that could match another line.
 16. **The app's contract with the loop.** `package.json` has the scripts `lint`, `typecheck` and `build`. Vite reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from `.env.local`, which `app-check.sh` and `review.sh` write and git ignores. The sign-in page is `/sign-in`, and supabase-js keeps its session in its default storage. The console check crawls `<a href>` links from `/`, signed out and as each dev user, and fails on any console error, so: navigation is always a link (`ButtonLink` or react-router's `Link`, never a button that calls `navigate()` to reach a page); sign-out is a Button labelled "Sign out" (v1.8: a `<button>` in `Nav.tsx` with the Primary recipe written out, for the cream focus ring on the rust bar, D123); reads by id use `.maybeSingle()` (`.single()` on no rows is an HTTP 406, which the browser logs as an error); and nothing selects `*` from `public.profile` (`is_admin` is hidden, so it is refused). **v1.1:** the admin pages are reached by links only (Nav's Admin link, for admins, then three ButtonLinks on `/admin`), so the admin's crawl reaches all four; Pat's and Sam's crawls never see `/admin`.
-17. **Where data access lives.** Every Supabase call is in `src/lib/*.ts` or `src/auth/*.ts`; pages and components call those functions. List entries, worn settings and trip dates are written with insert, update or delete, **never an upsert**: ForgeDB grants no update on key columns, and an API upsert updates every column it sends. Ticks go through `forge.set_item_checked`, one row at a time; nothing calls `forge.set_collection_checked` (spec section 7). An item is saved with one call to `gear.save_item` (Task 4), which writes its name, type and trait values in one transaction under the caller's row level security. **v1.1:** first-time setup is one call to `gear.redeem_invite` (never an insert into `gear.profile_setting`), and the admin pages call only the `gear.admin_*` functions, all from `src/lib/admin.ts`. **v1.4:** the gear form saves an item with one call to `gear.save_item_with_location` (Task 16), which calls `gear.save_item` and sets the item's one location in the same transaction; locations are added, renamed and moved with `gear.save_location`, and deleted directly, like kits; all from `src/lib/locations.ts` and `src/lib/items.ts`. **v1.5:** events and care tasks are written with plain inserts, updates and deletes on `gear.item_event` and `gear.care_task` (row level security decides), and what's due is read from `gear.care_due`; all from `src/lib/events.ts` and `src/lib/care.ts`. **v1.6:** the logbook is read only through `gear.logbook_entries`, with the kind filter, the order and the range applied to its result by one helper (`entriesQuery`) in `src/lib/logbook.ts`; nothing writes through it. **v1.7:** photos are added with plain inserts and captioned with plain updates on `gear.item_photo`, and made main or deleted through `gear.make_item_photo_main` and `gear.delete_item_photo`, which take the item's lock before any row (row level security and the triggers decide), and their files through `supabase.storage` (the bucket's policies decide); all from `src/lib/photos.ts`. A file is always uploaded before its row is added and removed before its row or its item is deleted.
-18. **v1.1: definer functions, and no service role.** A `gear` function may be `security definer` only if `01000` test 9 names it; each admin one starts with `forge_private.is_app_admin()` and then the suspended check, before anything else (`01000` tests 16 and 17), and `execute` goes to `authenticated` only. Nothing uses Supabase's service role: no `service_role` key and no `auth.admin` call anywhere in `src/` (the service-role grep in each v1.1 Verify). The admin sees counts, dates, flags, emails and display names, never an item, kit or trip name (`01800`).
+17. **Where data access lives.** Every Supabase call is in `src/lib/*.ts` or `src/auth/*.ts`; pages and components call those functions. List entries, worn settings and trip dates are written with insert, update or delete, **never an upsert**: ForgeDB grants no update on key columns, and an API upsert updates every column it sends. Ticks go through `forge.set_item_checked`, one row at a time; nothing calls `forge.set_collection_checked` (spec section 7). An item is saved with one call to `gear.save_item` (Task 4), which writes its name, type and trait values in one transaction under the caller's row level security. **v1.1:** first-time setup is one call to `gear.redeem_invite` (never an insert into `gear.profile_setting`), and the admin pages call only the `gear.admin_*` functions, all from `src/lib/admin.ts`. **v1.4:** the gear form saves an item with one call to `gear.save_item_with_location` (Task 16), which calls `gear.save_item` and sets the item's one location in the same transaction; locations are added, renamed and moved with `gear.save_location`, and deleted directly, like kits; all from `src/lib/locations.ts` and `src/lib/items.ts`. **v1.5:** events and care tasks are written with plain inserts, updates and deletes on `gear.item_event` and `gear.care_task` (row level security decides), and what's due is read from `gear.care_due`; all from `src/lib/events.ts` and `src/lib/care.ts`. **v1.6:** the logbook is read only through `gear.logbook_entries`, with the kind filter, the order and the range applied to its result by one helper (`entriesQuery`) in `src/lib/logbook.ts`; nothing writes through it. **v1.7:** photos are added with plain inserts and captioned with plain updates on `gear.item_photo`, and made main or deleted through `gear.make_item_photo_main` and `gear.delete_item_photo`, which take the item's lock before any row (row level security and the triggers decide), and their files through `supabase.storage` (the bucket's policies decide); all from `src/lib/photos.ts`. A file is always uploaded before its row is added and removed before its row or its item is deleted. **v1.9:** kits from templates are made with one call to `gear.create_kits_from_templates`, from `src/lib/startKits.ts`; the library is read in `src/lib/library.ts`; an item's source is written only by that function and `gear.save_item_with_location`, never by the app itself; a need is a plain insert or delete on `gear.item_need`, from `src/lib/items.ts`.
+18. **v1.1: definer functions, and no service role.** A `gear` function may be `security definer` only if `01000` test 9 names it; each admin one starts with `forge_private.is_app_admin()` and then the suspended check, before anything else (`01000` tests 16 and 17), and `execute` goes to `authenticated` only. Nothing uses Supabase's service role: no `service_role` key and no `auth.admin` call anywhere in `src/` (the service-role grep in each v1.1 Verify). The admin sees counts, dates, flags, emails and display names, never an item, kit or trip name (`01800`). **v1.9:** one more function may be `security definer`, the trigger function `gear.clear_item_ticks` (D126): it takes no arguments, no API role may execute it, and `01000` names it apart from the others (test 20).
 
 ## Review Focus
 
@@ -109,6 +112,8 @@
 27. **Another household's photos, a file at a path the policies can't parse, a photo that keeps where it was taken, or an item with 21 photos or two main ones (Task 20):** `gear.item_photo`'s rows and the `item-photos` bucket's files are household-only (D80): `gear.is_photo_path_mine` accepts only `<household_id>/<item_id>/<uuid>.jpg` naming an item of a household the caller belongs to, and returns false, never an error, for anything else (`02400`: malformed paths, a leading zero, ids past `int`, another household's item). The insert policy also requires the path's item to be the row's. Writes need a member who is set up and not suspended; reads don't (D91). There is no update policy on files, and the bucket is private, 5 MB, JPEG only. The triggers take a per-item advisory lock before they count or pick the main photo: the race command in Task 20's Verify adds two photos at once and ends with one main photo and 20, not 21 (without the lock: one photo refused, and 21); when the main photo and the newest other photo are deleted at once, the delete trigger tries again until the last photo is main (without the retry: no main photo); and Make main and Delete go through `gear.make_item_photo_main` and `gear.delete_item_photo`, which take the lock before any row, so a delete of the main photo and a make main queue instead of deadlocking (without the lock first, either way round: `deadlocks 1`). In the browser, the photos check uploads a PNG and a 3000x1000 JPEG carrying an EXIF block with GPS and orientation 6, and reads the stored files back: JPEGs, upright (683x2048, red above blue), with no APP1 segment. Sam and anon can't read, sign, list, upload or delete Pat's files, or see the rows, through the Storage and REST APIs; a failed file removal keeps the item, and so does a Storage that reports success but keeps the files (each file is looked up again afterwards, D110). Break-tested: see Task 20's notes.
 
 28. **A restyle that changes what the app does, a recipe Tailwind drops without a word, text that can't be read, or a font from somewhere else (Tasks 21 and 22):** the earlier browser checks (gear, kit, trip, setup, paging, sort, locations, details, events, care, logbook, photos) run again after each task, from the plan on `main`, with only the selector and sentences v1.8 changes on purpose swapped, plus a wait in the events check's empty-history cases (D118), and must give `main`'s results, and can run twice (the setup check's invites and accounts are deleted before and after, and counted): the kit and trip checks tick, add, edit and remove through the restyled Checkbox (an `appearance-none` input, D112), Button and List row, and read the weight panel's figures in the same text as before (D117). Task 21 Step 1 builds the 112 new utilities from an `@source inline(…)` list before any component uses them, and Task 22's Verify proves all 112 again from the app's own files; a utility that isn't in the CSS stops the task. The style self-check gains two greps (Google fonts, inline styles outside the weight panel), its shadow grep allows only the block shadows, and Task 21's Verify plants one violation of each of the eight and expects each caught on its own line. The look check (Task 22) asserts the colours, the three fonts loaded from the app's own files (no request to Google), the header on one row at 1440 and its scrolling pill row at 390, the admin's Admin pill and Sign out, section titles in the display font, the panel beside the list at 1440 and above it at 390, rows at least 44px on a phone with each name whole, Packed equal to the group counts and `list_weight`, and no inline style outside the panel. Contrast: every text pairing the components use is in the spec's table (section 4); ratify reads the diff for others. Break-tested: see the v1.8 notes.
+
+29. **A kit made twice or half made, gear that isn't theirs in it, needed gear counted as packed, a typical weight that means two things, or a trigger function that does too much (Task 24, Task 25, Task 26, Task 27):** `gear.create_kits_from_templates` is `security invoker` and takes an advisory lock on the request id before it looks for a finished one, so two overlapping calls make one set (Task 24's two-session check, `02700`), and any error leaves nothing. An `item_id` must be active and in the caller's own default household: another household's item, or one they only see through a shared list, is `22023` (`02700`). `gear.item_source` and `gear.item_need` follow their item: whoever can read the item reads them, and only a set-up, unsuspended member of its household writes them (`02600`). Needed gear is in no total, not in Packed, not ticked by **Tick all**, and a tick put on it through the API is never shown (`02600`, the needs check). The app's `itemWeight` and `gear.list_contents` use one rule, and the needs check compares the two on the same gear. `gear.clear_item_ticks` is the only definer function that isn't an admin one or `redeem_invite`: it returns `trigger`, no API role can call it, and it deletes only its row's item's ticks (`01000` tests 9 and 20, `02600`; D126). The library is read-only to every API role (`02500`). In the browser, choices survive a reload, are forgotten on skip and sign-out, and follow gear that changed meanwhile; once sent without an answer they can't change until one comes (the start check, D139, D143). Break-tested: see the v1.9 notes.
 
 ## Task 1: Manual infrastructure (done by hand, before the loop)
 
@@ -30018,3 +30023,12143 @@ git commit -m "Task 22: The Forge Outdoors look: the header bar, the weight pane
 - `Design.md` and `style-task.md` change in Task 21 Step 2, so Task 22's worker reads the new rules.
 - `Card`'s `flush` exists before Task 22 uses it.
 - The look check comes in Task 22, when everything it checks exists.
+
+---
+
+## Task 23: Small fixes, and the type filter on a phone
+
+Four things v1.8 left behind, and nothing new (spec 2026-12-15, section 8). On a phone, My gear's type chips push the gear itself off the screen, so below `sm` the types are one Select; the header's pill row scrolls to the current page's pill; Display name's help says who sees it (D130); and an id for a photo's file name can be made on a plain `http` address, where browsers have no `crypto.randomUUID` (D129). Front end only: no migration, test, seed, route or package change.
+
+**Files:** Create `src/lib/ids.ts`. Replace `src/lib/photos.ts`, `src/components/ui/Nav.tsx`, `src/components/account/AccountForm.tsx`, `src/pages/gear/GearListPage.tsx` and `docs/superpowers/Design.md` (the Chip and Nav rules).
+
+**Interfaces:** Consumes: `Select` (`label`, `placeholder`, `options`, `value`, `onChange`), `Chip`, `filterQuery` and `readFilter` (gearFilter.ts), all unchanged. Produces: `newUuid(): string` (`src/lib/ids.ts`), a version 4 UUID from `crypto.randomUUID` where there is one and from `crypto.getRandomValues` otherwise; Task 26 uses it for a request id. My gear's types are `Chip`s from `sm` up and a Select labelled Type below it.
+
+- [ ] **Step 1: The four fixes**
+
+The Select and the chips write the same address (`?type=tent`), so a link to a filtered list works on both. The pill row scrolls itself, never the page.
+
+Create `src/lib/ids.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+// A new random UUID. crypto.randomUUID() exists only on a secure address
+// (https, or localhost), so on a plain http one, such as the review app opened
+// from another computer, it is built from random bytes (version 4).
+export function newUuid(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}
+~~~
+
+Create `src/lib/photos.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { failOn } from './errors.ts';
+import { newUuid } from './ids.ts';
+import { supabase } from './supabase.ts';
+
+// Photos of gear (spec 2026-12-12, photos): a row per photo in
+// gear.item_photo, the file in the private item-photos bucket under
+// <household_id>/<item_id>/<uuid>.jpg. Both are the household's only; the
+// database picks the main photo and keeps an item to 20 photos.
+export type ItemPhoto = {
+  id: number;
+  storagePath: string;
+  caption: string | null;
+  isMain: boolean;
+  url: string | null; // a signed URL for an hour; null: the file is missing
+};
+
+export const BUCKET = 'item-photos';
+export const MAX_PHOTOS = 20;
+export const MAX_SIDE = 2048; // px, the longer side after conversion
+export const MAX_BYTES = 5 * 1024 * 1024; // the bucket's limit
+export const JPEG_QUALITY = 0.85;
+export const SIGNED_URL_SECONDS = 3600;
+
+// An item's photos: the main one first, then the newest first; its
+// household (for new paths); and a signed URL for each file, in one call.
+export async function loadPhotos(itemId: number): Promise<{ householdId: number; photos: ItemPhoto[] }> {
+  const [item, rows] = await Promise.all([
+    supabase.schema('forge').from('item').select('household_id').eq('id', itemId).maybeSingle(),
+    supabase
+      .schema('gear')
+      .from('item_photo')
+      .select('id, storage_path, caption, is_main')
+      .eq('item_id', itemId)
+      .order('is_main', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false }),
+  ]);
+  failOn(item.error);
+  failOn(rows.error);
+  if (!item.data) throw new Error('The item could not be found.');
+  const householdId = item.data.household_id;
+  const list = rows.data ?? [];
+  const urls = new Map<string, string>();
+  if (list.length > 0) {
+    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(
+      list.map((r) => r.storage_path),
+      SIGNED_URL_SECONDS,
+    );
+    failOn(error);
+    for (const entry of data ?? []) if (entry.path && entry.signedUrl && !entry.error) urls.set(entry.path, entry.signedUrl);
+  }
+  return {
+    householdId,
+    photos: list.map((r) => ({
+      id: r.id,
+      storagePath: r.storage_path,
+      caption: r.caption,
+      isMain: r.is_main,
+      url: urls.get(r.storage_path) ?? null,
+    })),
+  };
+}
+
+// A chosen file as the JPEG that is uploaded: decoded with its EXIF
+// orientation applied, scaled so its longer side is at most 2,048 px, and
+// encoded by a canvas, which writes no EXIF at all (no GPS). JPEG has no
+// transparency, so the canvas is white first: a PNG's clear parts stay
+// white, not black. Throws a
+// message naming the file when it can't be read or is still too large.
+export async function convertPhoto(file: File): Promise<Blob> {
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch {
+    throw new Error(`${file.name} isn't a photo this browser can read.`);
+  }
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error(`${file.name} couldn't be converted.`);
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY));
+  if (!blob) throw new Error(`${file.name} couldn't be converted.`);
+  if (blob.size > MAX_BYTES) throw new Error(`${file.name} is still over 5 MB after resizing.`);
+  return blob;
+}
+
+// The file first, then its row; if the row is refused, the file goes too.
+export async function addPhoto(itemId: number, householdId: number, jpeg: Blob): Promise<void> {
+  const path = `${householdId}/${itemId}/${newUuid()}.jpg`;
+  const upload = await supabase.storage.from(BUCKET).upload(path, jpeg, { contentType: 'image/jpeg', upsert: false });
+  failOn(upload.error);
+  const { error } = await supabase.schema('gear').from('item_photo').insert({ item_id: itemId, storage_path: path });
+  if (error) {
+    await supabase.storage.from(BUCKET).remove([path]);
+    failOn(error);
+  }
+}
+
+export async function updateCaption(id: number, caption: string): Promise<void> {
+  const trimmed = caption.trim();
+  const { error } = await supabase
+    .schema('gear')
+    .from('item_photo')
+    .update({ caption: trimmed === '' ? null : trimmed })
+    .eq('id', id);
+  failOn(error);
+}
+
+// Through gear.make_item_photo_main, which takes the item's lock first; the
+// database clears the item's other main photo.
+export async function makeMain(id: number): Promise<void> {
+  const { error } = await supabase.schema('gear').rpc('make_item_photo_main', { p_photo_id: id });
+  failOn(error);
+}
+
+// The file first (one already gone counts as removed), then the row,
+// through gear.delete_item_photo, which takes the item's lock first; the
+// database makes the newest remaining photo main if this one was.
+export async function deletePhoto(photo: ItemPhoto): Promise<void> {
+  const removed = await supabase.storage.from(BUCKET).remove([photo.storagePath]);
+  failOn(removed.error);
+  const { error } = await supabase.schema('gear').rpc('delete_item_photo', { p_photo_id: photo.id });
+  failOn(error);
+}
+
+// Before an item is deleted: every one of its photos' files, in one call.
+// The rows go with the item. Storage reports success even for files its
+// rules kept, so each of these files is looked up again afterwards (one
+// signing call: a file that is gone comes back with an error, one still
+// there with a URL); any still there, and the item isn't deleted.
+export async function removeItemPhotoFiles(itemId: number): Promise<void> {
+  const { data, error } = await supabase.schema('gear').from('item_photo').select('storage_path').eq('item_id', itemId);
+  failOn(error);
+  const paths = (data ?? []).map((r) => r.storage_path);
+  if (paths.length === 0) return;
+  const stopped = (why: string) => new Error(`The item's photos couldn't be removed, so it wasn't deleted: ${why}`);
+  const removed = await supabase.storage.from(BUCKET).remove(paths);
+  if (removed.error) throw stopped(removed.error.message);
+  const left = await supabase.storage.from(BUCKET).createSignedUrls(paths, 60);
+  if (left.error) throw stopped(left.error.message);
+  const still = (left.data ?? []).filter((entry) => entry.signedUrl && !entry.error).length;
+  if (still > 0) throw stopped(`${still} ${still === 1 ? 'file is' : 'files are'} still there.`);
+}
+~~~
+
+Create `src/components/ui/Nav.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useEffect, useRef } from 'react';
+import { Link, NavLink, useLocation } from 'react-router';
+
+const LINKS = [
+  { to: '/gear', label: 'Gear' },
+  { to: '/kits', label: 'Kits' },
+  { to: '/trips', label: 'Trips' },
+  { to: '/locations', label: 'Locations' },
+  { to: '/maintenance', label: 'Maintenance' },
+  { to: '/logbook', label: 'Logbook' },
+  { to: '/profile', label: 'Profile' },
+];
+
+// On the rust bar a focus ring is cream, offset by the bar's own colour.
+const CREAM_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-accent-600';
+const PILL = `inline-flex items-center h-10 px-3 rounded-full border-2 border-gray-900 text-xs font-extrabold uppercase tracking-wider shrink-0 ${CREAM_RING}`;
+
+function pillClass({ isActive }: { isActive: boolean }): string {
+  return `${PILL} ${isActive ? 'bg-mustard text-gray-900' : 'bg-accent-700 text-cream hover:bg-gray-900'}`;
+}
+
+type NavProps = {
+  isAdmin?: boolean;
+  onSignOut?: () => void;
+  brandOnly?: boolean;
+};
+
+// The Forge Outdoors header bar (Design.md: Nav). The signed-in layout renders
+// it once for every signed-in page, with the pill links (app admins also get
+// Admin) and Sign out; the public layout renders it brandOnly. From xl the
+// brand, pills and Sign out share one row; below xl the pills take a row of
+// their own that scrolls sideways, and moves by itself to show the current
+// page's pill, so on a phone the mustard pill is never out of sight.
+export default function Nav({ isAdmin = false, onSignOut, brandOnly = false }: NavProps) {
+  const links = isAdmin ? [...LINKS, { to: '/admin', label: 'Admin' }] : LINKS;
+  const pills = useRef<HTMLDivElement>(null);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    let isStale = false;
+    function showCurrent() {
+      const row = pills.current;
+      const current = row?.querySelector('[aria-current="page"]');
+      if (isStale || !row || !current) return;
+      const r = row.getBoundingClientRect();
+      const c = current.getBoundingClientRect();
+      // Only the row scrolls (scrollIntoView could move the page as well).
+      row.scrollLeft += c.left + c.width / 2 - (r.left + r.width / 2);
+    }
+    showCurrent();
+    // The app's font can arrive after that, and makes the pills wider.
+    void document.fonts.ready.then(showCurrent);
+    return () => {
+      isStale = true;
+    };
+  }, [pathname, isAdmin]);
+  return (
+    <nav className="bg-accent-600 border-b-4 border-gray-900">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
+        <Link to="/" aria-label="Forge Outdoors · Gear home" className={`inline-flex items-center gap-3 rounded-full ${CREAM_RING}`}>
+          <img src="/forge-outdoors-badge.svg" alt="" className="h-12 w-12 sm:h-14 sm:w-14" />
+          <span className="font-script text-3xl sm:text-4xl text-cream text-shadow-block">Forge Outdoors</span>
+          <span className="hidden sm:inline xl:hidden 2xl:inline text-xs font-extrabold uppercase tracking-widest text-cream">Gear</span>
+        </Link>
+        {!brandOnly && (
+          <>
+            <div ref={pills} className="order-last w-full -m-1 p-1 flex flex-nowrap gap-2 overflow-x-auto xl:order-none xl:w-auto xl:flex-1">
+              {links.map((l) => (
+                <NavLink key={l.to} to={l.to} className={pillClass}>
+                  {l.label}
+                </NavLink>
+              ))}
+            </div>
+            {onSignOut && (
+              <button
+                type="button"
+                onClick={onSignOut}
+                className={`ml-auto inline-flex items-center rounded-full border-2 border-gray-900 bg-mustard px-4 py-2 text-sm font-bold text-gray-900 shadow-block-sm hover:bg-mustard-dark active:translate-x-px active:translate-y-px active:shadow-none ${CREAM_RING}`}
+              >
+                Sign out
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </nav>
+  );
+}
+~~~
+
+Create `src/components/account/AccountForm.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useState } from 'react';
+import type { WeightUnit } from '../../auth/account.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import Alert from '../ui/Alert.tsx';
+import Button from '../ui/Button.tsx';
+import Input from '../ui/Input.tsx';
+import Select from '../ui/Select.tsx';
+
+const UNIT_OPTIONS = [
+  { value: 'imperial', label: 'Imperial (oz, lb)' },
+  { value: 'metric', label: 'Metric (g, kg)' },
+];
+
+type AccountFormProps = {
+  initialName: string;
+  initialUnit: WeightUnit;
+  submitLabel: string;
+  onSave: (displayName: string, weightUnit: WeightUnit) => Promise<void>;
+  savedMessage?: string;
+};
+
+// Display name and weight unit: first-time setup and the profile page share it.
+export default function AccountForm({ initialName, initialUnit, submitLabel, onSave, savedMessage }: AccountFormProps) {
+  const [name, setName] = useState(initialName);
+  const [unit, setUnit] = useState<WeightUnit>(initialUnit);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function submit() {
+    setBusy(true);
+    setError(null);
+    setSaved(false);
+    try {
+      await onSave(name, unit);
+      setSaved(true);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+      {saved && savedMessage && <Alert tone="success">{savedMessage}</Alert>}
+      <Input
+        label="Display name"
+        autoComplete="nickname"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        help="Optional. Gear’s admins see it next to your email."
+      />
+      <Select
+        label="Weight unit"
+        options={UNIT_OPTIONS}
+        value={unit}
+        onChange={(e) => setUnit(e.target.value === 'metric' ? 'metric' : 'imperial')}
+        help="How weights are shown and typed. They are stored the same way either way."
+      />
+      <Button type="submit" variant="primary" disabled={busy}>
+        {submitLabel}
+      </Button>
+    </form>
+  );
+}
+~~~
+
+Create `src/pages/gear/GearListPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { useAccount } from '../../auth/account.ts';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import Chip from '../../components/ui/Chip.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import Input from '../../components/ui/Input.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Select from '../../components/ui/Select.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { SortTh, TBody, THead, Table, Td, Th, Tr, type SortDirection } from '../../components/ui/Table.tsx';
+import {
+  filterItems,
+  filterParams,
+  filterQuery,
+  readFilter,
+  shownItems,
+  type GearFilter,
+  type GearSort,
+} from '../../lib/gearFilter.ts';
+import { loadOverdueItemIds } from '../../lib/care.ts';
+import { isConsumable, itemText, itemWeight, loadItems } from '../../lib/items.ts';
+import { itemLocationPath, loadLocations } from '../../lib/locations.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatWeight } from '../../lib/weight.ts';
+
+export default function GearListPage() {
+  const { weightUnit } = useAccount();
+  // The gear, the locations for its Location column (spec 2026-11-28), and
+  // the gear with an overdue care task, for the due badge (spec 2026-11-30).
+  const load = useCallback(async () => {
+    const [items, locations, overdue] = await Promise.all([loadItems(), loadLocations(), loadOverdueItemIds()]);
+    return { items, locations, overdue };
+  }, []);
+  const { state } = useLoad(load);
+  // The filter and the sort are kept in the address too, so an item's page can page
+  // through the same list (Previous and Next) and the back link returns to
+  // it. The page reads it from state, so a chip or a keystroke shows at once
+  // (the address catches up a moment later); whenever the address changes,
+  // including some other way (the Gear link in the nav), the state follows it.
+  const [params, setParams] = useSearchParams();
+  const query = params.toString();
+  const [seenQuery, setSeenQuery] = useState(query);
+  const [filter, setFilterState] = useState<GearFilter>(() => readFilter(params));
+  if (seenQuery !== query) {
+    setSeenQuery(query);
+    setFilterState(readFilter(params));
+  }
+  const { typeKey, search, showArchived, sort, desc } = filter;
+  function setFilter(change: Partial<GearFilter>) {
+    const next = { ...filter, ...change };
+    setFilterState(next);
+    setParams(filterParams(next), { replace: true });
+  }
+  // A header sorts by its column, ascending; the sorted column's header
+  // reverses it. The filter stays as it is.
+  function sortedBy(column: GearSort): SortDirection | null {
+    if (sort !== column) return null;
+    return desc ? 'descending' : 'ascending';
+  }
+  function sortBy(column: GearSort) {
+    setFilter(sort === column ? { desc: !desc } : { sort: column, desc: false });
+  }
+
+  const items = state.status === 'ready' ? state.data.items : [];
+  const locations = state.status === 'ready' ? state.data.locations : null;
+  const overdue = state.status === 'ready' ? state.data.overdue : new Set<number>();
+  // One choice per type the shown gear uses, by name: chips, or on a phone,
+  // where the chips would fill the first screen, one select.
+  const byKey = new Map<string, string>();
+  for (const i of shownItems(items, filter)) if (i.typeKey && i.typeName) byKey.set(i.typeKey, i.typeName);
+  // The type chosen stays a choice when its last item leaves the list, so the
+  // select never says All types while a type still filters.
+  if (typeKey && !byKey.has(typeKey)) byKey.set(typeKey, items.find((i) => i.typeKey === typeKey)?.typeName ?? typeKey);
+  const types = [...byKey].sort((a, b) => a[1].localeCompare(b[1]));
+  const rows = filterItems(items, filter);
+  const itemQuery = filterQuery(filter);
+
+  const addItem = (
+    <ButtonLink to="/gear/new" variant="primary">
+      Add item
+    </ButtonLink>
+  );
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="My gear" actions={addItem} />
+      {state.status === 'loading' && <Spinner />}
+      {state.status === 'error' && <Alert tone="danger">Your gear couldn't be loaded: {state.error}</Alert>}
+      {state.status === 'ready' && items.length === 0 && (
+        <EmptyState title="No gear yet." description="Add your first item." action={addItem} />
+      )}
+      {state.status === 'ready' && items.length > 0 && (
+        <>
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="w-full sm:w-64">
+              <Input label="Search by name" type="search" value={search} onChange={(e) => setFilter({ search: e.target.value })} />
+            </div>
+            <Checkbox label="Show archived" checked={showArchived} onChange={(e) => setFilter({ showArchived: e.target.checked })} />
+          </div>
+          <div className="sm:hidden">
+            <Select
+              label="Type"
+              placeholder="All types"
+              options={types.map(([key, label]) => ({ value: key, label }))}
+              value={typeKey ?? ''}
+              onChange={(e) => setFilter({ typeKey: e.target.value === '' ? null : e.target.value })}
+            />
+          </div>
+          <div className="hidden flex-wrap gap-2 sm:flex">
+            <Chip selected={typeKey === null} onClick={() => setFilter({ typeKey: null })}>
+              All
+            </Chip>
+            {types.map(([key, name]) => (
+              <Chip key={key} selected={typeKey === key} onClick={() => setFilter({ typeKey: typeKey === key ? null : key })}>
+                {name}
+              </Chip>
+            ))}
+          </div>
+          {rows.length === 0 ? (
+            <EmptyState title="Nothing matches." description="Clear the search, or pick another type." />
+          ) : (
+            <Table>
+              <THead>
+                <SortTh sorted={sortedBy('name')} onSort={() => sortBy('name')}>
+                  Name
+                </SortTh>
+                <SortTh sorted={sortedBy('type')} onSort={() => sortBy('type')}>
+                  Type
+                </SortTh>
+                <SortTh sorted={sortedBy('brand')} onSort={() => sortBy('brand')}>
+                  Brand
+                </SortTh>
+                <Th>Location</Th>
+                <SortTh numeric sorted={sortedBy('weight')} onSort={() => sortBy('weight')}>
+                  Weight
+                </SortTh>
+                <Th />
+              </THead>
+              <TBody>
+                {rows.map((item) => (
+                  <Tr key={item.id}>
+                    <Td>
+                      <Link to={`/gear/${item.id}${itemQuery}`} className="text-accent-600 hover:text-accent-700 hover:underline">
+                        {item.name}
+                      </Link>
+                    </Td>
+                    <Td>{item.typeName ?? ''}</Td>
+                    <Td>{itemText(item, 'brand')}</Td>
+                    <Td>{(locations && itemLocationPath(locations, item.id)) ?? '—'}</Td>
+                    <Td numeric>{formatWeight(itemWeight(item), weightUnit)}</Td>
+                    <Td>
+                      <div className="flex flex-wrap gap-2">
+                        {isConsumable(item) && <Badge tone="accent">consumable</Badge>}
+                        {itemWeight(item) === null && <Badge tone="warning">no weight</Badge>}
+                        {!item.isActive && <Badge tone="neutral">archived</Badge>}
+                        {overdue.has(item.id) && <Badge tone="warning">due</Badge>}
+                      </div>
+                    </Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `docs/superpowers/Design.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~markdown
+# GearForge design system (Forge Outdoors look)
+
+The visual source of truth for GearForge. Every component, whether written by hand or by the loop, follows this file. Nothing outside it adds new colours, spacing values or component patterns. If something isn't covered here, add it here first, then use it (see `style-task.md`).
+
+**Status: the Forge Outdoors look** (spec `docs/superpowers/specs/2026-12-13-gearforge-look-and-feel-design.md`, v1.8; Shawn chose direction B, "Campsites frame, compact data", 2026-12-13). It replaces the v1 prototyping look. GearForge is **Gear** to the people who use it, one app in the Forge Outdoors family next to Campsites: the frame (header, page titles, cards, main buttons) is chunky like Campsites, and the data inside it (tables, kit and trip lists) stays dense. Gear's colour is **rust**, where Campsites' is teal.
+
+**Stack:** React 19, TypeScript, Tailwind CSS v4 (`@tailwindcss/vite`). The fonts are bundled with the app (Fontsource packages), never loaded from Google.
+
+## Principles
+
+- **Dense, not cramped.** The frame is chunky; the data isn't. Tables and lists keep single-line rows with thin dashed dividers, so a trip with 40 items still reads like a list. Body text stays at `text-sm` (14px); nothing a person reads in running text is smaller.
+- **Paper, ink and one colour.** Surfaces are paper and card, outlines and shadows are ink, and rust is the one accent. Mustard marks the main action and where you are; teal, mustard and cherry are for states.
+- **Numbers line up.** Every weight, quantity and count is right-aligned, in `tabular-nums`.
+- **One way to do each thing.** One button, one input, one table, one list row. Never two components that do the same job differently.
+- **Hard edges, no blur.** Shadows are solid ink offsets (the two block shadows); there are no soft shadows, gradients or animation for its own sake.
+
+## Colour tokens
+
+In `src/index.css`, after `@import "tailwindcss";`. Tailwind v4 reads these as utilities (`bg-accent-600`, `text-gray-500`, `bg-card`, …). The scale names stay from the prototyping look and take the family's colours, so a name no longer says its colour: `gray-50` is paper, `gray-900` is ink, `accent-600` is rust. This table is the one place that maps them.
+
+| Token | Value | Brand name | Main use |
+|---|---|---|---|
+| `gray-50` | `#f3e9d2` | paper | page background, row hover |
+| `gray-100` | `#e7dcc2` | sand | group header, secondary button and chip hover |
+| `gray-200` | `#d6c8ab` | — | light dividers (location tree line, photo borders) |
+| `gray-300` | `#9c8f80` | — | dashed row dividers |
+| `gray-400` | `#73665a` | — | placeholder text, spinner |
+| `gray-500` | `#66594e` | — | muted text |
+| `gray-600` | `#54473e` | — | dialog body, small labels |
+| `gray-700` | `#3d332d` | — | body text |
+| `gray-800` | `#332a25` | — | (kept for the scale) |
+| `gray-900` | `#2b2420` | ink | titles, strong text, outlines, shadows, table head |
+| `accent-50` | `#f5e1d6` | rust tint | Alert info background |
+| `accent-100` | `#e9c3b0` | — | Alert info border |
+| `accent-400` | `#c8694b` | — | (kept for the scale) |
+| `accent-500` | `#b9563a` | — | field focus border |
+| `accent-600` | `#a8462a` | **rust** | header bar, page titles, links, chips on, ticks, base segment |
+| `accent-700` | `#7f3320` | rust-deep | nav pills, ghost buttons, links on sand |
+| `success-50` / `100` / `500` / `700` | `#dcefea` / `#b9ded5` / `#2f8f89` / `#1f6b66` | teal family | success alert |
+| `warning-50` / `100` / `500` / `700` | `#f8ecc9` / `#efd89a` / `#e8a93a` / `#8a5a0c` | mustard family | warning alert, no-weight and due text |
+| `danger-50` / `100` / `500` / `700` | `#f7e1da` / `#ecc0b3` / `#b8381f` / `#9a2e1d` | cherry family | danger button and alert, errors |
+| `card` | `#fbf4e4` | card | every raised surface (cards, the table card, fields, the dialog) |
+| `cream` | `#f5ead6` | cream | text and ticks on rust and ink, table head text |
+| `mustard` | `#e8a93a` | mustard | Primary button, the active nav pill, the packed bar |
+| `mustard-dark` | `#d4952a` | — | Primary hover |
+| `teal` | `#2f8f89` | teal | (the family badge only) |
+| `teal-deep` | `#1f6b66` | teal-deep | Badge accent tone (consumable), consumables segment |
+
+The values are Campsites' `--rt-*` tokens wherever they exist and the hub's Gear colours (rust and rust-deep).
+
+**Usage**
+- **Page background:** `bg-gray-50` (paper). Raised surfaces are `bg-card`; there is no `bg-white`.
+- **Text:** primary `text-gray-900`, body `text-gray-700`, muted `text-gray-500`.
+- **Outlines:** `border-gray-900` (ink) on controls and frames. Light dividers `border-gray-200`; row dividers `divide-dashed divide-gray-300`.
+- **Links:** `text-accent-600`, hover `text-accent-700`. **On sand (`gray-100`), a link is `text-accent-700`**, because rust on sand is only 4.31:1.
+- **Contrast:** every text colour on its background is at least 4.5:1 (the spec's table, section 4). Row hover is paper, never sand, so a rust link in a hovered row keeps its contrast.
+- **Never** use a raw hex value or a Tailwind colour outside this palette (no `blue-500`, `red-400`, `bg-[#…]`).
+
+## Typography
+
+Three families, bundled with the app and imported once in `src/main.tsx` (Fontsource: `@fontsource-variable/archivo`, `@fontsource/alfa-slab-one`, `@fontsource/yellowtail`, pinned):
+
+| Token | Family | Use |
+|---|---|---|
+| `font-sans` | Archivo (variable), then `system-ui, sans-serif` | everything by default |
+| `font-display` | Alfa Slab One, then `serif` | page titles, section titles, group headers, empty-state titles, the panel's total, dialog titles |
+| `font-script` | Yellowtail, then `cursive` | the "Forge Outdoors" wordmark only |
+
+| Role | Classes |
+|---|---|
+| Page title (h1) | `font-display text-3xl sm:text-4xl leading-tight text-accent-600` |
+| Section title (h2) | `font-display text-xl text-gray-900` |
+| Group heading (h3) | `text-sm font-semibold text-gray-900` |
+| Body text | `text-sm text-gray-700` |
+| Muted or help text | `text-sm text-gray-500` |
+| Form label | `text-sm font-semibold text-gray-900` |
+| Small label (table head, badges, pills, figure labels) | `text-xs font-extrabold uppercase tracking-wider` (the only places `text-xs` is used, with the trip's ticked count) |
+| Numbers (weights, quantities, counts) | add `tabular-nums text-right` |
+
+**Text shadow:** `text-shadow-block` (`2px 2px 0` ink), on the wordmark and the panel's total only. Use Tailwind's default line height elsewhere.
+
+## Spacing
+
+Use only Tailwind's default scale: `0.5` = 2px, `1` = 4px, `1.5` = 6px, `2` = 8px, `2.5` = 10px, `3` = 12px, `4` = 16px, `5` = 20px, `6` = 24px, `8` = 32px, `11` = 44px (the phone row height). **No arbitrary values** (`p-[13px]`).
+
+| Where | Classes |
+|---|---|
+| Page container | `max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-8` |
+| Between page sections | `space-y-4` |
+| Inside a card or panel | `p-4` (the dialog `p-5`) |
+| Between form fields | `space-y-3` |
+| Label to input | `mb-1` |
+| Button | `px-4 py-2` |
+| Input | `px-3 py-2` |
+| Table cell | `px-4 py-2` (head `px-4 py-2.5`) |
+| List row | `px-4 py-1.5` |
+| Between inline items (chips, buttons) | `gap-2` |
+
+## Radius and elevation
+
+- **Radius:** `rounded-full` for pills (buttons, nav links, chips, badges, bars), `rounded-lg` for inputs and alerts, `rounded-xl` for cards, the table card and the weight panel, `rounded-2xl` for the dialog, `rounded` (4px) for the checkbox box.
+- **Borders:** `border-2` on controls (buttons, inputs, chips, checkboxes, pills, badges), `border-3` on frames (cards, the table card, the weight panel, the dialog), `border-b-4` under the header bar.
+- **Shadows** (in `@theme`): `shadow-block` (`5px 5px 0 0` ink) on frames, and `shadow-block-sm` (`3px 3px 0 0` ink) on the Primary button and Sign out, which drop it when pressed (`active:shadow-none` with a 1px nudge). **No soft shadows** (`shadow`, `shadow-sm` … `shadow-2xl`, `shadow-inner`) anywhere.
+- **Focus:** every focus ring is the **ink ring**, `focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-50` (fields use `focus:` for it, so it shows however they are reached). On rust (the header bar) it is the **cream ring**, `ring-cream` with `ring-offset-accent-600`, and on ink (a table head) `ring-cream` with `ring-offset-gray-900`.
+
+## Components
+
+All of these live in `src/components/ui/`, one component per file, and are the only way to draw these things. Pages compose them; pages never restyle them.
+
+### Button (`Button.tsx`)
+
+Four variants only. Prop `variant`: `primary` | `secondary` | `danger` | `ghost`. Prop `size` is not offered.
+
+```
+primary:   bg-mustard text-gray-900 border-gray-900 shadow-block-sm hover:bg-mustard-dark
+           active:translate-x-px active:translate-y-px active:shadow-none
+secondary: bg-card text-gray-900 border-gray-900 hover:bg-gray-100
+danger:    bg-transparent text-danger-700 border-danger-700 hover:bg-danger-50
+ghost:     text-sm font-bold text-accent-700 hover:text-gray-900 hover:underline (no padding, border or background)
+all but ghost: rounded-full border-2 px-4 py-2 text-sm font-bold
+all:       inline-flex items-center disabled:opacity-50 disabled:cursor-not-allowed, the ink ring
+```
+
+Use Primary for the one main action on a screen, Secondary for everything else, Danger for destructive actions (delete, remove), and Ghost for low-emphasis ones (cancel, "tick all"). A disabled button isn't pressed, so it never moves.
+
+### Button link (`ButtonLink.tsx`)
+
+A react-router `Link` drawn exactly like a Button, with the same four variants (the classes live in `buttonStyles.ts`, shared by both). Use it whenever the action **goes to another page** ("Add item", "New kit", "← Back to kits"), and Button when it **does something** on this page. Navigation is always a real link, so every page can be reached by `<a href>` (the loop's console check follows links, never buttons).
+
+**A link out of GearForge** (only the manual link on the gear form) is a plain `<a href target="_blank" rel="noopener noreferrer">` with the ghost Button classes (`buttonClasses('ghost')`), labelled "Open link". It is shown only for an `http:` or `https:` address; any other value (a `javascript:` link, a bare word) shows no link.
+
+### Input, Select and Textarea (`Input.tsx`, `Select.tsx`, `Textarea.tsx`)
+
+```
+label:  block text-sm font-semibold text-gray-900 mb-1
+field:  w-full rounded-lg border-2 border-gray-900 bg-card px-3 py-2 text-sm text-gray-900
+        placeholder:text-gray-400
+        focus:outline-none focus:border-accent-500, and the ink ring (focus:ring-2 focus:ring-gray-900
+        focus:ring-offset-2 focus:ring-offset-gray-50)
+error:  border-danger-500, and a text-sm text-danger-700 message below (mt-1)
+help:   text-sm text-gray-500 below (mt-1)
+```
+
+The classes live in `fieldStyles.ts`. Each takes `label`, `error` and `help` props and wires `id`/`htmlFor` itself. Any field whose purpose isn't obvious from its label gets a `help` line: a hint at the point of use, never a paragraph.
+
+### WeightInput (`WeightInput.tsx`)
+
+A number field with the user's unit shown at its right edge (`g`, or `oz`, in `text-gray-500`; the field's `pr-8` keeps its text clear of it). The user types in their unit; the component reports **grams** (an integer) to its parent. Same field classes as Input. Empty means "no weight".
+
+### MeasureInput (`MeasureInput.tsx`)
+
+A number field with its unit shown at its right edge, for every number trait except weight: `USD` (purchase price), `L` (packed volume), and `cm` or `in` for length, by the user's unit setting. Same markup and field classes as WeightInput (`pr-12` for the longer units). The parent gives the text to start with and a `parse` function from `src/lib/measure.ts`, which turns what the user typed into the stored number (a length always in **centimetres**, to one decimal) or `'invalid'`, shown as the same error line as WeightInput. Empty means "no value". Weight keeps WeightInput.
+
+### Checkbox (`Checkbox.tsx`)
+
+A real `<input type="checkbox">`, drawn as the box itself, with the same props as a plain checkbox:
+
+```
+label:  -m-1.5 inline-flex items-center gap-2 p-1.5 text-sm text-gray-700
+        (the padding, undone by the negative margin, gives a 32px hit area without moving the row)
+box:    peer h-5 w-5 appearance-none rounded border-2 border-gray-900 bg-card
+        checked:bg-accent-600 disabled:opacity-50, the ink ring
+tick:   an SVG over the box (pointer-events-none absolute inset-0, aria-hidden), text-cream,
+        hidden peer-checked:block peer-disabled:opacity-50
+```
+
+Always the shared `<Checkbox label="…" />`. A bare `<input type="checkbox">` is never written in a page. A tick with no visible label (a trip's rows) passes `label=""` and an `aria-label`.
+
+### Card (`Card.tsx`)
+
+`bg-card border-3 border-gray-900 rounded-xl shadow-block p-4`. Use cards only where something must stand apart (a form, a summary, a list panel), never one inside another.
+
+Prop **`flush`** (default false): no padding, and `overflow-hidden`, for a list panel whose group headers and rows run to the edges (the kit and trip lists).
+
+### Table (`Table.tsx`: `Table`, `Th`, `Td`)
+
+```
+card:       bg-card border-3 border-gray-900 rounded-xl shadow-block overflow-hidden,
+            around an overflow-x-auto wrapper holding the table (w-full text-sm)
+header row: bg-gray-900 text-cream text-xs font-extrabold uppercase tracking-wider; cells px-4 py-2.5
+cells:      px-4 py-2 text-left, numeric cells text-right tabular-nums
+rows:       divide-y divide-dashed divide-gray-300, hover:bg-gray-50
+```
+
+`Table.tsx` exports `Table`, `THead`, `TBody`, `Tr`, `Th`, `SortTh` and `Td`. `Th`, `SortTh` and `Td` take `numeric` to right-align. The table scrolls sideways inside its card at phone width; the page never does.
+
+**Sortable headers (`SortTh`, v1.2).** A column that sorts the table has `SortTh` in place of `Th`. Its label is a button in the header's own type (no padding, border or background), with an arrow after it:
+
+```
+button: inline-flex items-center gap-1 uppercase tracking-wider hover:text-gray-50
+        focus-visible:outline-none, the cream ring on ink (ring-cream, ring-offset-gray-900)
+arrow:  ▲ ascending, ▼ descending, text-cream, aria-hidden; invisible when the column isn't sorted (so headers don't shift)
+```
+
+The sorted header carries `aria-sort` (`ascending` or `descending`); the others carry none. Clicking a header sorts by that column, ascending; clicking the sorted header reverses it. The sort lives in the address with the page's filter (My gear), so paging follows it. A sort is a button, never a link: it changes this page, it doesn't go to another one.
+
+### List row (`ListRow.tsx`)
+
+One item on a kit or trip. A single line from `sm`:
+
+```
+row:     flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-sm hover:bg-gray-50 sm:min-h-0 sm:flex-nowrap
+         [checkbox, trip only] [name] [quantity] [weight] [badges] [row action]
+name:    min-w-0 flex-1 break-words text-gray-900 sm:truncate
+badges:  order-last flex w-full flex-wrap gap-2 empty:hidden sm:order-none sm:w-auto, plus pl-8 sm:pl-0 when the row has a checkbox
+```
+
+Below `sm` a row is at least 44px tall, for a thumb. The name wraps rather than being cut short, and the badges take their own line under it, lined up with the name. From `sm` the name truncates and the badges sit before the row action. Quantity and weight are right-aligned and `tabular-nums`, in fixed-width columns (`w-10` and `w-20`), so the columns line up down the list. A group's rows sit in one `divide-y divide-dashed divide-gray-300` container.
+
+### Location tree (on the Locations page)
+
+Locations nested as lists, one level inside another (v1.4):
+
+```
+level:     ul space-y-2; a nested level adds mt-1 border-l border-gray-200 pl-4
+location:  li aria-label="<its path>"
+  line:    flex flex-wrap items-center gap-2
+           [name: h3, Group heading] [count: text-sm text-gray-500 tabular-nums, "3 items"]
+           [Rename] [Move] [Delete]: Button ghost, each with aria-label "<action> <path>"
+  editing: an inline form (mt-1 flex max-w-md flex-wrap items-end gap-2): a name Input or an
+           "into" Select ("Top level" first), then Save (primary) and Cancel (ghost)
+  gear:    ul mt-1 space-y-0.5 pl-4; each item a link (the ghost link colours) and its type in text-gray-500
+```
+
+A path is the names from the top joined with " › " ("Garage › Shelf 2 › Blue bin"), and every picker lists locations by path. Deleting a location always asks first (Confirm dialog), saying what happens to its gear and to the locations inside it.
+
+### Event history (on a gear item's page)
+
+The item's events in a Card under its form (v1.5):
+
+```
+title:    h2, Section title: "History"
+list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<date> <title>"
+  line:   flex flex-wrap items-center gap-2
+          [date: text-sm text-gray-500 tabular-nums, "May 1, 2026"] [kind: Badge neutral, lower case]
+          [title: text-sm font-medium text-gray-900] [cost: text-sm text-gray-700 tabular-nums, "$12.50"]
+          [who: text-sm text-gray-500, "by me"]
+  notes:  text-sm text-gray-700, line breaks kept
+  actions: Edit, Delete (Button ghost, aria-label "<action> <title>")
+none:     text-sm text-gray-500 "Nothing logged yet."
+form:     a Group heading (h3, outside the form, border-t border-gray-200 pt-3): "Log an event" or "Edit the event";
+          Date, Kind, What happened, Notes (Textarea), Cost (MeasureInput, USD), Done by; "Log event" or "Save event" (primary), Cancel (ghost) when editing
+```
+
+Newest first: by date, then the newest entry. Delete asks first (Confirm dialog). Dates are shown with `formatDate` from `src/lib/dates.ts`.
+
+### Care tasks (on a gear item's page, and the Maintenance page)
+
+The Care card sits between the gear form and the History card (v1.5), laid out like Event history:
+
+```
+title:    h2, Section title: "Care"
+list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<task>"
+  line:   [task: text-sm font-medium text-gray-900] [type task: Badge neutral "all <Type>"] [interval: text-sm text-gray-500, "every 365 days" / "as needed"]
+  dates:  text-sm text-gray-700: "Last done May 1, 2026" or "Not done yet", then " · Next due …", or, overdue, " · Overdue since …" in text-warning-700 font-medium
+  how:    instructions, text-sm text-gray-500, line breaks kept
+  actions: Log it, Edit, Delete (Button ghost, aria-label "Log it: <task>", "Edit care task: <task>", "Delete care task: <task>")
+none:     text-sm text-gray-500 "No care tasks yet."
+form:     Group heading outside the form (as in Event history): "Add a care task" or "Edit the care task";
+          Task, Instructions (Textarea), Every (days) with its help line, and, when adding, the Checkbox "For every <Type> item"
+```
+
+**Log it** opens an inline form in its place (`LogCareForm`, the same on both pages): Done on (today), Note, Log (primary), Cancel (ghost). It logs a maintenance event titled with the task.
+
+**The Maintenance page** (`/maintenance`): an h2 section per group, **Overdue** then **Due in the next 30 days**, each a Table: Gear (a link), Care task, Due (overdue in text-warning-700 font-medium), Last done, and Log it. Nothing due: an Empty state.
+
+### Photos (on a gear item's page)
+
+The Photos card sits between the Care card and the History card (v1.7):
+
+```
+title:    h2, Section title: "Photos"; then Add photos (Button secondary; "Uploading…" and disabled while it works;
+          disabled once the item holds 20), with a hidden file input, aria-label "Choose photos" (JPEG, PNG or WebP, several at once)
+full:     text-sm text-gray-500 "An item holds up to 20 photos."
+list:     ul flex flex-wrap items-start gap-3, aria-label "Photos"; each li aria-label "Main photo: <caption>" or "Photo: <caption>"
+  main:   first, w-full max-w-xs; img w-full rounded border border-gray-200
+  others: newest first, w-24; img h-24 w-24 rounded border border-gray-200 object-cover
+  missing: text-sm text-gray-500 "This photo's file is missing." in place of the img
+  caption: text-sm text-gray-700; the img's alt is the caption, else "Main photo" or "Photo"
+  actions: Make main (not on the main photo), Edit caption (not on a missing file), Delete (Button ghost, aria-label "<action>: <li label>", "Delete <li label>")
+caption:  an inline form, aria-label "Edit the caption": Input "Caption" (up to 200 characters), Save caption (primary), Cancel (ghost)
+none:     text-sm text-gray-500 "No photos yet."
+```
+
+Each file is turned into a JPEG of at most 2,048 px on its longer side, upright and without its EXIF, before it is uploaded, one at a time (`src/lib/photos.ts`). A file that can't be added is named in an Alert, warning; once the item holds 20, the rest are skipped and counted there. Delete asks first (Confirm dialog); deleting the main photo makes the newest other photo the main one. Deleting the item deletes its photos' files first.
+
+### Logbook (the Logbook page)
+
+The Logbook page (`/logbook`, v1.6): every event on the household's gear, newest first, laid out like Event history:
+
+```
+header:   Page header "Logbook"; actions: the count (text-sm text-gray-500 tabular-nums, "1 entry", "1,213 entries"), then Download CSV
+          (Button secondary; "Preparing…" and disabled while it builds; disabled when nothing matches)
+filters:  Input "Search gear, titles and notes" (type search, w-full sm:w-64), then Chips: All, then the eight kinds in the event form's order
+years:    a section per year (aria-label "<year>"): a Group header with the year, then ul divide-y divide-gray-200, aria-label "Entries in <year>"
+  entry:  li px-2 py-2 space-y-0.5, aria-label "<date> <title>"
+  line:   as Event history, [date] [kind] [title], then [gear: a link, text-sm text-accent-600 hover:text-accent-700 hover:underline]
+          [archived gear: Badge neutral "archived"] [type: text-sm text-gray-500] [cost] [who]
+  notes:  as Event history
+more:     Show older entries (Button secondary) while older entries remain; "Loading…" and disabled while it loads
+none:     Empty state "Nothing logged yet." with "Log events from a piece of gear's page."; with a kind or a search, "No entries match."
+```
+
+The newest 100 first, then 100 more at a time. The kind and the search are kept in the address (`?kind=repair&q=zip`); the search applies 300 ms after typing stops. A failed load, a failed Show older entries and a failed export each show an Alert, danger. The CSV holds every entry that matches (`src/lib/logbook.ts`).
+
+### Group header (`GroupHeader.tsx`)
+
+The heading over one kit's rows on a kit or trip, or over its own entries ("Trip only"):
+
+```
+flex items-center gap-3 bg-gray-100 border-y-2 border-gray-900 px-4 py-2 first:border-t-0
+  [name: flex-1 font-display text-lg text-gray-900; a kit link in it is text-accent-700]
+  [ticked count "4/6": text-xs text-gray-600 tabular-nums] [Tick all, Remove: Button ghost]
+```
+
+The first header in a flush Card has no top border (the Card's own frame is there). `first:border-t-0` does this for the first header in any parent, so on the Logbook, where each year's header is the first child of its section, a year band has only its bottom rule, on purpose.
+
+### Weight panel (`WeightSummary.tsx`)
+
+The totals beside a kit's or trip's list. Props: `weight`, `unit`, and on a trip `packed` (`{ ticked, total }`: the rows with a tick, of all its rows).
+
+```
+frame:   bg-card border-3 border-gray-900 rounded-xl shadow-block overflow-hidden
+band:    bg-accent-600 border-b-3 border-gray-900 px-4 py-3
+         "Total": block text-xs font-extrabold uppercase tracking-widest text-cream
+         total:   block font-display text-2xl lg:text-3xl text-cream text-shadow-block tabular-nums
+body:    p-4 space-y-3
+  bar:   (when the total is above 0) flex h-3 rounded-full border-2 border-gray-900 overflow-hidden, aria-hidden;
+         a segment per part above 0, its width its share of the total: base bg-accent-600, worn bg-gray-900,
+         consumables bg-teal-deep
+  figures: flex flex-wrap gap-x-4 gap-y-1, from lg a column (lg:flex-col) with each value at the right
+         (lg:justify-between); each: a swatch (h-3 w-3 rounded-sm border-2 border-gray-900, the segment's colour,
+         aria-hidden), the label (text-xs font-extrabold uppercase tracking-wider text-gray-600), the value
+         (font-bold text-gray-900 tabular-nums); order Base, Worn, Consumables
+  no weight: (unweighed_count > 0) border-t-2 border-dashed border-gray-900 pt-3 text-sm font-semibold
+         text-warning-700 "3 items have no weight"
+packed:  (a trip with rows) px-4 pb-4, then border-t-2 border-dashed border-gray-900 pt-3 space-y-2:
+         "Packed" (the label style) and "4 of 18" (font-bold tabular-nums), and a track
+         h-2.5 rounded-full border-2 border-gray-900 bg-cream holding a bg-mustard fill
+```
+
+**Inline styles:** the bar's segments and the packed fill are sized with `style={{ width: '<n>%' }}`. These are the **only** inline styles in the app (the style self-check enforces it).
+
+Weights are formatted by one shared helper (`src/lib/weight.ts`):
+- **metric:** grams below 1,000 g ("850 g"), kilograms with one decimal from there ("11.4 kg");
+- **imperial:** ounces below 16 oz, with one decimal ("12.3 oz"), then pounds and ounces ("3 lb 4.1 oz").
+
+### Badge (`Badge.tsx`)
+
+`inline-flex items-center rounded-full border-2 bg-card px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide`. Tones:
+- `neutral` (`border-gray-900 text-gray-900`) for **worn** and **archived**;
+- `accent` (`border-teal-deep text-teal-deep`) for **consumable**: drawn in teal, so it reads apart from rust links;
+- `warning` (`border-warning-700 text-warning-700`) for **no weight** and **due** (v1.5: gear with an overdue care task).
+
+On the admin pages (v1.1): `accent` for **admin** and a **pending** invite, `warning` for **suspended** and a **revoked** invite, `neutral` for a **used** invite.
+
+### Figures (`Figures.tsx`)
+
+A strip of labelled counts, with the weight panel's label and value styles: the admin report's totals (v1.1). It is not a panel.
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-xs font-extrabold uppercase tracking-wider text-gray-600,
+               value font-bold text-gray-900 tabular-nums
+```
+
+Prop `figures`: a list of `{ label, value }`. Weights never go in it (they are the weight panel's).
+
+### Chip (`Chip.tsx`)
+
+A filter that is switched on or off, such as a type on My gear. A row of chips sits in `flex flex-wrap gap-2`, and one of them ("All") clears the filter.
+
+```
+base:     inline-flex items-center rounded-full border-2 border-gray-900 px-3 py-1 text-sm font-semibold, the ink ring
+on:       bg-accent-600 text-cream
+off:      bg-card text-gray-900 hover:bg-gray-100
+```
+
+It is a button with `aria-pressed`. Never use a chip for navigation (that is a ButtonLink) or for an action.
+
+**On a phone (v1.9),** a row of chips that can grow with the data (My gear's types) would fill the first screen, so below `sm` one Select takes its place, with the same choices and "All types" first: the Select sits in `sm:hidden`, the chips in `hidden flex-wrap gap-2 sm:flex`. The Logbook's fixed, short set of kinds stays chips.
+
+### Alert (`Alert.tsx`)
+
+```
+base:    rounded-lg border-2 p-3 text-sm
+info:    bg-accent-50 border-accent-100 text-accent-700
+success: bg-success-50 border-success-100 text-success-700
+warning: bg-warning-50 border-warning-100 text-warning-700
+danger:  bg-danger-50 border-danger-100 text-danger-700
+```
+
+### Empty state (`EmptyState.tsx`)
+
+`py-6 text-center`, with the title in `font-display text-lg text-gray-900` and the description in `text-sm text-gray-500 mt-1`. The action, if any, is a Button at `mt-3`. It always says what to do next ("No gear yet. Add your first item.").
+
+### Spinner (`Spinner.tsx`)
+
+One inline spinner, `h-4 w-4` in `text-gray-400`, with "Loading…" beside it in `text-sm text-gray-500`. There is no other loading pattern.
+
+### Confirm dialog (`ConfirmDialog.tsx`)
+
+```
+overlay: fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4
+panel:   w-full max-w-md bg-card border-3 border-gray-900 rounded-2xl shadow-block p-5
+title:   font-display text-xl text-gray-900
+body:    mt-2 text-sm text-gray-600
+actions: mt-4 flex justify-end gap-2: [Cancel: secondary] [Confirm]
+```
+
+Every delete confirms first and says what else is affected ("Delete Cook kit? It is used by 2 trips."). Confirm is Danger for destructive actions and Primary otherwise. Escape cancels. Never `window.confirm`.
+
+### Pager (`Pager.tsx`)
+
+Previous and next through a list, above an item's form (v1.1): "← Previous · 3 of 27 · Next →".
+
+```
+flex flex-wrap items-center gap-2 text-sm
+  [← Previous: ButtonLink ghost] [· text-gray-500] [3 of 27: text-gray-500 tabular-nums] [·] [Next →: ButtonLink ghost]
+```
+
+Previous and Next are links (so the console check can follow them). At either end that one is a disabled ghost Button instead: no wrap-around. The links keep the list's filter in the address, so paging follows the list the person came from.
+
+### Page header (`PageHeader.tsx`)
+
+The top of every signed-in page:
+
+```
+[back: optional "← Back to …" ButtonLink ghost, mb-1]
+flex flex-wrap items-center gap-2
+  [h1: flex-1 font-display text-3xl sm:text-4xl leading-tight text-accent-600] [actions: flex flex-wrap items-center gap-2]
+```
+
+Props: `title`, `back` and `actions`. The page's one Primary action goes in `actions`.
+
+### Nav (`Nav.tsx`): the Forge Outdoors header bar
+
+```
+bar:     nav bg-accent-600 border-b-4 border-gray-900; inside, flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3
+brand:   a link to /, aria-label "Forge Outdoors · Gear home", the cream ring:
+         [badge: img /forge-outdoors-badge.svg, alt "", h-12 w-12 sm:h-14 sm:w-14]
+         [wordmark "Forge Outdoors": font-script text-3xl sm:text-4xl text-cream text-shadow-block]
+         [app label "Gear": text-xs font-extrabold uppercase tracking-widest text-cream, hidden sm:inline xl:hidden 2xl:inline]
+pills:   a row: order-last w-full -m-1 p-1 flex flex-nowrap gap-2 overflow-x-auto, from xl xl:order-none xl:w-auto xl:flex-1
+         each: inline-flex items-center h-10 px-3 rounded-full border-2 border-gray-900 text-xs font-extrabold
+         uppercase tracking-wider shrink-0, the cream ring; off: bg-accent-700 text-cream hover:bg-gray-900;
+         active: bg-mustard text-gray-900
+sign out: a button at the right end (ml-auto), the Primary button's classes with the cream ring
+```
+
+Links: Gear, Kits, Trips, Locations (v1.4), Maintenance (v1.5), Logbook (v1.6), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The signed-in layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own); the person's name isn't in the bar (it is on Profile). From `xl` the brand, the pills and Sign out share one row; below `xl` the pills take a row of their own that scrolls sideways, and the page never does. That row scrolls to the current page's pill by itself (v1.9), so a phone never shows a bar with no pill lit. The public layout renders `<Nav brandOnly />`: the brand alone, with no pills and no Sign out. A detail page also has a "← Back to …" ghost link above its title.
+
+The badge (`public/forge-outdoors-badge.svg`, the family's, from Campsites) is also the favicon, and the tab title is "Gear · Forge Outdoors".
+
+## Layout
+
+- **Every page:** the header bar, then the page container with the h1 at the top, and the page's main action (a Primary button) on the same line as the h1, at the right.
+- **Forms and settings:** single column, `max-w-md`.
+- **Field groups on a form:** fields that belong together (on the gear form: Purchase and condition, Expiry, Size and material) sit after the main fields in a `<section aria-labelledby>` with a Group heading (h3, Typography) and `space-y-3 pt-1`. A group with no fields shows no heading.
+- **Lists (gear, kits, trips):** full container width, a Table, or List rows in a flush Card.
+- **A kit or trip:** from `lg`, two columns (`lg:flex lg:items-start lg:gap-6`): the add panels, the empty state and the list on the left (`min-w-0 flex-1 space-y-4`), the weight panel on the right (`lg:order-last lg:w-80 lg:shrink-0`). Below `lg` the panel comes first and the list follows. The trip's date form sits above the columns, and the archive card below them.
+- **Phone width:** everything stacks to one column. A table scrolls inside its card, the nav pills scroll in their row, and the page body never scrolls sideways.
+
+## What not to do
+
+- No arbitrary Tailwind values (`p-[17px]`, `text-[15px]`, `bg-[#…]`). A value the scale lacks becomes a token in `@theme` and a line here.
+- No colours outside the palette, including Tailwind's defaults (`blue-500`, `red-400`), and no `bg-white`.
+- No soft shadows; only `shadow-block` and `shadow-block-sm`.
+- No Google Fonts or any other font URL: the fonts are bundled.
+- No inline style (`style={{ … }}`), except the weight panel's bar and packed widths.
+- No `text-xs` for anything a person reads as body text.
+- No rust text on sand (`gray-100`): use `accent-700` there.
+- No second component that does an existing component's job.
+~~~
+
+- [ ] **Step 2: Verify Task 23**
+
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The phone check signs in as Pat and changes nothing. The earlier browser checks are taken again from the plan where this task branched, with only the swaps D140 lists, and their counts are `main`'s. Task 23 swaps only what Task 22 did.
+
+```bash
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/lib/ids.ts src/lib/photos.ts src/components/ui/Nav.tsx src/components/account/AccountForm.tsx src/pages/gear/GearListPage.tsx docs/superpowers/Design.md; do plan_match 23 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "6 MATCH"
+timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
+# expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+|^Result: [A-Z]+'
+# expect: two lines: "Files=32, Tests=753", then "Result: PASS"   (the same suite as on main: this task changes no database file)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/ forge/ src/auth/ src/App.tsx package.json package-lock.json CONTEXT.md README.md && echo DATABASE ROUTES AND PACKAGES UNCHANGED
+# expect: DATABASE ROUTES AND PACKAGES UNCHANGED   (no migration, test, seed, route or package changes)
+C=/tmp/gf-proof.css && cat dist/assets/*.css > "$C" && n=0 && m=0 && for t in sm:flex sm:hidden; do n=$((n+1)); e=$(printf '%s' "$t" | sed -E 's/([:./%])/\\\1/g'); case "$e" in [0-9]*) e="\\3${e:0:1} ${e:1}";; esac; grep -qP "\Q.$e\E(?![\w\\\\-])" "$C" || { echo "MISSING $t"; m=$((m+1)); }; done; echo "utility proof: $n checked, $m missing"
+# expect: only the line "utility proof: 2 checked, 0 missing"   (every Tailwind class this task adds is in the CSS the build wrote)
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/phone-check.mjs <<'EOF'
+// Task 23 check: My gear's type choice and the header's pills on a phone, Display name's help, and new ids on a plain http address, in the
+// production build, as Pat. It changes nothing.
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
+const { newUuid } = await import(`${process.cwd()}/src/lib/ids.ts`);
+const results = [];
+const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+ok('an id comes from the browser where it can', V4.test(newUuid()));
+Object.defineProperty(globalThis.crypto, 'randomUUID', { value: undefined, configurable: true });
+let made = [];
+try {
+  made = Array.from({ length: 500 }, () => newUuid());
+} catch (err) {
+  made = [err.message];
+}
+ok('and is made from random bytes where it can\'t', made.every((id) => V4.test(id)) && new Set(made).size === 500, made[0]);
+const { server, url } = await serveSpa('dist');
+const browser = await chromium.launch();
+async function signIn(viewport) {
+  const page = await (await browser.newContext({ viewport })).newPage();
+  await page.goto(`${url}/sign-in`);
+  await page.getByLabel('Email').fill('pat@gearforge.test');
+  await page.getByLabel('Password').fill('gearforge-pat');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('table').waitFor({ timeout: 10000 });
+  return page;
+}
+// Whether the current page's pill lies wholly inside the row that scrolls.
+const pillShown = (page) => page.evaluate(() => {
+  const pill = document.querySelector('nav a[aria-current="page"]');
+  const row = pill.parentElement.getBoundingClientRect();
+  const box = pill.getBoundingClientRect();
+  return box.left >= row.left - 1 && box.right <= row.right + 1;
+});
+try {
+  const phone = await signIn({ width: 390, height: 844 });
+  const type = phone.getByLabel('Type', { exact: true });
+  ok('on a phone the types are one select, and no chips', (await type.isVisible()) && !(await phone.getByRole('button', { name: 'All', exact: true }).isVisible()));
+  const options = await type.locator('option').allTextContents();
+  ok('with every type Pat has, All types first', options[0] === 'All types' && options.length > 10 && options.includes('Tent'), String(options.length));
+  await type.selectOption({ label: 'Tent' });
+  await phone.waitForURL('**/gear?type=tent', { timeout: 10000 }).catch(() => {});
+  ok('choosing one filters the list, in the address', new URL(phone.url()).search === '?type=tent' && (await phone.locator('tbody tr').count()) === 1, `${phone.url()} ${await phone.locator('tbody tr').count()}`);
+  await type.selectOption({ label: 'All types' });
+  await phone.waitForURL((u) => u.search === '', { timeout: 10000 }).catch(() => {});
+  ok('All types shows everything again', new URL(phone.url()).search === '' && (await phone.locator('tbody tr').count()) > 20);
+  await phone.goto(`${url}/gear?type=hovercraft`);
+  await phone.getByText('Nothing matches.').waitFor({ timeout: 10000 });
+  const stays = await type.inputValue();
+  await type.selectOption({ label: 'All types' });
+  await phone.getByRole('table').waitFor({ timeout: 10000 }).catch(() => {});
+  ok('a type with nothing to show stays chosen, so All types can be picked', stays === 'hovercraft' && (await phone.locator('tbody tr').count()) > 20, stays);
+  // With the fonts half a second late, as on a first visit: they make the pills wider.
+  await phone.route('**/*.woff2', async (route) => {
+    await new Promise((r) => setTimeout(r, 500));
+    await route.continue();
+  });
+  const off = [];
+  for (const path of ['/gear', '/locations', '/maintenance', '/logbook', '/profile']) {
+    await phone.goto(url + path);
+    await phone.getByRole('heading', { level: 1 }).waitFor({ timeout: 10000 });
+    await phone.waitForFunction(() => document.fonts.size > 0 && document.fonts.status === 'loaded', undefined, { timeout: 10000 });
+    await phone.waitForTimeout(700);
+    await phone.evaluate(() => document.fonts.ready);
+    await phone.waitForTimeout(100);
+    if (!(await pillShown(phone))) off.push(path);
+  }
+  ok('the current page\'s pill is in view on every page', off.length === 0, off.join(' '));
+  await phone.goto(`${url}/gear`);
+  await phone.getByRole('table').waitFor({ timeout: 10000 });
+  await phone.evaluate(() => window.scrollTo(0, 400));
+  ok('and the page itself never scrolls sideways', (await phone.evaluate(() => document.scrollingElement.scrollWidth)) <= 390);
+  await phone.goto(`${url}/profile`);
+  await phone.getByLabel('Display name').waitFor({ timeout: 10000 });
+  const main = (await phone.getByRole('main').textContent()) ?? '';
+  ok('Display name says who sees it', main.includes('admins see it next to your email.') && !main.includes('Shown at the top of every page'));
+
+  const wide = await signIn({ width: 1440, height: 900 });
+  ok('from a tablet up, the chips are back and the select is gone', (await wide.getByRole('button', { name: 'All', exact: true }).isVisible()) && !(await wide.getByLabel('Type', { exact: true }).isVisible()));
+} catch (err) {
+  ok('the check ran', false, err.message.split('\n')[0]);
+} finally {
+  await browser.close();
+  server.close();
+}
+console.log(results.join('\n'));
+process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
+EOF
+timeout 400 node /tmp/gf-checks/phone-check.mjs; echo "phone check exit $?"
+# expect: 11 PASS lines and no FAIL line, then "phone check exit 0"   (as Pat, at 390 and 1440)
+timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
+# expect: fifteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
+# expect: 0,0,0,0,0,0,0   (the seed has no care tasks, events or photos, the checks delete what they add, files included, and the setup check's three invites and three accounts are deleted before and after the reruns, so this block can run twice on one database)
+grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
+# expect: only the line "private-details grep exit 1"
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
+grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
+# expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
+grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
+# expect: only the line "UI words grep exit 1"   (pages use CONTEXT.md's words; data access lives in src/lib/ and src/auth/)
+grep -rn 'GearForge' src/ index.html | grep -vE '^[^:]+:[0-9]+:\s*(//|/?\*|\{/\*)'; echo "name check exit $?"
+# expect: only the line "name check exit 1"   (no "GearForge" a person can read; comments keep it)
+grep -rnE 'service_role|auth\.admin' src/ --exclude=database.types.ts; echo "service-role grep exit $?"
+# expect: only the line "service-role grep exit 1"   (Global Constraints 18)
+{ grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\bshadow(?:-(?:sm|md|lg|xl|2xl|inner))?(?![-\w])' src/ --include='*.ts' --include='*.tsx'
+  grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'window\.confirm' src/
+  grep -rnE 'fonts\.(googleapis|gstatic)\.com' src/ index.html
+  grep -rnF 'style={{' src/ --include='*.tsx' | grep -v '^src/components/ui/WeightSummary.tsx:'; } ; echo "style self-check done"
+# expect: only the line "style self-check done"   (the eight greps from docs/superpowers/style-task.md print nothing)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+# expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/lib/ids.ts -e src/lib/photos.ts -e src/components/ui/Nav.tsx -e src/components/account/AccountForm.tsx -e src/pages/gear/GearListPage.tsx -e docs/superpowers/Design.md; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
+```
+
+- [ ] **Step 3: Commit Task 23**
+
+Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
+
+```bash
+git add src/lib/ids.ts src/lib/photos.ts src/components/ui/Nav.tsx src/components/account/AccountForm.tsx src/pages/gear/GearListPage.tsx docs/superpowers/Design.md ralphloop/task.md
+git commit -m "Task 23: Small fixes, and the type filter on a phone"
+```
+
+**QC (for Shawn, in the browser):**
+- On a phone, My gear has one Type list instead of rows of chips. Pick Tent: only tents show. Pick All types: everything is back.
+- On a phone, open Logbook or Profile: the mustard pill for that page is in view without scrolling the row.
+- On Profile, the line under Display name says "Optional. Gear’s admins see it next to your email."
+- On the review app, open a piece of gear and add a photo: it saves.
+
+---
+
+## Task 24: The gear library, its ready-made kits, and what people still need, in the database
+
+All of v1.9's SQL, with its tests (spec 2026-12-15, sections 4 to 6). The library is four read-only tables and their content: 199 generic pieces of gear with typical weights, and 16 kit templates, with the small kits inside them. Two small tables say where an item came from and whether the person still needs it, and `gear.list_contents`, `gear.list_weight` and `gear.care_due` take both into account. One function copies kit templates into the person's own kits, all or nothing, once per request id. ForgeDB doesn't change. The app looks the same after this task: nothing reads the new columns yet.
+
+**Files:** Create `supabase/migrations/20261215000100_create_library.sql`, `supabase/migrations/20261215000200_load_library.sql`, `supabase/migrations/20261215000300_create_item_source_and_need.sql`, `supabase/migrations/20261215000400_create_kits_from_templates.sql`, `supabase/tests/02500_library.test.sql`, `supabase/tests/02600_item_source_and_need.test.sql` and `supabase/tests/02700_create_kits_from_templates.test.sql`. Replace `supabase/tests/01000_gear_conventions.test.sql` (Global Constraints 4, the v1.9 exception: 19 tests become 20).
+
+**Interfaces:** Consumes: `forge.item`, `forge.collection`, `forge.collection_member`, `forge.item_collection`, `forge.item_collection_trait`, `forge.collection_check` and `forge.profile_setting` (ForgeDB); `forge_private.can_read_item(int)`, `forge_private.is_household_member(int)`; `gear.is_caller_set_up()`, `gear.is_caller_suspended()`, `gear.save_item(text, text, jsonb, int)`, `gear.save_item_with_location` (Task 16), `gear.care_due` (Task 18). Produces: tables `gear.library_item`, `gear.kit_template`, `gear.kit_template_entry`, `gear.kit_template_member` (anyone signed in reads them; no API role writes them), `gear.item_source` (`item_id`, `library_item_id`, `is_separate`), `gear.item_need` (`item_id`; a row means still needed) and `gear.kit_request`; `gear.list_contents(int)` with two more columns, `is_typical_weight` and `is_needed`; `gear.list_weight(int)` with `typical_count`, `needed_count` and `needed_g`; `gear.create_kits_from_templates(p_request_id uuid, p_items jsonb, p_kits jsonb)` returning `kit_ref`, `collection_id`, `was_already_done`; and `gear.save_item_with_location` with a sixth argument, `p_library_item`, null by default. Tasks 25 and 26 read and call these through the types the gate generates.
+
+- [ ] **Step 1: The library and its content**
+
+Reference data that ships in a migration, because the hosted database gets no seed. Retiring an item or a template sets `is_active` to false; nothing is deleted under the gear that came from it.
+
+Create `supabase/migrations/20261215000100_create_library.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.9 (spec 2026-12-15, section 4): the gear library and the kit templates.
+-- Product data that Farmer-Forge keeps for everyone: what a piece of gear
+-- generally is and weighs, and which gear makes a kit for one use. Nobody
+-- owns these rows, so they are GearForge's own tables and not items and
+-- lists in forge, which always belong to a household (ADR 0004).
+--
+-- Who may do what: any signed-in person reads every row. They hold no
+-- personal data, which is why these four policies, and no others in gear,
+-- are using (true). Nobody writes them through the API: the rows come from
+-- migrations, and a correction is a new migration. Nothing is ever deleted:
+-- is_active = false retires a row, and gear that came from it keeps it.
+
+create table gear.library_item (
+  id int generated always as identity primary key,
+  key text not null unique check (key ~ '^[a-z][a-z0-9_]*$'),
+  name text not null unique check (pg_catalog.btrim(name) <> ''),
+  type_id int not null references forge.type (id) on delete restrict,
+  weight_g numeric not null check (weight_g > 0),
+  is_consumable boolean not null default false,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+comment on table gear.library_item is 'A generic piece of gear, with its type and typical weight in grams.';
+comment on constraint library_item_type_id_fkey on gear.library_item is
+  'block: a type is shared vocabulary and must not vanish under the library.';
+create index library_item_type_id_idx on gear.library_item (type_id);
+create trigger library_item_touch_updated_at
+  before update on gear.library_item
+  for each row execute function forge_private.touch_updated_at();
+
+create table gear.kit_template (
+  id int generated always as identity primary key,
+  key text not null unique check (key ~ '^[a-z][a-z0-9_]*$'),
+  name text not null unique check (pg_catalog.btrim(name) <> ''),
+  description text not null,
+  group_name text not null,
+  sort_order int not null default 0,
+  -- The copy always gets gear of its own (a first aid kit's bandages), never
+  -- gear another kit has too.
+  is_always_separate boolean not null default false,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+comment on table gear.kit_template is 'A ready-made kit for one use, which a person copies and changes.';
+create trigger kit_template_touch_updated_at
+  before update on gear.kit_template
+  for each row execute function forge_private.touch_updated_at();
+
+create table gear.kit_template_entry (
+  kit_template_id int not null references gear.kit_template (id) on delete cascade,
+  library_item_id int not null references gear.library_item (id) on delete restrict,
+  quantity int not null default 1 check (quantity >= 1),
+  is_worn boolean not null default false,
+  sort_order int not null default 0,
+  created_at timestamptz not null default now(),
+  primary key (kit_template_id, library_item_id)
+);
+comment on table gear.kit_template_entry is 'A library item in a kit template, with how many and whether it is worn.';
+comment on constraint kit_template_entry_kit_template_id_fkey on gear.kit_template_entry is
+  'cascade: an entry means nothing without its template.';
+comment on constraint kit_template_entry_library_item_id_fkey on gear.kit_template_entry is
+  'block: a library item is retired, never deleted under a template using it.';
+create index kit_template_entry_library_item_id_idx on gear.kit_template_entry (library_item_id);
+
+create table gear.kit_template_member (
+  parent_kit_template_id int not null references gear.kit_template (id) on delete cascade,
+  child_kit_template_id int not null references gear.kit_template (id) on delete cascade,
+  copy_name text not null check (pg_catalog.btrim(copy_name) <> ''),
+  sort_order int not null default 0,
+  created_at timestamptz not null default now(),
+  primary key (parent_kit_template_id, child_kit_template_id),
+  check (parent_kit_template_id <> child_kit_template_id)
+);
+comment on table gear.kit_template_member is 'A small kit inside a kit template, with the name its copy gets.';
+comment on constraint kit_template_member_parent_kit_template_id_fkey on gear.kit_template_member is
+  'cascade: the link means nothing without its parent template.';
+comment on constraint kit_template_member_child_kit_template_id_fkey on gear.kit_template_member is
+  'cascade: the link means nothing without its child template.';
+create index kit_template_member_child_kit_template_id_idx on gear.kit_template_member (child_kit_template_id);
+
+alter table gear.library_item enable row level security;
+alter table gear.kit_template enable row level security;
+alter table gear.kit_template_entry enable row level security;
+alter table gear.kit_template_member enable row level security;
+
+create policy "any signed-in person reads the library" on gear.library_item
+  for select to authenticated using (true);
+create policy "any signed-in person reads the kit templates" on gear.kit_template
+  for select to authenticated using (true);
+create policy "any signed-in person reads what kit templates hold" on gear.kit_template_entry
+  for select to authenticated using (true);
+create policy "any signed-in person reads the small kits in kit templates" on gear.kit_template_member
+  for select to authenticated using (true);
+
+grant select on gear.library_item, gear.kit_template, gear.kit_template_entry, gear.kit_template_member to authenticated;
+grant all on gear.library_item, gear.kit_template, gear.kit_template_entry, gear.kit_template_member to service_role;
+~~~
+
+Create `supabase/migrations/20261215000200_load_library.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.9 (spec 2026-12-15, section 4): the library's starting content:
+-- 9 gear types, 199 library items, 16 kit templates with 285 entries and
+-- 17 small kits inside them. Data, not objects. Names are generic, never a
+-- brand. Weights are typical values in grams, estimated, not measured.
+-- Everything goes by key and skips rows that already exist, so running it
+-- again changes nothing. To correct or add something later, write a new
+-- migration; never edit this one.
+
+-- Gear types for car camping, vehicles, RVs and boats.
+insert into forge.type (key, name) values
+  ('hammock', 'Hammock'),
+  ('camp_furniture', 'Camp furniture'),
+  ('cooler', 'Cooler'),
+  ('lantern', 'Lantern'),
+  ('rope_hardware', 'Rope and hardware'),
+  ('safety_signal', 'Safety and signals'),
+  ('boat_accessory', 'Boat accessory'),
+  ('vehicle_gear', 'Vehicle gear'),
+  ('rv_gear', 'RV gear')
+on conflict (key) do nothing;
+
+-- Each offers what a type an admin adds offers (gear.admin_add_type): the
+-- four standard traits and the seven purchase and condition traits.
+insert into forge.type_trait (type_id, trait_id, is_required, sort_order)
+select ty.id, tr.id, false, v.sort_order
+from forge.type ty
+cross join (values ('weight', 1), ('brand', 2), ('model', 3), ('consumable', 4),
+                   ('purchase_date', 10), ('purchase_price', 11), ('vendor', 12), ('serial_number', 13),
+                   ('warranty_until', 14), ('condition', 15), ('manual_url', 16)) as v (trait_key, sort_order)
+join forge.trait tr on tr.key = v.trait_key
+where ty.key in ('hammock', 'camp_furniture', 'cooler', 'lantern', 'rope_hardware', 'safety_signal', 'boat_accessory', 'vehicle_gear', 'rv_gear')
+on conflict (type_id, trait_id) do nothing;
+
+insert into gear.library_item (key, name, type_id, weight_g, is_consumable)
+select v.key, v.name, ty.id, v.weight_g, v.is_consumable
+from (values
+  ('tent_1p', '1-person tent', 'tent', 1100, false),
+  ('tent_2p', '2-person tent', 'tent', 1800, false),
+  ('tent_4p', '4-person tent', 'tent', 3900, false),
+  ('tent_6p', '6-person cabin tent', 'tent', 9500, false),
+  ('tent_footprint', 'Tent footprint', 'tent', 250, false),
+  ('tarp', 'Tarp, 10 x 10 ft', 'tarp', 650, false),
+  ('bivy', 'Bivy', 'bivy', 500, false),
+  ('hammock', 'Hammock with straps', 'hammock', 700, false),
+  ('sleeping_bag_20f', '20°F sleeping bag', 'sleeping_bag', 1200, false),
+  ('sleeping_bag_40f', '40°F sleeping bag', 'sleeping_bag', 850, false),
+  ('sleeping_bag_camp', 'Car camping sleeping bag', 'sleeping_bag', 2200, false),
+  ('quilt_20f', '20°F quilt', 'quilt', 700, false),
+  ('blanket', 'Blanket', 'quilt', 1500, false),
+  ('bedding_set', 'Sheets and blankets', 'quilt', 2500, false),
+  ('pad_inflatable', 'Inflatable sleeping pad', 'sleeping_pad', 500, false),
+  ('pad_foam', 'Foam sleeping pad', 'sleeping_pad', 410, false),
+  ('air_mattress', 'Air mattress, queen', 'sleeping_pad', 4000, false),
+  ('pillow_inflatable', 'Inflatable pillow', 'pillow', 80, false),
+  ('pillow_bed', 'Bed pillow', 'pillow', 700, false),
+  ('backpack_60l', 'Backpack, 60 L', 'backpack', 1700, false),
+  ('day_pack', 'Day pack', 'backpack', 600, false),
+  ('dry_bag_10l', 'Dry bag, 10 L', 'dry_bag', 110, false),
+  ('dry_bag_20l', 'Dry bag, 20 L', 'dry_bag', 150, false),
+  ('dry_pack_65l', 'Dry pack, 65 L', 'dry_bag', 1100, false),
+  ('deck_bag', 'Deck bag', 'dry_bag', 700, false),
+  ('dry_box', 'Dry box', 'dry_bag', 900, false),
+  ('phone_pouch', 'Waterproof phone pouch', 'dry_bag', 40, false),
+  ('food_bag', 'Food bag', 'stuff_sack', 45, false),
+  ('stuff_sack', 'Stuff sack', 'stuff_sack', 35, false),
+  ('stove_canister', 'Canister stove', 'stove', 90, false),
+  ('stove_two_burner', 'Two-burner stove', 'stove', 5000, false),
+  ('pot_1l', 'Cook pot, 1 L', 'cookware', 150, false),
+  ('mug', 'Mug', 'cookware', 110, false),
+  ('skillet', 'Cast iron skillet', 'cookware', 2400, false),
+  ('camp_cookset', 'Pots and pans set', 'cookware', 1800, false),
+  ('dish_set', 'Plates and bowls for 4', 'cookware', 900, false),
+  ('coffee_maker', 'Coffee maker', 'cookware', 600, false),
+  ('cutting_board_knife', 'Cutting board and knife', 'cookware', 450, false),
+  ('dish_kit', 'Dishwashing kit', 'cookware', 400, false),
+  ('spork', 'Spork', 'utensil', 15, false),
+  ('cutlery_set', 'Cutlery for 4', 'utensil', 300, false),
+  ('cooking_utensils', 'Cooking utensils', 'utensil', 500, false),
+  ('water_filter', 'Squeeze water filter', 'water_filter', 90, false),
+  ('water_tablets', 'Water treatment tablets', 'water_filter', 20, true),
+  ('water_bottle', 'Water bottle, 1 L', 'water_container', 150, false),
+  ('water_bladder', 'Water bladder, 2 L', 'water_container', 170, false),
+  ('water_jug', 'Water jug, 7 gal', 'water_container', 1100, false),
+  ('hydration_hands_free', 'Hands-free hydration system', 'water_container', 300, false),
+  ('fuel_canister', 'Fuel canister, 100 g', 'fuel', 200, true),
+  ('propane_1lb', 'Propane cylinder, 1 lb', 'fuel', 830, true),
+  ('firewood', 'Firewood, 1 bundle', 'fuel', 9000, true),
+  ('meal_freeze_dried', 'Freeze-dried dinner', 'food', 150, true),
+  ('trail_snacks', 'Trail snacks, 1 day', 'food', 450, true),
+  ('energy_gel', 'Energy gel', 'food', 32, true),
+  ('electrolyte_mix', 'Electrolyte mix, 1 serving', 'food', 12, true),
+  ('water_1l', 'Water, 1 L', 'water', 1000, true),
+  ('base_layer', 'Base layer, top and bottom', 'clothing', 350, false),
+  ('fleece', 'Fleece jacket', 'clothing', 350, false),
+  ('puffy', 'Insulated jacket', 'clothing', 380, false),
+  ('hiking_pants', 'Hiking pants', 'clothing', 350, false),
+  ('quick_dry_shirt', 'Quick-dry shirt', 'clothing', 180, false),
+  ('sun_shirt', 'Sun shirt', 'clothing', 200, false),
+  ('warm_hat', 'Warm hat', 'clothing', 60, false),
+  ('sun_hat', 'Sun hat', 'clothing', 90, false),
+  ('gloves', 'Gloves', 'clothing', 60, false),
+  ('socks', 'Socks, spare pair', 'clothing', 75, false),
+  ('neck_gaiter', 'Neck gaiter', 'clothing', 40, false),
+  ('change_of_clothes', 'Change of clothes', 'clothing', 900, false),
+  ('splash_jacket', 'Splash jacket', 'clothing', 450, false),
+  ('paddling_gloves', 'Paddling gloves', 'clothing', 60, false),
+  ('rain_jacket', 'Rain jacket', 'rain_gear', 320, false),
+  ('rain_pants', 'Rain pants', 'rain_gear', 250, false),
+  ('poncho', 'Poncho', 'rain_gear', 300, false),
+  ('hiking_boots', 'Hiking boots', 'footwear', 1200, false),
+  ('trail_shoes', 'Trail shoes', 'footwear', 620, false),
+  ('camp_sandals', 'Camp sandals', 'footwear', 350, false),
+  ('river_shoes', 'River shoes', 'footwear', 600, false),
+  ('headlamp', 'Headlamp', 'headlamp', 85, false),
+  ('flashlight', 'Flashlight', 'headlamp', 150, false),
+  ('lantern', 'Lantern', 'lantern', 500, false),
+  ('map_compass', 'Map and compass', 'navigation', 130, false),
+  ('gps', 'GPS unit', 'navigation', 230, false),
+  ('river_map', 'River map', 'navigation', 60, false),
+  ('road_atlas', 'Road atlas', 'navigation', 900, false),
+  ('power_bank', 'Power bank, 10,000 mAh', 'electronics', 200, false),
+  ('charging_cables', 'Charging cables', 'electronics', 60, false),
+  ('phone', 'Phone', 'electronics', 200, false),
+  ('spare_batteries', 'Spare batteries', 'electronics', 35, true),
+  ('car_charger', 'Car phone charger', 'electronics', 50, false),
+  ('bandages', 'Bandages, assorted', 'first_aid', 20, false),
+  ('gauze', 'Gauze pads', 'first_aid', 30, false),
+  ('medical_tape', 'Medical tape', 'first_aid', 40, false),
+  ('antiseptic_wipes', 'Antiseptic wipes', 'first_aid', 15, false),
+  ('antibiotic_ointment', 'Antibiotic ointment', 'first_aid', 20, false),
+  ('blister_care', 'Blister care', 'first_aid', 15, false),
+  ('pain_reliever', 'Pain reliever', 'first_aid', 15, false),
+  ('antihistamine', 'Antihistamine', 'first_aid', 10, false),
+  ('anti_diarrheal', 'Anti-diarrheal', 'first_aid', 5, false),
+  ('elastic_wrap', 'Elastic wrap', 'first_aid', 60, false),
+  ('tweezers', 'Tweezers', 'first_aid', 15, false),
+  ('trauma_shears', 'Trauma shears', 'first_aid', 70, false),
+  ('triangular_bandage', 'Triangular bandage', 'first_aid', 40, false),
+  ('splint', 'Moldable splint', 'first_aid', 120, false),
+  ('trauma_dressing', 'Trauma dressing', 'first_aid', 60, false),
+  ('tourniquet', 'Tourniquet', 'first_aid', 80, false),
+  ('cpr_mask', 'CPR mask', 'first_aid', 50, false),
+  ('cold_pack', 'Instant cold pack', 'first_aid', 130, false),
+  ('burn_gel', 'Burn gel', 'first_aid', 30, false),
+  ('eye_wash', 'Eye wash', 'first_aid', 130, false),
+  ('nitrile_gloves', 'Nitrile gloves', 'first_aid', 15, false),
+  ('first_aid_guide', 'First aid guide', 'first_aid', 60, false),
+  ('first_aid_bag', 'First aid bag, light', 'first_aid', 25, false),
+  ('first_aid_dry_bag', 'First aid dry bag', 'first_aid', 60, false),
+  ('first_aid_case', 'First aid case', 'first_aid', 500, false),
+  ('duct_tape', 'Duct tape, small roll', 'repair_kit', 30, false),
+  ('patch_kit', 'Patch kit', 'repair_kit', 25, false),
+  ('pole_splint', 'Tent pole splint', 'repair_kit', 20, false),
+  ('needle_thread', 'Needle and thread', 'repair_kit', 10, false),
+  ('epoxy_putty', 'Epoxy putty', 'repair_kit', 60, false),
+  ('zip_ties', 'Zip ties', 'repair_kit', 20, false),
+  ('touring_kayak', 'Touring kayak', 'boat', 25000, false),
+  ('race_kayak', 'Race kayak', 'boat', 14000, false),
+  ('rec_kayak', 'Recreational kayak', 'boat', 22000, false),
+  ('canoe', 'Canoe', 'boat', 27000, false),
+  ('kayak_paddle', 'Kayak paddle', 'paddle', 950, false),
+  ('wing_paddle', 'Wing paddle', 'paddle', 750, false),
+  ('canoe_paddle', 'Canoe paddle', 'paddle', 650, false),
+  ('spare_paddle', 'Spare paddle', 'paddle', 1000, false),
+  ('pfd', 'PFD', 'pfd', 700, false),
+  ('pfd_race', 'Low-profile PFD', 'pfd', 450, false),
+  ('spray_skirt', 'Spray skirt', 'spray_skirt', 500, false),
+  ('bilge_pump', 'Bilge pump', 'boat_accessory', 350, false),
+  ('paddle_float', 'Paddle float', 'boat_accessory', 250, false),
+  ('paddle_leash', 'Paddle leash', 'boat_accessory', 100, false),
+  ('boat_sponge', 'Boat sponge', 'boat_accessory', 30, false),
+  ('seat_pad', 'Seat pad', 'boat_accessory', 300, false),
+  ('boat_lights', 'Bow and stern lights', 'boat_accessory', 150, false),
+  ('kayak_cart', 'Kayak cart', 'boat_accessory', 3000, false),
+  ('paracord', 'Paracord, 50 ft', 'rope_hardware', 100, false),
+  ('throw_bag', 'Throw bag', 'rope_hardware', 500, false),
+  ('bow_stern_lines', 'Bow and stern lines', 'rope_hardware', 300, false),
+  ('cam_straps', 'Cam straps, pair', 'rope_hardware', 400, false),
+  ('whistle', 'Whistle', 'safety_signal', 15, false),
+  ('signal_mirror', 'Signal mirror', 'safety_signal', 40, false),
+  ('emergency_blanket', 'Emergency blanket', 'safety_signal', 60, false),
+  ('satellite_messenger', 'Satellite messenger', 'safety_signal', 110, false),
+  ('bear_spray', 'Bear spray', 'safety_signal', 320, false),
+  ('fire_extinguisher', 'Fire extinguisher', 'safety_signal', 1800, false),
+  ('road_triangles', 'Reflective triangles', 'safety_signal', 1500, false),
+  ('safety_vest', 'High-visibility vest', 'safety_signal', 150, false),
+  ('toothbrush', 'Toothbrush and paste', 'toiletries', 60, false),
+  ('toilet_kit', 'Toilet paper and trowel', 'toiletries', 120, false),
+  ('sunscreen', 'Sunscreen', 'toiletries', 90, false),
+  ('insect_repellent', 'Insect repellent', 'toiletries', 90, false),
+  ('lip_balm', 'Lip balm', 'toiletries', 10, false),
+  ('hand_sanitizer', 'Hand sanitizer', 'toiletries', 60, false),
+  ('camp_towel', 'Camp towel', 'toiletries', 100, false),
+  ('toiletry_bag', 'Toiletry bag', 'toiletries', 900, false),
+  ('anti_chafe', 'Anti-chafe balm', 'toiletries', 45, false),
+  ('pocket_knife', 'Pocket knife', 'knife_tool', 90, false),
+  ('multitool', 'Multitool', 'knife_tool', 240, false),
+  ('hatchet', 'Hatchet', 'knife_tool', 700, false),
+  ('mallet', 'Mallet', 'knife_tool', 450, false),
+  ('folding_shovel', 'Folding shovel', 'knife_tool', 1000, false),
+  ('tool_set', 'Basic tool set', 'knife_tool', 2500, false),
+  ('camp_chair', 'Camp chair', 'camp_furniture', 3500, false),
+  ('folding_table', 'Folding table', 'camp_furniture', 6000, false),
+  ('canopy', 'Pop-up canopy', 'camp_furniture', 20000, false),
+  ('outdoor_rug', 'Outdoor rug', 'camp_furniture', 3000, false),
+  ('cooler_hard', 'Hard cooler', 'cooler', 7000, false),
+  ('cooler_soft', 'Soft cooler', 'cooler', 1200, false),
+  ('ice', 'Ice, 10 lb bag', 'cooler', 4500, true),
+  ('jumper_cables', 'Jumper cables', 'vehicle_gear', 2000, false),
+  ('jump_starter', 'Jump starter', 'vehicle_gear', 600, false),
+  ('tire_inflator', 'Tire inflator', 'vehicle_gear', 1100, false),
+  ('tire_gauge', 'Tire gauge', 'vehicle_gear', 60, false),
+  ('tire_plug_kit', 'Tire plug kit', 'vehicle_gear', 300, false),
+  ('jack_lug_wrench', 'Jack and lug wrench', 'vehicle_gear', 5000, false),
+  ('tow_strap', 'Tow strap', 'vehicle_gear', 2200, false),
+  ('work_gloves', 'Work gloves', 'vehicle_gear', 120, false),
+  ('ice_scraper', 'Ice scraper', 'vehicle_gear', 300, false),
+  ('fresh_water_hose', 'Drinking water hose, 25 ft', 'rv_gear', 1500, false),
+  ('pressure_regulator', 'Water pressure regulator', 'rv_gear', 200, false),
+  ('inline_filter', 'Inline water filter', 'rv_gear', 400, false),
+  ('sewer_hose', 'Sewer hose kit', 'rv_gear', 3200, false),
+  ('leveling_blocks', 'Leveling blocks', 'rv_gear', 4000, false),
+  ('wheel_chocks', 'Wheel chocks', 'rv_gear', 1500, false),
+  ('surge_protector', 'Surge protector', 'rv_gear', 1200, false),
+  ('power_adapter', 'Power adapter', 'rv_gear', 400, false),
+  ('rv_extension_cord', 'RV extension cord, 25 ft', 'rv_gear', 4000, false),
+  ('toilet_treatment', 'Holding tank treatment', 'rv_gear', 500, true),
+  ('disposable_gloves', 'Disposable gloves, 1 box', 'rv_gear', 300, true),
+  ('rv_toilet_paper', 'RV toilet paper', 'rv_gear', 500, true),
+  ('bear_canister', 'Bear canister', 'other', 1000, false),
+  ('trekking_poles', 'Trekking poles', 'other', 480, false),
+  ('fire_starter', 'Lighter and fire starter', 'other', 50, false),
+  ('broom', 'Broom and dustpan', 'other', 600, false),
+  ('trash_bags', 'Trash bags', 'other', 200, true),
+  ('id_cash', 'ID, cash and cards', 'other', 60, false)
+) as v (key, name, type_key, weight_g, is_consumable)
+join forge.type ty on ty.key = v.type_key
+on conflict (key) do nothing;
+
+insert into gear.kit_template (key, name, description, group_name, sort_order, is_always_separate) values
+  ('backpacking', 'Backpacking kit', 'Two or three nights on foot, everything on your back.', 'Hiking', 1, false),
+  ('day_hike', 'Day hike kit', 'A day out, with enough to get through a surprise.', 'Hiking', 2, false),
+  ('car_camping', 'Car camping kit', 'A weekend at a campsite, parked next to the tent.', 'Camping', 3, false),
+  ('rv', 'RV kit', 'Hookups, leveling and living outside the RV.', 'Camping', 4, false),
+  ('kayak_float', 'Kayak float kit', 'A relaxed river trip with a night or two on a gravel bar.', 'Paddling', 5, false),
+  ('kayak_race', 'Kayak race kit', 'A long-distance river race, day and night.', 'Paddling', 6, false),
+  ('canoe_trip', 'Canoe trip kit', 'Several days by canoe, portages included.', 'Paddling', 7, false),
+  ('vehicle', 'Vehicle kit', 'Lives in the car, for breakdowns and bad weather.', 'Vehicle', 8, false),
+  ('cook_backpacking', 'Backpacking cook kit', 'One pot, one stove, one spoon.', 'Small kits', 9, false),
+  ('camp_kitchen', 'Camp kitchen', 'Cooking for four at a picnic table.', 'Small kits', 10, false),
+  ('first_aid_backpacking', 'Backpacking first aid kit', 'Light: blisters, cuts and aches.', 'Small kits', 11, true),
+  ('first_aid_paddling', 'Paddling first aid kit', 'Waterproof, for a group on the river.', 'Small kits', 12, true),
+  ('first_aid_race', 'Race first aid kit', 'Tiny and waterproof: what fits in a PFD pocket or deck bag.', 'Small kits', 13, true),
+  ('first_aid_vehicle', 'Vehicle first aid kit', 'Full size, for whatever you come across.', 'Small kits', 14, true),
+  ('repair_backpacking', 'Backpacking repair kit', 'Tent, pad and pack fixes.', 'Small kits', 15, true),
+  ('repair_paddling', 'Paddling repair kit', 'Hull, skirt and rigging fixes.', 'Small kits', 16, true)
+on conflict (key) do nothing;
+
+insert into gear.kit_template_entry (kit_template_id, library_item_id, quantity, is_worn, sort_order)
+select k.id, li.id, v.quantity, v.is_worn, v.sort_order
+from (values
+  ('backpacking', 'tent_2p', 1, false, 1),
+  ('backpacking', 'tent_footprint', 1, false, 2),
+  ('backpacking', 'sleeping_bag_20f', 1, false, 3),
+  ('backpacking', 'pad_inflatable', 1, false, 4),
+  ('backpacking', 'pillow_inflatable', 1, false, 5),
+  ('backpacking', 'backpack_60l', 1, false, 6),
+  ('backpacking', 'food_bag', 1, false, 7),
+  ('backpacking', 'water_filter', 1, false, 8),
+  ('backpacking', 'water_bottle', 2, false, 9),
+  ('backpacking', 'headlamp', 1, false, 10),
+  ('backpacking', 'map_compass', 1, false, 11),
+  ('backpacking', 'power_bank', 1, false, 12),
+  ('backpacking', 'charging_cables', 1, false, 13),
+  ('backpacking', 'rain_jacket', 1, false, 14),
+  ('backpacking', 'fleece', 1, false, 15),
+  ('backpacking', 'base_layer', 1, false, 16),
+  ('backpacking', 'hiking_pants', 1, true, 17),
+  ('backpacking', 'quick_dry_shirt', 1, true, 18),
+  ('backpacking', 'trail_shoes', 1, true, 19),
+  ('backpacking', 'socks', 1, false, 20),
+  ('backpacking', 'warm_hat', 1, false, 21),
+  ('backpacking', 'toothbrush', 1, false, 22),
+  ('backpacking', 'toilet_kit', 1, false, 23),
+  ('backpacking', 'sunscreen', 1, false, 24),
+  ('backpacking', 'insect_repellent', 1, false, 25),
+  ('backpacking', 'whistle', 1, false, 26),
+  ('backpacking', 'pocket_knife', 1, false, 27),
+  ('backpacking', 'trekking_poles', 1, true, 28),
+  ('backpacking', 'meal_freeze_dried', 2, false, 29),
+  ('backpacking', 'trail_snacks', 3, false, 30),
+  ('day_hike', 'day_pack', 1, false, 1),
+  ('day_hike', 'water_bottle', 2, false, 2),
+  ('day_hike', 'rain_jacket', 1, false, 3),
+  ('day_hike', 'fleece', 1, false, 4),
+  ('day_hike', 'headlamp', 1, false, 5),
+  ('day_hike', 'map_compass', 1, false, 6),
+  ('day_hike', 'sunscreen', 1, false, 7),
+  ('day_hike', 'insect_repellent', 1, false, 8),
+  ('day_hike', 'whistle', 1, false, 9),
+  ('day_hike', 'emergency_blanket', 1, false, 10),
+  ('day_hike', 'pocket_knife', 1, false, 11),
+  ('day_hike', 'fire_starter', 1, false, 12),
+  ('day_hike', 'sun_hat', 1, true, 13),
+  ('day_hike', 'trail_shoes', 1, true, 14),
+  ('day_hike', 'trail_snacks', 1, false, 15),
+  ('car_camping', 'tent_4p', 1, false, 1),
+  ('car_camping', 'tent_footprint', 1, false, 2),
+  ('car_camping', 'sleeping_bag_camp', 1, false, 3),
+  ('car_camping', 'air_mattress', 1, false, 4),
+  ('car_camping', 'pillow_bed', 1, false, 5),
+  ('car_camping', 'camp_chair', 2, false, 6),
+  ('car_camping', 'folding_table', 1, false, 7),
+  ('car_camping', 'canopy', 1, false, 8),
+  ('car_camping', 'lantern', 1, false, 9),
+  ('car_camping', 'headlamp', 1, false, 10),
+  ('car_camping', 'hatchet', 1, false, 11),
+  ('car_camping', 'mallet', 1, false, 12),
+  ('car_camping', 'cooler_hard', 1, false, 13),
+  ('car_camping', 'ice', 1, false, 14),
+  ('car_camping', 'water_jug', 1, false, 15),
+  ('car_camping', 'firewood', 1, false, 16),
+  ('car_camping', 'fire_starter', 1, false, 17),
+  ('car_camping', 'rain_jacket', 1, false, 18),
+  ('car_camping', 'change_of_clothes', 1, false, 19),
+  ('car_camping', 'toiletry_bag', 1, false, 20),
+  ('car_camping', 'sunscreen', 1, false, 21),
+  ('car_camping', 'insect_repellent', 1, false, 22),
+  ('car_camping', 'trash_bags', 1, false, 23),
+  ('rv', 'fresh_water_hose', 1, false, 1),
+  ('rv', 'pressure_regulator', 1, false, 2),
+  ('rv', 'inline_filter', 1, false, 3),
+  ('rv', 'sewer_hose', 1, false, 4),
+  ('rv', 'disposable_gloves', 1, false, 5),
+  ('rv', 'leveling_blocks', 1, false, 6),
+  ('rv', 'wheel_chocks', 1, false, 7),
+  ('rv', 'surge_protector', 1, false, 8),
+  ('rv', 'power_adapter', 1, false, 9),
+  ('rv', 'rv_extension_cord', 1, false, 10),
+  ('rv', 'toilet_treatment', 1, false, 11),
+  ('rv', 'rv_toilet_paper', 1, false, 12),
+  ('rv', 'tool_set', 1, false, 13),
+  ('rv', 'flashlight', 1, false, 14),
+  ('rv', 'fire_extinguisher', 1, false, 15),
+  ('rv', 'bedding_set', 1, false, 16),
+  ('rv', 'pillow_bed', 2, false, 17),
+  ('rv', 'camp_chair', 2, false, 18),
+  ('rv', 'outdoor_rug', 1, false, 19),
+  ('rv', 'broom', 1, false, 20),
+  ('rv', 'trash_bags', 1, false, 21),
+  ('rv', 'toiletry_bag', 1, false, 22),
+  ('kayak_float', 'rec_kayak', 1, false, 1),
+  ('kayak_float', 'kayak_paddle', 1, false, 2),
+  ('kayak_float', 'pfd', 1, true, 3),
+  ('kayak_float', 'bilge_pump', 1, false, 4),
+  ('kayak_float', 'dry_bag_10l', 1, false, 5),
+  ('kayak_float', 'dry_bag_20l', 2, false, 6),
+  ('kayak_float', 'phone_pouch', 1, false, 7),
+  ('kayak_float', 'throw_bag', 1, false, 8),
+  ('kayak_float', 'cam_straps', 1, false, 9),
+  ('kayak_float', 'tent_2p', 1, false, 10),
+  ('kayak_float', 'sleeping_bag_40f', 1, false, 11),
+  ('kayak_float', 'pad_inflatable', 1, false, 12),
+  ('kayak_float', 'camp_chair', 1, false, 13),
+  ('kayak_float', 'headlamp', 1, false, 14),
+  ('kayak_float', 'river_map', 1, false, 15),
+  ('kayak_float', 'water_bottle', 2, false, 16),
+  ('kayak_float', 'cooler_soft', 1, false, 17),
+  ('kayak_float', 'ice', 1, false, 18),
+  ('kayak_float', 'sun_hat', 1, true, 19),
+  ('kayak_float', 'sun_shirt', 1, true, 20),
+  ('kayak_float', 'river_shoes', 1, true, 21),
+  ('kayak_float', 'change_of_clothes', 1, false, 22),
+  ('kayak_float', 'rain_jacket', 1, false, 23),
+  ('kayak_float', 'sunscreen', 1, false, 24),
+  ('kayak_float', 'insect_repellent', 1, false, 25),
+  ('kayak_float', 'toilet_kit', 1, false, 26),
+  ('kayak_float', 'whistle', 1, false, 27),
+  ('kayak_float', 'pocket_knife', 1, false, 28),
+  ('kayak_float', 'trash_bags', 1, false, 29),
+  ('kayak_race', 'race_kayak', 1, false, 1),
+  ('kayak_race', 'wing_paddle', 1, false, 2),
+  ('kayak_race', 'spare_paddle', 1, false, 3),
+  ('kayak_race', 'pfd_race', 1, true, 4),
+  ('kayak_race', 'spray_skirt', 1, true, 5),
+  ('kayak_race', 'bilge_pump', 1, false, 6),
+  ('kayak_race', 'boat_lights', 1, false, 7),
+  ('kayak_race', 'deck_bag', 1, false, 8),
+  ('kayak_race', 'seat_pad', 1, false, 9),
+  ('kayak_race', 'hydration_hands_free', 1, false, 10),
+  ('kayak_race', 'headlamp', 1, false, 11),
+  ('kayak_race', 'spare_batteries', 1, false, 12),
+  ('kayak_race', 'gps', 1, false, 13),
+  ('kayak_race', 'river_map', 1, false, 14),
+  ('kayak_race', 'phone_pouch', 1, false, 15),
+  ('kayak_race', 'satellite_messenger', 1, false, 16),
+  ('kayak_race', 'whistle', 1, false, 17),
+  ('kayak_race', 'emergency_blanket', 1, false, 18),
+  ('kayak_race', 'sun_shirt', 1, true, 19),
+  ('kayak_race', 'sun_hat', 1, true, 20),
+  ('kayak_race', 'paddling_gloves', 1, true, 21),
+  ('kayak_race', 'splash_jacket', 1, false, 22),
+  ('kayak_race', 'neck_gaiter', 1, false, 23),
+  ('kayak_race', 'sunscreen', 1, false, 24),
+  ('kayak_race', 'lip_balm', 1, false, 25),
+  ('kayak_race', 'anti_chafe', 1, false, 26),
+  ('kayak_race', 'energy_gel', 12, false, 27),
+  ('kayak_race', 'electrolyte_mix', 8, false, 28),
+  ('kayak_race', 'water_1l', 3, false, 29),
+  ('canoe_trip', 'canoe', 1, false, 1),
+  ('canoe_trip', 'canoe_paddle', 2, false, 2),
+  ('canoe_trip', 'spare_paddle', 1, false, 3),
+  ('canoe_trip', 'pfd', 1, true, 4),
+  ('canoe_trip', 'bow_stern_lines', 1, false, 5),
+  ('canoe_trip', 'throw_bag', 1, false, 6),
+  ('canoe_trip', 'bilge_pump', 1, false, 7),
+  ('canoe_trip', 'dry_pack_65l', 2, false, 8),
+  ('canoe_trip', 'dry_bag_20l', 1, false, 9),
+  ('canoe_trip', 'tent_2p', 1, false, 10),
+  ('canoe_trip', 'tarp', 1, false, 11),
+  ('canoe_trip', 'paracord', 1, false, 12),
+  ('canoe_trip', 'sleeping_bag_20f', 1, false, 13),
+  ('canoe_trip', 'pad_inflatable', 1, false, 14),
+  ('canoe_trip', 'headlamp', 1, false, 15),
+  ('canoe_trip', 'map_compass', 1, false, 16),
+  ('canoe_trip', 'water_filter', 1, false, 17),
+  ('canoe_trip', 'water_bottle', 2, false, 18),
+  ('canoe_trip', 'rain_jacket', 1, false, 19),
+  ('canoe_trip', 'rain_pants', 1, false, 20),
+  ('canoe_trip', 'fleece', 1, false, 21),
+  ('canoe_trip', 'change_of_clothes', 1, false, 22),
+  ('canoe_trip', 'sun_hat', 1, true, 23),
+  ('canoe_trip', 'river_shoes', 1, true, 24),
+  ('canoe_trip', 'camp_sandals', 1, false, 25),
+  ('canoe_trip', 'toothbrush', 1, false, 26),
+  ('canoe_trip', 'toilet_kit', 1, false, 27),
+  ('canoe_trip', 'sunscreen', 1, false, 28),
+  ('canoe_trip', 'insect_repellent', 1, false, 29),
+  ('canoe_trip', 'whistle', 1, false, 30),
+  ('canoe_trip', 'pocket_knife', 1, false, 31),
+  ('canoe_trip', 'meal_freeze_dried', 4, false, 32),
+  ('canoe_trip', 'trail_snacks', 4, false, 33),
+  ('vehicle', 'jumper_cables', 1, false, 1),
+  ('vehicle', 'jump_starter', 1, false, 2),
+  ('vehicle', 'tire_inflator', 1, false, 3),
+  ('vehicle', 'tire_gauge', 1, false, 4),
+  ('vehicle', 'tire_plug_kit', 1, false, 5),
+  ('vehicle', 'jack_lug_wrench', 1, false, 6),
+  ('vehicle', 'tow_strap', 1, false, 7),
+  ('vehicle', 'work_gloves', 1, false, 8),
+  ('vehicle', 'folding_shovel', 1, false, 9),
+  ('vehicle', 'ice_scraper', 1, false, 10),
+  ('vehicle', 'flashlight', 1, false, 11),
+  ('vehicle', 'road_triangles', 1, false, 12),
+  ('vehicle', 'safety_vest', 1, false, 13),
+  ('vehicle', 'fire_extinguisher', 1, false, 14),
+  ('vehicle', 'multitool', 1, false, 15),
+  ('vehicle', 'duct_tape', 1, false, 16),
+  ('vehicle', 'blanket', 1, false, 17),
+  ('vehicle', 'poncho', 1, false, 18),
+  ('vehicle', 'car_charger', 1, false, 19),
+  ('vehicle', 'road_atlas', 1, false, 20),
+  ('vehicle', 'water_1l', 2, false, 21),
+  ('cook_backpacking', 'stove_canister', 1, false, 1),
+  ('cook_backpacking', 'fuel_canister', 1, false, 2),
+  ('cook_backpacking', 'pot_1l', 1, false, 3),
+  ('cook_backpacking', 'mug', 1, false, 4),
+  ('cook_backpacking', 'spork', 1, false, 5),
+  ('cook_backpacking', 'fire_starter', 1, false, 6),
+  ('camp_kitchen', 'stove_two_burner', 1, false, 1),
+  ('camp_kitchen', 'propane_1lb', 2, false, 2),
+  ('camp_kitchen', 'skillet', 1, false, 3),
+  ('camp_kitchen', 'camp_cookset', 1, false, 4),
+  ('camp_kitchen', 'dish_set', 1, false, 5),
+  ('camp_kitchen', 'cutlery_set', 1, false, 6),
+  ('camp_kitchen', 'cooking_utensils', 1, false, 7),
+  ('camp_kitchen', 'cutting_board_knife', 1, false, 8),
+  ('camp_kitchen', 'coffee_maker', 1, false, 9),
+  ('camp_kitchen', 'dish_kit', 1, false, 10),
+  ('first_aid_backpacking', 'first_aid_bag', 1, false, 1),
+  ('first_aid_backpacking', 'bandages', 1, false, 2),
+  ('first_aid_backpacking', 'gauze', 1, false, 3),
+  ('first_aid_backpacking', 'medical_tape', 1, false, 4),
+  ('first_aid_backpacking', 'antiseptic_wipes', 1, false, 5),
+  ('first_aid_backpacking', 'antibiotic_ointment', 1, false, 6),
+  ('first_aid_backpacking', 'blister_care', 1, false, 7),
+  ('first_aid_backpacking', 'pain_reliever', 1, false, 8),
+  ('first_aid_backpacking', 'antihistamine', 1, false, 9),
+  ('first_aid_backpacking', 'anti_diarrheal', 1, false, 10),
+  ('first_aid_backpacking', 'tweezers', 1, false, 11),
+  ('first_aid_paddling', 'first_aid_dry_bag', 1, false, 1),
+  ('first_aid_paddling', 'bandages', 1, false, 2),
+  ('first_aid_paddling', 'gauze', 1, false, 3),
+  ('first_aid_paddling', 'medical_tape', 1, false, 4),
+  ('first_aid_paddling', 'antiseptic_wipes', 1, false, 5),
+  ('first_aid_paddling', 'antibiotic_ointment', 1, false, 6),
+  ('first_aid_paddling', 'pain_reliever', 1, false, 7),
+  ('first_aid_paddling', 'antihistamine', 1, false, 8),
+  ('first_aid_paddling', 'anti_diarrheal', 1, false, 9),
+  ('first_aid_paddling', 'elastic_wrap', 1, false, 10),
+  ('first_aid_paddling', 'triangular_bandage', 1, false, 11),
+  ('first_aid_paddling', 'splint', 1, false, 12),
+  ('first_aid_paddling', 'trauma_shears', 1, false, 13),
+  ('first_aid_paddling', 'tweezers', 1, false, 14),
+  ('first_aid_paddling', 'emergency_blanket', 1, false, 15),
+  ('first_aid_paddling', 'nitrile_gloves', 1, false, 16),
+  ('first_aid_race', 'first_aid_dry_bag', 1, false, 1),
+  ('first_aid_race', 'bandages', 1, false, 2),
+  ('first_aid_race', 'medical_tape', 1, false, 3),
+  ('first_aid_race', 'antiseptic_wipes', 1, false, 4),
+  ('first_aid_race', 'blister_care', 1, false, 5),
+  ('first_aid_race', 'pain_reliever', 1, false, 6),
+  ('first_aid_race', 'antihistamine', 1, false, 7),
+  ('first_aid_race', 'anti_diarrheal', 1, false, 8),
+  ('first_aid_vehicle', 'first_aid_case', 1, false, 1),
+  ('first_aid_vehicle', 'bandages', 2, false, 2),
+  ('first_aid_vehicle', 'gauze', 2, false, 3),
+  ('first_aid_vehicle', 'medical_tape', 1, false, 4),
+  ('first_aid_vehicle', 'antiseptic_wipes', 2, false, 5),
+  ('first_aid_vehicle', 'antibiotic_ointment', 1, false, 6),
+  ('first_aid_vehicle', 'burn_gel', 1, false, 7),
+  ('first_aid_vehicle', 'eye_wash', 1, false, 8),
+  ('first_aid_vehicle', 'pain_reliever', 1, false, 9),
+  ('first_aid_vehicle', 'antihistamine', 1, false, 10),
+  ('first_aid_vehicle', 'elastic_wrap', 2, false, 11),
+  ('first_aid_vehicle', 'triangular_bandage', 1, false, 12),
+  ('first_aid_vehicle', 'splint', 1, false, 13),
+  ('first_aid_vehicle', 'cold_pack', 2, false, 14),
+  ('first_aid_vehicle', 'trauma_dressing', 2, false, 15),
+  ('first_aid_vehicle', 'tourniquet', 1, false, 16),
+  ('first_aid_vehicle', 'trauma_shears', 1, false, 17),
+  ('first_aid_vehicle', 'tweezers', 1, false, 18),
+  ('first_aid_vehicle', 'cpr_mask', 1, false, 19),
+  ('first_aid_vehicle', 'nitrile_gloves', 2, false, 20),
+  ('first_aid_vehicle', 'emergency_blanket', 2, false, 21),
+  ('first_aid_vehicle', 'first_aid_guide', 1, false, 22),
+  ('repair_backpacking', 'duct_tape', 1, false, 1),
+  ('repair_backpacking', 'patch_kit', 1, false, 2),
+  ('repair_backpacking', 'pole_splint', 1, false, 3),
+  ('repair_backpacking', 'needle_thread', 1, false, 4),
+  ('repair_backpacking', 'zip_ties', 1, false, 5),
+  ('repair_paddling', 'duct_tape', 1, false, 1),
+  ('repair_paddling', 'epoxy_putty', 1, false, 2),
+  ('repair_paddling', 'patch_kit', 1, false, 3),
+  ('repair_paddling', 'zip_ties', 1, false, 4),
+  ('repair_paddling', 'multitool', 1, false, 5)
+) as v (kit_key, item_key, quantity, is_worn, sort_order)
+join gear.kit_template k on k.key = v.kit_key
+join gear.library_item li on li.key = v.item_key
+on conflict (kit_template_id, library_item_id) do nothing;
+
+insert into gear.kit_template_member (parent_kit_template_id, child_kit_template_id, copy_name, sort_order)
+select p.id, c.id, v.copy_name, v.sort_order
+from (values
+  ('backpacking', 'first_aid_backpacking', 'Backpacking first aid kit', 1),
+  ('backpacking', 'cook_backpacking', 'Backpacking cook kit', 2),
+  ('backpacking', 'repair_backpacking', 'Backpacking repair kit', 3),
+  ('day_hike', 'first_aid_backpacking', 'Day hike first aid kit', 1),
+  ('car_camping', 'camp_kitchen', 'Car camping kitchen', 1),
+  ('car_camping', 'first_aid_vehicle', 'Car camping first aid kit', 2),
+  ('rv', 'camp_kitchen', 'RV kitchen', 1),
+  ('rv', 'first_aid_vehicle', 'RV first aid kit', 2),
+  ('kayak_float', 'first_aid_paddling', 'Kayak float first aid kit', 1),
+  ('kayak_float', 'cook_backpacking', 'Kayak float cook kit', 2),
+  ('kayak_float', 'repair_paddling', 'Kayak float repair kit', 3),
+  ('kayak_race', 'first_aid_race', 'Kayak race first aid kit', 1),
+  ('kayak_race', 'repair_paddling', 'Kayak race repair kit', 2),
+  ('canoe_trip', 'first_aid_paddling', 'Canoe trip first aid kit', 1),
+  ('canoe_trip', 'cook_backpacking', 'Canoe trip cook kit', 2),
+  ('canoe_trip', 'repair_paddling', 'Canoe trip repair kit', 3),
+  ('vehicle', 'first_aid_vehicle', 'Vehicle first aid kit', 1)
+) as v (parent_key, child_key, copy_name, sort_order)
+join gear.kit_template p on p.key = v.parent_key
+join gear.kit_template c on c.key = v.child_key
+on conflict (parent_kit_template_id, child_kit_template_id) do nothing;
+~~~
+
+- [ ] **Step 2: Where gear came from, what is still needed, copying kits, and the tests**
+
+The typical weight is never copied onto an item: until the person enters a weight, the library's counts (ADR 0004). Needed gear is listed but never ticked and never in a total, so `gear.clear_item_ticks`, the one trigger function in `gear` that is `security definer`, removes its ticks (D126). `gear.create_kits_from_templates` takes a lock on the request id first, so two overlapping calls make one set of kits.
+
+Create `supabase/migrations/20261215000300_create_item_source_and_need.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.9 (spec 2026-12-15, sections 4 and 6): where a piece of gear came from
+-- in the library, and whether the person still needs it.
+--
+-- gear.item_source: this item came from, or stands in for, that library item,
+-- so until the person enters a weight the library item's typical weight counts.
+-- gear.item_need: a row means the person still needs the item; no row means
+-- they have it. Tables and not traits, because gear.save_item rewrites all of
+-- an item's trait values on every save.
+--
+-- Who may do what: whoever can read an item reads its two rows, so a list
+-- shared with someone adds up the same for them; members of the item's
+-- household, set up and not suspended, write them.
+--
+-- The weight rule, here in gear.list_contents and in the app's itemWeight():
+-- the person's own weight, else the library item's typical weight, else none.
+
+create table gear.item_source (
+  item_id int primary key references forge.item (id) on delete cascade,
+  library_item_id int not null references gear.library_item (id) on delete restrict,
+  -- It belongs to one kit (a first aid kit's bandages): no other kit offers it.
+  is_separate boolean not null default false,
+  created_at timestamptz not null default now()
+);
+comment on table gear.item_source is 'The library item an item came from or stands in for; one per item.';
+comment on constraint item_source_item_id_fkey on gear.item_source is
+  'cascade: the source means nothing without its item.';
+comment on constraint item_source_library_item_id_fkey on gear.item_source is
+  'block: a library item is retired, never deleted under the gear that came from it.';
+create index item_source_library_item_id_idx on gear.item_source (library_item_id);
+
+create table gear.item_need (
+  item_id int primary key references forge.item (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+comment on table gear.item_need is 'An item the person still needs. A row means needed; no row means they have it.';
+comment on constraint item_need_item_id_fkey on gear.item_need is
+  'cascade: the need means nothing without its item.';
+
+alter table gear.item_source enable row level security;
+alter table gear.item_need enable row level security;
+
+create policy "people read the source of items they can reach" on gear.item_source
+  for select to authenticated
+  using (forge_private.can_read_item(item_id));
+create policy "members record the source of their household's items" on gear.item_source
+  for insert to authenticated
+  with check (gear.is_caller_set_up() and not gear.is_caller_suspended()
+              and forge_private.is_household_member((select i.household_id from forge.item i where i.id = item_id)));
+
+create policy "people read the needs of items they can reach" on gear.item_need
+  for select to authenticated
+  using (forge_private.can_read_item(item_id));
+create policy "members mark their household's items as needed" on gear.item_need
+  for insert to authenticated
+  with check (gear.is_caller_set_up() and not gear.is_caller_suspended()
+              and forge_private.is_household_member((select i.household_id from forge.item i where i.id = item_id)));
+create policy "members mark their household's items as no longer needed" on gear.item_need
+  for delete to authenticated
+  using (gear.is_caller_set_up() and not gear.is_caller_suspended()
+         and forge_private.is_household_member((select i.household_id from forge.item i where i.id = item_id)));
+
+-- No update on either, and no delete on item_source: it goes with its item.
+grant select on gear.item_source to authenticated;
+grant insert (item_id, library_item_id, is_separate) on gear.item_source to authenticated;
+grant select, delete on gear.item_need to authenticated;
+grant insert (item_id) on gear.item_need to authenticated;
+grant all on gear.item_source, gear.item_need to service_role;
+
+-- A needed item has no ticks: marking it as needed unticks it on every list,
+-- and getting it starts it unticked, even if the API ticked it meanwhile.
+-- security definer because nobody has a delete grant on forge.collection_check.
+-- Trigger only: Postgres refuses a direct call. It acts on the row's own item,
+-- after that row's policy has passed, and it can't refuse a signed-out caller,
+-- because deleting an account deletes items with nobody signed in (01000
+-- names it as the one exception).
+create function gear.clear_item_ticks()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from forge.collection_check k where k.item_id = coalesce(new.item_id, old.item_id);
+  return null;
+end;
+$$;
+revoke execute on function gear.clear_item_ticks() from public, anon, authenticated;
+
+create trigger item_need_clear_ticks
+  after insert or delete on gear.item_need
+  for each row execute function gear.clear_item_ticks();
+
+-- gear.list_contents and gear.list_weight return more columns, so they are
+-- dropped and made again, with the checks, attributes and grants they had.
+drop function gear.list_weight(int);
+drop function gear.list_contents(int);
+
+-- One row per item under a kit or trip, as before, plus is_typical_weight
+-- (the weight is the library item's) and is_needed. A needed item is never
+-- ticked: its checked_at is null, whatever the API did.
+create function gear.list_contents(p_collection_id int)
+returns table (
+  item_id int,
+  item_name text,
+  type_key text,
+  type_name text,
+  via_collection_id int,
+  path text,
+  quantity int,
+  weight_g numeric,
+  line_weight_g numeric,
+  is_worn boolean,
+  is_consumable boolean,
+  checked_at timestamptz,
+  is_typical_weight boolean,
+  is_needed boolean
+)
+language plpgsql
+stable
+security invoker
+set search_path = ''
+as $$
+begin
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  if not gear.is_caller_set_up() then
+    raise exception 'finish setting up Gear first (during the beta it needs an invite)' using errcode = '42501';
+  end if;
+  return query
+    select cc.item_id,
+           cc.item_name,
+           ty.key,
+           ty.name,
+           cc.via_collection_id,
+           cc.path,
+           ic.quantity,
+           coalesce(w.value_num, li.weight_g),
+           coalesce(w.value_num, li.weight_g) * ic.quantity,
+           coalesce(worn.value_bool, false),
+           coalesce(cons.value_bool, false),
+           case when n.item_id is null then cc.checked_at end,
+           w.value_num is null and li.weight_g is not null,
+           n.item_id is not null
+    from forge.collection_contents(p_collection_id) cc
+    join forge.item_collection ic
+      on ic.item_id = cc.item_id and ic.collection_id = cc.via_collection_id
+    left join forge.item_type it on it.item_id = cc.item_id and it.is_primary
+    left join forge.type ty on ty.id = it.type_id
+    left join forge.item_trait w
+      on w.item_id = cc.item_id and w.trait_id = (select t.id from forge.trait t where t.key = 'weight')
+    left join forge.item_trait cons
+      on cons.item_id = cc.item_id and cons.trait_id = (select t.id from forge.trait t where t.key = 'consumable')
+    left join forge.item_collection_trait worn
+      on worn.item_id = ic.item_id and worn.collection_id = ic.collection_id
+     and worn.trait_id = (select t.id from forge.trait t where t.key = 'worn')
+    left join gear.item_source s on s.item_id = cc.item_id
+    left join gear.library_item li on li.id = s.library_item_id
+    left join gear.item_need n on n.item_id = cc.item_id;
+end;
+$$;
+revoke execute on function gear.list_contents(int) from public, anon;
+grant execute on function gear.list_contents(int) to authenticated;
+
+-- One row of totals, from gear.list_contents, as before. Every figure is over
+-- the gear the person has; needed_count and needed_g are over what they still
+-- need, and typical_count is how many of the weights counted are typical.
+create function gear.list_weight(p_collection_id int)
+returns table (
+  total_g numeric,
+  base_g numeric,
+  worn_g numeric,
+  consumable_g numeric,
+  item_count int,
+  checked_count int,
+  unweighed_count int,
+  typical_count int,
+  needed_count int,
+  needed_g numeric
+)
+language plpgsql
+stable
+security invoker
+set search_path = ''
+as $$
+begin
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  if not gear.is_caller_set_up() then
+    raise exception 'finish setting up Gear first (during the beta it needs an invite)' using errcode = '42501';
+  end if;
+  return query
+    select coalesce(sum(c.line_weight_g) filter (where not c.is_needed), 0),
+           coalesce(sum(c.line_weight_g) filter (where not c.is_needed and not c.is_worn and not c.is_consumable), 0),
+           coalesce(sum(c.line_weight_g) filter (where not c.is_needed and c.is_worn), 0),
+           coalesce(sum(c.line_weight_g) filter (where not c.is_needed and c.is_consumable and not c.is_worn), 0),
+           (count(*) filter (where not c.is_needed))::int,
+           count(c.checked_at)::int,
+           (count(*) filter (where not c.is_needed and c.weight_g is null))::int,
+           (count(*) filter (where not c.is_needed and c.is_typical_weight))::int,
+           (count(*) filter (where c.is_needed))::int,
+           coalesce(sum(c.line_weight_g) filter (where c.is_needed), 0)
+    from gear.list_contents(p_collection_id) c
+    having exists (select 1 from forge.collection k where k.id = p_collection_id);
+end;
+$$;
+revoke execute on function gear.list_weight(int) from public, anon;
+grant execute on function gear.list_weight(int) to authenticated;
+
+-- What is due, as before, without gear the person doesn't have yet. The same
+-- columns, so create or replace keeps the view's grants.
+create or replace view gear.care_due with (security_invoker = true) as
+select
+  t.id as care_task_id,
+  i.id as item_id,
+  i.name as item_name,
+  i.is_active as item_is_active,
+  t.title,
+  t.interval_days,
+  t.type_id,
+  last_done.occurred_on as last_done_on,
+  case when t.interval_days is null then null
+       else coalesce(last_done.occurred_on, bought.value_date, t.starts_on) + t.interval_days
+  end as next_due_on
+from gear.care_task t
+join forge.item i
+  on (i.id = t.item_id
+      or (t.type_id is not null and i.household_id = t.household_id
+          and exists (select 1 from forge.item_type it where it.item_id = i.id and it.is_primary and it.type_id = t.type_id)))
+left join lateral (
+  select max(e.occurred_on) as occurred_on from gear.item_event e where e.care_task_id = t.id and e.item_id = i.id
+) last_done on true
+left join lateral (
+  select v.value_date from forge.item_trait v join forge.trait tr on tr.id = v.trait_id
+  where v.item_id = i.id and tr.key = 'purchase_date'
+) bought on true
+where not exists (select 1 from gear.item_need n where n.item_id = i.id);
+~~~
+
+Create `supabase/migrations/20261215000400_create_kits_from_templates.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.9 (spec 2026-12-15, sections 5 and 8): copying kit templates into a
+-- person's own kits, and saving a new item with its library item.
+
+-- One finished call of gear.create_kits_from_templates, so a retry after a
+-- lost answer returns its kits instead of making them again.
+create table gear.kit_request (
+  request_id uuid primary key,
+  profile_id uuid not null default auth.uid() references public.profile (id) on delete cascade,
+  result jsonb not null,
+  created_at timestamptz not null default now()
+);
+comment on table gear.kit_request is 'A finished copy of kit templates: which kits one request made.';
+comment on constraint kit_request_profile_id_fkey on gear.kit_request is
+  'cascade: the record means nothing without the person who asked.';
+create index kit_request_profile_id_idx on gear.kit_request (profile_id);
+
+alter table gear.kit_request enable row level security;
+create policy "people read their own kit requests" on gear.kit_request
+  for select to authenticated
+  using (profile_id = auth.uid());
+create policy "people record their own kit requests" on gear.kit_request
+  for insert to authenticated
+  with check (profile_id = auth.uid() and gear.is_caller_set_up() and not gear.is_caller_suspended());
+grant select on gear.kit_request to authenticated;
+grant insert (request_id, result) on gear.kit_request to authenticated;
+grant all on gear.kit_request to service_role;
+
+-- Makes a person's kits from what they chose on the Ready-made kits pages:
+-- all of it, or nothing. security invoker: ForgeDB's row level security and
+-- triggers apply to every row. A template is only a starting point, so the
+-- kits aren't compared with one.
+--
+-- p_items: one object per piece of gear, each with a ref the caller makes up
+-- and library_item, an active library item's key.
+--   New gear: name, brand and weight_g (grams) are optional; is_needed and
+--   is_separate are false unless given.
+--   Gear the person has: item_id, active and in their own default household
+--   (being able to read it isn't enough). It gets the library item as its
+--   source unless it has one. is_needed false means they have it now; true
+--   changes nothing, so a kit never turns gear they have into a need.
+-- p_kits: one object per kit: ref, name, entries (item_ref, quantity, is_worn)
+-- and children (refs of kits in this same call; one level deep).
+--
+-- Calls with one p_request_id run one at a time (the lock is held to the end
+-- of the transaction), and a finished one is never done again: it returns the
+-- same kits with was_already_done true. Anything wrong is 22023.
+create function gear.create_kits_from_templates(p_request_id uuid, p_items jsonb, p_kits jsonb)
+returns table (kit_ref text, collection_id int, was_already_done boolean)
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_household_id int;
+  v_kit_type_id int;
+  v_result jsonb;
+  v_items jsonb := '{}';
+  v_kits jsonb := '{}';
+  v_children jsonb := '{}';
+  v_row jsonb;
+  v_part jsonb;
+  v_ref text;
+  v_name text;
+  v_brand text;
+  v_library record;
+  v_item_id int;
+  v_list_id int;
+  v_child text;
+begin
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  if not gear.is_caller_set_up() then
+    raise exception 'finish setting up Gear first (during the beta it needs an invite)' using errcode = '42501';
+  end if;
+  if p_request_id is null then
+    raise exception 'a request id is needed' using errcode = '22023';
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('gear.kit_request ' || p_request_id::text, 0));
+  select r.result into v_result from gear.kit_request r where r.request_id = p_request_id;
+  if found then
+    return query select x ->> 'ref', (x ->> 'id')::int, true from pg_catalog.jsonb_array_elements(v_result) x;
+    return;
+  end if;
+
+  if p_items is null or pg_catalog.jsonb_typeof(p_items) <> 'array' or p_kits is null or pg_catalog.jsonb_typeof(p_kits) <> 'array' then
+    raise exception 'the gear and the kits must be lists' using errcode = '22023';
+  end if;
+  if pg_catalog.jsonb_array_length(p_kits) not between 1 and 50 or pg_catalog.jsonb_array_length(p_items) > 1000 then
+    raise exception 'choose 1 to 50 kits, with up to 1000 pieces of gear' using errcode = '22023';
+  end if;
+  v_household_id := forge_private.get_default_household_id();
+  select t.id into v_kit_type_id from forge.collection_type t where t.key = 'kit';
+
+  for v_row in select x from pg_catalog.jsonb_array_elements(p_items) x loop
+    v_ref := v_row ->> 'ref';
+    if pg_catalog.jsonb_typeof(v_row) <> 'object' or coalesce(pg_catalog.btrim(v_ref), '') = '' or v_items ? v_ref then
+      raise exception 'each piece of gear needs its own ref' using errcode = '22023';
+    end if;
+    if coalesce(pg_catalog.jsonb_typeof(v_row -> 'is_needed'), 'boolean') <> 'boolean'
+       or coalesce(pg_catalog.jsonb_typeof(v_row -> 'is_separate'), 'boolean') <> 'boolean' then
+      raise exception 'is_needed and is_separate are true or false' using errcode = '22023';
+    end if;
+    select li.id, li.name, li.type_id, li.is_consumable into v_library
+    from gear.library_item li where li.key = v_row ->> 'library_item' and li.is_active;
+    if not found then
+      raise exception 'the library has no active item %', coalesce(v_row ->> 'library_item', '(none)') using errcode = '22023';
+    end if;
+
+    if coalesce(pg_catalog.jsonb_typeof(v_row -> 'item_id'), 'null') <> 'null' then
+      v_item_id := null;
+      if pg_catalog.jsonb_typeof(v_row -> 'item_id') = 'number' then
+        select i.id into v_item_id from forge.item i
+        where i.id::numeric = (v_row ->> 'item_id')::numeric and i.household_id = v_household_id and i.is_active;
+      end if;
+      if v_item_id is null then
+        raise exception 'some of your gear changed while you were choosing (item %)', v_row ->> 'item_id' using errcode = '22023';
+      end if;
+      insert into gear.item_source (item_id, library_item_id) values (v_item_id, v_library.id)
+      on conflict (item_id) do nothing;
+      if not coalesce((v_row ->> 'is_needed')::boolean, false) then
+        delete from gear.item_need n where n.item_id = v_item_id;
+      end if;
+    else
+      v_name := v_library.name;
+      if coalesce(pg_catalog.jsonb_typeof(v_row -> 'name'), 'null') <> 'null' then
+        v_name := pg_catalog.btrim(v_row ->> 'name');
+        if pg_catalog.jsonb_typeof(v_row -> 'name') <> 'string' or v_name = '' then
+          raise exception 'a piece of gear can''t have a blank name' using errcode = '22023';
+        end if;
+      end if;
+      if coalesce(pg_catalog.jsonb_typeof(v_row -> 'brand'), 'null') not in ('null', 'string') then
+        raise exception 'a brand must be text' using errcode = '22023';
+      end if;
+      v_brand := nullif(pg_catalog.btrim(v_row ->> 'brand'), '');
+      if coalesce(pg_catalog.jsonb_typeof(v_row -> 'weight_g'), 'null') not in ('null', 'number')
+         or (v_row ->> 'weight_g')::numeric not between 0 and 1000000 then
+        raise exception 'a weight must be a number of grams from 0 to 1000000' using errcode = '22023';
+      end if;
+
+      insert into forge.item (household_id, name) values (v_household_id, v_name) returning id into v_item_id;
+      insert into forge.item_type (item_id, type_id, is_primary) values (v_item_id, v_library.type_id, true);
+      insert into forge.item_trait (item_id, trait_id, value_bool)
+      select v_item_id, t.id, true from forge.trait t where t.key = 'consumable' and v_library.is_consumable;
+      insert into forge.item_trait (item_id, trait_id, value_text)
+      select v_item_id, t.id, v_brand from forge.trait t where t.key = 'brand' and v_brand is not null;
+      insert into forge.item_trait (item_id, trait_id, value_num)
+      select v_item_id, t.id, (v_row ->> 'weight_g')::numeric from forge.trait t
+      where t.key = 'weight' and (v_row ->> 'weight_g') is not null;
+      insert into gear.item_source (item_id, library_item_id, is_separate)
+      values (v_item_id, v_library.id, coalesce((v_row ->> 'is_separate')::boolean, false));
+      if coalesce((v_row ->> 'is_needed')::boolean, false) then
+        insert into gear.item_need (item_id) values (v_item_id);
+      end if;
+    end if;
+    v_items := v_items || pg_catalog.jsonb_build_object(v_ref, v_item_id);
+  end loop;
+
+  -- The kits, then what is in them, so a kit can come before its small kits.
+  v_result := '[]';
+  for v_row in select x from pg_catalog.jsonb_array_elements(p_kits) x loop
+    v_ref := v_row ->> 'ref';
+    if pg_catalog.jsonb_typeof(v_row) <> 'object' or coalesce(pg_catalog.btrim(v_ref), '') = '' or v_kits ? v_ref then
+      raise exception 'each kit needs its own ref' using errcode = '22023';
+    end if;
+    v_name := pg_catalog.btrim(v_row ->> 'name');
+    if coalesce(pg_catalog.jsonb_typeof(v_row -> 'name'), 'null') <> 'string' or v_name = '' then
+      raise exception 'a kit can''t have a blank name' using errcode = '22023';
+    end if;
+    if coalesce(pg_catalog.jsonb_typeof(v_row -> 'entries'), 'array') <> 'array'
+       or coalesce(pg_catalog.jsonb_typeof(v_row -> 'children'), 'array') <> 'array' then
+      raise exception 'what a kit holds must be lists' using errcode = '22023';
+    end if;
+    insert into forge.collection (household_id, collection_type_id, name)
+    values (v_household_id, v_kit_type_id, v_name) returning id into v_list_id;
+    v_kits := v_kits || pg_catalog.jsonb_build_object(v_ref, v_list_id);
+    v_result := v_result || pg_catalog.jsonb_build_object('ref', v_ref, 'id', v_list_id);
+    for v_child in select x from pg_catalog.jsonb_array_elements_text(coalesce(v_row -> 'children', '[]')) x loop
+      if v_child is null or v_children ? v_child then
+        raise exception 'a small kit goes into one kit, once' using errcode = '22023';
+      end if;
+      v_children := v_children || pg_catalog.jsonb_build_object(v_child, v_ref);
+    end loop;
+  end loop;
+
+  for v_row in select x from pg_catalog.jsonb_array_elements(p_kits) x loop
+    v_ref := v_row ->> 'ref';
+    v_list_id := (v_kits ->> v_ref)::int;
+    for v_part in select x from pg_catalog.jsonb_array_elements(coalesce(v_row -> 'entries', '[]')) x loop
+      v_item_id := (v_items ->> (v_part ->> 'item_ref'))::int;
+      if v_item_id is null then
+        raise exception 'a kit names gear that is not in the request' using errcode = '22023';
+      end if;
+      if coalesce(pg_catalog.jsonb_typeof(v_part -> 'quantity'), 'null') <> 'number'
+         or (v_part ->> 'quantity')::numeric not between 1 and 100000
+         or (v_part ->> 'quantity')::numeric <> pg_catalog.trunc((v_part ->> 'quantity')::numeric) then
+        raise exception 'a quantity must be a whole number of at least 1' using errcode = '22023';
+      end if;
+      if coalesce(pg_catalog.jsonb_typeof(v_part -> 'is_worn'), 'boolean') <> 'boolean' then
+        raise exception 'is_worn is true or false' using errcode = '22023';
+      end if;
+      if exists (select 1 from forge.item_collection ic where ic.item_id = v_item_id and ic.collection_id = v_list_id) then
+        raise exception 'the same piece of gear is in one kit twice' using errcode = '22023';
+      end if;
+      insert into forge.item_collection (item_id, collection_id, quantity)
+      values (v_item_id, v_list_id, (v_part ->> 'quantity')::numeric::int);
+      insert into forge.item_collection_trait (item_id, collection_id, trait_id, value_bool)
+      select v_item_id, v_list_id, t.id, true from forge.trait t
+      where t.key = 'worn' and coalesce((v_part ->> 'is_worn')::boolean, false);
+    end loop;
+    if pg_catalog.jsonb_array_length(coalesce(v_row -> 'children', '[]')) > 0 then
+      if v_children ? v_ref then
+        raise exception 'a small kit can''t hold another kit' using errcode = '22023';
+      end if;
+      for v_child in select x from pg_catalog.jsonb_array_elements_text(v_row -> 'children') x loop
+        if not v_kits ? v_child then
+          raise exception 'a kit names a small kit that is not in the request' using errcode = '22023';
+        end if;
+        insert into forge.collection_member (parent_collection_id, child_collection_id)
+        values (v_list_id, (v_kits ->> v_child)::int);
+      end loop;
+    end if;
+  end loop;
+
+  insert into gear.kit_request (request_id, result) values (p_request_id, v_result);
+  return query select x ->> 'ref', (x ->> 'id')::int, false from pg_catalog.jsonb_array_elements(v_result) x;
+end;
+$$;
+revoke execute on function gear.create_kits_from_templates(uuid, jsonb, jsonb) from public, anon;
+grant execute on function gear.create_kits_from_templates(uuid, jsonb, jsonb) to authenticated;
+
+-- gear.save_item_with_location takes one more argument, the library item a
+-- new item comes from, so it is dropped and made again with the checks and
+-- grants it had. An item keeps the source it has: the argument is refused
+-- (22023) with p_item_id, and so is an unknown or retired key.
+drop function gear.save_item_with_location(text, text, jsonb, int, int);
+create function gear.save_item_with_location(p_name text, p_type_key text, p_values jsonb, p_location_id int,
+                                             p_item_id int default null, p_library_item text default null)
+returns int
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_item_id int;
+  v_type_id int;
+  v_library_item_id int;
+begin
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  if not gear.is_caller_set_up() then
+    raise exception 'finish setting up Gear first (during the beta it needs an invite)' using errcode = '42501';
+  end if;
+  select t.id into v_type_id from forge.collection_type t where t.key = 'location';
+  if p_location_id is not null and not exists (
+       select 1 from forge.collection c where c.id = p_location_id and c.collection_type_id = v_type_id) then
+    raise exception 'there is no location %', p_location_id using errcode = '22023';
+  end if;
+  if p_library_item is not null then
+    if p_item_id is not null then
+      raise exception 'only a new item takes a library item' using errcode = '22023';
+    end if;
+    select li.id into v_library_item_id from gear.library_item li where li.key = p_library_item and li.is_active;
+    if v_library_item_id is null then
+      raise exception 'the library has no active item %', p_library_item using errcode = '22023';
+    end if;
+  end if;
+  -- Saving an existing item updates its row first, which locks it until
+  -- commit, so two saves of one item can't both leave a location behind.
+  v_item_id := gear.save_item(p_name, p_type_key, p_values, p_item_id);
+  delete from forge.item_collection ic
+  using forge.collection c
+  where ic.item_id = v_item_id and c.id = ic.collection_id and c.collection_type_id = v_type_id;
+  if p_location_id is not null then
+    insert into forge.item_collection (item_id, collection_id) values (v_item_id, p_location_id);
+  end if;
+  if v_library_item_id is not null then
+    insert into gear.item_source (item_id, library_item_id) values (v_item_id, v_library_item_id);
+  end if;
+  return v_item_id;
+end;
+$$;
+revoke execute on function gear.save_item_with_location(text, text, jsonb, int, int, text) from public, anon;
+grant execute on function gear.save_item_with_location(text, text, jsonb, int, int, text) to authenticated;
+~~~
+
+Create `supabase/tests/01000_gear_conventions.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- GearForge's own rules, checked from the catalog like ForgeDB's 00100, so
+-- they hold for every gear table and function later migrations add. Each
+-- test lists the offenders, so a failure names exactly what to fix.
+-- v1.1 (spec 2026-11-21, section 4): test 9 names the only gear functions
+-- that may be security definer (the admin functions and redeem_invite), and
+-- tests 16 to 19 hold those to their rules: the check comes first, before
+-- anything else runs (no default in a declare section, no block before it),
+-- and only authenticated may call them.
+-- v1.9 (spec 2026-12-15, section 4): one trigger function may be security
+-- definer too, gear.clear_item_ticks. It runs when an item goes, with nobody
+-- signed in when an account is deleted, so it can't refuse a signed-out
+-- caller and nobody may call it: tests 17 and 19 leave it out, and test 20
+-- holds it to its own rule instead.
+begin;
+select plan(20);
+
+create temporary view gear_table as
+  select c.oid, c.relname, c.relrowsecurity
+  from pg_catalog.pg_class c
+  where c.relnamespace = 'gear'::regnamespace and c.relkind in ('r', 'p');
+
+create temporary view gear_function as
+  select p.oid, p.proname, p.proconfig, p.prosecdef, p.proacl, p.prosrc, l.lanname
+  from pg_catalog.pg_proc p
+  join pg_catalog.pg_language l on l.oid = p.prolang
+  where p.pronamespace = 'gear'::regnamespace;
+
+-- The only gear functions that may run as their owner (spec section 4).
+create temporary table definer_allowed (proname text primary key);
+insert into definer_allowed values
+  ('admin_add_type'), ('admin_create_invite'), ('admin_list_invites'), ('admin_list_types'),
+  ('admin_rename_type'), ('admin_report'), ('admin_revoke_invite'), ('admin_set_admin'),
+  ('admin_set_suspended'), ('admin_users'), ('redeem_invite');
+-- The only one of them that is a trigger function (v1.9).
+create temporary table definer_trigger (proname text primary key);
+insert into definer_trigger values ('clear_item_ticks');
+
+-- Nothing in public (ADR 0003): ForgeDB's profile table and its sign-up
+-- trigger function are the only objects there that any migration made.
+select is(
+  (select array_agg(c.relname::text order by c.relname collate "C") from pg_catalog.pg_class c
+   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm', 'f', 'S')
+     and c.relname <> 'profile'),
+  null, 'public holds no table, view or sequence except ForgeDB''s profile');
+
+select is(
+  (select array_agg(p.proname::text order by p.proname collate "C") from pg_catalog.pg_proc p
+   where p.pronamespace = 'public'::regnamespace and p.proname <> 'create_profile_for_auth_user'
+     and not exists (select 1 from pg_catalog.pg_depend d
+                     where d.classid = 'pg_catalog.pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')),
+  null, 'public holds no function except ForgeDB''s sign-up trigger function (extensions aside)');
+
+select is(
+  (select array_agg(t.typname::text order by t.typname collate "C") from pg_catalog.pg_type t
+   where t.typnamespace = 'public'::regnamespace and t.typtype in ('e', 'd', 'c')
+     and t.typrelid = 0),
+  null, 'public holds no enum, domain or composite type');
+
+select is(
+  (select array_agg(relname::text order by relname collate "C") from gear_table where not relrowsecurity),
+  null, 'every gear table has row level security enabled');
+
+select is(
+  (select array_agg(relname::text order by relname collate "C") from gear_table
+   where has_table_privilege('anon', oid, 'select, insert, update, delete, truncate, references, trigger')),
+  null, 'anon has no privilege on any gear table');
+
+select ok(not has_schema_privilege('anon', 'gear', 'usage'), 'anon has no usage on gear');
+
+select is(
+  (select array_agg(proname::text order by proname collate "C") from gear_function
+   where proconfig is null or not ('search_path=""' = any (proconfig))),
+  null, 'every gear function sets search_path to an empty string');
+
+select is(
+  (select array_agg(proname::text order by proname collate "C") from gear_function
+   where has_function_privilege('anon', oid, 'execute')),
+  null, 'anon can execute no gear function');
+
+select is(
+  (select array_agg(proname::text order by proname collate "C") from gear_function
+   where prosecdef and proname not in (select d.proname from definer_allowed d union all select t.proname from definer_trigger t)),
+  null, 'no gear function is security definer except the admin functions, redeem_invite and the one trigger function');
+
+select is(
+  (select array_agg(t.relname || '.' || c.conname order by t.relname collate "C", c.conname collate "C")
+   from pg_catalog.pg_constraint c join gear_table t on t.oid = c.conrelid
+   where c.contype = 'f' and obj_description(c.oid, 'pg_constraint') is null),
+  null, 'every gear foreign key has a comment saying why it cascades, blocks or unlinks');
+
+select is(
+  (select array_agg(t.relname || '.' || c.conname order by t.relname collate "C", c.conname collate "C")
+   from pg_catalog.pg_constraint c join gear_table t on t.oid = c.conrelid
+   where c.contype = 'f'
+     and not exists (select 1 from pg_catalog.pg_index i
+                     where i.indrelid = c.conrelid and i.indkey[0] = c.conkey[1])),
+  null, 'every gear foreign key column leads some index');
+
+select is(
+  (select array_agg(t.relname::text order by t.relname collate "C") from gear_table t
+   where not exists (
+     select 1 from pg_catalog.pg_attribute a
+     join pg_catalog.pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum
+     where a.attrelid = t.oid and not a.attisdropped and a.attnotnull and a.attname = 'created_at'
+       and a.atttypid = 'timestamptz'::regtype and pg_get_expr(d.adbin, d.adrelid) = 'now()')
+     or (exists (select 1 from pg_catalog.pg_attribute a
+                 where a.attrelid = t.oid and a.attname = 'updated_at' and not a.attisdropped)
+         and not exists (select 1 from pg_catalog.pg_trigger g
+                         where g.tgrelid = t.oid and g.tgname = t.relname || '_touch_updated_at'))),
+  null, 'every gear table has created_at, and a touch trigger when it has updated_at');
+
+select is(
+  (select array_agg(t.relname || '.' || a.attname order by t.relname collate "C", a.attname collate "C")
+   from gear_table t join pg_catalog.pg_attribute a on a.attrelid = t.oid
+   where not a.attisdropped and a.attnum > 0 and a.attname in ('created_at', 'updated_at')
+     and (has_column_privilege('authenticated', t.oid, a.attnum, 'insert')
+          or has_column_privilege('authenticated', t.oid, a.attnum, 'update'))),
+  null, 'authenticated can neither insert nor update a gear creation or update time');
+
+select is(
+  (select array_agg(t.relname || '.' || a.attname order by t.relname collate "C", a.attname collate "C")
+   from gear_table t join pg_catalog.pg_attribute a on a.attrelid = t.oid
+   where t.relname ~ 's$'
+      or (a.atttypid = 'boolean'::regtype and not a.attisdropped and a.attnum > 0 and a.attname !~ '^(is|has)_')),
+  null, 'no gear table name is plural, and every boolean column starts with is_ or has_');
+
+-- Nothing in public, policies too: the only ones are ForgeDB's three on profile.
+select is(
+  (select array_agg(tablename || ': ' || policyname order by tablename collate "C", policyname collate "C")
+   from pg_catalog.pg_policies where schemaname = 'public'),
+  array['profile: people read the profiles they are connected to', 'profile: users read their own profile',
+        'profile: users update their own profile'],
+  'public has no policy except ForgeDB''s three on profile');
+
+-- v1.1: the rules for the security definer functions. The declare section
+-- may hold only plain declarations (a name and a type: no default and no
+-- block), so nothing can run before the checks.
+select is(
+  (select array_agg(proname::text order by proname collate "C") from gear_function
+   where prosecdef and proname like 'admin\_%'
+     and (lanname <> 'plpgsql'
+          or pg_catalog.regexp_replace(prosrc, '\s+', ' ', 'g') !~
+             '^ ?(declare( [a-z_][a-z0-9_]* [a-z0-9_.\[\]]+;)+ )?begin if not forge_private\.is_app_admin\(\) then raise exception ''[^'']*'' using errcode = ''42501''; end if; if gear\.is_caller_suspended\(\) then raise exception ''[^'']*'' using errcode = ''42501''; end if;')),
+  null, 'every security definer admin function starts with the admin check, then the suspended check, before anything else runs');
+
+select is(
+  (select array_agg(proname::text order by proname collate "C") from gear_function
+   where prosecdef and proname not like 'admin\_%' and proname not in (select t.proname from definer_trigger t)
+     and (lanname <> 'plpgsql'
+          or pg_catalog.regexp_replace(prosrc, '\s+', ' ', 'g') !~
+             '^ ?(declare( [a-z_][a-z0-9_]* [a-z0-9_.\[\]]+;)+ )?begin if auth\.uid\(\) is null then raise exception ''[^'']*'' using errcode = ''42501''; end if;')),
+  null, 'every other security definer gear function starts by refusing a caller who isn''t signed in');
+
+select is(
+  (select array_agg(proname::text order by proname collate "C") from gear_function
+   where proacl is null
+      or exists (select 1 from pg_catalog.aclexplode(proacl) a where a.grantee = 0 and a.privilege_type = 'EXECUTE')),
+  null, 'no gear function can be executed by PUBLIC (execute is revoked, then granted by name)');
+
+select is(
+  (select array_agg(proname::text order by proname collate "C") from gear_function
+   where prosecdef and proname not in (select t.proname from definer_trigger t)
+     and not has_function_privilege('authenticated', oid, 'execute')),
+  null, 'authenticated can execute every security definer gear function (anon can''t: test 8)');
+
+select is(
+  (select string_agg(p.proname || ' returns ' || pg_catalog.format_type(p.prorettype, null)
+                     || case when has_function_privilege('authenticated', p.oid, 'execute') then ', callable' else ', not callable' end, '; ')
+   from pg_catalog.pg_proc p
+   where p.pronamespace = 'gear'::regnamespace and p.prosecdef and p.proname in (select t.proname from definer_trigger t)),
+  'clear_item_ticks returns trigger, not callable',
+  'the one security definer trigger function is only a trigger, and no API role can call it');
+
+select * from finish();
+rollback;
+~~~
+
+Create `supabase/tests/02500_library.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.9 (spec 2026-12-15, sections 4 and 12): the gear library and the kit
+-- templates: what they hold, who reads them, and how they are corrected.
+-- The counts and checksums come from the content file the spec approved, not
+-- from the migration. A later migration that corrects the library changes
+-- them here in the same step.
+begin;
+select plan(34);
+
+-- What the migrations loaded, one line per row.
+create temporary view library_line as
+  select 'types' as part, ty.key || '|' || ty.name as line from forge.type ty
+  where ty.key in ('hammock', 'camp_furniture', 'cooler', 'lantern', 'rope_hardware', 'safety_signal', 'boat_accessory', 'vehicle_gear', 'rv_gear')
+  union all
+  select 'items', concat_ws('|', li.key, li.name, ty.key, li.weight_g, li.is_consumable::text)
+  from gear.library_item li join forge.type ty on ty.id = li.type_id
+  union all
+  select 'kits', concat_ws('|', k.key, k.name, k.description, k.group_name, k.sort_order, k.is_always_separate::text)
+  from gear.kit_template k
+  union all
+  select 'entries', concat_ws('|', k.key, li.key, e.quantity, e.is_worn::text, e.sort_order)
+  from gear.kit_template_entry e
+  join gear.kit_template k on k.id = e.kit_template_id
+  join gear.library_item li on li.id = e.library_item_id
+  union all
+  select 'members', concat_ws('|', p.key, c.key, m.copy_name, m.sort_order)
+  from gear.kit_template_member m
+  join gear.kit_template p on p.id = m.parent_kit_template_id
+  join gear.kit_template c on c.id = m.child_kit_template_id;
+
+select results_eq(
+  $$select part, count(*)::int from library_line group by part order by part collate "C"$$,
+  $$values ('entries', 285), ('items', 199), ('kits', 16), ('members', 17), ('types', 9)$$,
+  'the library holds what the content file holds: the counts');
+select is((select md5(string_agg(line, E'\n' order by line collate "C")) from library_line where part = 'types'),
+  'a7b3ba4c333e1ae3bcb485194f4cd310', 'every new gear type, key and name');
+select is((select md5(string_agg(line, E'\n' order by line collate "C")) from library_line where part = 'items'),
+  'ef35e4e2cccb790e521e2b37a8c775fd', 'every library item: key, name, type, weight and consumable');
+select is((select md5(string_agg(line, E'\n' order by line collate "C")) from library_line where part = 'kits'),
+  '244886a4a518b0443b27821891295acb', 'every kit template: name, description, group, order and whether it is always separate');
+select is((select md5(string_agg(line, E'\n' order by line collate "C")) from library_line where part = 'entries'),
+  '6bf18877e6f7657ab34e7f12ce2374cb', 'every entry: kit, item, quantity, worn and order');
+select is((select md5(string_agg(line, E'\n' order by line collate "C")) from library_line where part = 'members'),
+  '3442a7c2011cc370b64cd0182d797c46', 'every small kit inside a kit, with the name its copy gets');
+select is((select count(*) from gear.library_item where not is_active), 0::bigint, 'every library item starts active');
+
+-- The new types offer what an admin's new type offers, in the same order.
+select is(
+  (select string_agg(distinct x.traits, ' / ') from (
+     select string_agg(tr.key || ':' || tt.sort_order || ':' || tt.is_required, ',' order by tt.sort_order, tr.key collate "C") as traits
+     from forge.type ty join forge.type_trait tt on tt.type_id = ty.id join forge.trait tr on tr.id = tt.trait_id
+     where ty.key in ('hammock', 'camp_furniture', 'cooler', 'lantern', 'rope_hardware', 'safety_signal', 'boat_accessory', 'vehicle_gear', 'rv_gear')
+     group by ty.id) x),
+  'weight:1:false,brand:2:false,model:3:false,consumable:4:false,purchase_date:10:false,purchase_price:11:false,vendor:12:false,serial_number:13:false,warranty_until:14:false,condition:15:false,manual_url:16:false',
+  'each new type offers the 11 traits an admin''s new type gets');
+select tests.create_user('lib-ada@example.test') as ada \gset
+insert into gear.profile_setting (profile_id) values (:'ada'::uuid);
+update public.profile set is_admin = true where id = :'ada'::uuid;
+select tests.authenticate_as(:'ada'::uuid);
+select gear.admin_add_type('TEST Library type') as x \gset
+select tests.clear_authentication();
+select is(
+  (select string_agg(tr.key || ':' || tt.sort_order, ',' order by tt.sort_order) from forge.type ty
+   join forge.type_trait tt on tt.type_id = ty.id join forge.trait tr on tr.id = tt.trait_id where ty.name = 'TEST Library type'),
+  (select string_agg(tr.key || ':' || tt.sort_order, ',' order by tt.sort_order) from forge.type ty
+   join forge.type_trait tt on tt.type_id = ty.id join forge.trait tr on tr.id = tt.trait_id where ty.key = 'cooler'),
+  'the same ones, in the same order, as gear.admin_add_type gives');
+
+-- The content's own rules.
+select is((select string_agg(li.key || ': ' || tr.key, ', ') from gear.library_item li
+           join forge.trait tr on tr.key in ('weight', 'brand') or (tr.key = 'consumable' and li.is_consumable)
+           where not exists (select 1 from forge.type_trait tt where tt.type_id = li.type_id and tt.trait_id = tr.id)),
+  null, 'every library item''s type offers a weight and a brand, and consumable when the item is one');
+select is((select string_agg(p.key || ' > ' || c.key, ', ') from gear.kit_template_member m
+           join gear.kit_template p on p.id = m.parent_kit_template_id join gear.kit_template c on c.id = m.child_kit_template_id
+           where exists (select 1 from gear.kit_template_member m2 where m2.parent_kit_template_id = m.child_kit_template_id)),
+  null, 'kit templates nest one level: none inside another holds one');
+select is((select string_agg(k.key || ': ' || li.key, ', ') from gear.kit_template_member m
+           join gear.kit_template_entry a on a.kit_template_id = m.parent_kit_template_id
+           join gear.kit_template_entry b on b.kit_template_id = m.child_kit_template_id and b.library_item_id = a.library_item_id
+           join gear.kit_template k on k.id = a.kit_template_id join gear.library_item li on li.id = a.library_item_id),
+  null, 'no item is both in a kit template and in a small kit inside it');
+select is((select string_agg(key, ',' order by key collate "C") from gear.kit_template where is_always_separate),
+  'first_aid_backpacking,first_aid_paddling,first_aid_race,first_aid_vehicle,repair_backpacking,repair_paddling',
+  'the first aid and repair kits, and only those, always get gear of their own');
+select is((select string_agg(k.key, ',') from gear.kit_template k
+           where not exists (select 1 from gear.kit_template_entry e where e.kit_template_id = k.id)), null, 'no kit template is empty');
+select is((select sum(li.weight_g * e.quantity) from gear.kit_template_entry e join gear.library_item li on li.id = e.library_item_id
+           join gear.kit_template k on k.id = e.kit_template_id where k.key = 'kayak_race'
+              or k.id in (select m.child_kit_template_id from gear.kit_template_member m
+                          join gear.kit_template p on p.id = m.parent_kit_template_id where p.key = 'kayak_race')),
+  24155::numeric, 'the kayak race kit weighs what the content file adds up to, small kits included');
+
+-- Who may read and write: any signed-in person reads, nobody writes.
+select tests.create_user('lib-new@example.test') as newcomer \gset
+select tests.authenticate_as(:'newcomer'::uuid);
+select is((select (select count(*) from gear.library_item) || ',' || (select count(*) from gear.kit_template) || ','
+                  || (select count(*) from gear.kit_template_entry) || ',' || (select count(*) from gear.kit_template_member)),
+  '199,16,285,17', 'any signed-in person reads the whole library, even before setup');
+select throws_ok($$insert into gear.library_item (key, name, type_id, weight_g) values ('test_x', 'TEST x', 1, 1)$$, '42501', null, 'nobody adds a library item');
+select throws_ok($$update gear.library_item set weight_g = 1$$, '42501', null, 'or changes one');
+select throws_ok($$delete from gear.library_item$$, '42501', null, 'or deletes one');
+select throws_ok($$update gear.kit_template set name = 'TEST x'$$, '42501', null, 'or changes a kit template');
+select throws_ok($$delete from gear.kit_template_entry$$, '42501', null, 'or what it holds');
+select throws_ok($$delete from gear.kit_template_member$$, '42501', null, 'or its small kits');
+select tests.clear_authentication();
+select is(
+  (select string_agg(t || ':' || p, ', ' order by t, p) from unnest(array['library_item', 'kit_template', 'kit_template_entry', 'kit_template_member']) t,
+     unnest(array['insert', 'update', 'delete', 'truncate', 'references', 'trigger']) p
+   where has_table_privilege('authenticated', 'gear.' || t, p)),
+  null, 'authenticated has no privilege on the library tables but select');
+select is((select array_agg(tablename::text order by tablename collate "C") from pg_catalog.pg_policies
+           where schemaname = 'gear' and (qual = 'true' or with_check = 'true')),
+  array['kit_template', 'kit_template_entry', 'kit_template_member', 'library_item'],
+  'and they are the only gear tables with a policy that lets everyone read');
+
+-- The tables' own checks.
+select throws_ok($$insert into gear.library_item (key, name, type_id, weight_g) select 'test_zero', 'TEST zero', id, 0 from forge.type where key = 'tent'$$,
+  '23514', null, 'a library item weighs more than nothing');
+select throws_ok($$insert into gear.kit_template_member select id, id, 'TEST loop' from gear.kit_template where key = 'rv'$$, '23514', null,
+  'a kit template can''t hold itself');
+select throws_ok($$delete from gear.library_item where key = 'headlamp'$$, '23503', null, 'a library item a template uses can''t be deleted');
+
+-- Correcting the library, as a later migration would: a weight, and a retired
+-- item. Pat has a library headlamp, one of the same with its own weight, and
+-- a library whistle.
+select tests.create_user('lib-pat@example.test') as pat \gset
+insert into gear.profile_setting (profile_id) values (:'pat'::uuid);
+select tests.authenticate_as(:'pat'::uuid);
+select forge.ensure_profile();
+select gear.save_item_with_location('TEST Lamp', 'headlamp', '{}', null, null, 'headlamp') as lamp \gset
+select gear.save_item_with_location('TEST Weighed lamp', 'headlamp', '{"weight": 100}', null, null, 'headlamp') as weighed \gset
+select gear.save_item_with_location('TEST Whistle', 'safety_signal', '{}', null, null, 'whistle') as whistle \gset
+insert into forge.collection (collection_type_id, name) select id, 'TEST Kit' from forge.collection_type where key = 'kit' returning id as kit \gset
+insert into forge.item_collection (item_id, collection_id) values (:lamp, :kit), (:weighed, :kit), (:whistle, :kit);
+select tests.clear_authentication();
+select weight_g as whistle_g from gear.library_item where key = 'whistle' \gset
+update gear.library_item set weight_g = 95 where key = 'headlamp';
+update gear.library_item set is_active = false where key = 'whistle';
+select tests.authenticate_as(:'pat'::uuid);
+select is((select string_agg(item_name || ':' || weight_g, ',' order by item_name collate "C") from gear.list_contents(:kit)),
+  'TEST Lamp:95,TEST Weighed lamp:100,TEST Whistle:' || :whistle_g,
+  'a corrected typical weight reaches gear never weighed and no other, and gear from a retired item keeps its weight');
+select is((select total_g from gear.list_weight(:kit)), 195 + :whistle_g::numeric, 'and the total follows');
+select throws_ok($$select gear.save_item_with_location('TEST Second whistle', 'safety_signal', '{}', null, null, 'whistle')$$, '22023', null,
+  'a retired library item can''t be used for new gear');
+select throws_ok($$select * from gear.create_kits_from_templates(gen_random_uuid(),
+    '[{"ref": "a", "library_item": "whistle"}]', '[{"ref": "k", "name": "TEST k", "entries": [{"item_ref": "a", "quantity": 1}]}]')$$, '22023', null,
+  'or in a new kit');
+select tests.clear_authentication();
+select ok((select updated_at >= created_at from gear.library_item where key = 'headlamp'), 'a correction keeps the creation time');
+select is((select count(*) from gear.item_source s join gear.library_item li on li.id = s.library_item_id where li.key = 'whistle' and s.item_id = :whistle), 1::bigint,
+  'and the link from the gear to the retired item stays');
+select throws_ok($$delete from gear.library_item where key = 'whistle'$$, '23503', null, 'which is why a library item is never deleted');
+
+select * from finish();
+rollback;
+~~~
+
+Create `supabase/tests/02600_item_source_and_need.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.9 (spec 2026-12-15, sections 4, 6 and 12): where an item came from in the
+-- library, what a person still needs, and what both do to weights, ticks and
+-- care. Pat's kit: a tent of his own weight (1600), a headlamp at its typical
+-- weight, hand-typed tape with none, and a stove he still needs. Vic sees the
+-- kit through a share; Sam is in another household; Sue is suspended; Lee
+-- never finished setup.
+begin;
+select plan(46);
+
+select tests.create_user('src-pat@example.test') as pat \gset
+select tests.create_user('src-vic@example.test') as vic \gset
+select tests.create_user('src-sam@example.test') as sam \gset
+select tests.create_user('src-sue@example.test') as sue \gset
+select tests.create_user('src-lee@example.test') as lee \gset
+insert into gear.profile_setting (profile_id) values (:'pat'::uuid), (:'vic'::uuid), (:'sam'::uuid), (:'sue'::uuid);
+update gear.library_item set weight_g = 80 where key = 'headlamp';
+update gear.library_item set weight_g = 2000 where key = 'tent_2p';
+update gear.library_item set weight_g = 90 where key = 'stove_canister';
+select id as lib_headlamp from gear.library_item where key = 'headlamp' \gset
+select id as lib_tent from gear.library_item where key = 'tent_2p' \gset
+select id as lib_stove from gear.library_item where key = 'stove_canister' \gset
+
+select tests.authenticate_as(:'pat'::uuid);
+select forge.ensure_profile() as pat_hh \gset
+select gear.save_item('TEST Tent', 'tent', '{"weight": 1600}') as tent \gset
+select gear.save_item('TEST Lamp', 'headlamp') as lamp \gset
+select gear.save_item('TEST Tape', 'other') as tape \gset
+select gear.save_item('TEST Stove', 'stove') as stove \gset
+insert into forge.collection (collection_type_id, name) select id, 'TEST Kit' from forge.collection_type where key = 'kit' returning id as kit \gset
+insert into forge.collection (collection_type_id, name) select id, 'TEST Trip' from forge.collection_type where key = 'trip' returning id as trip \gset
+insert into forge.collection_member (parent_collection_id, child_collection_id) values (:trip, :kit);
+insert into forge.item_collection (item_id, collection_id, quantity) values (:tent, :kit, 1), (:lamp, :kit, 2), (:tape, :kit, 1), (:stove, :kit, 1);
+select results_eq(format('select * from gear.list_weight(%s)', :kit),
+  $$values (1600::numeric, 1600::numeric, 0::numeric, 0::numeric, 4, 0, 3, 0, 0, 0::numeric)$$,
+  'a list with no library gear adds up as it always did');
+
+-- Linking gear to the library, and needing some of it.
+select lives_ok(format($$insert into gear.item_source (item_id, library_item_id) values (%s, %s), (%s, %s), (%s, %s)$$,
+  :tent, :lib_tent, :lamp, :lib_headlamp, :stove, :lib_stove), 'Pat links his gear to library items');
+select is((select string_agg(is_separate::text, ',') from gear.item_source where item_id in (:tent, :lamp, :stove)), 'false,false,false',
+  'which other kits may share unless told otherwise');
+select lives_ok(format($$insert into gear.item_need (item_id) values (%s)$$, :stove), 'and marks one as still needed');
+
+-- The weight rule: his own, else the typical one, else none.
+select results_eq(
+  format($$select item_name, weight_g, line_weight_g, is_typical_weight, is_needed from gear.list_contents(%s) order by item_name collate "C"$$, :kit),
+  $$values ('TEST Lamp'::text, 80::numeric, 160::numeric, true, false),
+           ('TEST Stove', 90, 90, true, true),
+           ('TEST Tape', null, null, false, false),
+           ('TEST Tent', 1600, 1600, false, false)$$,
+  'a weight of his own wins, then the library''s, then none; and what he needs is marked');
+select results_eq(format('select * from gear.list_weight(%s)', :kit),
+  $$values (1760::numeric, 1760::numeric, 0::numeric, 0::numeric, 3, 0, 1, 1, 1, 90::numeric)$$,
+  'needed gear is out of every figure but its own two, and one counted weight is typical');
+select results_eq(format('select * from gear.list_weight(%s)', :trip),
+  $$values (1760::numeric, 1760::numeric, 0::numeric, 0::numeric, 3, 0, 1, 1, 1, 90::numeric)$$,
+  'a trip that takes the kit adds up the same');
+select gear.save_item('TEST Lamp', 'headlamp', '{"weight": 0}', :lamp);
+select is((select weight_g || ':' || is_typical_weight from gear.list_contents(:kit) where item_id = :lamp), '0:false',
+  'a weight of 0 is a weight of his own, not a missing one');
+select gear.save_item('TEST Lamp', 'headlamp', '{"weight": 101}', :lamp);
+select is((select weight_g || ':' || is_typical_weight from gear.list_contents(:kit) where item_id = :lamp), '101:false', 'so is any other');
+select gear.save_item('TEST Lamp', 'headlamp', '{}', :lamp);
+select is((select weight_g || ':' || is_typical_weight from gear.list_contents(:kit) where item_id = :lamp), '80:true',
+  'and taking it out goes back to the typical one: saving an item keeps its link');
+insert into forge.item_collection_trait (item_id, collection_id, trait_id, value_bool)
+  select :stove, :kit, id, true from forge.trait where key = 'worn';
+select is((select worn_g || ':' || needed_g from gear.list_weight(:kit)), '0:90', 'worn gear he needs is in no worn weight either');
+
+-- Ticks on gear he needs.
+select forge.set_item_checked(:trip, :tent, true);
+select forge.set_item_checked(:trip, :lamp, true);
+select is((select checked_count from gear.list_weight(:trip)), 2, 'two things are ticked');
+select lives_ok(format($$insert into gear.item_need (item_id) values (%s)$$, :lamp), 'marking a ticked one as needed');
+select is((select count(*) from forge.collection_check where item_id = :lamp), 0::bigint, 'takes its tick off');
+select is((select checked_count || ':' || item_count || ':' || needed_count from gear.list_weight(:trip)), '1:2:2', 'and out of the counts');
+select is((select count(*) from forge.collection_check where item_id = :tent), 1::bigint, 'and nothing else''s');
+select forge.set_item_checked(:trip, :lamp, true);
+select is((select (checked_at is null)::text from gear.list_contents(:trip) where item_id = :lamp), 'true', 'a tick made through the API on needed gear isn''t reported');
+select is((select checked_count from gear.list_weight(:trip)), 1, 'or counted');
+select lives_ok(format($$delete from gear.item_need where item_id = %s$$, :lamp), 'Got it: the need goes');
+select is((select (checked_at is null)::text || ':' || is_needed from gear.list_contents(:trip) where item_id = :lamp), 'true:false', 'and the lamp starts unticked');
+select throws_ok($$select gear.clear_item_ticks()$$, '42501', null, 'nobody can call the trigger''s function');
+
+-- What is due leaves out gear he doesn't have.
+insert into gear.care_task (item_id, title, interval_days, starts_on) values (:stove, 'TEST Clean', 30, '2026-01-01'), (:tent, 'TEST Seal', 30, '2026-01-01');
+select is((select string_agg(title || ':' || next_due_on, ',') from gear.care_due where item_id in (:stove, :tent)), 'TEST Seal:2026-01-31',
+  'care on needed gear isn''t due');
+select is((select count(*) from gear.care_task where item_id = :stove), 1::bigint, 'but the task stays');
+
+-- What can't be written.
+select throws_ok(format($$update gear.item_source set is_separate = true where item_id = %s$$, :lamp), '42501', null, 'a link is never changed');
+select throws_ok(format($$delete from gear.item_source where item_id = %s$$, :lamp), '42501', null, 'or removed');
+select throws_ok(format($$insert into gear.item_source (item_id, library_item_id) values (%s, %s)$$, :lamp, :lib_tent), '23505', null, 'or added twice');
+select throws_ok(format($$update gear.item_need set item_id = %s$$, :tape), '42501', null, 'a need never moves');
+select throws_ok(format($$insert into gear.item_need (item_id, created_at) values (%s, '2020-01-01')$$, :tape), '42501', null, 'and its time is not writable');
+select tests.clear_authentication();
+insert into forge.collection_share (collection_id, profile_id, role) values (:kit, :'vic'::uuid, 'editor');
+
+-- Vic, who the kit is shared with (as an editor, the most a share gives):
+-- reads both, so his totals are Pat's, and writes neither.
+select tests.authenticate_as(:'vic'::uuid);
+select forge.ensure_profile();
+select is((select count(*) from gear.item_source) || ':' || (select count(*) from gear.item_need), '3:1', 'someone the kit is shared with reads its links and needs');
+select is((select total_g || ':' || typical_count || ':' || needed_g from gear.list_weight(:kit)), '1760:1:90', 'so the kit adds up the same for them');
+select throws_ok(format($$insert into gear.item_need (item_id) values (%s)$$, :tent), '42501', null, 'but can''t mark Pat''s gear as needed');
+delete from gear.item_need;
+select throws_ok(format($$insert into gear.item_source (item_id, library_item_id) values (%s, %s)$$, :tape, :lib_tent), '42501', null, 'or link it');
+select tests.clear_authentication();
+select is((select count(*) from gear.item_need where item_id = :stove), 1::bigint, 'or get it for him');
+
+-- Another household.
+select tests.authenticate_as(:'sam'::uuid);
+select forge.ensure_profile();
+select is((select count(*) from gear.item_source) || ':' || (select count(*) from gear.item_need), '0:0', 'another household reads no links and no needs');
+select throws_ok(format($$insert into gear.item_need (item_id) values (%s)$$, :tent), '42501', null, 'and adds no need');
+select throws_ok(format($$insert into gear.item_source (item_id, library_item_id) values (%s, %s)$$, :tape, :lib_tent), '42501', null, 'and no link');
+delete from gear.item_need;
+select tests.clear_authentication();
+select is((select count(*) from gear.item_need where item_id = :stove), 1::bigint, 'and removes none');
+
+-- Suspended, never set up, and anon.
+select tests.authenticate_as(:'sue'::uuid);
+select forge.ensure_profile();
+select gear.save_item('TEST Sue tent', 'tent') as sue_tent \gset
+insert into gear.item_need (item_id) values (:sue_tent);
+select tests.clear_authentication();
+update gear.profile_setting set is_suspended = true where profile_id = :'sue'::uuid;
+select tests.authenticate_as(:'sue'::uuid);
+select throws_ok(format($$insert into gear.item_source (item_id, library_item_id) values (%s, %s)$$, :sue_tent, :lib_tent), '42501', null, 'a suspended person links nothing');
+delete from gear.item_need;
+select tests.clear_authentication();
+select is((select count(*) from gear.item_need where item_id = :sue_tent), 1::bigint, 'and removes no need');
+delete from gear.item_need where item_id = :sue_tent;
+select tests.authenticate_as(:'sue'::uuid);
+select throws_ok(format($$insert into gear.item_need (item_id) values (%s)$$, :sue_tent), '42501', null, 'and adds none');
+select tests.authenticate_as(:'lee'::uuid);
+select forge.ensure_profile();
+insert into forge.item (name) values ('TEST Lee tent') returning id as lee_tent \gset
+select throws_ok(format($$insert into gear.item_need (item_id) values (%s)$$, :lee_tent), '42501', null, 'someone who never finished setup needs nothing');
+select throws_ok(format($$insert into gear.item_source (item_id, library_item_id) values (%s, %s)$$, :lee_tent, :lib_tent), '42501', null, 'and links nothing');
+select tests.clear_authentication();
+
+-- Both go with their item, and with the whole account.
+select tests.authenticate_as(:'pat'::uuid);
+select forge.set_item_checked(:trip, :tent, true);
+delete from forge.item where id = :stove;
+select tests.clear_authentication();
+select is((select count(*) from gear.item_source where item_id = :stove) || ':' || (select count(*) from gear.item_need where item_id = :stove), '0:0',
+  'deleting an item takes its link and its need with it');
+insert into gear.item_need (item_id) values (:tent);
+delete from forge.household where id = :pat_hh;
+select is((select count(*) from gear.item_source where item_id in (:tent, :lamp)) || ':' || (select count(*) from gear.item_need where item_id = :tent), '0:0',
+  'and deleting the household, with nobody signed in, takes the rest');
+select ok(not has_table_privilege('anon', 'gear.item_source', 'select') and not has_table_privilege('anon', 'gear.item_need', 'select'),
+  'anon reads neither');
+select ok(not has_table_privilege('authenticated', 'gear.item_need', 'update') and not has_table_privilege('authenticated', 'gear.item_source', 'update, delete'),
+  'and nobody updates them');
+
+select * from finish();
+rollback;
+~~~
+
+Create `supabase/tests/02700_create_kits_from_templates.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.9 (spec 2026-12-15, sections 5, 8 and 12): copying kit templates into a
+-- person's own kits, and saving a new item with its library item. Pat copies
+-- two kits that share a headlamp; Sam is in another household; Sue is
+-- suspended; Lee never finished setup. The overlapping-sessions case needs
+-- two connections, so the plan's Verify step checks it, not this file.
+begin;
+select plan(86);
+
+select tests.create_user('ck-pat@example.test') as pat \gset
+select tests.create_user('ck-sam@example.test') as sam \gset
+select tests.create_user('ck-sue@example.test') as sue \gset
+select tests.create_user('ck-lee@example.test') as lee \gset
+insert into gear.profile_setting (profile_id) values (:'pat'::uuid), (:'sam'::uuid), (:'sue'::uuid);
+update gear.library_item set is_active = false where key = 'whistle';
+
+-- What a household has, to show that a refused call leaves nothing behind.
+create function pg_temp.have() returns text language sql as $$
+  select concat_ws(',', (select count(*) from forge.item), (select count(*) from forge.item_type), (select count(*) from forge.item_trait),
+    (select count(*) from forge.collection), (select count(*) from forge.item_collection), (select count(*) from forge.item_collection_trait),
+    (select count(*) from forge.collection_member), (select count(*) from gear.item_source), (select count(*) from gear.item_need),
+    (select count(*) from gear.kit_request))
+$$;
+create temporary view gear_line with (security_invoker = true) as
+  select i.id, i.name, ty.key as type_key, li.key as library_item, s.is_separate, n.item_id is not null as is_needed, i.household_id,
+         coalesce((select string_agg(tr.key || '=' || coalesce(v.value_text, v.value_num::text, v.value_bool::text), ',' order by tr.key collate "C")
+                   from forge.item_trait v join forge.trait tr on tr.id = v.trait_id where v.item_id = i.id), '') as traits
+  from forge.item i
+  left join forge.item_type it on it.item_id = i.id and it.is_primary
+  left join forge.type ty on ty.id = it.type_id
+  left join gear.item_source s on s.item_id = i.id
+  left join gear.library_item li on li.id = s.library_item_id
+  left join gear.item_need n on n.item_id = i.id;
+create temporary view kit_line with (security_invoker = true) as
+  select c.id as kit_id, c.name as kit, i.name as item, ic.quantity, coalesce(w.value_bool, false) as is_worn, i.id as item_id
+  from forge.collection c
+  join forge.item_collection ic on ic.collection_id = c.id
+  join forge.item i on i.id = ic.item_id
+  left join forge.item_collection_trait w on w.item_id = ic.item_id and w.collection_id = ic.collection_id
+    and w.trait_id = (select id from forge.trait where key = 'worn');
+grant select on gear_line, kit_line to authenticated;
+
+select tests.authenticate_as(:'sam'::uuid);
+select forge.ensure_profile();
+select gear.save_item('TEST Sam lamp', 'headlamp') as sam_lamp \gset
+select tests.authenticate_as(:'pat'::uuid);
+select forge.ensure_profile() as pat_hh \gset
+select gear.save_item('TEST Typed tent', 'tent', '{"weight": 1500, "brand": "Zed"}') as typed \gset
+
+-- The first run: two kits, a small kit, a shared lamp and a separate one.
+select set_config('test.items', '[
+  {"ref": "boat", "library_item": "race_kayak", "name": "  TEST Boat ", "brand": " Ace ", "weight_g": 13000.5},
+  {"ref": "lamp", "library_item": "headlamp"},
+  {"ref": "lamp2", "library_item": "headlamp", "is_separate": true, "name": null, "brand": "  ", "weight_g": null},
+  {"ref": "gps", "library_item": "gps", "is_needed": true},
+  {"ref": "band", "library_item": "bandages", "is_separate": true, "is_needed": false},
+  {"ref": "gel", "library_item": "energy_gel"},
+  {"ref": "tent", "library_item": "tent_2p", "item_id": ' || :typed || '}]', true) \g /dev/null
+select set_config('test.kits', '[
+  {"ref": "race", "name": " TEST Race kit ", "children": ["aid"],
+   "entries": [{"item_ref": "boat", "quantity": 1}, {"item_ref": "lamp", "quantity": 2, "is_worn": true}, {"item_ref": "gps", "quantity": 1}]},
+  {"ref": "aid", "name": "TEST Race aid", "entries": [{"item_ref": "band", "quantity": 3, "is_worn": false}, {"item_ref": "gel", "quantity": 4}]},
+  {"ref": "float", "name": "TEST Float kit", "entries": [{"item_ref": "lamp", "quantity": 1}, {"item_ref": "lamp2", "quantity": 1}, {"item_ref": "tent", "quantity": 1}]}]', true) \g /dev/null
+select '11111111-1111-4111-8111-111111111111' as req \gset
+create temporary table first_call as
+  select * from gear.create_kits_from_templates(:'req'::uuid, current_setting('test.items')::jsonb, current_setting('test.kits')::jsonb);
+select is((select string_agg(kit_ref || ':' || was_already_done, ',' order by kit_ref collate "C") from first_call), 'aid:false,float:false,race:false',
+  'the call returns each kit''s ref, newly made');
+select collection_id as race from first_call where kit_ref = 'race' \gset
+select collection_id as aid from first_call where kit_ref = 'aid' \gset
+select collection_id as float from first_call where kit_ref = 'float' \gset
+select results_eq(
+  $$select c.name, t.key, c.household_id, c.is_active from first_call f join forge.collection c on c.id = f.collection_id
+    join forge.collection_type t on t.id = c.collection_type_id order by c.name collate "C"$$,
+  format($$values ('TEST Float kit'::text, 'kit'::text, %1$s, true), ('TEST Race aid', 'kit', %1$s, true), ('TEST Race kit', 'kit', %1$s, true)$$, :pat_hh),
+  'they are active kits in Pat''s household, with their names trimmed');
+select results_eq(
+  $$select kit, item, quantity, is_worn from kit_line order by kit collate "C", item collate "C", quantity$$,
+  $$values ('TEST Float kit'::text, 'Headlamp'::text, 1, false), ('TEST Float kit', 'Headlamp', 1, false), ('TEST Float kit', 'TEST Typed tent', 1, false),
+           ('TEST Race aid', 'Bandages, assorted', 3, false), ('TEST Race aid', 'Energy gel', 4, false),
+           ('TEST Race kit', 'GPS unit', 1, false), ('TEST Race kit', 'Headlamp', 2, true), ('TEST Race kit', 'TEST Boat', 1, false)$$,
+  'with their gear, quantities and worn settings');
+select is((select string_agg(parent_collection_id || '>' || child_collection_id, ',') from forge.collection_member), :race || '>' || :aid,
+  'and the small kit inside the one that asked for it');
+select results_eq(
+  $$select name, type_key, library_item, is_separate, is_needed, traits from gear_line order by name collate "C", is_separate$$,
+  $$values ('Bandages, assorted'::text, 'first_aid'::text, 'bandages'::text, true, false, ''::text),
+           ('Energy gel', 'food', 'energy_gel', false, false, 'consumable=true'),
+           ('GPS unit', 'navigation', 'gps', false, true, ''),
+           ('Headlamp', 'headlamp', 'headlamp', false, false, ''),
+           ('Headlamp', 'headlamp', 'headlamp', true, false, ''),
+           ('TEST Boat', 'boat', 'race_kayak', false, false, 'brand=Ace,weight=13000.5'),
+           ('TEST Typed tent', 'tent', 'tent_2p', false, false, 'brand=Zed,weight=1500')$$,
+  'each piece is one item of the library''s type: shared ones once, separate ones twice, and hand-typed gear linked with its own values kept');
+select is((select count(distinct item_id) from kit_line where item = 'Headlamp'), 2::bigint, 'the shared headlamp is the same item in both kits');
+select is((select count(distinct created_by) || ':' || bool_and(created_by = auth.uid()) from forge.item), '1:true', 'and everything is Pat''s');
+
+-- The same request again: the same kits, nothing made.
+select pg_temp.have() as before \gset
+select is((select string_agg(kit_ref || ':' || collection_id || ':' || was_already_done, ',' order by kit_ref collate "C")
+           from gear.create_kits_from_templates(:'req'::uuid, current_setting('test.items')::jsonb, current_setting('test.kits')::jsonb)),
+  'aid:' || :aid || ':true,float:' || :float || ':true,race:' || :race || ':true', 'the same request again returns the same kits, already done');
+select is((select count(*) from gear.create_kits_from_templates(:'req'::uuid, '[]', null) where was_already_done), 3::bigint,
+  'whatever else it carries');
+select is(pg_temp.have(), :'before', 'and makes nothing');
+
+-- Later, with gear already there.
+select id as lamp from gear_line where library_item = 'headlamp' and not is_separate \gset
+select id as gps from gear_line where library_item = 'gps' \gset
+select lives_ok(format($$select * from gear.create_kits_from_templates(gen_random_uuid(),
+  '[{"ref": "a", "library_item": "headlamp", "item_id": %s, "is_needed": true, "name": "TEST No", "weight_g": 5},
+    {"ref": "b", "library_item": "gps", "item_id": %s, "is_needed": true}]',
+  '[{"ref": "k", "name": "TEST Third", "entries": [{"item_ref": "a", "quantity": 1}, {"item_ref": "b", "quantity": 1}]}]')$$, :lamp, :gps),
+  'another kit uses gear he has and gear he needs');
+select is((select name || ':' || is_needed || ':' || traits from gear_line where id = :lamp), 'Headlamp:false:',
+  'a kit never turns gear he has into a need, or changes its name or weight');
+select is((select is_needed from gear_line where id = :gps), true, 'and what he needs he still needs');
+select lives_ok(format($$select * from gear.create_kits_from_templates(gen_random_uuid(),
+  '[{"ref": "b", "library_item": "gps", "item_id": %s, "is_needed": false}]',
+  '[{"ref": "k", "name": "TEST Fourth", "entries": [{"item_ref": "b", "quantity": 1}]}]')$$, :gps), 'ticking it in a later run');
+select is((select is_needed from gear_line where id = :gps), false, 'means he got it');
+select lives_ok(format($$select * from gear.create_kits_from_templates(gen_random_uuid(),
+  '[{"ref": "t", "library_item": "tent_4p", "item_id": %s}]',
+  '[{"ref": "k", "name": "TEST Fifth", "entries": [{"item_ref": "t", "quantity": 1}]}]')$$, :typed), 'his tent stands in for a second library item');
+select is((select library_item from gear_line where id = :typed), 'tent_2p', 'and keeps its first one');
+select lives_ok($$select * from gear.create_kits_from_templates(gen_random_uuid(), '[]', '[{"ref": "k", "name": "TEST Empty"}]')$$, 'a kit may start empty');
+
+-- Refusals. Each one is 22023 and leaves nothing behind.
+select tests.clear_authentication();
+insert into gear.item_source (item_id, library_item_id) select :sam_lamp, id from gear.library_item where key = 'headlamp';
+insert into forge.household_member (household_id, profile_id, role)
+  select household_id, :'pat'::uuid, 'member' from forge.item where id = :sam_lamp;
+select tests.authenticate_as(:'pat'::uuid);
+select gear.save_item('TEST Archived lamp', 'headlamp') as archived \gset
+update forge.item set is_active = false where id = :archived;
+select is((select count(*) from forge.item where id = :sam_lamp), 1::bigint, 'Pat, now in Sam''s household too, can read Sam''s lamp');
+select pg_temp.have() as before \gset
+create temporary table refusal (n int generated always as identity, why text, items text, kits text);
+insert into refusal (why, items, kits) values
+  ('no kits', '[]', '[]'),
+  ('kits that aren''t a list', '[]', '{"ref": "k"}'),
+  ('kits left out', '[]', null),
+  ('gear that isn''t a list', '{}', '[{"ref": "k", "name": "TEST k"}]'),
+  ('gear left out', null, '[{"ref": "k", "name": "TEST k"}]'),
+  ('gear that isn''t an object', '["a"]', '[{"ref": "k", "name": "TEST k"}]'),
+  ('gear with no ref', '[{"library_item": "gps"}]', '[{"ref": "k", "name": "TEST k"}]'),
+  ('a gear ref used twice', '[{"ref": "a", "library_item": "gps"}, {"ref": "a", "library_item": "mug"}]', '[{"ref": "k", "name": "TEST k"}]'),
+  ('an unknown library item', '[{"ref": "a", "library_item": "no_such_item"}]', '[{"ref": "k", "name": "TEST k"}]'),
+  ('no library item', '[{"ref": "a"}]', '[{"ref": "k", "name": "TEST k"}]'),
+  ('a retired library item', '[{"ref": "a", "library_item": "whistle"}]', '[{"ref": "k", "name": "TEST k"}]'),
+  ('a retired library item for gear he has', format('[{"ref": "a", "library_item": "whistle", "item_id": %s}]', :lamp), '[{"ref": "k", "name": "TEST k"}]'),
+  ('another household''s gear, even gear he can read', format('[{"ref": "a", "library_item": "headlamp", "item_id": %s}]', :sam_lamp), '[{"ref": "k", "name": "TEST k"}]'),
+  ('archived gear', format('[{"ref": "a", "library_item": "headlamp", "item_id": %s}]', :archived), '[{"ref": "k", "name": "TEST k"}]'),
+  ('gear that isn''t there', '[{"ref": "a", "library_item": "headlamp", "item_id": 2147483648}]', '[{"ref": "k", "name": "TEST k"}]'),
+  ('an item id that isn''t a number', format('[{"ref": "a", "library_item": "headlamp", "item_id": "%s"}]', :lamp), '[{"ref": "k", "name": "TEST k"}]'),
+  ('a blank item name', '[{"ref": "a", "library_item": "gps", "name": "  "}]', '[{"ref": "k", "name": "TEST k"}]'),
+  ('a brand that isn''t text', '[{"ref": "a", "library_item": "gps", "brand": 5}]', '[{"ref": "k", "name": "TEST k"}]'),
+  ('a weight in text', '[{"ref": "a", "library_item": "gps", "weight_g": "90"}]', '[{"ref": "k", "name": "TEST k"}]'),
+  ('a weight of NaN', '[{"ref": "a", "library_item": "gps", "weight_g": "NaN"}]', '[{"ref": "k", "name": "TEST k"}]'),
+  ('a weight below 0', '[{"ref": "a", "library_item": "gps", "weight_g": -1}]', '[{"ref": "k", "name": "TEST k"}]'),
+  ('a weight over 1000 kg', '[{"ref": "a", "library_item": "gps", "weight_g": 1000000.5}]', '[{"ref": "k", "name": "TEST k"}]'),
+  ('a need that isn''t yes or no', '[{"ref": "a", "library_item": "gps", "is_needed": "yes"}]', '[{"ref": "k", "name": "TEST k"}]'),
+  ('a separate that isn''t yes or no', '[{"ref": "a", "library_item": "gps", "is_separate": 1}]', '[{"ref": "k", "name": "TEST k"}]'),
+  ('a kit with no ref', '[]', '[{"name": "TEST k"}]'),
+  ('a kit ref used twice', '[]', '[{"ref": "k", "name": "TEST k"}, {"ref": "k", "name": "TEST k2"}]'),
+  ('a kit with no name', '[]', '[{"ref": "k"}]'),
+  ('a blank kit name', '[]', '[{"ref": "k", "name": " "}]'),
+  ('a kit name that isn''t text', '[]', '[{"ref": "k", "name": 5}]'),
+  ('entries that aren''t a list', '[]', '[{"ref": "k", "name": "TEST k", "entries": {}}]'),
+  ('small kits that aren''t a list', '[]', '[{"ref": "k", "name": "TEST k", "children": "k"}]'),
+  ('an entry for gear not in the call', '[]', '[{"ref": "k", "name": "TEST k", "entries": [{"item_ref": "a", "quantity": 1}]}]'),
+  ('a quantity of 0', '[{"ref": "a", "library_item": "gps"}]', '[{"ref": "k", "name": "TEST k", "entries": [{"item_ref": "a", "quantity": 0}]}]'),
+  ('a quantity of one and a half', '[{"ref": "a", "library_item": "gps"}]', '[{"ref": "k", "name": "TEST k", "entries": [{"item_ref": "a", "quantity": 1.5}]}]'),
+  ('a quantity in text', '[{"ref": "a", "library_item": "gps"}]', '[{"ref": "k", "name": "TEST k", "entries": [{"item_ref": "a", "quantity": "2"}]}]'),
+  ('no quantity', '[{"ref": "a", "library_item": "gps"}]', '[{"ref": "k", "name": "TEST k", "entries": [{"item_ref": "a"}]}]'),
+  ('a quantity past counting', '[{"ref": "a", "library_item": "gps"}]', '[{"ref": "k", "name": "TEST k", "entries": [{"item_ref": "a", "quantity": 99999999999}]}]'),
+  ('a worn that isn''t yes or no', '[{"ref": "a", "library_item": "gps"}]', '[{"ref": "k", "name": "TEST k", "entries": [{"item_ref": "a", "quantity": 1, "is_worn": "yes"}]}]'),
+  ('the same ref twice in a kit', '[{"ref": "a", "library_item": "gps"}]', '[{"ref": "k", "name": "TEST k", "entries": [{"item_ref": "a", "quantity": 1}, {"item_ref": "a", "quantity": 1}]}]'),
+  ('the same item twice in a kit by two refs', format('[{"ref": "a", "library_item": "headlamp", "item_id": %1$s}, {"ref": "b", "library_item": "headlamp", "item_id": %1$s}]', :lamp),
+    '[{"ref": "k", "name": "TEST k", "entries": [{"item_ref": "a", "quantity": 1}, {"item_ref": "b", "quantity": 1}]}]'),
+  ('a small kit not in the call', '[]', '[{"ref": "k", "name": "TEST k", "children": ["x"]}]'),
+  ('a kit he has as a small kit', '[]', format('[{"ref": "k", "name": "TEST k", "children": ["%s"]}]', :race)),
+  ('a kit inside itself', '[]', '[{"ref": "k", "name": "TEST k", "children": ["k"]}]'),
+  ('a small kit in two kits', '[]', '[{"ref": "k", "name": "TEST k", "children": ["c"]}, {"ref": "k2", "name": "TEST k2", "children": ["c"]}, {"ref": "c", "name": "TEST c"}]'),
+  ('a small kit twice in one', '[]', '[{"ref": "k", "name": "TEST k", "children": ["c", "c"]}, {"ref": "c", "name": "TEST c"}]'),
+  ('a small kit that holds a kit', '[]', '[{"ref": "k", "name": "TEST k", "children": ["c"]}, {"ref": "c", "name": "TEST c", "children": ["d"]}, {"ref": "d", "name": "TEST d"}]'),
+  ('51 kits', '[]', (select json_agg(json_build_object('ref', 'k' || g, 'name', 'TEST k' || g))::text from generate_series(1, 51) g)),
+  ('1001 pieces of gear', (select json_agg(json_build_object('ref', 'a' || g, 'library_item', 'gps'))::text from generate_series(1, 1001) g), '[{"ref": "k", "name": "TEST k"}]');
+select throws_ok(format('select * from gear.create_kits_from_templates(gen_random_uuid(), %L::jsonb, %L::jsonb)', items, kits), '22023', null, 'refused: ' || why)
+from refusal order by n;
+select throws_ok($$select * from gear.create_kits_from_templates(null, '[]', '[{"ref": "k", "name": "TEST k"}]')$$, '22023', null, 'refused: no request id');
+select is(pg_temp.have(), :'before', 'and none of them left anything behind');
+
+-- A refused call can be corrected and sent again with its id.
+select '22222222-2222-4222-8222-222222222222' as req2 \gset
+select throws_ok(format($$select * from gear.create_kits_from_templates(%L, '[]', '[{"ref": "k", "name": ""}]')$$, :'req2'), '22023', null, 'a refused call');
+select is((select was_already_done from gear.create_kits_from_templates(:'req2'::uuid, '[]', '[{"ref": "k", "name": "TEST Fixed"}]')), false,
+  'can be put right and sent again with the same id');
+select throws_ok($$update gear.kit_request set result = '[]'$$, '42501', null, 'a finished call''s record can''t be changed');
+select throws_ok($$delete from gear.kit_request$$, '42501', null, 'or deleted');
+select tests.clear_authentication();
+
+-- Someone else's request id, and people who may not.
+select tests.authenticate_as(:'sam'::uuid);
+select is((select count(*) from gear.kit_request), 0::bigint, 'nobody reads another person''s requests');
+select throws_ok(format($$select * from gear.create_kits_from_templates(%L, '[]', '[{"ref": "k", "name": "TEST Sam kit"}]')$$, :'req'), '23505', null,
+  'or uses one''s id');
+select is((select count(*) from forge.collection where name = 'TEST Sam kit'), 0::bigint, 'and that saves nothing');
+select tests.authenticate_as(:'sue'::uuid);
+select forge.ensure_profile();
+select tests.clear_authentication();
+update gear.profile_setting set is_suspended = true where profile_id = :'sue'::uuid;
+select tests.authenticate_as(:'sue'::uuid);
+select throws_ok($$select * from gear.create_kits_from_templates(gen_random_uuid(), '[]', '[{"ref": "k", "name": "TEST k"}]')$$, '42501', 'your access to Gear is paused', 'a suspended person makes no kits');
+select throws_ok($$insert into gear.kit_request (request_id, result) values (gen_random_uuid(), '[]')$$, '42501', null, 'and records no request');
+select tests.authenticate_as(:'lee'::uuid);
+select throws_ok($$select * from gear.create_kits_from_templates(gen_random_uuid(), '[]', '[{"ref": "k", "name": "TEST k"}]')$$, '42501', 'finish setting up Gear first (during the beta it needs an invite)', 'nor does someone who never finished setup');
+select tests.authenticate_as_anon();
+select throws_ok($$select * from gear.create_kits_from_templates(gen_random_uuid(), '[]', '[{"ref": "k", "name": "TEST k"}]')$$, '42501', null, 'nor anyone signed out');
+select tests.clear_authentication();
+
+-- gear.save_item_with_location with a library item.
+select tests.authenticate_as(:'pat'::uuid);
+select gear.save_item_with_location('TEST Stove', 'stove', '{"weight": 70}', null, null, 'stove_canister') as stove \gset
+select is((select type_key || ':' || library_item || ':' || is_separate || ':' || is_needed || ':' || traits from gear_line where id = :stove),
+  'stove:stove_canister:false:false:weight=70', 'a new item is saved with its library item');
+select gear.save_item_with_location('TEST Plain', 'stove', '{}', null) as plain \gset
+select is((select library_item from gear_line where id = :plain), null, 'and without one when none is given');
+select pg_temp.have() as before \gset
+select throws_ok(format($$select gear.save_item_with_location('TEST Plain 2', 'stove', '{}', null, %s, 'stove_canister')$$, :plain), '22023', null, 'an item he has takes none');
+select throws_ok($$select gear.save_item_with_location('TEST x', 'stove', '{}', null, null, 'no_such_item')$$, '22023', null, 'an unknown one is refused');
+select is((select name from forge.item where id = :plain) || ':' || pg_temp.have(), 'TEST Plain:' || :'before', 'and neither saves anything');
+select gear.save_item_with_location('TEST Stove 2', 'stove', '{}', null, :stove);
+select is((select name || ':' || library_item from gear_line where id = :stove), 'TEST Stove 2:stove_canister', 'saving it again keeps its library item');
+select tests.clear_authentication();
+
+select * from finish();
+rollback;
+~~~
+
+- [ ] **Step 3: Verify Task 24**
+
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The two-session check opens two database sessions with one request id, the first holding its transaction open, and deletes what it made. The earlier browser checks are taken again from the plan where this task branched, with only the swaps D140 lists, and their counts are `main`'s. Task 24 swaps only what Task 22 did.
+
+```bash
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in supabase/migrations/20261215000100_create_library.sql supabase/migrations/20261215000200_load_library.sql supabase/migrations/20261215000300_create_item_source_and_need.sql supabase/migrations/20261215000400_create_kits_from_templates.sql supabase/tests/01000_gear_conventions.test.sql supabase/tests/02500_library.test.sql supabase/tests/02600_item_source_and_need.test.sql supabase/tests/02700_create_kits_from_templates.test.sql; do plan_match 24 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "8 MATCH"
+timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
+# expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+|^Result: [A-Z]+'
+# expect: two lines: "Files=35, Tests=920", then "Result: PASS"   (753 before: one more in 01000, and 34, 46 and 86 in 02500 to 02700)
+git diff --name-status "$(git merge-base main HEAD)" -- supabase/migrations/ supabase/tests/ | grep -v '^A' | grep -vxF "$(printf 'M\tsupabase/tests/01000_gear_conventions.test.sql')"; echo "existing migrations and tests untouched exit $?"
+# expect: only the line "existing migrations and tests untouched exit 1"   (the task only adds files, and replaces 01000 as Global Constraints 4 allows)
+git diff --quiet "$(git merge-base main HEAD)" -- forge/ supabase/seed.sql src/ package.json package-lock.json CONTEXT.md README.md docs/ ':!src/lib/database.types.ts' && echo APP SEED AND DOCS UNCHANGED
+# expect: APP SEED AND DOCS UNCHANGED   (only migrations, tests and the generated types change)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.library_item) || ',' || (select count(*) from gear.kit_template) || ',' || (select count(*) from gear.kit_template_entry) || ',' || (select count(*) from gear.kit_template_member)"
+# expect: 199,16,285,17   (the library as the content file lists it: items, templates, their entries, the small kits inside them)
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/two-sessions.sh <<'EOF'
+#!/bin/bash
+# Task 24 check: two overlapping sessions with one request id make one set of
+# kits. The first holds its transaction open for two seconds after the call;
+# the second must wait for it, then answer with the same kit.
+ID=0c4ec000-0000-4000-8000-000000000024
+clean() {
+  psql "$DATABASE_URL" -X -q -c "delete from forge.collection where name = 'CHECK race'; delete from forge.item where name = 'CHECK race lamp'; delete from gear.kit_request where request_id = '$ID'"
+}
+call() { # $1: seconds to hold the transaction open after the call
+  psql "$DATABASE_URL" -X -q -t -A -v ON_ERROR_STOP=1 <<SQL | grep '^k|'
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"9ea70000-0000-4000-8000-000000000003","role":"authenticated"}', true);
+select * from gear.create_kits_from_templates('$ID', '[{"ref":"l","library_item":"headlamp","name":"CHECK race lamp"}]',
+  '[{"ref":"k","name":"CHECK race","entries":[{"item_ref":"l","quantity":1}]}]');
+select pg_sleep($1);
+commit;
+SQL
+}
+clean
+call 2 > /tmp/gf-first.txt & 
+sleep 0.7
+START=$(date +%s%N)
+call 0 > /tmp/gf-second.txt
+WAITED=$(( ($(date +%s%N) - START) / 1000000 ))
+wait
+FIRST=$(cut -d'|' -f2 /tmp/gf-first.txt); SECOND=$(cut -d'|' -f2 /tmp/gf-second.txt)
+[ -n "$FIRST" ] && [ "$FIRST" = "$SECOND" ] && echo "SAME KIT" || echo "DIFFERENT KITS: first '$FIRST', second '$SECOND'"
+echo "done before: $(cut -d'|' -f3 /tmp/gf-first.txt),$(cut -d'|' -f3 /tmp/gf-second.txt)"
+[ "$WAITED" -ge 800 ] && echo "THE SECOND WAITED" || echo "THE SECOND DID NOT WAIT ($WAITED ms)"
+echo "kits and lamps: $(psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from forge.collection where name = 'CHECK race') || ',' || (select count(*) from forge.item where name = 'CHECK race lamp')")"
+clean
+EOF
+timeout 60 bash /tmp/gf-checks/two-sessions.sh
+# expect: four lines: "SAME KIT", "done before: f,t", "THE SECOND WAITED", "kits and lamps: 1,1"   (the second call waits for the first, then answers with its kit)
+timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
+# expect: sixteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 11 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
+# expect: 0,0,0,0,0,0,0   (the seed has no care tasks, events or photos, the checks delete what they add, files included, and the setup check's three invites and three accounts are deleted before and after the reruns, so this block can run twice on one database)
+grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
+# expect: only the line "private-details grep exit 1"
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
+grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
+# expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
+grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
+# expect: only the line "UI words grep exit 1"   (pages use CONTEXT.md's words; data access lives in src/lib/ and src/auth/)
+grep -rn 'GearForge' src/ index.html | grep -vE '^[^:]+:[0-9]+:\s*(//|/?\*|\{/\*)'; echo "name check exit $?"
+# expect: only the line "name check exit 1"   (no "GearForge" a person can read; comments keep it)
+grep -rnE 'service_role|auth\.admin' src/ --exclude=database.types.ts; echo "service-role grep exit $?"
+# expect: only the line "service-role grep exit 1"   (Global Constraints 18)
+{ grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\bshadow(?:-(?:sm|md|lg|xl|2xl|inner))?(?![-\w])' src/ --include='*.ts' --include='*.tsx'
+  grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'window\.confirm' src/
+  grep -rnE 'fonts\.(googleapis|gstatic)\.com' src/ index.html
+  grep -rnF 'style={{' src/ --include='*.tsx' | grep -v '^src/components/ui/WeightSummary.tsx:'; } ; echo "style self-check done"
+# expect: only the line "style self-check done"   (the eight greps from docs/superpowers/style-task.md print nothing)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+# expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e supabase/migrations/20261215000100_create_library.sql -e supabase/migrations/20261215000200_load_library.sql -e supabase/migrations/20261215000300_create_item_source_and_need.sql -e supabase/migrations/20261215000400_create_kits_from_templates.sql -e supabase/tests/01000_gear_conventions.test.sql -e supabase/tests/02500_library.test.sql -e supabase/tests/02600_item_source_and_need.test.sql -e supabase/tests/02700_create_kits_from_templates.test.sql; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
+```
+
+- [ ] **Step 4: Commit Task 24**
+
+Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
+
+```bash
+git add supabase/migrations/20261215000100_create_library.sql supabase/migrations/20261215000200_load_library.sql supabase/migrations/20261215000300_create_item_source_and_need.sql supabase/migrations/20261215000400_create_kits_from_templates.sql supabase/tests/01000_gear_conventions.test.sql supabase/tests/02500_library.test.sql supabase/tests/02600_item_source_and_need.test.sql supabase/tests/02700_create_kits_from_templates.test.sql ralphloop/task.md
+git commit -m "Task 24: The gear library, its ready-made kits, and what people still need, in the database"
+```
+
+**QC (for Shawn, in the browser):**
+- Nothing looks different yet: gear, kits and trips show the same things and the same weights as before.
+- The weights on Boundary Waters and Superior Hiking Trail are the ones you knew.
+
+---
+
+## Task 25: Typical weights and still-needed gear on the pages
+
+The pages read what Task 24 added (spec 2026-12-15, sections 5 and 6). A weight from the library shows with `~`, in My gear, on kits and trips and in their totals; the weight panel says how many are typical and what is still needed. Needed gear says **need it**, can't be ticked and has **Got it**; My gear gets a **Still need** filter and shows the kits each item is in under its name. Nobody has needed gear until Task 26, except through the API, so this task's check makes its own.
+
+**Files:** Create `src/lib/paged.ts`. Replace `src/lib/items.ts`, `src/lib/weight.ts`, `src/lib/lists.ts`, `src/lib/gearFilter.ts`, `src/components/lists/AddItemPanel.tsx`, `src/components/lists/EntryBadges.tsx`, `src/components/ui/WeightSummary.tsx`, `src/pages/kits/KitDetailPage.tsx`, `src/pages/kits/KitListPage.tsx`, `src/pages/trips/TripDetailPage.tsx`, `src/pages/trips/TripListPage.tsx`, `src/pages/gear/GearListPage.tsx`, `src/pages/gear/ItemFormPage.tsx` and `docs/superpowers/Design.md` (the weight panel's notes, `~`, and the need it badge).
+
+**Interfaces:** Consumes: from Task 24, through the generated types: `gear.item_source`, `gear.item_need`, `gear.library_item`, and the new columns of `gear.list_contents` and `gear.list_weight`. From Task 23: `GearListPage.tsx` with its phone Select. Produces: `allRows<T>(page: (from: number, to: number) => PromiseLike<PageResult<T>>): Promise<T[]>` (`paged.ts`), which reads past the API's 1,000-row limit; `GearItem` with `source: ItemSource | null` and `isNeeded: boolean`; `itemWeight(item)` (their own weight, else the typical one, else null), `hasTypicalWeight(item)`, `setItemNeeded(id, isNeeded)`; `ContentRow` with `isTypicalWeight` and `isNeeded`; `ListWeight` with `typicalCount`, `neededCount` and `neededG`; `loadKitNames(): Promise<Map<number, string[]>>`; `formatMaybeTypical(grams, unit, isTypical)`; `GearFilter` with `showNeeded` (`?need=1`).
+
+- [ ] **Step 1: Reading sources, needs and typical weights**
+
+`itemWeight` follows the same rule as `gear.list_contents`; the needs check compares the two. My gear and the kits each item is in are read in pages of 1,000, because one person's kits from templates can pass the API's limit.
+
+Create `src/lib/paged.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { failOn } from './errors.ts';
+
+// The API returns at most 1,000 rows a request. Reads that can pass that, such
+// as everything in every kit, ask for one page after another. The query must
+// have a fixed order, or the pages could overlap.
+const PAGE_ROWS = 1000;
+
+type PageResult<T> = { data: T[] | null; error: { message: string; code?: string | null } | null };
+
+export async function allRows<T>(page: (from: number, to: number) => PromiseLike<PageResult<T>>): Promise<T[]> {
+  const rows: T[] = [];
+  for (;;) {
+    const { data, error } = await page(rows.length, rows.length + PAGE_ROWS - 1);
+    failOn(error);
+    rows.push(...(data ?? []));
+    if ((data ?? []).length < PAGE_ROWS) return rows;
+  }
+}
+~~~
+
+Create `src/lib/items.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { errorCode, failOn } from './errors.ts';
+import { allRows } from './paged.ts';
+import { supabase } from './supabase.ts';
+import { loadVocabulary, type TypeDef } from './vocabulary.ts';
+
+// A piece of gear and its trait values, keyed by trait key (weight is grams).
+export type TraitValue = string | number | boolean;
+export type GearItem = {
+  id: number;
+  name: string;
+  isActive: boolean;
+  typeId: number | null;
+  typeKey: string | null;
+  typeName: string | null;
+  values: Record<string, TraitValue>;
+  householdId: number;
+  // The library item it came from or stands in for (spec 2026-12-15); null for
+  // gear typed in by hand.
+  source: ItemSource | null;
+  // True while the person still needs it: it is never ticked or in a total.
+  isNeeded: boolean;
+};
+
+// isSeparate: it belongs to one kit, such as a first aid kit's bandages, so no
+// other kit offers to share it.
+export type ItemSource = { key: string; name: string; weightG: number; isSeparate: boolean };
+
+// What the add and edit form saves: the name, the type, a value for each of
+// the type's traits (null or '' means none), and its location (null: none).
+export type ItemDraft = {
+  name: string;
+  type: TypeDef;
+  values: Record<string, TraitValue | null>;
+  locationId: number | null;
+};
+
+const ITEM_COLUMNS =
+  'id, name, is_active, household_id, item_type(is_primary, type(id, key, name)), item_trait(value_text, value_num, value_bool, value_date, trait(key))';
+
+type ItemRow = {
+  id: number;
+  name: string;
+  is_active: boolean;
+  household_id: number;
+  item_type: { is_primary: boolean; type: { id: number; key: string; name: string } | null }[];
+  item_trait: {
+    value_text: string | null;
+    value_num: number | null;
+    value_bool: boolean | null;
+    value_date: string | null;
+    trait: { key: string } | null;
+  }[];
+};
+
+type SourceRow = { item_id: number; is_separate: boolean; library_item: { key: string; name: string; weight_g: number } | null };
+
+const SOURCE_COLUMNS = 'item_id, is_separate, library_item(key, name, weight_g)';
+
+function toGearItem(row: ItemRow, source: SourceRow | undefined, isNeeded: boolean): GearItem {
+  const primary = row.item_type.find((t) => t.is_primary)?.type ?? null;
+  const values: Record<string, TraitValue> = {};
+  for (const v of row.item_trait) {
+    const value = v.value_text ?? v.value_num ?? v.value_bool ?? v.value_date;
+    if (v.trait && value !== null) values[v.trait.key] = value;
+  }
+  return {
+    id: row.id,
+    name: row.name,
+    isActive: row.is_active,
+    typeId: primary?.id ?? null,
+    typeKey: primary?.key ?? null,
+    typeName: primary?.name ?? null,
+    values,
+    householdId: row.household_id,
+    source: source?.library_item
+      ? {
+          key: source.library_item.key,
+          name: source.library_item.name,
+          weightG: Number(source.library_item.weight_g),
+          isSeparate: source.is_separate,
+        }
+      : null,
+    isNeeded,
+  };
+}
+
+// The weight rule (spec 2026-12-15, section 6), the same as in
+// gear.list_contents: the person's own weight, else the library item's typical
+// weight, else none.
+export function itemWeight(item: GearItem): number | null {
+  return typeof item.values.weight === 'number' ? item.values.weight : (item.source?.weightG ?? null);
+}
+
+export function hasTypicalWeight(item: GearItem): boolean {
+  return typeof item.values.weight !== 'number' && item.source !== null;
+}
+
+export function itemText(item: GearItem, key: string): string {
+  const value = item.values[key];
+  return typeof value === 'string' ? value : '';
+}
+
+export function isConsumable(item: GearItem): boolean {
+  return item.values.consumable === true;
+}
+
+// Every item of the person's household, by name, then by id, so two items
+// with the same name always come in the same order (paging relies on it).
+// Its library items and needs are in the gear schema, which one request can't
+// read together with forge, so they are fetched beside it.
+export async function loadItems(): Promise<GearItem[]> {
+  const gear = supabase.schema('gear');
+  const [items, sources, needs] = await Promise.all([
+    allRows((from, to) => supabase.schema('forge').from('item').select(ITEM_COLUMNS).order('name').order('id').range(from, to)),
+    allRows((from, to) => gear.from('item_source').select(SOURCE_COLUMNS).order('item_id').range(from, to)),
+    allRows((from, to) => gear.from('item_need').select('item_id').order('item_id').range(from, to)),
+  ]);
+  const sourceOf = new Map((sources as SourceRow[]).map((s) => [s.item_id, s]));
+  const needed = new Set(needs.map((n) => n.item_id));
+  return (items as ItemRow[]).map((row) => toGearItem(row, sourceOf.get(row.id), needed.has(row.id)));
+}
+
+export async function loadItem(id: number): Promise<GearItem | null> {
+  const gear = supabase.schema('gear');
+  const [item, source, need] = await Promise.all([
+    supabase.schema('forge').from('item').select(ITEM_COLUMNS).eq('id', id).maybeSingle(),
+    gear.from('item_source').select(SOURCE_COLUMNS).eq('item_id', id).maybeSingle(),
+    gear.from('item_need').select('item_id').eq('item_id', id).maybeSingle(),
+  ]);
+  failOn(item.error);
+  failOn(source.error);
+  failOn(need.error);
+  return item.data ? toGearItem(item.data as ItemRow, (source.data as SourceRow | null) ?? undefined, need.data !== null) : null;
+}
+
+// The draft's values for the traits its type offers, without empty ones.
+function draftValues(draft: ItemDraft): Record<string, TraitValue> {
+  const values: Record<string, TraitValue> = {};
+  for (const trait of draft.type.traits) {
+    const value = draft.values[trait.key];
+    if (value !== null && value !== undefined && value !== '') values[trait.key] = value;
+  }
+  return values;
+}
+
+// p_location_id: null means no location. The generated types say number,
+// because a Postgres argument can't be marked not null.
+// One call, one transaction: gear.save_item_with_location writes the name,
+// the primary type and every trait value together (through gear.save_item),
+// then the item's one location, under the caller's row level security (a
+// false boolean is stored as no row). A new item goes to the person's default
+// household.
+export async function createItem(draft: ItemDraft): Promise<number> {
+  const { data, error } = await supabase.schema('gear').rpc('save_item_with_location', {
+    p_name: draft.name.trim(),
+    p_type_key: draft.type.key,
+    p_values: draftValues(draft),
+    p_location_id: draft.locationId as number,
+  });
+  failOn(error);
+  return data!;
+}
+
+export async function updateItem(item: GearItem, draft: ItemDraft): Promise<void> {
+  const { error } = await supabase.schema('gear').rpc('save_item_with_location', {
+    p_name: draft.name.trim(),
+    p_type_key: draft.type.key,
+    p_values: draftValues(draft),
+    p_location_id: draft.locationId as number,
+    p_item_id: item.id,
+  });
+  failOn(error);
+}
+
+export async function setItemArchived(id: number, isArchived: boolean): Promise<void> {
+  const { error } = await supabase.schema('forge').from('item').update({ is_active: !isArchived }).eq('id', id);
+  failOn(error);
+}
+
+// Got it (false), or Mark as still needed (true). Either way the database
+// takes its ticks off every list, so it starts unticked. Doing it twice, from
+// two tabs, is no error: it is already so.
+export async function setItemNeeded(id: number, isNeeded: boolean): Promise<void> {
+  const table = supabase.schema('gear').from('item_need');
+  const { error } = isNeeded ? await table.insert({ item_id: id }) : await table.delete().eq('item_id', id);
+  try {
+    failOn(error);
+  } catch (err) {
+    if (!(isNeeded && errorCode(err) === '23505')) throw err;
+  }
+}
+
+// How many kits and trips list the item directly (for the delete dialog).
+// Only kits and trips: the item's location is an item_collection row too.
+export async function countItemEntries(id: number): Promise<number> {
+  const vocabulary = await loadVocabulary();
+  const { count, error } = await supabase
+    .schema('forge')
+    .from('item_collection')
+    .select('item_id, collection!inner(collection_type_id)', { count: 'exact', head: true })
+    .eq('item_id', id)
+    .in('collection.collection_type_id', [vocabulary.listTypeIds.kit, vocabulary.listTypeIds.trip]);
+  failOn(error);
+  return count ?? 0;
+}
+
+// Deleting an item removes it from every kit and trip; the lists survive.
+export async function deleteItem(id: number): Promise<void> {
+  const { error } = await supabase.schema('forge').from('item').delete().eq('id', id);
+  failOn(error);
+}
+~~~
+
+Create `src/lib/weight.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+// The one place weights are formatted and parsed (Design.md: Weight summary).
+// The database always holds grams; the person's weight unit only changes what
+// they see and type.
+import type { WeightUnit } from '../auth/account.ts';
+
+export const GRAMS_PER_OUNCE = 28.349523125;
+
+// metric: "850 g" below 1,000 g, then "11.4 kg". imperial: "12.3 oz" below
+// 16 oz, then "3 lb 4.1 oz". No weight: an em dash.
+export function formatWeight(grams: number | null, unit: WeightUnit): string {
+  if (grams === null || !Number.isFinite(grams)) return '—';
+  if (unit === 'metric') {
+    if (grams < 1000) return `${Math.round(grams)} g`;
+    return `${(grams / 1000).toFixed(1)} kg`;
+  }
+  const tenths = Math.round((grams / GRAMS_PER_OUNCE) * 10);
+  if (tenths < 160) return `${(tenths / 10).toFixed(1)} oz`;
+  const pounds = Math.floor(tenths / 160);
+  return `${pounds} lb ${((tenths - pounds * 160) / 10).toFixed(1)} oz`;
+}
+
+// A weight with ~ before it when it is the library's typical one, or adds up
+// any, so it never reads as a measured weight.
+export function formatMaybeTypical(grams: number | null, unit: WeightUnit, isTypical: boolean): string {
+  const text = formatWeight(grams, unit);
+  return isTypical && grams !== null ? `~${text}` : text;
+}
+
+// What WeightInput shows at its right edge.
+export function weightInputUnit(unit: WeightUnit): string {
+  return unit === 'metric' ? 'g' : 'oz';
+}
+
+// Grams as the person would type them: whole grams, or ounces to one decimal.
+export function gramsToInput(grams: number | null, unit: WeightUnit): string {
+  if (grams === null) return '';
+  return unit === 'metric' ? String(Math.round(grams)) : (grams / GRAMS_PER_OUNCE).toFixed(1);
+}
+
+// Typed text to whole grams: null for empty, 'invalid' for anything that
+// isn't a number of zero or more.
+export function inputToGrams(text: string, unit: WeightUnit): number | null | 'invalid' {
+  const trimmed = text.trim();
+  if (trimmed === '') return null;
+  const value = Number(trimmed);
+  if (!Number.isFinite(value) || value < 0) return 'invalid';
+  return Math.round(unit === 'metric' ? value : value * GRAMS_PER_OUNCE);
+}
+~~~
+
+Create `src/lib/lists.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { failOn } from './errors.ts';
+import { allRows } from './paged.ts';
+import { supabase } from './supabase.ts';
+import { loadVocabulary, traitId, type ListKind } from './vocabulary.ts';
+
+// Kits and trips are ForgeDB collections of the kit and trip types. What a
+// list holds, and its weights, come from gear.list_contents and
+// gear.list_weight, so the totals always match the rows shown.
+
+// Every figure but the last two is over the gear the person has (spec
+// 2026-12-15): neededCount and neededG are what they still need, and
+// typicalCount is how many of the weights counted are the library's.
+export type ListWeight = {
+  totalG: number;
+  baseG: number;
+  wornG: number;
+  consumableG: number;
+  itemCount: number;
+  checkedCount: number;
+  unweighedCount: number;
+  typicalCount: number;
+  neededCount: number;
+  neededG: number;
+};
+
+export type ContentRow = {
+  itemId: number;
+  itemName: string;
+  typeKey: string | null;
+  viaId: number;
+  path: string;
+  quantity: number;
+  weightG: number | null;
+  lineWeightG: number | null;
+  isWorn: boolean;
+  isConsumable: boolean;
+  checkedAt: string | null;
+  isTypicalWeight: boolean;
+  isNeeded: boolean;
+};
+
+export type ListRef = { id: number; name: string; isActive: boolean };
+export type ListSummary = ListRef & { weight: ListWeight | null };
+
+export type ListDetail = ListRef & {
+  kind: ListKind;
+  rows: ContentRow[];
+  weight: ListWeight;
+  childKits: ListRef[];
+};
+
+// The rows under one heading: the list's own entries, or one kit's.
+export type ContentGroup = {
+  viaId: number;
+  title: string;
+  isOwn: boolean;
+  isDirectKit: boolean;
+  rows: ContentRow[];
+};
+
+const ZERO: ListWeight = {
+  totalG: 0,
+  baseG: 0,
+  wornG: 0,
+  consumableG: 0,
+  itemCount: 0,
+  checkedCount: 0,
+  unweighedCount: 0,
+  typicalCount: 0,
+  neededCount: 0,
+  neededG: 0,
+};
+
+async function loadWeight(id: number): Promise<ListWeight | null> {
+  const { data, error } = await supabase.schema('gear').rpc('list_weight', { p_collection_id: id });
+  failOn(error);
+  const row = data?.[0];
+  if (!row) return null;
+  return {
+    totalG: Number(row.total_g),
+    baseG: Number(row.base_g),
+    wornG: Number(row.worn_g),
+    consumableG: Number(row.consumable_g),
+    itemCount: row.item_count,
+    checkedCount: row.checked_count,
+    unweighedCount: row.unweighed_count,
+    typicalCount: row.typical_count,
+    neededCount: row.needed_count,
+    neededG: Number(row.needed_g),
+  };
+}
+
+async function loadRows(id: number): Promise<ContentRow[]> {
+  const { data, error } = await supabase.schema('gear').rpc('list_contents', { p_collection_id: id });
+  failOn(error);
+  // The generated types can't see which columns may be null; these can.
+  return (data ?? []).map((r) => ({
+    itemId: r.item_id,
+    itemName: r.item_name,
+    typeKey: (r.type_key as string | null) ?? null,
+    viaId: r.via_collection_id,
+    path: r.path,
+    quantity: r.quantity,
+    weightG: (r.weight_g as number | null) === null ? null : Number(r.weight_g),
+    lineWeightG: (r.line_weight_g as number | null) === null ? null : Number(r.line_weight_g),
+    isWorn: r.is_worn,
+    isConsumable: r.is_consumable,
+    checkedAt: (r.checked_at as string | null) ?? null,
+    isTypicalWeight: r.is_typical_weight,
+    isNeeded: r.is_needed,
+  }));
+}
+
+// The person's kits or trips by name (no weights): for pickers.
+export async function loadListRefs(kind: ListKind): Promise<ListRef[]> {
+  const vocabulary = await loadVocabulary();
+  const { data, error } = await supabase
+    .schema('forge')
+    .from('collection')
+    .select('id, name, is_active')
+    .eq('collection_type_id', vocabulary.listTypeIds[kind])
+    .order('name');
+  failOn(error);
+  return (data ?? []).map((c) => ({ id: c.id, name: c.name, isActive: c.is_active }));
+}
+
+// The active kits each item is in directly, by name: for gear that is told
+// apart by its kit, such as three sets of bandages.
+export async function loadKitNames(): Promise<Map<number, string[]>> {
+  const vocabulary = await loadVocabulary();
+  const rows = await allRows((from, to) =>
+    supabase
+      .schema('forge')
+      .from('item_collection')
+      .select('item_id, collection_id, collection!inner(name, is_active, collection_type_id)')
+      .eq('collection.collection_type_id', vocabulary.listTypeIds.kit)
+      .eq('collection.is_active', true)
+      .order('item_id')
+      .order('collection_id')
+      .range(from, to),
+  );
+  const names = new Map<number, string[]>();
+  for (const row of rows) names.set(row.item_id, [...(names.get(row.item_id) ?? []), row.collection.name]);
+  for (const list of names.values()) list.sort((a, b) => a.localeCompare(b));
+  return names;
+}
+
+// The person's kits or trips, each with its weights.
+export async function loadLists(kind: ListKind): Promise<ListSummary[]> {
+  const refs = await loadListRefs(kind);
+  const weights = await Promise.all(refs.map((r) => loadWeight(r.id)));
+  return refs.map((r, i) => ({ ...r, weight: weights[i] ?? null }));
+}
+
+// One kit or trip, or null when there is no such list of that kind (or it
+// belongs to someone else: row level security hides it).
+export async function loadList(id: number, kind: ListKind): Promise<ListDetail | null> {
+  const vocabulary = await loadVocabulary();
+  const forge = supabase.schema('forge');
+  const found = await forge
+    .from('collection')
+    .select('id, name, is_active')
+    .eq('id', id)
+    .eq('collection_type_id', vocabulary.listTypeIds[kind])
+    .maybeSingle();
+  failOn(found.error);
+  if (!found.data) return null;
+
+  const [rows, weight, members] = await Promise.all([
+    loadRows(id),
+    loadWeight(id),
+    forge.from('collection_member').select('child_collection_id').eq('parent_collection_id', id),
+  ]);
+  failOn(members.error);
+  const childIds = (members.data ?? []).map((m) => m.child_collection_id);
+  let childKits: ListRef[] = [];
+  if (childIds.length > 0) {
+    const kids = await forge.from('collection').select('id, name, is_active').in('id', childIds).order('name');
+    failOn(kids.error);
+    childKits = (kids.data ?? []).map((c) => ({ id: c.id, name: c.name, isActive: c.is_active }));
+  }
+  return {
+    id: found.data.id,
+    name: found.data.name,
+    isActive: found.data.is_active,
+    kind,
+    rows,
+    weight: weight ?? ZERO,
+    childKits,
+  };
+}
+
+// Rows grouped under the list they sit in directly (spec section 7): the
+// list's own entries, then each kit's, by name. A kit placed straight on this
+// list gets a heading even while it is empty, so it can be removed.
+export function groupRows(detail: ListDetail, ownTitle: string, ownFirst: boolean): ContentGroup[] {
+  const byVia = new Map<number, ContentRow[]>();
+  for (const row of detail.rows) byVia.set(row.viaId, [...(byVia.get(row.viaId) ?? []), row]);
+  const direct = new Set(detail.childKits.map((k) => k.id));
+  const kitGroups: ContentGroup[] = [];
+  for (const [viaId, rows] of byVia) {
+    if (viaId === detail.id) continue;
+    kitGroups.push({ viaId, title: rows[0]?.path ?? '', isOwn: false, isDirectKit: direct.has(viaId), rows });
+  }
+  for (const kit of detail.childKits) {
+    if (!byVia.has(kit.id)) kitGroups.push({ viaId: kit.id, title: kit.name, isOwn: false, isDirectKit: true, rows: [] });
+  }
+  kitGroups.sort((a, b) => a.title.localeCompare(b.title));
+  for (const g of kitGroups) g.rows.sort((a, b) => a.itemName.localeCompare(b.itemName));
+  const own: ContentGroup = {
+    viaId: detail.id,
+    title: ownTitle,
+    isOwn: true,
+    isDirectKit: false,
+    rows: [...(byVia.get(detail.id) ?? [])].sort((a, b) => a.itemName.localeCompare(b.itemName)),
+  };
+  const groups = own.rows.length > 0 ? [own] : [];
+  return ownFirst ? [...groups, ...kitGroups] : [...kitGroups, ...groups];
+}
+
+export async function createList(kind: ListKind, name: string): Promise<number> {
+  const vocabulary = await loadVocabulary();
+  const { data, error } = await supabase
+    .schema('forge')
+    .from('collection')
+    .insert({ collection_type_id: vocabulary.listTypeIds[kind], name: name.trim() })
+    .select('id')
+    .single();
+  failOn(error);
+  return data!.id;
+}
+
+export async function setListArchived(id: number, isArchived: boolean): Promise<void> {
+  const { error } = await supabase.schema('forge').from('collection').update({ is_active: !isArchived }).eq('id', id);
+  failOn(error);
+}
+
+// How many lists hold this kit directly (for the delete dialog).
+export async function countKitUses(id: number): Promise<number> {
+  const { count, error } = await supabase
+    .schema('forge')
+    .from('collection_member')
+    .select('parent_collection_id', { count: 'exact', head: true })
+    .eq('child_collection_id', id);
+  failOn(error);
+  return count ?? 0;
+}
+
+// Deleting a list removes its entries and links; the gear and kits survive.
+export async function deleteList(id: number): Promise<void> {
+  const { error } = await supabase.schema('forge').from('collection').delete().eq('id', id);
+  failOn(error);
+}
+
+// Put an item straight on a list. On a trip this overrides the same item's
+// entry in any of the trip's kits (ForgeDB's shortest route).
+export async function addEntry(listId: number, itemId: number, quantity: number, isWorn: boolean): Promise<void> {
+  const forge = supabase.schema('forge');
+  const added = await forge.from('item_collection').insert({ item_id: itemId, collection_id: listId, quantity });
+  failOn(added.error);
+  if (isWorn) await setWorn(listId, itemId, true);
+}
+
+// Worn is a list entry trait: a row means worn, no row means not worn. Insert
+// or delete, never an upsert (the key columns have no update grant).
+async function setWorn(listId: number, itemId: number, isWorn: boolean): Promise<void> {
+  const vocabulary = await loadVocabulary();
+  const worn = traitId(vocabulary, 'worn');
+  const table = supabase.schema('forge').from('item_collection_trait');
+  const { error } = isWorn
+    ? await table.insert({ item_id: itemId, collection_id: listId, trait_id: worn, value_bool: true })
+    : await table.delete().eq('item_id', itemId).eq('collection_id', listId).eq('trait_id', worn);
+  failOn(error);
+}
+
+export async function updateEntry(listId: number, row: ContentRow, quantity: number, isWorn: boolean): Promise<void> {
+  if (quantity !== row.quantity) {
+    const { error } = await supabase
+      .schema('forge')
+      .from('item_collection')
+      .update({ quantity })
+      .eq('item_id', row.itemId)
+      .eq('collection_id', listId);
+    failOn(error);
+  }
+  if (isWorn !== row.isWorn) await setWorn(listId, row.itemId, isWorn);
+}
+
+// Removing an entry removes its worn setting with it (cascade); the item stays.
+export async function removeEntry(listId: number, itemId: number): Promise<void> {
+  const { error } = await supabase.schema('forge').from('item_collection').delete().eq('item_id', itemId).eq('collection_id', listId);
+  failOn(error);
+}
+
+// A kit inside this list. ForgeDB refuses a kit that would end up inside
+// itself (23514).
+export async function addKit(listId: number, kitId: number): Promise<void> {
+  const { error } = await supabase.schema('forge').from('collection_member').insert({ parent_collection_id: listId, child_collection_id: kitId });
+  failOn(error);
+}
+
+export async function removeKit(listId: number, kitId: number): Promise<void> {
+  const { error } = await supabase
+    .schema('forge')
+    .from('collection_member')
+    .delete()
+    .eq('parent_collection_id', listId)
+    .eq('child_collection_id', kitId);
+  failOn(error);
+}
+~~~
+
+Create `src/lib/gearFilter.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { itemText, itemWeight, type GearItem } from './items.ts';
+
+// The gear list's filter (spec 2026-11-21, section 3): a type chip, the name
+// search and "Show archived", and its sort (spec 2026-11-26): a column and a
+// direction. It lives in the address (?type=tent&q=pad&archived=1&sort=weight
+// &desc=1&need=1), so an item's page can page through exactly the list the person
+// came from, in the same order. No filter means all the active gear the person
+// has, by name; showNeeded ("Still need") shows what they still need instead.
+export type GearSort = 'name' | 'type' | 'brand' | 'weight';
+export type GearFilter = { typeKey: string | null; search: string; showArchived: boolean; showNeeded: boolean; sort: GearSort; desc: boolean };
+
+const SORTS: readonly GearSort[] = ['name', 'type', 'brand', 'weight'];
+
+function readSort(value: string | null): GearSort {
+  return SORTS.find((s) => s === value) ?? 'name';
+}
+
+export function readFilter(params: URLSearchParams): GearFilter {
+  const typeKey = params.get('type');
+  return {
+    typeKey: typeKey === null || typeKey === '' ? null : typeKey,
+    search: params.get('q') ?? '',
+    showArchived: params.get('archived') === '1',
+    showNeeded: params.get('need') === '1',
+    sort: readSort(params.get('sort')),
+    desc: params.get('desc') === '1',
+  };
+}
+
+export function filterParams(filter: GearFilter): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filter.typeKey !== null) params.set('type', filter.typeKey);
+  if (filter.search !== '') params.set('q', filter.search);
+  if (filter.showArchived) params.set('archived', '1');
+  if (filter.showNeeded) params.set('need', '1');
+  if (filter.sort !== 'name') params.set('sort', filter.sort);
+  if (filter.desc) params.set('desc', '1');
+  return params;
+}
+
+// '' for no filter, otherwise '?…', to add to /gear or /gear/<id>.
+export function filterQuery(filter: GearFilter): string {
+  const query = filterParams(filter).toString();
+  return query === '' ? '' : `?${query}`;
+}
+
+// The gear "Show archived" and "Still need" let through; the type choices are
+// made from these.
+export function shownItems(items: GearItem[], filter: GearFilter): GearItem[] {
+  return items.filter((i) => (filter.showArchived || i.isActive) && i.isNeeded === filter.showNeeded);
+}
+
+// What a column sorts by: the type's name, the brand, or the weight in grams.
+// null is a blank (no type, no brand, no weight), which always goes last.
+function sortValue(item: GearItem, sort: GearSort): string | number | null {
+  if (sort === 'type') return item.typeName;
+  if (sort === 'brand') {
+    const brand = itemText(item, 'brand').trim();
+    return brand === '' ? null : brand;
+  }
+  return itemWeight(item);
+}
+
+function compareValues(a: string | number, b: string | number): number {
+  if (typeof a === 'number' && typeof b === 'number') return a - b;
+  return String(a).localeCompare(String(b), 'en', { sensitivity: 'base' });
+}
+
+// Name descending: the names in reverse, but items with the same name keep
+// their id order, like ties on any other column.
+function reverseByName(rows: GearItem[]): GearItem[] {
+  const groups: GearItem[][] = [];
+  for (const item of rows) {
+    const last = groups[groups.length - 1];
+    if (last !== undefined && last[0].name === item.name) last.push(item);
+    else groups.push([item]);
+  }
+  return groups.reverse().flat();
+}
+
+// The rows in the filter's sort. Rows come in the order loadItems() gives
+// (by name, then id). Any other column sorts by its value, blanks last in both
+// directions, and rows equal on it keep that order, in both directions, so the
+// order is always fully decided.
+function sortRows(rows: GearItem[], sort: GearSort, desc: boolean): GearItem[] {
+  if (sort === 'name') return desc ? reverseByName(rows) : rows;
+  const keyed = rows.map((item, index) => ({ item, index, value: sortValue(item, sort) }));
+  keyed.sort((a, b) => {
+    if (a.value === null || b.value === null) {
+      if (a.value === null && b.value === null) return a.index - b.index;
+      return a.value === null ? 1 : -1;
+    }
+    const c = compareValues(a.value, b.value);
+    if (c !== 0) return desc ? -c : c;
+    return a.index - b.index;
+  });
+  return keyed.map((k) => k.item);
+}
+
+// The rows the list shows: what the filter lets through, in its sort.
+export function filterItems(items: GearItem[], filter: GearFilter): GearItem[] {
+  const needle = filter.search.trim().toLowerCase();
+  const rows = shownItems(items, filter).filter(
+    (i) => (filter.typeKey === null || i.typeKey === filter.typeKey) && i.name.toLowerCase().includes(needle),
+  );
+  return sortRows(rows, filter.sort, filter.desc);
+}
+
+// Where one item sits in the filtered list: its position (from 1), the total,
+// and its neighbours. null when the filter doesn't show it. No wrap-around.
+export type GearPage = { position: number; total: number; previousId: number | null; nextId: number | null };
+
+export function pageOf(items: GearItem[], filter: GearFilter, id: number): GearPage | null {
+  const rows = filterItems(items, filter);
+  const index = rows.findIndex((i) => i.id === id);
+  if (index < 0) return null;
+  return {
+    position: index + 1,
+    total: rows.length,
+    previousId: index > 0 ? rows[index - 1].id : null,
+    nextId: index < rows.length - 1 ? rows[index + 1].id : null,
+  };
+}
+~~~
+
+- [ ] **Step 2: The pages**
+
+Packed, **Tick all** and every total count only gear the person has. History, care and photos stay hidden on a needed item's page until **Got it**.
+
+Create `src/components/lists/AddItemPanel.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useState } from 'react';
+import type { GearItem } from '../../lib/items.ts';
+import Button from '../ui/Button.tsx';
+import Card from '../ui/Card.tsx';
+import Checkbox from '../ui/Checkbox.tsx';
+import Input from '../ui/Input.tsx';
+import Select from '../ui/Select.tsx';
+
+type AddItemPanelProps = {
+  items: GearItem[];
+  kitNames: Map<number, string[]>;
+  help?: string;
+  busy: boolean;
+  onAdd: (itemId: number, quantity: number, isWorn: boolean) => void;
+  onCancel: () => void;
+};
+
+// An item in the picker: its name and type, and what tells it apart: the kit a
+// separate item belongs to, and whether it is still needed.
+function optionLabel(item: GearItem, kitNames: Map<number, string[]>): string {
+  const kits = item.source?.isSeparate ? (kitNames.get(item.id) ?? []) : [];
+  const notes = [...(kits.length > 0 ? [`in ${kits.join(', ')}`] : []), ...(item.isNeeded ? ['still need'] : [])];
+  const label = item.typeName ? `${item.name} (${item.typeName})` : item.name;
+  return notes.length > 0 ? `${label}, ${notes.join(', ')}` : label;
+}
+
+// "+ Item": one of the person's active items, with its quantity and worn setting.
+export default function AddItemPanel({ items, kitNames, help, busy, onAdd, onCancel }: AddItemPanelProps) {
+  const [itemId, setItemId] = useState('');
+  const [quantity, setQuantity] = useState('1');
+  const [isWorn, setIsWorn] = useState(false);
+  const parsed = Number(quantity);
+  const isValid = itemId !== '' && Number.isInteger(parsed) && parsed >= 1;
+
+  return (
+    <Card>
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (isValid) onAdd(Number(itemId), parsed, isWorn);
+        }}
+      >
+        <Select
+          label="Item"
+          placeholder={items.length === 0 ? 'No gear left to add' : 'Choose an item'}
+          options={items.map((i) => ({ value: String(i.id), label: optionLabel(i, kitNames) }))}
+          value={itemId}
+          onChange={(e) => setItemId(e.target.value)}
+          help={help}
+        />
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="w-24">
+            <Input label="Quantity" type="number" min={1} step={1} value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+          </div>
+          <div className="py-1.5">
+            <Checkbox label="Worn" checked={isWorn} onChange={(e) => setIsWorn(e.target.checked)} />
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" variant="primary" disabled={!isValid || busy}>
+            Add
+          </Button>
+          <Button variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+~~~
+
+Create `src/components/lists/EntryBadges.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import type { ContentRow } from '../../lib/lists.ts';
+import Badge from '../ui/Badge.tsx';
+
+// The badges a list row carries: need it, worn, consumable, no weight (which
+// only matters once they have it).
+export default function EntryBadges({ row }: { row: ContentRow }) {
+  return (
+    <>
+      {row.isNeeded && <Badge tone="warning">need it</Badge>}
+      {row.isWorn && <Badge tone="neutral">worn</Badge>}
+      {row.isConsumable && <Badge tone="accent">consumable</Badge>}
+      {row.weightG === null && !row.isNeeded && <Badge tone="warning">no weight</Badge>}
+    </>
+  );
+}
+~~~
+
+Create `src/components/ui/WeightSummary.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import type { WeightUnit } from '../../auth/account.ts';
+import type { ListWeight } from '../../lib/lists.ts';
+import { formatWeight } from '../../lib/weight.ts';
+
+// How much of a trip is ticked: rows with a tick, of the rows the person has.
+export type Packed = { ticked: number; total: number };
+
+const PARTS = [
+  { label: 'Base', grams: (w: ListWeight) => w.baseG, fill: 'bg-accent-600' },
+  { label: 'Worn', grams: (w: ListWeight) => w.wornG, fill: 'bg-gray-900' },
+  { label: 'Consumables', grams: (w: ListWeight) => w.consumableG, fill: 'bg-teal-deep' },
+];
+
+// A share of a whole as a CSS width. These widths are the only inline styles
+// in the app (Design.md: Weight panel).
+function share(part: number, whole: number): string {
+  return `${(part / whole) * 100}%`;
+}
+
+// The weight panel beside a kit's or trip's list (Design.md: Weight panel):
+// the total on a rust band, a bar and figures for base, worn and
+// consumables, how many weights are missing or typical, what is still needed
+// (never in the total), and on a trip how much is packed.
+export default function WeightSummary({ weight, unit, packed }: { weight: ListWeight; unit: WeightUnit; packed?: Packed }) {
+  return (
+    <div className="bg-card border-3 border-gray-900 rounded-xl shadow-block overflow-hidden">
+      <div>
+        <div className="bg-accent-600 border-b-3 border-gray-900 px-4 py-3">
+          <span className="block text-xs font-extrabold uppercase tracking-widest text-cream">Total</span>{' '}
+          <span className="block font-display text-2xl lg:text-3xl text-cream text-shadow-block tabular-nums">
+            {formatWeight(weight.totalG, unit)}
+          </span>
+        </div>
+        <div className="p-4 space-y-3">
+          {weight.totalG > 0 && (
+            <div aria-hidden="true" className="flex h-3 rounded-full border-2 border-gray-900 overflow-hidden">
+              {PARTS.filter((p) => p.grams(weight) > 0).map((p) => (
+                <div key={p.label} className={p.fill} style={{ width: share(p.grams(weight), weight.totalG) }} />
+              ))}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-x-4 gap-y-1 lg:flex-col">
+            {PARTS.map((p) => (
+              <span key={p.label} className="flex items-center gap-2 lg:justify-between">
+                <span className="inline-flex items-center gap-2">
+                  <span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-sm border-2 border-gray-900 ${p.fill}`} />
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-gray-600">{p.label}</span>
+                </span>{' '}
+                <span className="font-bold text-gray-900 tabular-nums">{formatWeight(p.grams(weight), unit)}</span>
+              </span>
+            ))}
+          </div>
+          {(weight.unweighedCount > 0 || weight.typicalCount > 0 || weight.neededCount > 0) && (
+            <div className="space-y-1 border-t-2 border-dashed border-gray-900 pt-3 text-sm">
+              {weight.unweighedCount > 0 && (
+                <p className="font-semibold text-warning-700">
+                  {weight.unweighedCount === 1 ? '1 item has no weight' : `${weight.unweighedCount} items have no weight`}
+                </p>
+              )}
+              {weight.typicalCount > 0 && (
+                <p className="text-gray-700">
+                  {weight.typicalCount === 1 ? '1 weight is typical.' : `${weight.typicalCount} weights are typical.`} Weigh yours to be sure.
+                </p>
+              )}
+              {weight.neededCount > 0 && (
+                <p className="font-semibold text-warning-700">
+                  {weight.neededCount === 1 ? 'Still need 1 thing' : `Still need ${weight.neededCount} things`}
+                  {weight.neededG > 0 && ` (${formatWeight(weight.neededG, unit)})`}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+      {packed && packed.total > 0 && (
+        <div className="px-4 pb-4">
+          <div className="border-t-2 border-dashed border-gray-900 pt-3 space-y-2">
+            <p className="flex items-center justify-between text-sm">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-gray-600">Packed</span>
+              <span className="font-bold text-gray-900 tabular-nums">
+                {packed.ticked} of {packed.total}
+              </span>
+            </p>
+            <div aria-hidden="true" className="h-2.5 rounded-full border-2 border-gray-900 bg-cream overflow-hidden">
+              <div className="h-full bg-mustard" style={{ width: share(packed.ticked, packed.total) }} />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/kits/KitDetailPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { Fragment, useCallback, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { useAccount } from '../../auth/account.ts';
+import AddItemPanel from '../../components/lists/AddItemPanel.tsx';
+import AddKitPanel from '../../components/lists/AddKitPanel.tsx';
+import EntryBadges from '../../components/lists/EntryBadges.tsx';
+import EntryEditor from '../../components/lists/EntryEditor.tsx';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import GroupHeader from '../../components/ui/GroupHeader.tsx';
+import ListRow from '../../components/ui/ListRow.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import WeightSummary from '../../components/ui/WeightSummary.tsx';
+import { errorCode, errorMessage } from '../../lib/errors.ts';
+import { loadItems } from '../../lib/items.ts';
+import {
+  addEntry,
+  addKit,
+  countKitUses,
+  deleteList,
+  groupRows,
+  loadKitNames,
+  loadList,
+  loadListRefs,
+  removeEntry,
+  removeKit,
+  setListArchived,
+  updateEntry,
+} from '../../lib/lists.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
+
+const BACK = (
+  <ButtonLink to="/kits" variant="ghost">
+    ← Back to kits
+  </ButtonLink>
+);
+
+// A kit: the same layout as a trip (the weight panel beside the list), without
+// ticking. Its own entries can be edited here; a nested kit's entries are
+// edited on that kit's page.
+export default function KitDetailPage() {
+  const { kitId } = useParams();
+  const id = Number(kitId);
+  const { weightUnit } = useAccount();
+  const navigate = useNavigate();
+  const load = useCallback(async () => {
+    if (!Number.isInteger(id)) return null;
+    const [detail, items, kits, kitNames] = await Promise.all([
+      loadList(id, 'kit'),
+      loadItems(),
+      loadListRefs('kit'),
+      loadKitNames(),
+    ]);
+    return detail ? { detail, items, kits, kitNames } : null;
+  }, [id]);
+  const { state, reload } = useLoad(load);
+  const [panel, setPanel] = useState<'item' | 'kit' | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<number | null>(null);
+
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status === 'error') return <Alert tone="danger">This kit couldn't be loaded: {state.error}</Alert>;
+  if (!state.data) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Kit not found" back={BACK} />
+        <EmptyState title="There's no such kit in your lists." description="Go back to your kits and pick one from there." />
+      </div>
+    );
+  }
+
+  const { detail, items, kits, kitNames } = state.data;
+  const ownIds = new Set(detail.rows.filter((r) => r.viaId === detail.id).map((r) => r.itemId));
+  const childIds = new Set(detail.childKits.map((k) => k.id));
+  const addableItems = items.filter((i) => i.isActive && !ownIds.has(i.id));
+  const addableKits = kits.filter((k) => k.isActive && k.id !== detail.id && !childIds.has(k.id));
+  const groups = groupRows(detail, detail.name, true);
+
+  async function run(action: () => Promise<void>, kitError?: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      await reload();
+    } catch (err) {
+      setError(kitError && errorCode(err) === '23514' ? kitError : errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title={detail.name}
+        back={BACK}
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => setPanel(panel === 'kit' ? null : 'kit')}>
+              + Kit
+            </Button>
+            <Button variant="primary" onClick={() => setPanel(panel === 'item' ? null : 'item')}>
+              + Item
+            </Button>
+          </>
+        }
+      />
+      {!detail.isActive && <Alert tone="info">This kit is archived: it is hidden, and drops out of every trip that uses it.</Alert>}
+      {error && <Alert tone="danger">{error}</Alert>}
+      <div className="space-y-4 lg:flex lg:items-start lg:gap-6 lg:space-y-0">
+        <div className="lg:order-last lg:w-80 lg:shrink-0">
+          <WeightSummary weight={detail.weight} unit={weightUnit} />
+        </div>
+        <div className="min-w-0 flex-1 space-y-4">
+          {panel === 'item' && (
+            <AddItemPanel
+              items={addableItems}
+              kitNames={kitNames}
+              busy={busy}
+              onCancel={() => setPanel(null)}
+              onAdd={(itemId, quantity, isWorn) =>
+                void run(async () => {
+                  await addEntry(detail.id, itemId, quantity, isWorn);
+                  setPanel(null);
+                })
+              }
+            />
+          )}
+          {panel === 'kit' && (
+            <AddKitPanel
+              kits={addableKits}
+              busy={busy}
+              onCancel={() => setPanel(null)}
+              onAdd={(kitIdToAdd) =>
+                void run(async () => {
+                  await addKit(detail.id, kitIdToAdd);
+                  setPanel(null);
+                }, 'That kit already holds this one, so it can’t also go inside it.')
+              }
+            />
+          )}
+          {groups.length === 0 ? (
+            <EmptyState title="This kit is empty." description="Add an item or another kit with the buttons above." />
+          ) : (
+            <Card flush>
+              {groups.map((group) => (
+                <Fragment key={group.viaId}>
+                  <GroupHeader
+                    title={
+                      group.isOwn ? (
+                        group.title
+                      ) : (
+                        <span className="inline-flex flex-wrap items-center gap-2">
+                          <Link to={`/kits/${group.viaId}`} className="text-accent-700 hover:text-gray-900 hover:underline">
+                            {group.title}
+                          </Link>
+                          {detail.childKits.some((k) => k.id === group.viaId && !k.isActive) && <Badge tone="neutral">archived</Badge>}
+                        </span>
+                      )
+                    }
+                    actions={
+                      group.isDirectKit && (
+                        <Button variant="ghost" disabled={busy} onClick={() => void run(() => removeKit(detail.id, group.viaId))}>
+                          Remove
+                        </Button>
+                      )
+                    }
+                  />
+                  {group.rows.length === 0 && <p className="px-4 py-2 text-sm text-gray-500">No gear in this kit yet.</p>}
+                  <div className="divide-y divide-dashed divide-gray-300">
+                    {group.rows.map((row) => (
+                      <Fragment key={row.itemId}>
+                        <ListRow
+                          name={row.itemName}
+                          quantity={row.quantity}
+                          weight={formatMaybeTypical(row.lineWeightG, weightUnit, row.isTypicalWeight)}
+                          badges={<EntryBadges row={row} />}
+                          action={
+                            group.isOwn && (
+                              <Button variant="ghost" onClick={() => setEditing(editing === row.itemId ? null : row.itemId)}>
+                                Edit
+                              </Button>
+                            )
+                          }
+                        />
+                        {group.isOwn && editing === row.itemId && (
+                          <EntryEditor
+                            initialQuantity={row.quantity}
+                            initialWorn={row.isWorn}
+                            busy={busy}
+                            onCancel={() => setEditing(null)}
+                            onSave={(quantity, isWorn) =>
+                              void run(async () => {
+                                await updateEntry(detail.id, row, quantity, isWorn);
+                                setEditing(null);
+                              })
+                            }
+                            onRemove={() =>
+                              void run(async () => {
+                                await removeEntry(detail.id, row.itemId);
+                                setEditing(null);
+                              })
+                            }
+                          />
+                        )}
+                      </Fragment>
+                    ))}
+                  </div>
+                </Fragment>
+              ))}
+            </Card>
+          )}
+        </div>
+      </div>
+      <Card>
+        <div className="space-y-3">
+          <p className="text-sm text-gray-500">
+            {detail.isActive
+              ? 'Archiving keeps the kit but hides it, and it drops out of every trip, past trips included.'
+              : 'Unarchive the kit to bring it back on every trip that uses it.'}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" disabled={busy} onClick={() => void run(() => setListArchived(detail.id, detail.isActive))}>
+              {detail.isActive ? 'Archive kit' : 'Unarchive kit'}
+            </Button>
+            <Button
+              variant="danger"
+              disabled={busy}
+              onClick={() => void countKitUses(detail.id).then(setConfirming, (err: unknown) => setError(errorMessage(err)))}
+            >
+              Delete kit
+            </Button>
+          </div>
+        </div>
+      </Card>
+      <ConfirmDialog
+        open={confirming !== null}
+        title={`Delete ${detail.name}?`}
+        confirmLabel="Delete kit"
+        busy={busy}
+        onCancel={() => setConfirming(null)}
+        onConfirm={() => {
+          setBusy(true);
+          deleteList(detail.id).then(
+            () => navigate('/kits', { replace: true }),
+            (err: unknown) => {
+              setConfirming(null);
+              setBusy(false);
+              setError(errorMessage(err));
+            },
+          );
+        }}
+      >
+        {confirming === 0
+          ? 'No trip or kit uses it.'
+          : `It is used by ${confirming} ${confirming === 1 ? 'trip or kit' : 'trips and kits'}, and will be removed from ${
+              confirming === 1 ? 'it' : 'them'
+            }.`}{' '}
+        Its gear is kept. This can’t be undone.
+      </ConfirmDialog>
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/kits/KitListPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useState } from 'react';
+import { Link } from 'react-router';
+import { useAccount } from '../../auth/account.ts';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
+import { loadLists } from '../../lib/lists.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
+
+export default function KitListPage() {
+  const { weightUnit } = useAccount();
+  const load = useCallback(() => loadLists('kit'), []);
+  const { state } = useLoad(load);
+  const [showArchived, setShowArchived] = useState(false);
+
+  const newKit = (
+    <ButtonLink to="/kits/new" variant="primary">
+      New kit
+    </ButtonLink>
+  );
+  const kits = state.status === 'ready' ? state.data.filter((k) => showArchived || k.isActive) : [];
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Kits" actions={newKit} />
+      {state.status === 'loading' && <Spinner />}
+      {state.status === 'error' && <Alert tone="danger">Your kits couldn't be loaded: {state.error}</Alert>}
+      {state.status === 'ready' && state.data.length === 0 && (
+        <EmptyState title="No kits yet." description="Make a kit, such as a base kit or a cook kit, then add gear to it." action={newKit} />
+      )}
+      {state.status === 'ready' && state.data.length > 0 && (
+        <>
+          <Checkbox label="Show archived" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
+          <Table>
+            <THead>
+              <Th>Name</Th>
+              <Th numeric>Items</Th>
+              <Th numeric>Total</Th>
+              <Th numeric>Base</Th>
+            </THead>
+            <TBody>
+              {kits.map((kit) => (
+                <Tr key={kit.id}>
+                  <Td>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link to={`/kits/${kit.id}`} className="text-accent-600 hover:text-accent-700 hover:underline">
+                        {kit.name}
+                      </Link>
+                      {!kit.isActive && <Badge tone="neutral">archived</Badge>}
+                    </div>
+                  </Td>
+                  <Td numeric>{kit.weight?.itemCount ?? 0}</Td>
+                  <Td numeric>{formatMaybeTypical(kit.weight?.totalG ?? 0, weightUnit, (kit.weight?.typicalCount ?? 0) > 0)}</Td>
+                  <Td numeric>{formatMaybeTypical(kit.weight?.baseG ?? 0, weightUnit, (kit.weight?.typicalCount ?? 0) > 0)}</Td>
+                </Tr>
+              ))}
+            </TBody>
+          </Table>
+        </>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/trips/TripDetailPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { Fragment, useCallback, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { useAccount } from '../../auth/account.ts';
+import AddItemPanel from '../../components/lists/AddItemPanel.tsx';
+import AddKitPanel from '../../components/lists/AddKitPanel.tsx';
+import EntryBadges from '../../components/lists/EntryBadges.tsx';
+import EntryEditor from '../../components/lists/EntryEditor.tsx';
+import TripDatesForm from '../../components/lists/TripDatesForm.tsx';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import GroupHeader from '../../components/ui/GroupHeader.tsx';
+import ListRow from '../../components/ui/ListRow.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import WeightSummary from '../../components/ui/WeightSummary.tsx';
+import { formatDateRange } from '../../lib/dates.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { loadItems, setItemNeeded } from '../../lib/items.ts';
+import {
+  addEntry,
+  addKit,
+  deleteList,
+  groupRows,
+  loadKitNames,
+  loadList,
+  loadListRefs,
+  removeEntry,
+  removeKit,
+  setListArchived,
+  updateEntry,
+} from '../../lib/lists.ts';
+import { loadTripDates, saveTripDates, setTicked, tickRows } from '../../lib/trips.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
+
+const BACK = (
+  <ButtonLink to="/trips" variant="ghost">
+    ← Back to trips
+  </ButtonLink>
+);
+
+// A trip: its kits (linked) and trip-only items, ticked off one at a time or a
+// kit's heading at once (gear still needed has Got it instead of a tick), with
+// the weight panel beside the list (above it on a phone).
+export default function TripDetailPage() {
+  const { tripId } = useParams();
+  const id = Number(tripId);
+  const { weightUnit } = useAccount();
+  const navigate = useNavigate();
+  const load = useCallback(async () => {
+    if (!Number.isInteger(id)) return null;
+    const [detail, items, kits, dates, kitNames] = await Promise.all([
+      loadList(id, 'trip'),
+      loadItems(),
+      loadListRefs('kit'),
+      loadTripDates([id]),
+      loadKitNames(),
+    ]);
+    return detail ? { detail, items, kits, dates: dates.get(id) ?? { start: null, end: null }, kitNames } : null;
+  }, [id]);
+  const { state, reload } = useLoad(load);
+  const [panel, setPanel] = useState<'item' | 'kit' | 'dates' | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status === 'error') return <Alert tone="danger">This trip couldn't be loaded: {state.error}</Alert>;
+  if (!state.data) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Trip not found" back={BACK} />
+        <EmptyState title="There's no such trip in your lists." description="Go back to your trips and pick one from there." />
+      </div>
+    );
+  }
+
+  const { detail, items, kits, dates, kitNames } = state.data;
+  const ownIds = new Set(detail.rows.filter((r) => r.viaId === detail.id).map((r) => r.itemId));
+  const childIds = new Set(detail.childKits.map((k) => k.id));
+  const addableItems = items.filter((i) => i.isActive && !ownIds.has(i.id));
+  // "+ Kit" offers only kits: a trip never sits inside another list.
+  const addableKits = kits.filter((k) => k.isActive && !childIds.has(k.id));
+  const groups = groupRows(detail, 'Trip only', false);
+  // Only gear the person has can be packed.
+  const ownedRows = groups.flatMap((g) => g.rows).filter((r) => !r.isNeeded);
+  const packed = { ticked: ownedRows.filter((r) => r.checkedAt !== null).length, total: ownedRows.length };
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      await reload();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title={detail.name}
+        back={BACK}
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => setPanel(panel === 'kit' ? null : 'kit')}>
+              + Kit
+            </Button>
+            <Button variant="primary" onClick={() => setPanel(panel === 'item' ? null : 'item')}>
+              + Item
+            </Button>
+          </>
+        }
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-gray-500">{formatDateRange(dates.start, dates.end)}</span>
+        <Button variant="ghost" onClick={() => setPanel(panel === 'dates' ? null : 'dates')}>
+          {dates.start || dates.end ? 'Edit dates' : 'Set dates'}
+        </Button>
+      </div>
+      {!detail.isActive && <Alert tone="info">This trip is archived: it is hidden from your trips list.</Alert>}
+      {error && <Alert tone="danger">{error}</Alert>}
+      {panel === 'dates' && (
+        <Card>
+          <TripDatesForm
+            initial={dates}
+            submitLabel="Save dates"
+            busy={busy}
+            onCancel={() => setPanel(null)}
+            onSave={(next) =>
+              void run(async () => {
+                await saveTripDates(detail.id, next, dates);
+                setPanel(null);
+              })
+            }
+          />
+        </Card>
+      )}
+      <div className="space-y-4 lg:flex lg:items-start lg:gap-6 lg:space-y-0">
+        <div className="lg:order-last lg:w-80 lg:shrink-0">
+          <WeightSummary weight={detail.weight} unit={weightUnit} packed={packed} />
+        </div>
+        <div className="min-w-0 flex-1 space-y-4">
+          {panel === 'item' && (
+            <AddItemPanel
+              items={addableItems}
+              kitNames={kitNames}
+              busy={busy}
+              help="If the item is also in one of this trip's kits, this entry replaces the kit's on this trip only."
+              onCancel={() => setPanel(null)}
+              onAdd={(itemId, quantity, isWorn) =>
+                void run(async () => {
+                  await addEntry(detail.id, itemId, quantity, isWorn);
+                  setPanel(null);
+                })
+              }
+            />
+          )}
+          {panel === 'kit' && (
+            <AddKitPanel
+              kits={addableKits}
+              busy={busy}
+              onCancel={() => setPanel(null)}
+              onAdd={(kitId) =>
+                void run(async () => {
+                  await addKit(detail.id, kitId);
+                  setPanel(null);
+                })
+              }
+            />
+          )}
+          {groups.length === 0 ? (
+            <EmptyState title="Nothing on this trip yet." description="Add a kit, or a trip-only item, with the buttons above." />
+          ) : (
+            <Card flush>
+              {groups.map((group) => {
+                const owned = group.rows.filter((r) => !r.isNeeded);
+                const unticked = owned.filter((r) => r.checkedAt === null).map((r) => r.itemId);
+                const ticked = owned.length - unticked.length;
+                return (
+                  <Fragment key={group.viaId}>
+                    <GroupHeader
+                      title={
+                        group.isOwn ? (
+                          group.title
+                        ) : (
+                          <span className="inline-flex flex-wrap items-center gap-2">
+                            <Link to={`/kits/${group.viaId}`} className="text-accent-700 hover:text-gray-900 hover:underline">
+                              {group.title}
+                            </Link>
+                            {detail.childKits.some((k) => k.id === group.viaId && !k.isActive) && <Badge tone="neutral">archived</Badge>}
+                          </span>
+                        )
+                      }
+                      count={`${ticked}/${owned.length}`}
+                      actions={
+                        <>
+                          {owned.length > 0 && (
+                            <Button variant="ghost" disabled={busy || unticked.length === 0} onClick={() => void run(() => tickRows(detail.id, unticked))}>
+                              Tick all
+                            </Button>
+                          )}
+                          {group.isDirectKit && (
+                            <Button variant="ghost" disabled={busy} onClick={() => void run(() => removeKit(detail.id, group.viaId))}>
+                              Remove
+                            </Button>
+                          )}
+                        </>
+                      }
+                    />
+                    {group.rows.length === 0 && <p className="px-4 py-2 text-sm text-gray-500">No gear in this kit yet.</p>}
+                    <div className="divide-y divide-dashed divide-gray-300">
+                      {group.rows.map((row) => (
+                        <Fragment key={row.itemId}>
+                          <ListRow
+                            checkbox={
+                              row.isNeeded ? (
+                                <Button
+                                  variant="ghost"
+                                  aria-label={`Got it: ${row.itemName}`}
+                                  disabled={busy}
+                                  onClick={() => void run(() => setItemNeeded(row.itemId, false))}
+                                >
+                                  Got it
+                                </Button>
+                              ) : (
+                                <Checkbox
+                                  label=""
+                                  aria-label={`Ticked: ${row.itemName}`}
+                                  checked={row.checkedAt !== null}
+                                  disabled={busy}
+                                  onChange={(e) => void run(() => setTicked(detail.id, row.itemId, e.target.checked))}
+                                />
+                              )
+                            }
+                            name={row.itemName}
+                            quantity={row.quantity}
+                            weight={formatMaybeTypical(row.lineWeightG, weightUnit, row.isTypicalWeight)}
+                            badges={<EntryBadges row={row} />}
+                            action={
+                              group.isOwn && (
+                                <Button variant="ghost" onClick={() => setEditing(editing === row.itemId ? null : row.itemId)}>
+                                  Edit
+                                </Button>
+                              )
+                            }
+                          />
+                          {group.isOwn && editing === row.itemId && (
+                            <EntryEditor
+                              initialQuantity={row.quantity}
+                              initialWorn={row.isWorn}
+                              busy={busy}
+                              onCancel={() => setEditing(null)}
+                              onSave={(quantity, isWorn) =>
+                                void run(async () => {
+                                  await updateEntry(detail.id, row, quantity, isWorn);
+                                  setEditing(null);
+                                })
+                              }
+                              onRemove={() =>
+                                void run(async () => {
+                                  await removeEntry(detail.id, row.itemId);
+                                  setEditing(null);
+                                })
+                              }
+                            />
+                          )}
+                        </Fragment>
+                      ))}
+                    </div>
+                  </Fragment>
+                );
+              })}
+            </Card>
+          )}
+        </div>
+      </div>
+      <Card>
+        <div className="space-y-3">
+          <p className="text-sm text-gray-500">
+            {detail.isActive
+              ? 'Archiving hides the trip from your trips list. Its kits, gear and ticks are kept.'
+              : 'Unarchive the trip to show it in your trips list again.'}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" disabled={busy} onClick={() => void run(() => setListArchived(detail.id, detail.isActive))}>
+              {detail.isActive ? 'Archive trip' : 'Unarchive trip'}
+            </Button>
+            <Button variant="danger" disabled={busy} onClick={() => setConfirming(true)}>
+              Delete trip
+            </Button>
+          </div>
+        </div>
+      </Card>
+      <ConfirmDialog
+        open={confirming}
+        title={`Delete ${detail.name}?`}
+        confirmLabel="Delete trip"
+        busy={busy}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => {
+          setBusy(true);
+          deleteList(detail.id).then(
+            () => navigate('/trips', { replace: true }),
+            (err: unknown) => {
+              setConfirming(false);
+              setBusy(false);
+              setError(errorMessage(err));
+            },
+          );
+        }}
+      >
+        Its ticks and trip-only entries go with it. Its kits and gear are kept. This can’t be undone.
+      </ConfirmDialog>
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/trips/TripListPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useState } from 'react';
+import { Link } from 'react-router';
+import { useAccount } from '../../auth/account.ts';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
+import { formatDateRange } from '../../lib/dates.ts';
+import { loadLists } from '../../lib/lists.ts';
+import { loadTripDates } from '../../lib/trips.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
+
+export default function TripListPage() {
+  const { weightUnit } = useAccount();
+  const load = useCallback(async () => {
+    const trips = await loadLists('trip');
+    const dates = await loadTripDates(trips.map((t) => t.id));
+    // Newest first by start date; trips without dates last, by name.
+    return trips
+      .map((t) => ({ ...t, dates: dates.get(t.id) ?? { start: null, end: null } }))
+      .sort((a, b) => (b.dates.start ?? '').localeCompare(a.dates.start ?? '') || a.name.localeCompare(b.name));
+  }, []);
+  const { state } = useLoad(load);
+  const [showArchived, setShowArchived] = useState(false);
+
+  const newTrip = (
+    <ButtonLink to="/trips/new" variant="primary">
+      New trip
+    </ButtonLink>
+  );
+  const trips = state.status === 'ready' ? state.data.filter((t) => showArchived || t.isActive) : [];
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Trips" actions={newTrip} />
+      {state.status === 'loading' && <Spinner />}
+      {state.status === 'error' && <Alert tone="danger">Your trips couldn't be loaded: {state.error}</Alert>}
+      {state.status === 'ready' && state.data.length === 0 && (
+        <EmptyState title="No trips yet." description="Plan a trip, then add your kits and anything else you're bringing." action={newTrip} />
+      )}
+      {state.status === 'ready' && state.data.length > 0 && (
+        <>
+          <Checkbox label="Show archived" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
+          <Table>
+            <THead>
+              <Th>Name</Th>
+              <Th>Dates</Th>
+              <Th numeric>Items</Th>
+              <Th numeric>Base</Th>
+            </THead>
+            <TBody>
+              {trips.map((trip) => (
+                <Tr key={trip.id}>
+                  <Td>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link to={`/trips/${trip.id}`} className="text-accent-600 hover:text-accent-700 hover:underline">
+                        {trip.name}
+                      </Link>
+                      {!trip.isActive && <Badge tone="neutral">archived</Badge>}
+                    </div>
+                  </Td>
+                  <Td>{formatDateRange(trip.dates.start, trip.dates.end)}</Td>
+                  <Td numeric>{trip.weight?.itemCount ?? 0}</Td>
+                  <Td numeric>{formatMaybeTypical(trip.weight?.baseG ?? 0, weightUnit, (trip.weight?.typicalCount ?? 0) > 0)}</Td>
+                </Tr>
+              ))}
+            </TBody>
+          </Table>
+        </>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/gear/GearListPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { useAccount } from '../../auth/account.ts';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import Chip from '../../components/ui/Chip.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import Input from '../../components/ui/Input.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Select from '../../components/ui/Select.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { SortTh, TBody, THead, Table, Td, Th, Tr, type SortDirection } from '../../components/ui/Table.tsx';
+import {
+  filterItems,
+  filterParams,
+  filterQuery,
+  readFilter,
+  shownItems,
+  type GearFilter,
+  type GearSort,
+} from '../../lib/gearFilter.ts';
+import { loadOverdueItemIds } from '../../lib/care.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { hasTypicalWeight, isConsumable, itemText, itemWeight, loadItems, setItemNeeded } from '../../lib/items.ts';
+import { loadKitNames } from '../../lib/lists.ts';
+import { itemLocationPath, loadLocations } from '../../lib/locations.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
+
+export default function GearListPage() {
+  const { weightUnit } = useAccount();
+  // The gear, the locations for its Location column (spec 2026-11-28), the
+  // gear with an overdue care task, for the due badge (spec 2026-11-30), and
+  // the kits each item is in, under its name (spec 2026-12-15).
+  const load = useCallback(async () => {
+    const [items, locations, overdue, kitNames] = await Promise.all([
+      loadItems(),
+      loadLocations(),
+      loadOverdueItemIds(),
+      loadKitNames(),
+    ]);
+    return { items, locations, overdue, kitNames };
+  }, []);
+  const { state, reload } = useLoad(load);
+  const [getting, setGetting] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // The filter and the sort are kept in the address too, so an item's page can page
+  // through the same list (Previous and Next) and the back link returns to
+  // it. The page reads it from state, so a chip or a keystroke shows at once
+  // (the address catches up a moment later); whenever the address changes,
+  // including some other way (the Gear link in the nav), the state follows it.
+  const [params, setParams] = useSearchParams();
+  const query = params.toString();
+  const [seenQuery, setSeenQuery] = useState(query);
+  const [filter, setFilterState] = useState<GearFilter>(() => readFilter(params));
+  if (seenQuery !== query) {
+    setSeenQuery(query);
+    setFilterState(readFilter(params));
+  }
+  const { typeKey, search, showArchived, showNeeded, sort, desc } = filter;
+  function setFilter(change: Partial<GearFilter>) {
+    const next = { ...filter, ...change };
+    setFilterState(next);
+    setParams(filterParams(next), { replace: true });
+  }
+  // A header sorts by its column, ascending; the sorted column's header
+  // reverses it. The filter stays as it is.
+  function sortedBy(column: GearSort): SortDirection | null {
+    if (sort !== column) return null;
+    return desc ? 'descending' : 'ascending';
+  }
+  function sortBy(column: GearSort) {
+    setFilter(sort === column ? { desc: !desc } : { sort: column, desc: false });
+  }
+
+  // Got it: the item moves from Still need to the gear the person has.
+  async function gotIt(id: number) {
+    setGetting(id);
+    setError(null);
+    try {
+      await setItemNeeded(id, false);
+      await reload();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setGetting(null);
+    }
+  }
+
+  const items = state.status === 'ready' ? state.data.items : [];
+  const locations = state.status === 'ready' ? state.data.locations : null;
+  const kitNames = state.status === 'ready' ? state.data.kitNames : new Map<number, string[]>();
+  const neededCount = items.filter((i) => i.isNeeded && (i.isActive || showArchived)).length;
+  const overdue = state.status === 'ready' ? state.data.overdue : new Set<number>();
+  // One choice per type the shown gear uses, by name: chips, or on a phone,
+  // where the chips would fill the first screen, one select.
+  const byKey = new Map<string, string>();
+  for (const i of shownItems(items, filter)) if (i.typeKey && i.typeName) byKey.set(i.typeKey, i.typeName);
+  // The type chosen stays a choice when its last item leaves the list, so the
+  // select never says All types while a type still filters.
+  if (typeKey && !byKey.has(typeKey)) byKey.set(typeKey, items.find((i) => i.typeKey === typeKey)?.typeName ?? typeKey);
+  const types = [...byKey].sort((a, b) => a[1].localeCompare(b[1]));
+  const rows = filterItems(items, filter);
+  const itemQuery = filterQuery(filter);
+
+  const addItem = (
+    <ButtonLink to="/gear/new" variant="primary">
+      Add item
+    </ButtonLink>
+  );
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="My gear" actions={addItem} />
+      {state.status === 'loading' && <Spinner />}
+      {state.status === 'error' && <Alert tone="danger">Your gear couldn't be loaded: {state.error}</Alert>}
+      {state.status === 'ready' && items.length === 0 && (
+        <EmptyState title="No gear yet." description="Add your first item." action={addItem} />
+      )}
+      {state.status === 'ready' && items.length > 0 && (
+        <>
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="w-full sm:w-64">
+              <Input label="Search by name" type="search" value={search} onChange={(e) => setFilter({ search: e.target.value })} />
+            </div>
+            <Checkbox label="Show archived" checked={showArchived} onChange={(e) => setFilter({ showArchived: e.target.checked })} />
+            {(neededCount > 0 || showNeeded) && (
+              <Checkbox
+                label={`Still need (${neededCount})`}
+                checked={showNeeded}
+                onChange={(e) => setFilter({ showNeeded: e.target.checked, typeKey: null })}
+              />
+            )}
+          </div>
+          {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+          <div className="sm:hidden">
+            <Select
+              label="Type"
+              placeholder="All types"
+              options={types.map(([key, label]) => ({ value: key, label }))}
+              value={typeKey ?? ''}
+              onChange={(e) => setFilter({ typeKey: e.target.value === '' ? null : e.target.value })}
+            />
+          </div>
+          <div className="hidden flex-wrap gap-2 sm:flex">
+            <Chip selected={typeKey === null} onClick={() => setFilter({ typeKey: null })}>
+              All
+            </Chip>
+            {types.map(([key, name]) => (
+              <Chip key={key} selected={typeKey === key} onClick={() => setFilter({ typeKey: typeKey === key ? null : key })}>
+                {name}
+              </Chip>
+            ))}
+          </div>
+          {rows.length === 0 ? (
+            <NothingShown filter={filter} neededCount={neededCount} />
+          ) : (
+            <Table>
+              <THead>
+                <SortTh sorted={sortedBy('name')} onSort={() => sortBy('name')}>
+                  Name
+                </SortTh>
+                <SortTh sorted={sortedBy('type')} onSort={() => sortBy('type')}>
+                  Type
+                </SortTh>
+                <SortTh sorted={sortedBy('brand')} onSort={() => sortBy('brand')}>
+                  Brand
+                </SortTh>
+                <Th>Location</Th>
+                <SortTh numeric sorted={sortedBy('weight')} onSort={() => sortBy('weight')}>
+                  Weight
+                </SortTh>
+                <Th />
+              </THead>
+              <TBody>
+                {rows.map((item) => (
+                  <Tr key={item.id}>
+                    <Td>
+                      <Link to={`/gear/${item.id}${itemQuery}`} className="text-accent-600 hover:text-accent-700 hover:underline">
+                        {item.name}
+                      </Link>
+                      {kitNames.has(item.id) && (
+                        <div className="text-xs text-gray-500">in {kitNames.get(item.id)?.join(', ')}</div>
+                      )}
+                      {item.isNeeded && (
+                        <Button
+                          variant="ghost"
+                          aria-label={`Got it: ${item.name}`}
+                          disabled={getting !== null}
+                          onClick={() => void gotIt(item.id)}
+                        >
+                          Got it
+                        </Button>
+                      )}
+                    </Td>
+                    <Td>{item.typeName ?? ''}</Td>
+                    <Td>{itemText(item, 'brand')}</Td>
+                    <Td>{(locations && itemLocationPath(locations, item.id)) ?? '—'}</Td>
+                    <Td numeric>{formatMaybeTypical(itemWeight(item), weightUnit, hasTypicalWeight(item))}</Td>
+                    <Td>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {isConsumable(item) && <Badge tone="accent">consumable</Badge>}
+                        {itemWeight(item) === null && <Badge tone="warning">no weight</Badge>}
+                        {!item.isActive && <Badge tone="neutral">archived</Badge>}
+                        {overdue.has(item.id) && <Badge tone="warning">due</Badge>}
+                      </div>
+                    </Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+// Why the list is empty, and what to do about it.
+function NothingShown({ filter, neededCount }: { filter: GearFilter; neededCount: number }) {
+  const isUnfiltered = filter.typeKey === null && filter.search.trim() === '';
+  if (isUnfiltered && filter.showNeeded) {
+    return <EmptyState title="Nothing left to get." description="You have everything your kits call for." />;
+  }
+  if (isUnfiltered && neededCount > 0) {
+    return <EmptyState title="You don't have any of it yet." description="Switch on Still need to see what your kits call for." />;
+  }
+  return <EmptyState title="Nothing matches." description="Clear the search, or pick another type." />;
+}
+~~~
+
+Create `src/pages/gear/ItemFormPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useId, useState, type ReactNode } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useAccount, type WeightUnit } from '../../auth/account.ts';
+import Alert from '../../components/ui/Alert.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import Input from '../../components/ui/Input.tsx';
+import MeasureInput from '../../components/ui/MeasureInput.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Pager from '../../components/ui/Pager.tsx';
+import Select from '../../components/ui/Select.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import WeightInput from '../../components/ui/WeightInput.tsx';
+import { buttonClasses } from '../../components/ui/buttonStyles.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { filterQuery, pageOf, readFilter } from '../../lib/gearFilter.ts';
+import {
+  countItemEntries,
+  createItem,
+  deleteItem,
+  loadItem,
+  loadItems,
+  setItemArchived,
+  setItemNeeded,
+  updateItem,
+  type GearItem,
+  type TraitValue,
+} from '../../lib/items.ts';
+import { loadLocations, locationOptions, type Locations } from '../../lib/locations.ts';
+import { amountToInput, cmToInput, inputToAmount, inputToCm, lengthInputUnit } from '../../lib/measure.ts';
+import { removeItemPhotoFiles } from '../../lib/photos.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
+import {
+  CONSUMABLE_TYPE_KEYS,
+  FIELD_GROUPS,
+  loadVocabulary,
+  type TraitDef,
+  type Vocabulary,
+} from '../../lib/vocabulary.ts';
+import ItemCare from './ItemCare.tsx';
+import ItemHistory from './ItemHistory.tsx';
+import ItemPhotos from './ItemPhotos.tsx';
+
+// One-line hints at the point of use, by trait key.
+const HINTS: Record<string, string> = {
+  weight: 'Leave it empty if you haven’t weighed it yet.',
+  consumable: 'Used up on a trip, like food or fuel. It counts toward consumable weight, not base weight.',
+  condition: 'How it is now. Archive it when it’s out of use for good.',
+  expires_on: 'For food, fuel, first aid and batteries.',
+  manual_url: 'A link to the manual or the maker’s product page.',
+};
+
+// The manual field's value as a link, only for a web address (http or https),
+// never anything else a browser would follow, such as a javascript: link.
+function webAddress(value: TraitValue | null): string | null {
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function Back({ listPath }: { listPath: string }) {
+  return (
+    <ButtonLink to={listPath} variant="ghost">
+      ← Back to gear
+    </ButtonLink>
+  );
+}
+
+export default function ItemFormPage() {
+  const { itemId } = useParams();
+  const id = itemId === undefined ? null : Number(itemId);
+  // The gear list's filter comes along in the address: Previous and Next
+  // page through exactly that list, and every way back returns to it.
+  const [params] = useSearchParams();
+  const filter = readFilter(params);
+  const query = filterQuery(filter);
+  const listPath = `/gear${query}`;
+  const load = useCallback(async () => {
+    const [vocabulary, locations] = await Promise.all([loadVocabulary(), loadLocations()]);
+    const isExisting = id !== null && Number.isInteger(id);
+    const [item, items] = isExisting ? await Promise.all([loadItem(id), loadItems()]) : [null, []];
+    return { vocabulary, locations, item, items };
+  }, [id]);
+  const { state } = useLoad(load);
+
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status === 'error') return <Alert tone="danger">This item couldn't be loaded: {state.error}</Alert>;
+  if (id !== null && !state.data.item) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Item not found" back={<Back listPath={listPath} />} />
+        <EmptyState title="There's no such item in your gear." description="Go back to your gear list and pick one from there." />
+      </div>
+    );
+  }
+  const page = state.data.item ? pageOf(state.data.items, filter, state.data.item.id) : null;
+  const pager = page && (
+    <Pager
+      position={page.position}
+      total={page.total}
+      previousTo={page.previousId === null ? null : `/gear/${page.previousId}${query}`}
+      nextTo={page.nextId === null ? null : `/gear/${page.nextId}${query}`}
+    />
+  );
+  return (
+    <ItemForm
+      key={id ?? 'new'}
+      vocabulary={state.data.vocabulary}
+      locations={state.data.locations}
+      item={state.data.item}
+      listPath={listPath}
+      pager={pager}
+    />
+  );
+}
+
+type FieldProps = {
+  trait: TraitDef;
+  value: TraitValue | null;
+  unit: WeightUnit;
+  // The library item's weight in grams, for an item that has one.
+  typicalWeight: number | null;
+  onChange: (value: TraitValue | null, isValid?: boolean) => void;
+};
+
+// One trait's field, chosen by its data type (spec: the type's fields appear
+// once it is chosen).
+function TraitField({ trait, value, unit, typicalWeight, onChange }: FieldProps) {
+  const hint = HINTS[trait.key];
+  if (trait.dataType === 'number' && trait.key === 'weight') {
+    return (
+      <WeightInput
+        label={trait.label}
+        unit={unit}
+        initialGrams={typeof value === 'number' ? value : null}
+        help={typicalWeight === null ? hint : `Typical: ${formatMaybeTypical(typicalWeight, unit, false)}. Leave it empty to use that.`}
+        onChange={({ grams, isValid }) => onChange(grams, isValid)}
+      />
+    );
+  }
+  if (trait.dataType === 'number' && (trait.key === 'length' || trait.unit !== null)) {
+    const isLength = trait.key === 'length';
+    const stored = typeof value === 'number' ? value : null;
+    return (
+      <MeasureInput
+        label={trait.label}
+        suffix={isLength ? lengthInputUnit(unit) : (trait.unit ?? '')}
+        initialText={isLength ? cmToInput(stored, unit) : amountToInput(stored)}
+        parse={(text) => (isLength ? inputToCm(text, unit) : inputToAmount(text))}
+        help={hint}
+        onChange={(next) => onChange(next.value, next.isValid)}
+      />
+    );
+  }
+  if (trait.dataType === 'option') {
+    return (
+      <Select
+        label={trait.label}
+        placeholder="—"
+        options={trait.options.map((o) => ({ value: o, label: o }))}
+        value={typeof value === 'string' ? value : ''}
+        help={hint}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    );
+  }
+  if (trait.dataType === 'boolean') {
+    return (
+      <div>
+        <Checkbox label={trait.label} checked={value === true} onChange={(e) => onChange(e.target.checked)} />
+        {hint && <p className="mt-1 text-sm text-gray-500">{hint}</p>}
+      </div>
+    );
+  }
+  const input = (
+    <Input
+      label={trait.label}
+      type={trait.dataType === 'number' ? 'number' : trait.dataType === 'date' ? 'date' : 'text'}
+      value={value === null || typeof value === 'boolean' ? '' : String(value)}
+      help={hint}
+      onChange={(e) => {
+        const text = e.target.value;
+        if (trait.dataType !== 'number') onChange(text);
+        else onChange(text.trim() === '' ? null : Number(text), text.trim() === '' || Number.isFinite(Number(text)));
+      }}
+    />
+  );
+  const href = trait.key === 'manual_url' ? webAddress(value) : null;
+  if (href === null) return input;
+  return (
+    <div className="space-y-1">
+      {input}
+      <a href={href} target="_blank" rel="noopener noreferrer" className={buttonClasses('ghost')}>
+        Open link
+      </a>
+    </div>
+  );
+}
+
+type GroupProps = { title: string; children: ReactNode };
+
+// One group of fields under its heading (Design.md: Layout, field groups).
+function FieldGroup({ title, children }: GroupProps) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="space-y-3 pt-1">
+      <h3 id={id} className="text-sm font-semibold text-gray-900">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+type ItemFormProps = { vocabulary: Vocabulary; locations: Locations; item: GearItem | null; listPath: string; pager: ReactNode };
+
+function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProps) {
+  const { weightUnit } = useAccount();
+  const navigate = useNavigate();
+  const [typeId, setTypeId] = useState<number | null>(item?.typeId ?? null);
+  const [name, setName] = useState(item?.name ?? '');
+  const [isNeeded, setIsNeeded] = useState(item?.isNeeded ?? false);
+  const [values, setValues] = useState<Record<string, TraitValue | null>>(item?.values ?? {});
+  // The item's one location (spec 2026-11-28); a new item starts with none.
+  const [locationId, setLocationId] = useState<number | null>(item ? (locations.ofItem.get(item.id) ?? null) : null);
+  const [invalid, setInvalid] = useState<Set<string>>(new Set());
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState<number | null>(null);
+  // The Care card and the History card read each other's changes: logging a
+  // task adds an event, and changing an event can move a due date. Each
+  // reloads its data when the other bumps its count; neither is redrawn.
+  const [careRefresh, setCareRefresh] = useState(0);
+  const [historyRefresh, setHistoryRefresh] = useState(0);
+
+  const type = vocabulary.types.find((t) => t.id === typeId) ?? null;
+  const grouped = new Set(FIELD_GROUPS.flatMap((g) => g.keys));
+  const field = (trait: TraitDef) => (
+    <TraitField
+      key={trait.key}
+      trait={trait}
+      unit={weightUnit}
+      typicalWeight={item?.source?.weightG ?? null}
+      value={values[trait.key] ?? null}
+      onChange={(value, isValid) => setValue(trait.key, value, isValid)}
+    />
+  );
+  // Only the chosen type's fields count: a field the type doesn't offer isn't shown, so its mark can't hold Save back.
+  const canSave = type !== null && name.trim() !== '' && type.traits.every((t) => !invalid.has(t.key)) && !busy;
+
+  function chooseType(next: string) {
+    const nextType = vocabulary.types.find((t) => String(t.id) === next) ?? null;
+    setTypeId(nextType?.id ?? null);
+    // A field the new type doesn't offer disappears, and so does its invalid mark: shown again later, it starts empty and valid.
+    setInvalid((s) => new Set([...s].filter((key) => nextType?.traits.some((t) => t.key === key))));
+    // The add form pre-ticks consumable for food, fuel and water.
+    if (!item && nextType) setValues((v) => ({ ...v, consumable: CONSUMABLE_TYPE_KEYS.has(nextType.key) }));
+  }
+
+  function setValue(key: string, value: TraitValue | null, isValid = true) {
+    setValues((v) => ({ ...v, [key]: value }));
+    setInvalid((s) => {
+      const next = new Set(s);
+      if (isValid) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  // Got it, or Mark as still needed: the page stays, and what hangs on having
+  // it (care, photos and history) comes or goes. Nothing is loaded again, so
+  // what was typed and not saved stays.
+  function setNeeded(target: GearItem, next: boolean) {
+    void run(async () => {
+      await setItemNeeded(target.id, next);
+      setIsNeeded(next);
+      setBusy(false);
+    });
+  }
+
+  function save() {
+    if (!type) return;
+    void run(async () => {
+      const draft = { name, type, values, locationId };
+      if (item) await updateItem(item, draft);
+      else await createItem(draft);
+      navigate(listPath);
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title={item ? item.name : 'Add item'} back={<Back listPath={listPath} />} />
+      {pager}
+      <div className="max-w-md space-y-4">
+        {item && isNeeded && (
+          <Alert tone="warning">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold">You still need this.</span>
+              <Button variant="secondary" disabled={busy} onClick={() => setNeeded(item, false)}>
+                Got it
+              </Button>
+            </div>
+          </Alert>
+        )}
+        <Card>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save();
+            }}
+          >
+            {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+            <Select
+              label="Type"
+              placeholder="Choose a type first"
+              options={vocabulary.types.map((t) => ({ value: String(t.id), label: t.name }))}
+              value={typeId === null ? '' : String(typeId)}
+              onChange={(e) => chooseType(e.target.value)}
+              help={type ? undefined : 'The type decides which fields the item has.'}
+            />
+            {type && (
+              <>
+                <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
+                <Select
+                  label="Location"
+                  placeholder="—"
+                  options={locationOptions(locations)}
+                  value={locationId === null ? '' : String(locationId)}
+                  help="Where it’s kept. Add locations on the Locations page."
+                  onChange={(e) => setLocationId(e.target.value === '' ? null : Number(e.target.value))}
+                />
+                {type.traits.filter((t) => !grouped.has(t.key)).map(field)}
+                {FIELD_GROUPS.map((group) => {
+                  const traits = type.traits.filter((t) => group.keys.includes(t.key));
+                  return traits.length === 0 ? null : (
+                    <FieldGroup key={group.title} title={group.title}>
+                      {traits.map(field)}
+                    </FieldGroup>
+                  );
+                })}
+              </>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" variant="primary" disabled={!canSave}>
+                {item ? 'Save' : 'Add item'}
+              </Button>
+              <ButtonLink to={listPath} variant="ghost">
+                Cancel
+              </ButtonLink>
+            </div>
+          </form>
+        </Card>
+        {item && (
+          <Card>
+            <div className="space-y-3">
+              <p className="text-sm text-gray-500">
+                {item.isActive
+                  ? 'Archived gear is kept but hidden, and drops out of every kit and trip, past trips included.'
+                  : 'This item is archived: it is hidden and is on no kit or trip.'}
+              </p>
+              {item.isActive && !isNeeded && (
+                <p className="text-sm text-gray-500">Marking it as still needed takes its ticks off every trip, past trips included.</p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      await setItemArchived(item.id, item.isActive);
+                      navigate(listPath);
+                    })
+                  }
+                >
+                  {item.isActive ? 'Archive' : 'Unarchive'}
+                </Button>
+                {item.isActive && !isNeeded && (
+                  <Button variant="secondary" disabled={busy} onClick={() => setNeeded(item, true)}>
+                    Mark as still needed
+                  </Button>
+                )}
+                <Button
+                  variant="danger"
+                  disabled={busy}
+                  onClick={() =>
+                    void countItemEntries(item.id).then(setConfirming, (err: unknown) => setError(errorMessage(err)))
+                  }
+                >
+                  Delete
+                </Button>
+              </div>
+            </div>
+          </Card>
+        )}
+        {item && !isNeeded && (
+          <ItemCare
+            itemId={item.id}
+            typeId={item.typeId}
+            typeName={item.typeName}
+            refresh={careRefresh}
+            onLogged={() => setHistoryRefresh((k) => k + 1)}
+          />
+        )}
+        {item && !isNeeded && <ItemPhotos itemId={item.id} />}
+        {item && !isNeeded && <ItemHistory itemId={item.id} refresh={historyRefresh} onChange={() => setCareRefresh((k) => k + 1)} />}
+      </div>
+      {item && (
+        <ConfirmDialog
+          open={confirming !== null}
+          title={`Delete ${item.name}?`}
+          confirmLabel="Delete"
+          busy={busy}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() =>
+            void run(async () => {
+              // Its photos' files first: Storage won't remove them once the item is gone.
+              await removeItemPhotoFiles(item.id);
+              await deleteItem(item.id);
+              navigate(listPath);
+            })
+          }
+        >
+          {confirming === 0
+            ? 'It isn’t on any kit or trip. This can’t be undone.'
+            : `It is on ${confirming} ${confirming === 1 ? 'kit or trip' : 'kits and trips'}, and will be removed from ${
+                confirming === 1 ? 'it' : 'them'
+              }. This can’t be undone.`}
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `docs/superpowers/Design.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~markdown
+# GearForge design system (Forge Outdoors look)
+
+The visual source of truth for GearForge. Every component, whether written by hand or by the loop, follows this file. Nothing outside it adds new colours, spacing values or component patterns. If something isn't covered here, add it here first, then use it (see `style-task.md`).
+
+**Status: the Forge Outdoors look** (spec `docs/superpowers/specs/2026-12-13-gearforge-look-and-feel-design.md`, v1.8; Shawn chose direction B, "Campsites frame, compact data", 2026-12-13). It replaces the v1 prototyping look. GearForge is **Gear** to the people who use it, one app in the Forge Outdoors family next to Campsites: the frame (header, page titles, cards, main buttons) is chunky like Campsites, and the data inside it (tables, kit and trip lists) stays dense. Gear's colour is **rust**, where Campsites' is teal.
+
+**Stack:** React 19, TypeScript, Tailwind CSS v4 (`@tailwindcss/vite`). The fonts are bundled with the app (Fontsource packages), never loaded from Google.
+
+## Principles
+
+- **Dense, not cramped.** The frame is chunky; the data isn't. Tables and lists keep single-line rows with thin dashed dividers, so a trip with 40 items still reads like a list. Body text stays at `text-sm` (14px); nothing a person reads in running text is smaller.
+- **Paper, ink and one colour.** Surfaces are paper and card, outlines and shadows are ink, and rust is the one accent. Mustard marks the main action and where you are; teal, mustard and cherry are for states.
+- **Numbers line up.** Every weight, quantity and count is right-aligned, in `tabular-nums`.
+- **One way to do each thing.** One button, one input, one table, one list row. Never two components that do the same job differently.
+- **Hard edges, no blur.** Shadows are solid ink offsets (the two block shadows); there are no soft shadows, gradients or animation for its own sake.
+
+## Colour tokens
+
+In `src/index.css`, after `@import "tailwindcss";`. Tailwind v4 reads these as utilities (`bg-accent-600`, `text-gray-500`, `bg-card`, …). The scale names stay from the prototyping look and take the family's colours, so a name no longer says its colour: `gray-50` is paper, `gray-900` is ink, `accent-600` is rust. This table is the one place that maps them.
+
+| Token | Value | Brand name | Main use |
+|---|---|---|---|
+| `gray-50` | `#f3e9d2` | paper | page background, row hover |
+| `gray-100` | `#e7dcc2` | sand | group header, secondary button and chip hover |
+| `gray-200` | `#d6c8ab` | — | light dividers (location tree line, photo borders) |
+| `gray-300` | `#9c8f80` | — | dashed row dividers |
+| `gray-400` | `#73665a` | — | placeholder text, spinner |
+| `gray-500` | `#66594e` | — | muted text |
+| `gray-600` | `#54473e` | — | dialog body, small labels |
+| `gray-700` | `#3d332d` | — | body text |
+| `gray-800` | `#332a25` | — | (kept for the scale) |
+| `gray-900` | `#2b2420` | ink | titles, strong text, outlines, shadows, table head |
+| `accent-50` | `#f5e1d6` | rust tint | Alert info background |
+| `accent-100` | `#e9c3b0` | — | Alert info border |
+| `accent-400` | `#c8694b` | — | (kept for the scale) |
+| `accent-500` | `#b9563a` | — | field focus border |
+| `accent-600` | `#a8462a` | **rust** | header bar, page titles, links, chips on, ticks, base segment |
+| `accent-700` | `#7f3320` | rust-deep | nav pills, ghost buttons, links on sand |
+| `success-50` / `100` / `500` / `700` | `#dcefea` / `#b9ded5` / `#2f8f89` / `#1f6b66` | teal family | success alert |
+| `warning-50` / `100` / `500` / `700` | `#f8ecc9` / `#efd89a` / `#e8a93a` / `#8a5a0c` | mustard family | warning alert, no-weight and due text |
+| `danger-50` / `100` / `500` / `700` | `#f7e1da` / `#ecc0b3` / `#b8381f` / `#9a2e1d` | cherry family | danger button and alert, errors |
+| `card` | `#fbf4e4` | card | every raised surface (cards, the table card, fields, the dialog) |
+| `cream` | `#f5ead6` | cream | text and ticks on rust and ink, table head text |
+| `mustard` | `#e8a93a` | mustard | Primary button, the active nav pill, the packed bar |
+| `mustard-dark` | `#d4952a` | — | Primary hover |
+| `teal` | `#2f8f89` | teal | (the family badge only) |
+| `teal-deep` | `#1f6b66` | teal-deep | Badge accent tone (consumable), consumables segment |
+
+The values are Campsites' `--rt-*` tokens wherever they exist and the hub's Gear colours (rust and rust-deep).
+
+**Usage**
+- **Page background:** `bg-gray-50` (paper). Raised surfaces are `bg-card`; there is no `bg-white`.
+- **Text:** primary `text-gray-900`, body `text-gray-700`, muted `text-gray-500`.
+- **Outlines:** `border-gray-900` (ink) on controls and frames. Light dividers `border-gray-200`; row dividers `divide-dashed divide-gray-300`.
+- **Links:** `text-accent-600`, hover `text-accent-700`. **On sand (`gray-100`), a link is `text-accent-700`**, because rust on sand is only 4.31:1.
+- **Contrast:** every text colour on its background is at least 4.5:1 (the spec's table, section 4). Row hover is paper, never sand, so a rust link in a hovered row keeps its contrast.
+- **Never** use a raw hex value or a Tailwind colour outside this palette (no `blue-500`, `red-400`, `bg-[#…]`).
+
+## Typography
+
+Three families, bundled with the app and imported once in `src/main.tsx` (Fontsource: `@fontsource-variable/archivo`, `@fontsource/alfa-slab-one`, `@fontsource/yellowtail`, pinned):
+
+| Token | Family | Use |
+|---|---|---|
+| `font-sans` | Archivo (variable), then `system-ui, sans-serif` | everything by default |
+| `font-display` | Alfa Slab One, then `serif` | page titles, section titles, group headers, empty-state titles, the panel's total, dialog titles |
+| `font-script` | Yellowtail, then `cursive` | the "Forge Outdoors" wordmark only |
+
+| Role | Classes |
+|---|---|
+| Page title (h1) | `font-display text-3xl sm:text-4xl leading-tight text-accent-600` |
+| Section title (h2) | `font-display text-xl text-gray-900` |
+| Group heading (h3) | `text-sm font-semibold text-gray-900` |
+| Body text | `text-sm text-gray-700` |
+| Muted or help text | `text-sm text-gray-500` |
+| Form label | `text-sm font-semibold text-gray-900` |
+| Small label (table head, badges, pills, figure labels) | `text-xs font-extrabold uppercase tracking-wider` (the only places `text-xs` is used, with the trip's ticked count) |
+| Numbers (weights, quantities, counts) | add `tabular-nums text-right` |
+
+**Text shadow:** `text-shadow-block` (`2px 2px 0` ink), on the wordmark and the panel's total only. Use Tailwind's default line height elsewhere.
+
+## Spacing
+
+Use only Tailwind's default scale: `0.5` = 2px, `1` = 4px, `1.5` = 6px, `2` = 8px, `2.5` = 10px, `3` = 12px, `4` = 16px, `5` = 20px, `6` = 24px, `8` = 32px, `11` = 44px (the phone row height). **No arbitrary values** (`p-[13px]`).
+
+| Where | Classes |
+|---|---|
+| Page container | `max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-8` |
+| Between page sections | `space-y-4` |
+| Inside a card or panel | `p-4` (the dialog `p-5`) |
+| Between form fields | `space-y-3` |
+| Label to input | `mb-1` |
+| Button | `px-4 py-2` |
+| Input | `px-3 py-2` |
+| Table cell | `px-4 py-2` (head `px-4 py-2.5`) |
+| List row | `px-4 py-1.5` |
+| Between inline items (chips, buttons) | `gap-2` |
+
+## Radius and elevation
+
+- **Radius:** `rounded-full` for pills (buttons, nav links, chips, badges, bars), `rounded-lg` for inputs and alerts, `rounded-xl` for cards, the table card and the weight panel, `rounded-2xl` for the dialog, `rounded` (4px) for the checkbox box.
+- **Borders:** `border-2` on controls (buttons, inputs, chips, checkboxes, pills, badges), `border-3` on frames (cards, the table card, the weight panel, the dialog), `border-b-4` under the header bar.
+- **Shadows** (in `@theme`): `shadow-block` (`5px 5px 0 0` ink) on frames, and `shadow-block-sm` (`3px 3px 0 0` ink) on the Primary button and Sign out, which drop it when pressed (`active:shadow-none` with a 1px nudge). **No soft shadows** (`shadow`, `shadow-sm` … `shadow-2xl`, `shadow-inner`) anywhere.
+- **Focus:** every focus ring is the **ink ring**, `focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-50` (fields use `focus:` for it, so it shows however they are reached). On rust (the header bar) it is the **cream ring**, `ring-cream` with `ring-offset-accent-600`, and on ink (a table head) `ring-cream` with `ring-offset-gray-900`.
+
+## Components
+
+All of these live in `src/components/ui/`, one component per file, and are the only way to draw these things. Pages compose them; pages never restyle them.
+
+### Button (`Button.tsx`)
+
+Four variants only. Prop `variant`: `primary` | `secondary` | `danger` | `ghost`. Prop `size` is not offered.
+
+```
+primary:   bg-mustard text-gray-900 border-gray-900 shadow-block-sm hover:bg-mustard-dark
+           active:translate-x-px active:translate-y-px active:shadow-none
+secondary: bg-card text-gray-900 border-gray-900 hover:bg-gray-100
+danger:    bg-transparent text-danger-700 border-danger-700 hover:bg-danger-50
+ghost:     text-sm font-bold text-accent-700 hover:text-gray-900 hover:underline (no padding, border or background)
+all but ghost: rounded-full border-2 px-4 py-2 text-sm font-bold
+all:       inline-flex items-center disabled:opacity-50 disabled:cursor-not-allowed, the ink ring
+```
+
+Use Primary for the one main action on a screen, Secondary for everything else, Danger for destructive actions (delete, remove), and Ghost for low-emphasis ones (cancel, "tick all"). A disabled button isn't pressed, so it never moves.
+
+### Button link (`ButtonLink.tsx`)
+
+A react-router `Link` drawn exactly like a Button, with the same four variants (the classes live in `buttonStyles.ts`, shared by both). Use it whenever the action **goes to another page** ("Add item", "New kit", "← Back to kits"), and Button when it **does something** on this page. Navigation is always a real link, so every page can be reached by `<a href>` (the loop's console check follows links, never buttons).
+
+**A link out of GearForge** (only the manual link on the gear form) is a plain `<a href target="_blank" rel="noopener noreferrer">` with the ghost Button classes (`buttonClasses('ghost')`), labelled "Open link". It is shown only for an `http:` or `https:` address; any other value (a `javascript:` link, a bare word) shows no link.
+
+### Input, Select and Textarea (`Input.tsx`, `Select.tsx`, `Textarea.tsx`)
+
+```
+label:  block text-sm font-semibold text-gray-900 mb-1
+field:  w-full rounded-lg border-2 border-gray-900 bg-card px-3 py-2 text-sm text-gray-900
+        placeholder:text-gray-400
+        focus:outline-none focus:border-accent-500, and the ink ring (focus:ring-2 focus:ring-gray-900
+        focus:ring-offset-2 focus:ring-offset-gray-50)
+error:  border-danger-500, and a text-sm text-danger-700 message below (mt-1)
+help:   text-sm text-gray-500 below (mt-1)
+```
+
+The classes live in `fieldStyles.ts`. Each takes `label`, `error` and `help` props and wires `id`/`htmlFor` itself. Any field whose purpose isn't obvious from its label gets a `help` line: a hint at the point of use, never a paragraph.
+
+### WeightInput (`WeightInput.tsx`)
+
+A number field with the user's unit shown at its right edge (`g`, or `oz`, in `text-gray-500`; the field's `pr-8` keeps its text clear of it). The user types in their unit; the component reports **grams** (an integer) to its parent. Same field classes as Input. Empty means "no weight".
+
+### MeasureInput (`MeasureInput.tsx`)
+
+A number field with its unit shown at its right edge, for every number trait except weight: `USD` (purchase price), `L` (packed volume), and `cm` or `in` for length, by the user's unit setting. Same markup and field classes as WeightInput (`pr-12` for the longer units). The parent gives the text to start with and a `parse` function from `src/lib/measure.ts`, which turns what the user typed into the stored number (a length always in **centimetres**, to one decimal) or `'invalid'`, shown as the same error line as WeightInput. Empty means "no value". Weight keeps WeightInput.
+
+### Checkbox (`Checkbox.tsx`)
+
+A real `<input type="checkbox">`, drawn as the box itself, with the same props as a plain checkbox:
+
+```
+label:  -m-1.5 inline-flex items-center gap-2 p-1.5 text-sm text-gray-700
+        (the padding, undone by the negative margin, gives a 32px hit area without moving the row)
+box:    peer h-5 w-5 appearance-none rounded border-2 border-gray-900 bg-card
+        checked:bg-accent-600 disabled:opacity-50, the ink ring
+tick:   an SVG over the box (pointer-events-none absolute inset-0, aria-hidden), text-cream,
+        hidden peer-checked:block peer-disabled:opacity-50
+```
+
+Always the shared `<Checkbox label="…" />`. A bare `<input type="checkbox">` is never written in a page. A tick with no visible label (a trip's rows) passes `label=""` and an `aria-label`.
+
+### Card (`Card.tsx`)
+
+`bg-card border-3 border-gray-900 rounded-xl shadow-block p-4`. Use cards only where something must stand apart (a form, a summary, a list panel), never one inside another.
+
+Prop **`flush`** (default false): no padding, and `overflow-hidden`, for a list panel whose group headers and rows run to the edges (the kit and trip lists).
+
+### Table (`Table.tsx`: `Table`, `Th`, `Td`)
+
+```
+card:       bg-card border-3 border-gray-900 rounded-xl shadow-block overflow-hidden,
+            around an overflow-x-auto wrapper holding the table (w-full text-sm)
+header row: bg-gray-900 text-cream text-xs font-extrabold uppercase tracking-wider; cells px-4 py-2.5
+cells:      px-4 py-2 text-left, numeric cells text-right tabular-nums
+rows:       divide-y divide-dashed divide-gray-300, hover:bg-gray-50
+```
+
+`Table.tsx` exports `Table`, `THead`, `TBody`, `Tr`, `Th`, `SortTh` and `Td`. `Th`, `SortTh` and `Td` take `numeric` to right-align. The table scrolls sideways inside its card at phone width; the page never does.
+
+**Sortable headers (`SortTh`, v1.2).** A column that sorts the table has `SortTh` in place of `Th`. Its label is a button in the header's own type (no padding, border or background), with an arrow after it:
+
+```
+button: inline-flex items-center gap-1 uppercase tracking-wider hover:text-gray-50
+        focus-visible:outline-none, the cream ring on ink (ring-cream, ring-offset-gray-900)
+arrow:  ▲ ascending, ▼ descending, text-cream, aria-hidden; invisible when the column isn't sorted (so headers don't shift)
+```
+
+The sorted header carries `aria-sort` (`ascending` or `descending`); the others carry none. Clicking a header sorts by that column, ascending; clicking the sorted header reverses it. The sort lives in the address with the page's filter (My gear), so paging follows it. A sort is a button, never a link: it changes this page, it doesn't go to another one.
+
+### List row (`ListRow.tsx`)
+
+One item on a kit or trip. A single line from `sm`:
+
+```
+row:     flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-sm hover:bg-gray-50 sm:min-h-0 sm:flex-nowrap
+         [checkbox, trip only] [name] [quantity] [weight] [badges] [row action]
+name:    min-w-0 flex-1 break-words text-gray-900 sm:truncate
+badges:  order-last flex w-full flex-wrap gap-2 empty:hidden sm:order-none sm:w-auto, plus pl-8 sm:pl-0 when the row has a checkbox
+```
+
+Below `sm` a row is at least 44px tall, for a thumb. The name wraps rather than being cut short, and the badges take their own line under it, lined up with the name. From `sm` the name truncates and the badges sit before the row action. Quantity and weight are right-aligned and `tabular-nums`, in fixed-width columns (`w-10` and `w-20`), so the columns line up down the list. A group's rows sit in one `divide-y divide-dashed divide-gray-300` container.
+
+**Gear still needed (v1.9)** can't be ticked: on a trip, its row has a ghost Button **Got it** where the checkbox would be, and the header's count leaves it out. My gear hides it until **Still need (n)** (a Checkbox beside Show archived) shows only that gear, each with **Got it** under its name, where a phone shows it without scrolling the table. On the item's own page, a warning Alert says "You still need this." with **Got it** (secondary) at its right.
+
+**The kits an item is in (v1.9)** show under its name on My gear, `text-xs text-gray-500` ("in Kayak race kit"), because a ready-made first aid kit has bandages of its own.
+
+### Location tree (on the Locations page)
+
+Locations nested as lists, one level inside another (v1.4):
+
+```
+level:     ul space-y-2; a nested level adds mt-1 border-l border-gray-200 pl-4
+location:  li aria-label="<its path>"
+  line:    flex flex-wrap items-center gap-2
+           [name: h3, Group heading] [count: text-sm text-gray-500 tabular-nums, "3 items"]
+           [Rename] [Move] [Delete]: Button ghost, each with aria-label "<action> <path>"
+  editing: an inline form (mt-1 flex max-w-md flex-wrap items-end gap-2): a name Input or an
+           "into" Select ("Top level" first), then Save (primary) and Cancel (ghost)
+  gear:    ul mt-1 space-y-0.5 pl-4; each item a link (the ghost link colours) and its type in text-gray-500
+```
+
+A path is the names from the top joined with " › " ("Garage › Shelf 2 › Blue bin"), and every picker lists locations by path. Deleting a location always asks first (Confirm dialog), saying what happens to its gear and to the locations inside it.
+
+### Event history (on a gear item's page)
+
+The item's events in a Card under its form (v1.5):
+
+```
+title:    h2, Section title: "History"
+list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<date> <title>"
+  line:   flex flex-wrap items-center gap-2
+          [date: text-sm text-gray-500 tabular-nums, "May 1, 2026"] [kind: Badge neutral, lower case]
+          [title: text-sm font-medium text-gray-900] [cost: text-sm text-gray-700 tabular-nums, "$12.50"]
+          [who: text-sm text-gray-500, "by me"]
+  notes:  text-sm text-gray-700, line breaks kept
+  actions: Edit, Delete (Button ghost, aria-label "<action> <title>")
+none:     text-sm text-gray-500 "Nothing logged yet."
+form:     a Group heading (h3, outside the form, border-t border-gray-200 pt-3): "Log an event" or "Edit the event";
+          Date, Kind, What happened, Notes (Textarea), Cost (MeasureInput, USD), Done by; "Log event" or "Save event" (primary), Cancel (ghost) when editing
+```
+
+Newest first: by date, then the newest entry. Delete asks first (Confirm dialog). Dates are shown with `formatDate` from `src/lib/dates.ts`.
+
+### Care tasks (on a gear item's page, and the Maintenance page)
+
+The Care card sits between the gear form and the History card (v1.5), laid out like Event history:
+
+```
+title:    h2, Section title: "Care"
+list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<task>"
+  line:   [task: text-sm font-medium text-gray-900] [type task: Badge neutral "all <Type>"] [interval: text-sm text-gray-500, "every 365 days" / "as needed"]
+  dates:  text-sm text-gray-700: "Last done May 1, 2026" or "Not done yet", then " · Next due …", or, overdue, " · Overdue since …" in text-warning-700 font-medium
+  how:    instructions, text-sm text-gray-500, line breaks kept
+  actions: Log it, Edit, Delete (Button ghost, aria-label "Log it: <task>", "Edit care task: <task>", "Delete care task: <task>")
+none:     text-sm text-gray-500 "No care tasks yet."
+form:     Group heading outside the form (as in Event history): "Add a care task" or "Edit the care task";
+          Task, Instructions (Textarea), Every (days) with its help line, and, when adding, the Checkbox "For every <Type> item"
+```
+
+**Log it** opens an inline form in its place (`LogCareForm`, the same on both pages): Done on (today), Note, Log (primary), Cancel (ghost). It logs a maintenance event titled with the task.
+
+**The Maintenance page** (`/maintenance`): an h2 section per group, **Overdue** then **Due in the next 30 days**, each a Table: Gear (a link), Care task, Due (overdue in text-warning-700 font-medium), Last done, and Log it. Nothing due: an Empty state.
+
+### Photos (on a gear item's page)
+
+The Photos card sits between the Care card and the History card (v1.7):
+
+```
+title:    h2, Section title: "Photos"; then Add photos (Button secondary; "Uploading…" and disabled while it works;
+          disabled once the item holds 20), with a hidden file input, aria-label "Choose photos" (JPEG, PNG or WebP, several at once)
+full:     text-sm text-gray-500 "An item holds up to 20 photos."
+list:     ul flex flex-wrap items-start gap-3, aria-label "Photos"; each li aria-label "Main photo: <caption>" or "Photo: <caption>"
+  main:   first, w-full max-w-xs; img w-full rounded border border-gray-200
+  others: newest first, w-24; img h-24 w-24 rounded border border-gray-200 object-cover
+  missing: text-sm text-gray-500 "This photo's file is missing." in place of the img
+  caption: text-sm text-gray-700; the img's alt is the caption, else "Main photo" or "Photo"
+  actions: Make main (not on the main photo), Edit caption (not on a missing file), Delete (Button ghost, aria-label "<action>: <li label>", "Delete <li label>")
+caption:  an inline form, aria-label "Edit the caption": Input "Caption" (up to 200 characters), Save caption (primary), Cancel (ghost)
+none:     text-sm text-gray-500 "No photos yet."
+```
+
+Each file is turned into a JPEG of at most 2,048 px on its longer side, upright and without its EXIF, before it is uploaded, one at a time (`src/lib/photos.ts`). A file that can't be added is named in an Alert, warning; once the item holds 20, the rest are skipped and counted there. Delete asks first (Confirm dialog); deleting the main photo makes the newest other photo the main one. Deleting the item deletes its photos' files first.
+
+### Logbook (the Logbook page)
+
+The Logbook page (`/logbook`, v1.6): every event on the household's gear, newest first, laid out like Event history:
+
+```
+header:   Page header "Logbook"; actions: the count (text-sm text-gray-500 tabular-nums, "1 entry", "1,213 entries"), then Download CSV
+          (Button secondary; "Preparing…" and disabled while it builds; disabled when nothing matches)
+filters:  Input "Search gear, titles and notes" (type search, w-full sm:w-64), then Chips: All, then the eight kinds in the event form's order
+years:    a section per year (aria-label "<year>"): a Group header with the year, then ul divide-y divide-gray-200, aria-label "Entries in <year>"
+  entry:  li px-2 py-2 space-y-0.5, aria-label "<date> <title>"
+  line:   as Event history, [date] [kind] [title], then [gear: a link, text-sm text-accent-600 hover:text-accent-700 hover:underline]
+          [archived gear: Badge neutral "archived"] [type: text-sm text-gray-500] [cost] [who]
+  notes:  as Event history
+more:     Show older entries (Button secondary) while older entries remain; "Loading…" and disabled while it loads
+none:     Empty state "Nothing logged yet." with "Log events from a piece of gear's page."; with a kind or a search, "No entries match."
+```
+
+The newest 100 first, then 100 more at a time. The kind and the search are kept in the address (`?kind=repair&q=zip`); the search applies 300 ms after typing stops. A failed load, a failed Show older entries and a failed export each show an Alert, danger. The CSV holds every entry that matches (`src/lib/logbook.ts`).
+
+### Group header (`GroupHeader.tsx`)
+
+The heading over one kit's rows on a kit or trip, or over its own entries ("Trip only"):
+
+```
+flex items-center gap-3 bg-gray-100 border-y-2 border-gray-900 px-4 py-2 first:border-t-0
+  [name: flex-1 font-display text-lg text-gray-900; a kit link in it is text-accent-700]
+  [ticked count "4/6": text-xs text-gray-600 tabular-nums] [Tick all, Remove: Button ghost]
+```
+
+The first header in a flush Card has no top border (the Card's own frame is there). `first:border-t-0` does this for the first header in any parent, so on the Logbook, where each year's header is the first child of its section, a year band has only its bottom rule, on purpose.
+
+### Weight panel (`WeightSummary.tsx`)
+
+The totals beside a kit's or trip's list. Props: `weight`, `unit`, and on a trip `packed` (`{ ticked, total }`: the rows with a tick, of the rows the person has). Every figure is over the gear they have; what they still need is only in its own note (v1.9).
+
+```
+frame:   bg-card border-3 border-gray-900 rounded-xl shadow-block overflow-hidden
+band:    bg-accent-600 border-b-3 border-gray-900 px-4 py-3
+         "Total": block text-xs font-extrabold uppercase tracking-widest text-cream
+         total:   block font-display text-2xl lg:text-3xl text-cream text-shadow-block tabular-nums
+body:    p-4 space-y-3
+  bar:   (when the total is above 0) flex h-3 rounded-full border-2 border-gray-900 overflow-hidden, aria-hidden;
+         a segment per part above 0, its width its share of the total: base bg-accent-600, worn bg-gray-900,
+         consumables bg-teal-deep
+  figures: flex flex-wrap gap-x-4 gap-y-1, from lg a column (lg:flex-col) with each value at the right
+         (lg:justify-between); each: a swatch (h-3 w-3 rounded-sm border-2 border-gray-900, the segment's colour,
+         aria-hidden), the label (text-xs font-extrabold uppercase tracking-wider text-gray-600), the value
+         (font-bold text-gray-900 tabular-nums); order Base, Worn, Consumables
+  notes:  (when there is one) space-y-1 border-t-2 border-dashed border-gray-900 pt-3 text-sm, in this order:
+         no weight:  (unweighed_count > 0) font-semibold text-warning-700 "3 items have no weight"
+         typical:    (typical_count > 0) text-gray-700 "35 weights are typical. Weigh yours to be sure."
+         still need: (needed_count > 0) font-semibold text-warning-700 "Still need 3 things (1 lb 1.3 oz)"
+packed:  (a trip with rows) px-4 pb-4, then border-t-2 border-dashed border-gray-900 pt-3 space-y-2:
+         "Packed" (the label style) and "4 of 18" (font-bold tabular-nums), and a track
+         h-2.5 rounded-full border-2 border-gray-900 bg-cream holding a bg-mustard fill
+```
+
+**Inline styles:** the bar's segments and the packed fill are sized with `style={{ width: '<n>%' }}`. These are the **only** inline styles in the app (the style self-check enforces it).
+
+Weights are formatted by one shared helper (`src/lib/weight.ts`):
+- **metric:** grams below 1,000 g ("850 g"), kilograms with one decimal from there ("11.4 kg");
+- **imperial:** ounces below 16 oz, with one decimal ("12.3 oz"), then pounds and ounces ("3 lb 4.1 oz").
+
+**Typical weights (v1.9).** A weight that is the library's, not the person's own, has `~` before it ("~3.4 oz") wherever one item's weight shows, and so has a total in a list of kits or trips when any weight in it is typical (`formatMaybeTypical`). The weight panel's own figures have no `~`: its note says how many weights are typical. Never write "estimated" or "default".
+
+### Badge (`Badge.tsx`)
+
+`inline-flex items-center rounded-full border-2 bg-card px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide`. Tones:
+- `neutral` (`border-gray-900 text-gray-900`) for **worn** and **archived**;
+- `accent` (`border-teal-deep text-teal-deep`) for **consumable**: drawn in teal, so it reads apart from rust links;
+- `warning` (`border-warning-700 text-warning-700`) for **no weight**, **due** (v1.5: gear with an overdue care task) and **need it** (v1.9: gear on a kit or trip the person doesn't have yet, which never also says no weight).
+
+On the admin pages (v1.1): `accent` for **admin** and a **pending** invite, `warning` for **suspended** and a **revoked** invite, `neutral` for a **used** invite.
+
+### Figures (`Figures.tsx`)
+
+A strip of labelled counts, with the weight panel's label and value styles: the admin report's totals (v1.1). It is not a panel.
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-xs font-extrabold uppercase tracking-wider text-gray-600,
+               value font-bold text-gray-900 tabular-nums
+```
+
+Prop `figures`: a list of `{ label, value }`. Weights never go in it (they are the weight panel's).
+
+### Chip (`Chip.tsx`)
+
+A filter that is switched on or off, such as a type on My gear. A row of chips sits in `flex flex-wrap gap-2`, and one of them ("All") clears the filter.
+
+```
+base:     inline-flex items-center rounded-full border-2 border-gray-900 px-3 py-1 text-sm font-semibold, the ink ring
+on:       bg-accent-600 text-cream
+off:      bg-card text-gray-900 hover:bg-gray-100
+```
+
+It is a button with `aria-pressed`. Never use a chip for navigation (that is a ButtonLink) or for an action.
+
+**On a phone (v1.9),** a row of chips that can grow with the data (My gear's types) would fill the first screen, so below `sm` one Select takes its place, with the same choices and "All types" first: the Select sits in `sm:hidden`, the chips in `hidden flex-wrap gap-2 sm:flex`. The Logbook's fixed, short set of kinds stays chips.
+
+### Alert (`Alert.tsx`)
+
+```
+base:    rounded-lg border-2 p-3 text-sm
+info:    bg-accent-50 border-accent-100 text-accent-700
+success: bg-success-50 border-success-100 text-success-700
+warning: bg-warning-50 border-warning-100 text-warning-700
+danger:  bg-danger-50 border-danger-100 text-danger-700
+```
+
+### Empty state (`EmptyState.tsx`)
+
+`py-6 text-center`, with the title in `font-display text-lg text-gray-900` and the description in `text-sm text-gray-500 mt-1`. The action, if any, is a Button at `mt-3`. It always says what to do next ("No gear yet. Add your first item.").
+
+### Spinner (`Spinner.tsx`)
+
+One inline spinner, `h-4 w-4` in `text-gray-400`, with "Loading…" beside it in `text-sm text-gray-500`. There is no other loading pattern.
+
+### Confirm dialog (`ConfirmDialog.tsx`)
+
+```
+overlay: fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4
+panel:   w-full max-w-md bg-card border-3 border-gray-900 rounded-2xl shadow-block p-5
+title:   font-display text-xl text-gray-900
+body:    mt-2 text-sm text-gray-600
+actions: mt-4 flex justify-end gap-2: [Cancel: secondary] [Confirm]
+```
+
+Every delete confirms first and says what else is affected ("Delete Cook kit? It is used by 2 trips."). Confirm is Danger for destructive actions and Primary otherwise. Escape cancels. Never `window.confirm`.
+
+### Pager (`Pager.tsx`)
+
+Previous and next through a list, above an item's form (v1.1): "← Previous · 3 of 27 · Next →".
+
+```
+flex flex-wrap items-center gap-2 text-sm
+  [← Previous: ButtonLink ghost] [· text-gray-500] [3 of 27: text-gray-500 tabular-nums] [·] [Next →: ButtonLink ghost]
+```
+
+Previous and Next are links (so the console check can follow them). At either end that one is a disabled ghost Button instead: no wrap-around. The links keep the list's filter in the address, so paging follows the list the person came from.
+
+### Page header (`PageHeader.tsx`)
+
+The top of every signed-in page:
+
+```
+[back: optional "← Back to …" ButtonLink ghost, mb-1]
+flex flex-wrap items-center gap-2
+  [h1: flex-1 font-display text-3xl sm:text-4xl leading-tight text-accent-600] [actions: flex flex-wrap items-center gap-2]
+```
+
+Props: `title`, `back` and `actions`. The page's one Primary action goes in `actions`.
+
+### Nav (`Nav.tsx`): the Forge Outdoors header bar
+
+```
+bar:     nav bg-accent-600 border-b-4 border-gray-900; inside, flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3
+brand:   a link to /, aria-label "Forge Outdoors · Gear home", the cream ring:
+         [badge: img /forge-outdoors-badge.svg, alt "", h-12 w-12 sm:h-14 sm:w-14]
+         [wordmark "Forge Outdoors": font-script text-3xl sm:text-4xl text-cream text-shadow-block]
+         [app label "Gear": text-xs font-extrabold uppercase tracking-widest text-cream, hidden sm:inline xl:hidden 2xl:inline]
+pills:   a row: order-last w-full -m-1 p-1 flex flex-nowrap gap-2 overflow-x-auto, from xl xl:order-none xl:w-auto xl:flex-1
+         each: inline-flex items-center h-10 px-3 rounded-full border-2 border-gray-900 text-xs font-extrabold
+         uppercase tracking-wider shrink-0, the cream ring; off: bg-accent-700 text-cream hover:bg-gray-900;
+         active: bg-mustard text-gray-900
+sign out: a button at the right end (ml-auto), the Primary button's classes with the cream ring
+```
+
+Links: Gear, Kits, Trips, Locations (v1.4), Maintenance (v1.5), Logbook (v1.6), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The signed-in layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own); the person's name isn't in the bar (it is on Profile). From `xl` the brand, the pills and Sign out share one row; below `xl` the pills take a row of their own that scrolls sideways, and the page never does. That row scrolls to the current page's pill by itself (v1.9), so a phone never shows a bar with no pill lit. The public layout renders `<Nav brandOnly />`: the brand alone, with no pills and no Sign out. A detail page also has a "← Back to …" ghost link above its title.
+
+The badge (`public/forge-outdoors-badge.svg`, the family's, from Campsites) is also the favicon, and the tab title is "Gear · Forge Outdoors".
+
+## Layout
+
+- **Every page:** the header bar, then the page container with the h1 at the top, and the page's main action (a Primary button) on the same line as the h1, at the right.
+- **Forms and settings:** single column, `max-w-md`.
+- **Field groups on a form:** fields that belong together (on the gear form: Purchase and condition, Expiry, Size and material) sit after the main fields in a `<section aria-labelledby>` with a Group heading (h3, Typography) and `space-y-3 pt-1`. A group with no fields shows no heading.
+- **Lists (gear, kits, trips):** full container width, a Table, or List rows in a flush Card.
+- **A kit or trip:** from `lg`, two columns (`lg:flex lg:items-start lg:gap-6`): the add panels, the empty state and the list on the left (`min-w-0 flex-1 space-y-4`), the weight panel on the right (`lg:order-last lg:w-80 lg:shrink-0`). Below `lg` the panel comes first and the list follows. The trip's date form sits above the columns, and the archive card below them.
+- **Phone width:** everything stacks to one column. A table scrolls inside its card, the nav pills scroll in their row, and the page body never scrolls sideways.
+
+## What not to do
+
+- No arbitrary Tailwind values (`p-[17px]`, `text-[15px]`, `bg-[#…]`). A value the scale lacks becomes a token in `@theme` and a line here.
+- No colours outside the palette, including Tailwind's defaults (`blue-500`, `red-400`), and no `bg-white`.
+- No soft shadows; only `shadow-block` and `shadow-block-sm`.
+- No Google Fonts or any other font URL: the fonts are bundled.
+- No inline style (`style={{ … }}`), except the weight panel's bar and packed widths.
+- No `text-xs` for anything a person reads as body text.
+- No rust text on sand (`gray-100`): use `accent-700` there.
+- No second component that does an existing component's job.
+~~~
+
+- [ ] **Step 3: Verify Task 25**
+
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The needs check makes gear, kits and a trip for Sam through the API, uses them in the browser at 1440 and 390, and deletes them. The earlier browser checks are taken again from the plan where this task branched, with only the swaps D140 lists, and their counts are `main`'s. From here the gear, paging, sort and care checks read a name from its link, because the kits an item is in now show under it. Task 23's phone check runs with them.
+
+```bash
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/lib/paged.ts src/lib/items.ts src/lib/weight.ts src/lib/lists.ts src/lib/gearFilter.ts src/components/lists/AddItemPanel.tsx src/components/lists/EntryBadges.tsx src/components/ui/WeightSummary.tsx src/pages/kits/KitDetailPage.tsx src/pages/kits/KitListPage.tsx src/pages/trips/TripDetailPage.tsx src/pages/trips/TripListPage.tsx src/pages/gear/GearListPage.tsx src/pages/gear/ItemFormPage.tsx docs/superpowers/Design.md; do plan_match 25 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "15 MATCH"
+timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
+# expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+|^Result: [A-Z]+'
+# expect: two lines: "Files=35, Tests=920", then "Result: PASS"   (the same suite as on main: this task changes no database file)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/ forge/ src/auth/ src/App.tsx package.json package-lock.json CONTEXT.md README.md && echo DATABASE ROUTES AND PACKAGES UNCHANGED
+# expect: DATABASE ROUTES AND PACKAGES UNCHANGED   (no migration, test, seed, route or package changes)
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/needs-check.mjs <<'EOF'
+// Task 25 check: typical weights and gear still needed, in the production build, as Sam (metric), at 1440x900 and 390x844.
+// It makes one kit and one trip of CHECK gear through the API's own functions and deletes them before it ends.
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
+const { formatWeight } = await import(`${process.cwd()}/src/lib/weight.ts`);
+const sql = (q) => execFileSync('psql', [process.env.DATABASE_URL, '-X', '-q', '-t', '-A', '-v', 'ON_ERROR_STOP=1', '-c', q], { encoding: 'utf8' }).trim();
+const SAM = '9ea70000-0000-4000-8000-000000000003';
+const as = (uid, q) => sql(`begin; set local role authenticated; select set_config('request.jwt.claims', '{"sub":"${uid}","role":"authenticated"}', true); ${q}; commit;`).split('\n').pop();
+const results = [];
+const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+const REQUEST = '0c4ec000-0000-4000-8000-000000000025';
+function clean() {
+  sql("delete from gear.care_task where title like 'CHECK %'");
+  sql("delete from forge.collection where name like 'CHECK %'");
+  sql("delete from forge.item where name like 'CHECK %'");
+  sql(`delete from gear.kit_request where request_id = '${REQUEST}'`);
+}
+const leftover = () => sql(`select concat_ws(',', (select count(*) from gear.care_task where title like 'CHECK %'), (select count(*) from forge.collection where name like 'CHECK %'), (select count(*) from forge.item where name like 'CHECK %'), (select count(*) from gear.kit_request where request_id = '${REQUEST}'))`);
+clean();
+
+// A tent with its own weight, two headlamps at the library's, a GPS unit still
+// needed, bandages of the kit's own, and a hand-typed thing with no weight.
+as(SAM, `select * from gear.create_kits_from_templates('${REQUEST}',
+  '[{"ref":"t","library_item":"tent_2p","name":"CHECK Tent","weight_g":500},
+    {"ref":"l","library_item":"headlamp","name":"CHECK Lamp"},
+    {"ref":"g","library_item":"gps","name":"CHECK GPS","is_needed":true},
+    {"ref":"b","library_item":"bandages","name":"CHECK Bandages","is_separate":true}]',
+  '[{"ref":"k","name":"CHECK kit","children":["a"],"entries":[{"item_ref":"t","quantity":1},{"item_ref":"l","quantity":2},{"item_ref":"g","quantity":1}]},
+    {"ref":"a","name":"CHECK aid kit","entries":[{"item_ref":"b","quantity":1}]}]')`);
+const item = (name) => sql(`select id from forge.item where name = '${name}'`);
+const list = (name) => sql(`select id from forge.collection where name = '${name}'`);
+const KIT = list('CHECK kit');
+const LAMP = item('CHECK Lamp');
+const GPS = item('CHECK GPS');
+as(SAM, `select gear.save_item('CHECK Thing', 'other')`);
+as(SAM, `insert into forge.item_collection (item_id, collection_id, quantity) values (${item('CHECK Thing')}, ${KIT}, 1)`);
+// A kit with no typical weights in it, only a thing with no weight at all: no ~ belongs on its totals.
+as(SAM, `insert into forge.collection (collection_type_id, name) select id, 'CHECK plain kit' from forge.collection_type where key = 'kit'`);
+as(SAM, `insert into forge.item_collection (item_id, collection_id, quantity) values (${item('CHECK Thing')}, ${list('CHECK plain kit')}, 1)`);
+as(SAM, `insert into forge.collection (collection_type_id, name) select id, 'CHECK trip' from forge.collection_type where key = 'trip'`);
+const TRIP = list('CHECK trip');
+as(SAM, `insert into forge.collection_member (parent_collection_id, child_collection_id) values (${TRIP}, ${KIT})`);
+as(SAM, `insert into gear.care_task (item_id, title, interval_days, starts_on) values (${GPS}, 'CHECK Update the maps', 30, current_date - 60)`);
+const library = (key) => Number(sql(`select weight_g from gear.library_item where key = '${key}'`));
+const g = (grams) => formatWeight(grams, 'metric');
+const lampG = library('headlamp');
+const gpsG = library('gps');
+const bandG = library('bandages');
+const ticks = () => sql(`select count(*) || ':' || count(*) filter (where item_id = ${GPS}) from forge.collection_check where collection_id = ${TRIP}`);
+
+const { server, url } = await serveSpa('dist');
+const browser = await chromium.launch();
+const text = async (locator) => ((await locator.textContent()) ?? '').replace(/\s+/g, ' ').trim();
+const panel = (page) => page.getByText('Total', { exact: true }).locator('xpath=../../..');
+const row = (page, name) => page.locator('div.hover\\:bg-gray-50', { hasText: name });
+async function until(read, want) {
+  let got;
+  for (let i = 0; i < 50; i += 1) {
+    got = await read();
+    if (got === want) break;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  return got;
+}
+async function signIn(viewport) {
+  const page = await (await browser.newContext({ viewport })).newPage();
+  await page.goto(`${url}/sign-in`);
+  await page.getByLabel('Email').fill('sam@gearforge.test');
+  await page.getByLabel('Password').fill('gearforge-sam');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('table').waitFor({ timeout: 10000 });
+  return page;
+}
+const open = async (page, path, name) => {
+  await page.goto(url + path);
+  await page.getByRole('heading', { level: 1, name, exact: true }).waitFor({ timeout: 10000 });
+};
+try {
+  const page = await signIn({ width: 1440, height: 900 });
+
+  // The kit: its own weight counts, the library's fills in, needed gear doesn't.
+  await open(page, `/kits/${KIT}`, 'CHECK kit');
+  const total = 500 + 2 * lampG + bandG;
+  const want = `Total ${g(total)}Base ${g(total)}Worn 0 gConsumables 0 g1 item has no weight2 weights are typical. Weigh yours to be sure.Still need 1 thing (${g(gpsG)})`;
+  ok('the kit adds up what Sam has: own weights, then typical ones, and not the needed GPS', (await text(panel(page))) === want, await text(panel(page)));
+  ok('a weight of the person\'s own has no ~', (await text(row(page, 'CHECK Tent'))).includes(`1${g(500)}`), await text(row(page, 'CHECK Tent')));
+  ok('a typical weight has one, for the line\'s quantity', (await text(row(page, 'CHECK Lamp'))).includes(`2~${g(2 * lampG)}`), await text(row(page, 'CHECK Lamp')));
+  ok('needed gear says need it', (await text(row(page, 'CHECK GPS'))).includes('need it'));
+  ok('and only gear with neither weight says no weight', (await page.getByText('no weight', { exact: true }).count()) === 1 && (await text(row(page, 'CHECK Thing'))).includes('no weight'));
+  await page.goto(`${url}/kits`);
+  const kits = page.getByRole('table');
+  await kits.waitFor({ timeout: 10000 });
+  const checkKit = await text(kits.getByRole('row').filter({ hasText: 'CHECK kit' }));
+  const dayKit = await text(kits.getByRole('row').filter({ hasText: 'Day kit' }));
+  const plainKit = await text(kits.getByRole('row').filter({ hasText: 'CHECK plain kit' }));
+  ok('Kits puts ~ before a total with typical weights in it, and not before one without', checkKit.split(`~${g(total)}`).length === 3 && !dayKit.includes('~') && !plainKit.includes('~'), `${checkKit} | ${dayKit} | ${plainKit}`);
+
+  // My gear and Still need.
+  await page.goto(`${url}/gear`);
+  const table = page.getByRole('table');
+  await table.waitFor({ timeout: 10000 });
+  const gearRow = (name) => table.getByRole('row').filter({ hasText: name });
+  ok('My gear shows what Sam has, and not the needed GPS', (await gearRow('CHECK Lamp').count()) === 1 && (await gearRow('CHECK GPS').count()) === 0);
+  ok('with the kit under the name, and the typical weight with ~', (await text(gearRow('CHECK Lamp'))).includes('CHECK Lampin CHECK kit') && (await text(gearRow('CHECK Lamp'))).includes(`~${g(lampG)}`), await text(gearRow('CHECK Lamp')));
+  const listed = as(SAM, `select string_agg(item_name || '=' || coalesce(case when is_typical_weight then '~' else '' end || weight_g::int::text || ' g', '—'), '|' order by item_name collate "C") from gear.list_contents(${KIT}) where not is_needed and coalesce(weight_g, 0) < 1000`);
+  const shown = [];
+  for (const entry of listed.split('|')) {
+    const name = entry.slice(0, entry.indexOf('='));
+    shown.push(`${name}=${((await gearRow(name).getByRole('cell').nth(4).textContent()) ?? '').trim()}`);
+  }
+  ok('its weights are the ones gear.list_contents gives', shown.join('|') === listed, shown.join('|'));
+  await page.getByLabel('Still need (1)').check();
+  ok('Still need shows only what is needed, and is kept in the address', (await until(() => table.getByRole('row').count(), 2)) === 2 && (await gearRow('CHECK GPS').count()) === 1 && new URL(page.url()).search === '?need=1', page.url());
+
+  // "+ Item" tells alike gear apart.
+  await page.goto(`${url}/kits/${list('CHECK aid kit')}`);
+  await page.getByRole('button', { name: '+ Item' }).click();
+  const options = await page.getByLabel('Item', { exact: true }).locator('option').allTextContents();
+  ok('the item picker says which gear is still needed', options.some((o) => /^CHECK GPS \(.+\), still need$/.test(o)), options.filter((o) => o.startsWith('CHECK')).join(' | '));
+  await open(page, `/kits/${KIT}`, 'CHECK kit');
+  await page.getByRole('button', { name: '+ Item' }).click();
+  const more = await page.getByLabel('Item', { exact: true }).locator('option').allTextContents();
+  ok('and which kit a separate item belongs to', more.some((o) => /^CHECK Bandages \(.+\), in CHECK aid kit$/.test(o)), more.filter((o) => o.startsWith('CHECK')).join(' | '));
+
+  // The trip: needed gear can't be ticked, and isn't in Packed.
+  await open(page, `/trips/${TRIP}`, 'CHECK trip');
+  const packed = async () => (/Packed(\d+ of \d+)$/.exec(await text(panel(page))) ?? [])[1];
+  ok('Packed counts the gear Sam has', (await packed()) === '0 of 4', await packed());
+  ok('the needed GPS has Got it instead of a tick', (await page.getByLabel('Ticked: CHECK GPS').count()) === 0 && (await page.getByRole('button', { name: 'Got it: CHECK GPS' }).count()) === 1);
+  const header = page.locator('div.border-y-2', { has: page.getByRole('link', { name: 'CHECK kit', exact: true }) });
+  await header.getByRole('button', { name: 'Tick all' }).click();
+  ok('Tick all ticks the kit\'s three things and not the GPS', (await until(packed, '3 of 4')) === '3 of 4' && ticks() === '3:0', `${await packed()} ${ticks()}`);
+  as(SAM, `select forge.set_item_checked(${TRIP}, ${GPS}, true)`);
+  await open(page, `/trips/${TRIP}`, 'CHECK trip');
+  ok('a tick put on needed gear some other way is not counted', ticks() === '4:1' && (await packed()) === '3 of 4', await packed());
+
+  // Care for gear Sam doesn't have yet isn't due.
+  await open(page, '/maintenance', 'Maintenance');
+  await page.waitForLoadState('networkidle');
+  ok('Maintenance leaves out needed gear', (await page.getByText('CHECK Update the maps').count()) === 0);
+
+  // Got it, on the trip.
+  await open(page, `/trips/${TRIP}`, 'CHECK trip');
+  await page.getByRole('button', { name: 'Got it: CHECK GPS' }).click();
+  await page.getByLabel('Ticked: CHECK GPS').waitFor({ timeout: 10000 });
+  ok('Got it: the GPS is Sam\'s, unticked, and in Packed', (await packed()) === '3 of 5' && !(await page.getByLabel('Ticked: CHECK GPS').isChecked()) && ticks() === '3:0', `${await packed()} ${ticks()}`);
+  ok('and in the total', (await text(panel(page))).startsWith(`Total ${g(total + gpsG)}`), await text(panel(page)));
+  await open(page, '/maintenance', 'Maintenance');
+  await page.getByText('CHECK Update the maps').waitFor({ timeout: 10000 }).catch(() => {});
+  ok('and its care is due', (await page.getByText('CHECK Update the maps').count()) === 1);
+
+  // Mark as still needed, on its own page, and Got it again.
+  await open(page, `/trips/${TRIP}`, 'CHECK trip');
+  await page.getByLabel('Ticked: CHECK GPS').click();
+  await until(packed, '4 of 5');
+  await open(page, `/gear/${GPS}`, 'CHECK GPS');
+  const sections = async () => (await page.getByRole('heading', { level: 2 }).allTextContents()).filter((t) => ['Care', 'Photos', 'History'].includes(t)).join(',');
+  await page.getByRole('heading', { level: 2, name: 'History' }).waitFor({ timeout: 10000 });
+  ok('an item Sam has shows its care, photos and history', (await sections()) === 'Care,Photos,History', await sections());
+  await page.getByLabel('Brand', { exact: true }).fill('CHECK unsaved');
+  await page.getByRole('button', { name: 'Mark as still needed' }).click();
+  await page.getByText('You still need this.').waitFor({ timeout: 10000 });
+  ok('marked as still needed, it shows none of them', (await sections()) === '', await sections());
+  ok('and its tick is gone, not the others', ticks() === '3:0', ticks());
+  await page.getByRole('button', { name: 'Got it', exact: true }).click();
+  await page.getByRole('heading', { level: 2, name: 'History' }).waitFor({ timeout: 10000 });
+  ok('what was typed and not saved is still there', (await page.getByLabel('Brand', { exact: true }).inputValue()) === 'CHECK unsaved');
+  ok('Got it there brings them back', (await sections()) === 'Care,Photos,History' && sql(`select count(*) from gear.item_need where item_id = ${GPS}`) === '0');
+
+  // A weight of one's own takes the typical one's place; emptied, it returns.
+  await open(page, `/gear/${LAMP}`, 'CHECK Lamp');
+  ok('the weight field says what is typical', (await page.getByText(`Typical: ${g(lampG)}. Leave it empty to use that.`).count()) === 1 && (await page.getByLabel('Weight', { exact: true }).inputValue()) === '');
+  await page.getByLabel('Weight', { exact: true }).fill('77');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('table').waitFor({ timeout: 10000 });
+  ok('a weight typed in is used as it is', (await text(gearRow('CHECK Lamp'))).includes('77 g') && !(await text(gearRow('CHECK Lamp'))).includes('~'), await text(gearRow('CHECK Lamp')));
+  await open(page, `/kits/${KIT}`, 'CHECK kit');
+  ok('in the kit too', (await text(panel(page))).startsWith(`Total ${g(500 + 154 + gpsG + bandG)}`) && (await text(panel(page))).includes('2 weights are typical.'), await text(panel(page)));
+
+  // On a phone, Got it is on the screen without scrolling sideways.
+  await page.goto(`${url}/gear/${GPS}`);
+  await page.getByRole('button', { name: 'Mark as still needed' }).click();
+  await page.getByText('You still need this.').waitFor({ timeout: 10000 });
+  const phone = await signIn({ width: 390, height: 844 });
+  await phone.goto(`${url}/gear?need=1`);
+  const got = phone.getByRole('button', { name: 'Got it: CHECK GPS' });
+  await got.waitFor({ timeout: 10000 });
+  const type = phone.getByLabel('Type', { exact: true });
+  await type.selectOption({ index: 1 });
+  const gpsType = await type.locator('option:checked').textContent();
+  const box = await got.boundingBox();
+  ok('on a phone, Still need\'s Got it is in view', box !== null && box.x >= 0 && box.x + box.width <= 390, JSON.stringify(box));
+  await got.click();
+  await phone.getByText('Nothing matches.').waitFor({ timeout: 10000 }).catch(() => {});
+  ok('with its type chosen, the type stays chosen once it is got', gpsType !== 'All types' && (await type.locator('option:checked').textContent()) === gpsType, gpsType);
+  await type.selectOption({ label: 'All types' });
+  await phone.getByText('Nothing left to get.').waitFor({ timeout: 10000 }).catch(() => {});
+  ok('and works there', (await phone.getByText('Nothing left to get.').count()) === 1 && sql(`select count(*) from gear.item_need where item_id = ${GPS}`) === '0');
+} catch (err) {
+  ok('the check ran', false, err.message.split('\n')[0]);
+} finally {
+  await browser.close();
+  server.close();
+  clean();
+}
+ok('it left nothing behind', leftover() === '0,0,0,0', leftover());
+console.log(results.join('\n'));
+process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
+EOF
+timeout 400 node /tmp/gf-checks/needs-check.mjs; echo "needs check exit $?"
+# expect: 32 PASS lines and no FAIL line, then "needs check exit 0"   (as Sam, with gear it makes and deletes)
+timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
+# expect: sixteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 11 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
+# expect: 0,0,0,0,0,0,0   (the seed has no care tasks, events or photos, the checks delete what they add, files included, and the setup check's three invites and three accounts are deleted before and after the reruns, so this block can run twice on one database)
+grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
+# expect: only the line "private-details grep exit 1"
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
+grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
+# expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
+grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
+# expect: only the line "UI words grep exit 1"   (pages use CONTEXT.md's words; data access lives in src/lib/ and src/auth/)
+grep -rn 'GearForge' src/ index.html | grep -vE '^[^:]+:[0-9]+:\s*(//|/?\*|\{/\*)'; echo "name check exit $?"
+# expect: only the line "name check exit 1"   (no "GearForge" a person can read; comments keep it)
+grep -rnE 'service_role|auth\.admin' src/ --exclude=database.types.ts; echo "service-role grep exit $?"
+# expect: only the line "service-role grep exit 1"   (Global Constraints 18)
+{ grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\bshadow(?:-(?:sm|md|lg|xl|2xl|inner))?(?![-\w])' src/ --include='*.ts' --include='*.tsx'
+  grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'window\.confirm' src/
+  grep -rnE 'fonts\.(googleapis|gstatic)\.com' src/ index.html
+  grep -rnF 'style={{' src/ --include='*.tsx' | grep -v '^src/components/ui/WeightSummary.tsx:'; } ; echo "style self-check done"
+# expect: only the line "style self-check done"   (the eight greps from docs/superpowers/style-task.md print nothing)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+# expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/lib/paged.ts -e src/lib/items.ts -e src/lib/weight.ts -e src/lib/lists.ts -e src/lib/gearFilter.ts -e src/components/lists/AddItemPanel.tsx -e src/components/lists/EntryBadges.tsx -e src/components/ui/WeightSummary.tsx -e src/pages/kits/KitDetailPage.tsx -e src/pages/kits/KitListPage.tsx -e src/pages/trips/TripDetailPage.tsx -e src/pages/trips/TripListPage.tsx -e src/pages/gear/GearListPage.tsx -e src/pages/gear/ItemFormPage.tsx -e docs/superpowers/Design.md; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
+```
+
+- [ ] **Step 4: Commit Task 25**
+
+Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
+
+```bash
+git add src/lib/paged.ts src/lib/items.ts src/lib/weight.ts src/lib/lists.ts src/lib/gearFilter.ts src/components/lists/AddItemPanel.tsx src/components/lists/EntryBadges.tsx src/components/ui/WeightSummary.tsx src/pages/kits/KitDetailPage.tsx src/pages/kits/KitListPage.tsx src/pages/trips/TripDetailPage.tsx src/pages/trips/TripListPage.tsx src/pages/gear/GearListPage.tsx src/pages/gear/ItemFormPage.tsx docs/superpowers/Design.md ralphloop/task.md
+git commit -m "Task 25: Typical weights and still-needed gear on the pages"
+```
+
+**QC (for Shawn, in the browser):**
+- Pat's and Sam's gear, kits and trips show the same weights as before, with no ~, because every weight is their own or missing.
+- On My gear, each item shows the kits it is in under its name.
+- My gear has no Still need box yet, because nobody needs anything until Task 26.
+- A trip's Packed and Tick all work as before.
+
+---
+
+## Task 26: Ready-made kits, the first run, and the library on Add item
+
+Where the library reaches people (spec 2026-12-15, sections 7 and 8). **Ready-made kits** at `/kits/start` takes three steps: pick kits, check what is in them (tick what they have; the rest goes on Still need), add details to what is new; then one call makes everything. First-time setup ends there, with **Skip**. Gear in two kits is one item unless they say it is separate (Shawn); a first aid or repair kit's things are always its own. Add item searches the library, and a kit can be renamed.
+
+**Files:** Create `src/lib/library.ts`, `src/lib/kitStart.ts`, `src/lib/kitDraft.ts`, `src/lib/startKits.ts`, `src/components/start/StartActions.tsx`, `src/components/start/StartHeading.tsx`, `src/components/start/StartPickStep.tsx`, `src/components/start/StartCheckStep.tsx`, `src/components/start/StartLine.tsx`, `src/components/start/StartDetailStep.tsx`, `src/components/start/StartDone.tsx`, `src/pages/kits/StartKitsPage.tsx`, `src/components/gear/LibrarySearch.tsx` and `src/components/lists/RenameKitForm.tsx`. Replace `src/lib/weight.ts`, `src/lib/lists.ts`, `src/lib/items.ts`, `src/lib/errors.ts`, `src/components/ui/WeightInput.tsx`, `src/App.tsx` (one route), `src/components/auth/RequireAuth.tsx`, `src/pages/SetupPage.tsx`, `src/pages/gear/ItemFormPage.tsx`, `src/pages/gear/GearListPage.tsx`, `src/pages/kits/KitDetailPage.tsx`, `src/pages/kits/KitListPage.tsx`, `src/pages/kits/NewKitPage.tsx` and `docs/superpowers/Design.md` (pounds, Ready-made kits, the library search).
+
+**Interfaces:** Consumes: `gear.create_kits_from_templates` and the library's tables (Task 24); `allRows`, `GearItem` with `source` and `isNeeded`, `itemWeight`, `formatMaybeTypical` (Task 25); `newUuid` (Task 23). Produces: `loadLibrary(): Promise<Library>`, `loadLibraryItems()`, `searchLibrary(items, text)`, `templateTotals(template)` (`library.ts`); the draft and its rules as plain functions, `newDraft`, `buildKits`, `changeKit`, `changeLine`, `changePiece`, `haveAll`, `usableItems`, `usedPieces`, `refreshDraft`, `kitRequest` (`kitStart.ts`); `saveKitDraft(userId, draft)`, `savedKitDraft(userId)`, `forgetKitDrafts()` (`kitDraft.ts`); `loadStartContext()`, `createKits(draft)`, `loadStartSummary()` (`startKits.ts`); `renameList(id, name)` (`lists.ts`); `ItemDraft` with `libraryKey?`; the route `/kits/start`. The last page links to `/trips/new?kit=12&kit=15`, which Task 27 reads.
+
+- [ ] **Step 1: The library, the draft and saving it**
+
+`kitStart.ts` holds every rule of the three steps as functions without React, so the pages only draw. The draft carries its request id from the first step, so **Create my kits** can be pressed again after a lost connection and makes nothing twice; after one, `isSent` keeps the choices as they were sent until an answer comes (D143).
+
+Create `src/lib/library.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { failOn } from './errors.ts';
+import { allRows } from './paged.ts';
+import { supabase } from './supabase.ts';
+
+// The gear library (spec 2026-12-15): generic gear with typical weights, and
+// the ready-made kits people copy. The same for everyone; only active rows are
+// read, because a retired one is never offered again.
+export type LibraryItem = {
+  id: number;
+  key: string;
+  name: string;
+  typeId: number;
+  weightG: number;
+  isConsumable: boolean;
+};
+
+export type TemplateEntry = { item: LibraryItem; quantity: number; isWorn: boolean };
+
+// A ready-made kit. small: the small kits inside it, each with the name its
+// copy gets. isAlwaysSeparate: its copy never shares gear with another kit.
+export type KitTemplate = {
+  key: string;
+  name: string;
+  description: string;
+  groupName: string;
+  isAlwaysSeparate: boolean;
+  entries: TemplateEntry[];
+  small: { template: KitTemplate; copyName: string }[];
+};
+
+export type Library = { items: LibraryItem[]; byKey: Map<string, LibraryItem>; templates: KitTemplate[] };
+
+export async function loadLibraryItems(): Promise<LibraryItem[]> {
+  const rows = await allRows((from, to) =>
+    supabase
+      .schema('gear')
+      .from('library_item')
+      .select('id, key, name, type_id, weight_g, is_consumable')
+      .eq('is_active', true)
+      .order('name')
+      .order('id')
+      .range(from, to),
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    key: r.key,
+    name: r.name,
+    typeId: r.type_id,
+    weightG: Number(r.weight_g),
+    isConsumable: r.is_consumable,
+  }));
+}
+
+export async function loadLibrary(): Promise<Library> {
+  const gear = supabase.schema('gear');
+  const [items, kits, entries, members] = await Promise.all([
+    loadLibraryItems(),
+    gear.from('kit_template').select('id, key, name, description, group_name, is_always_separate').eq('is_active', true).order('sort_order').order('id'),
+    allRows((from, to) =>
+      gear
+        .from('kit_template_entry')
+        .select('kit_template_id, library_item_id, quantity, is_worn')
+        .order('kit_template_id')
+        .order('sort_order')
+        .order('library_item_id')
+        .range(from, to),
+    ),
+    gear
+      .from('kit_template_member')
+      .select('parent_kit_template_id, child_kit_template_id, copy_name')
+      .order('parent_kit_template_id')
+      .order('sort_order')
+      .order('child_kit_template_id'),
+  ]);
+  failOn(kits.error);
+  failOn(members.error);
+
+  const itemById = new Map(items.map((i) => [i.id, i]));
+  const templateById = new Map<number, KitTemplate>();
+  for (const k of kits.data ?? []) {
+    templateById.set(k.id, {
+      key: k.key,
+      name: k.name,
+      description: k.description,
+      groupName: k.group_name,
+      isAlwaysSeparate: k.is_always_separate,
+      entries: [],
+      small: [],
+    });
+  }
+  for (const e of entries) {
+    const item = itemById.get(e.library_item_id);
+    if (item) templateById.get(e.kit_template_id)?.entries.push({ item, quantity: e.quantity, isWorn: e.is_worn });
+  }
+  for (const m of members.data ?? []) {
+    const template = templateById.get(m.child_kit_template_id);
+    if (template) templateById.get(m.parent_kit_template_id)?.small.push({ template, copyName: m.copy_name });
+  }
+  return { items, byKey: new Map(items.map((i) => [i.key, i])), templates: [...templateById.values()] };
+}
+
+// What a ready-made kit adds up to, its small kits included.
+export function templateTotals(template: KitTemplate): { weightG: number; things: number } {
+  const parts = [template, ...template.small.map((s) => s.template)];
+  const entries = parts.flatMap((t) => t.entries);
+  return { weightG: entries.reduce((sum, e) => sum + e.item.weightG * e.quantity, 0), things: entries.length };
+}
+
+// The library items whose name holds every word typed, for Add item.
+export function searchLibrary(items: LibraryItem[], text: string): LibraryItem[] {
+  const words = text.toLowerCase().split(/\s+/).filter((w) => w !== '');
+  if (words.length === 0) return [];
+  return items.filter((i) => words.every((w) => i.name.toLowerCase().includes(w)));
+}
+~~~
+
+Create `src/lib/kitStart.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { newUuid } from './ids.ts';
+import type { GearItem } from './items.ts';
+import type { KitTemplate, Library, LibraryItem } from './library.ts';
+
+// The choices a person makes on the Ready-made kits pages (spec 2026-12-15,
+// section 7), as plain data: nothing here reads or saves anything, and every
+// function returns a new draft.
+//
+// A line is one entry of a kit. What it stands for is a piece: one thing the
+// person has or still needs. Lines of different kits that call for the same
+// library item share a piece, so one headlamp is ticked once and is in both
+// kits; "This kit has its own" gives a line a piece of its own, and a first
+// aid or repair kit's lines always have theirs.
+
+// chosen: how the piece came to be gear the person already has: the app found
+// it ('found'), they picked it ('picked'), or not at all (null: a new item).
+export type Piece = {
+  itemId: number | null;
+  chosen: 'found' | 'picked' | null;
+  isHad: boolean;
+  // Whether that gear was still needed when the draft last looked at it.
+  wasNeeded: boolean;
+  name: string;
+  brand: string;
+  weightG: number | null;
+};
+
+export type DraftLine = { itemKey: string; quantity: number; isWorn: boolean; isOut: boolean; isOwn: boolean };
+
+// parentRef: the kit this small kit goes into; null for a kit picked in step 1.
+export type DraftKit = {
+  ref: string;
+  templateKey: string;
+  parentRef: string | null;
+  name: string;
+  isOut: boolean;
+  isAlwaysSeparate: boolean;
+  lines: DraftLine[];
+};
+
+export type KitDraft = {
+  version: 1;
+  requestId: string;
+  // Sent to be saved, and no answer came: it may be saved already, so nothing
+  // in it changes until an answer does.
+  isSent: boolean;
+  step: 1 | 2 | 3;
+  picks: string[];
+  kits: DraftKit[];
+  pieces: Record<string, Piece>;
+};
+
+// What the draft is worked out against: the library, the person's active gear
+// in their own list, and the names their kits already have.
+export type StartContext = { library: Library; items: GearItem[]; kitNames: string[] };
+
+export function newDraft(): KitDraft {
+  return { version: 1, requestId: newUuid(), isSent: false, step: 1, picks: [], kits: [], pieces: {} };
+}
+
+// The kits that will be made: a small kit left out is not one of them.
+export function keptKits(draft: KitDraft): DraftKit[] {
+  return draft.kits.filter((k) => !k.isOut);
+}
+
+export function pieceRef(kit: DraftKit, line: DraftLine): string {
+  return line.isOwn ? `${kit.ref}/${line.itemKey}` : line.itemKey;
+}
+
+export function pieceOf(draft: KitDraft, kit: DraftKit, line: DraftLine): Piece {
+  return draft.pieces[pieceRef(kit, line)] ?? newPiece();
+}
+
+function newPiece(): Piece {
+  return { itemId: null, chosen: null, isHad: false, wasNeeded: false, name: '', brand: '', weightG: null };
+}
+
+// The person's own gear to offer for a library item: the one added first that
+// came from it and doesn't belong to one kit only.
+function findItem(items: GearItem[], itemKey: string): GearItem | null {
+  const found = items.filter((i) => i.source?.key === itemKey && !i.source.isSeparate);
+  return found.length === 0 ? null : found.reduce((a, b) => (b.id < a.id ? b : a));
+}
+
+function sharedPiece(items: GearItem[], itemKey: string): Piece {
+  const found = findItem(items, itemKey);
+  return found ? { ...newPiece(), itemId: found.id, chosen: 'found', isHad: !found.isNeeded, wasNeeded: found.isNeeded } : newPiece();
+}
+
+// "Car camping first aid kit", or with " 2" (then 3 …) when the name is taken.
+function freeName(name: string, taken: Set<string>): string {
+  let free = name;
+  for (let n = 2; taken.has(free.toLowerCase()); n += 1) free = `${name} ${n}`;
+  taken.add(free.toLowerCase());
+  return free;
+}
+
+// Every line has its piece, and no kit holds one of the person's items twice:
+// a later line that would gets a new piece of its own instead.
+function settle(draft: KitDraft, items: GearItem[]): KitDraft {
+  const pieces: Record<string, Piece> = {};
+  const kits = draft.kits.map((kit) => {
+    const used = new Set<number>();
+    const lines = kit.lines.map((line) => {
+      const ref = pieceRef(kit, line);
+      const piece = draft.pieces[ref] ?? pieces[ref] ?? (line.isOwn ? newPiece() : sharedPiece(items, line.itemKey));
+      const isTwice = !line.isOut && piece.itemId !== null && used.has(piece.itemId);
+      if (!isTwice) {
+        if (!line.isOut && piece.itemId !== null) used.add(piece.itemId);
+        pieces[ref] = piece;
+        return line;
+      }
+      const own = { ...line, isOwn: true };
+      pieces[pieceRef(kit, own)] = { ...newPiece(), isHad: false };
+      return own;
+    });
+    return { ...kit, lines };
+  });
+  return { ...draft, kits, pieces };
+}
+
+function draftLines(template: KitTemplate): DraftLine[] {
+  return template.entries.map((e) => ({
+    itemKey: e.item.key,
+    quantity: e.quantity,
+    isWorn: e.isWorn,
+    isOut: false,
+    isOwn: template.isAlwaysSeparate,
+  }));
+}
+
+// Step 1 to step 2: the picked kits, each followed by its small kits, in the
+// library's order. A kit picked before keeps everything chosen in it.
+export function buildKits(draft: KitDraft, context: StartContext): KitDraft {
+  const kept = new Map(draft.kits.map((k) => [k.ref, k]));
+  const picked = context.library.templates.filter((t) => draft.picks.includes(t.key));
+  const wanted = picked.flatMap((t) => [
+    { ref: t.key, template: t, parentRef: null as string | null, name: t.name },
+    ...t.small.map((s) => ({ ref: `${t.key}/${s.template.key}`, template: s.template, parentRef: t.key as string | null, name: s.copyName })),
+  ]);
+  const taken = new Set([...context.kitNames, ...wanted.flatMap((w) => kept.get(w.ref)?.name ?? [])].map((n) => n.trim().toLowerCase()));
+  const kits = wanted.map(
+    (w): DraftKit =>
+      kept.get(w.ref) ?? {
+        ref: w.ref,
+        templateKey: w.template.key,
+        parentRef: w.parentRef,
+        name: freeName(w.name, taken),
+        isOut: false,
+        isAlwaysSeparate: w.template.isAlwaysSeparate,
+        lines: draftLines(w.template),
+      },
+  );
+  return settle({ ...draft, kits, step: 2 }, context.items);
+}
+
+// The first kept kit that uses a shared piece shows its tick; the others say
+// "Same one as in …".
+export function leaderOf(draft: KitDraft, itemKey: string): DraftKit | null {
+  return keptKits(draft).find((k) => k.lines.some((l) => l.itemKey === itemKey && !l.isOwn && !l.isOut)) ?? null;
+}
+
+export function changeKit(draft: KitDraft, ref: string, change: Partial<Pick<DraftKit, 'name' | 'isOut'>>): KitDraft {
+  return { ...draft, kits: draft.kits.map((k) => (k.ref === ref ? { ...k, ...change } : k)) };
+}
+
+export function changeLine(
+  draft: KitDraft,
+  items: GearItem[],
+  kitRef: string,
+  itemKey: string,
+  change: Partial<Pick<DraftLine, 'isOut' | 'isOwn'>>,
+): KitDraft {
+  const withLine = (d: KitDraft, lineChange: Partial<DraftLine>): KitDraft => ({
+    ...d,
+    kits: d.kits.map((k) => (k.ref === kitRef ? { ...k, lines: k.lines.map((l) => (l.itemKey === itemKey ? { ...l, ...lineChange } : l)) } : k)),
+  });
+  const next = withLine(draft, change);
+  const kit = next.kits.find((k) => k.ref === kitRef);
+  const line = kit?.lines.find((l) => l.itemKey === itemKey);
+  if (!kit || !line || line.isOut) return settle(next, items);
+  // The line that changed gives way: gear another line of this kit uses by now
+  // stays there, and this one starts with a new piece of its own.
+  const { itemId } = next.pieces[pieceRef(kit, line)] ?? (line.isOwn ? newPiece() : sharedPiece(items, itemKey));
+  const isUsed = itemId !== null && kit.lines.some((l) => l !== line && !l.isOut && pieceOf(next, kit, l).itemId === itemId);
+  if (!isUsed) return settle(next, items);
+  const pieces = { ...next.pieces, [pieceRef(kit, { ...line, isOwn: true })]: newPiece() };
+  return settle({ ...withLine(next, { isOwn: true }), pieces }, items);
+}
+
+export function changePiece(draft: KitDraft, items: GearItem[], ref: string, change: Partial<Piece>): KitDraft {
+  const piece = draft.pieces[ref];
+  if (!piece) return draft;
+  const next = { ...piece, ...change };
+  if (next.itemId !== piece.itemId) next.wasNeeded = items.find((i) => i.id === next.itemId)?.isNeeded ?? false;
+  return settle({ ...draft, pieces: { ...draft.pieces, [ref]: next } }, items);
+}
+
+// "I have all of these": every line still in this kit.
+export function haveAll(draft: KitDraft, kitRef: string): KitDraft {
+  const kit = draft.kits.find((k) => k.ref === kitRef);
+  if (!kit) return draft;
+  const pieces = { ...draft.pieces };
+  for (const line of kit.lines) {
+    const ref = pieceRef(kit, line);
+    if (!line.isOut && pieces[ref]) pieces[ref] = { ...pieces[ref], isHad: true };
+  }
+  return { ...draft, pieces };
+}
+
+// Gear the person could use for a line: theirs, active, of the library item's
+// type, not one kit's only, not still needed, and not already in a kit that
+// uses this piece.
+export function usableItems(draft: KitDraft, items: GearItem[], ref: string, libraryItem: LibraryItem): GearItem[] {
+  const taken = new Set<number>();
+  for (const kit of keptKits(draft)) {
+    const lines = kit.lines.filter((l) => !l.isOut);
+    if (!lines.some((l) => pieceRef(kit, l) === ref)) continue;
+    for (const line of lines) {
+      const itemId = pieceOf(draft, kit, line).itemId;
+      if (itemId !== null) taken.add(itemId);
+    }
+  }
+  return items.filter((i) => i.typeId === libraryItem.typeId && !i.source?.isSeparate && !i.isNeeded && !taken.has(i.id));
+}
+
+// The pieces the kept kits use, each once, in the order the pages show them.
+export type UsedPiece = { ref: string; itemKey: string; piece: Piece; isSeparate: boolean; kitName: string };
+
+export function usedPieces(draft: KitDraft): UsedPiece[] {
+  const used = new Map<string, UsedPiece>();
+  for (const kit of keptKits(draft)) {
+    for (const line of kit.lines) {
+      const ref = pieceRef(kit, line);
+      if (line.isOut || used.has(ref)) continue;
+      used.set(ref, { ref, itemKey: line.itemKey, piece: pieceOf(draft, kit, line), isSeparate: line.isOwn, kitName: kit.name });
+    }
+  }
+  return [...used.values()];
+}
+
+export function neededCount(draft: KitDraft): number {
+  return usedPieces(draft).filter((p) => !p.piece.isHad).length;
+}
+
+// The two lists gear.create_kits_from_templates takes.
+export type KitRequestItem = {
+  ref: string;
+  library_item: string;
+  item_id?: number;
+  is_needed: boolean;
+  is_separate?: boolean;
+  name?: string;
+  brand?: string;
+  weight_g?: number;
+};
+export type KitRequestKit = {
+  ref: string;
+  name: string;
+  entries: { item_ref: string; quantity: number; is_worn: boolean }[];
+  children: string[];
+};
+
+export function kitRequest(draft: KitDraft): { items: KitRequestItem[]; kits: KitRequestKit[] } {
+  const items = usedPieces(draft).map(({ ref, itemKey, piece, isSeparate }): KitRequestItem => {
+    if (piece.itemId !== null) return { ref, library_item: itemKey, item_id: piece.itemId, is_needed: !piece.isHad };
+    const name = piece.name.trim();
+    const brand = piece.brand.trim();
+    return {
+      ref,
+      library_item: itemKey,
+      is_needed: !piece.isHad,
+      is_separate: isSeparate,
+      // What the last step collects is only about gear they have.
+      ...(piece.isHad && name !== '' ? { name } : {}),
+      ...(piece.isHad && brand !== '' ? { brand } : {}),
+      ...(piece.isHad && piece.weightG !== null ? { weight_g: piece.weightG } : {}),
+    };
+  });
+  const kept = keptKits(draft);
+  const kits = kept.map((kit) => ({
+    ref: kit.ref,
+    name: kit.name.trim(),
+    entries: kit.lines
+      .filter((l) => !l.isOut)
+      .map((l) => ({ item_ref: pieceRef(kit, l), quantity: l.quantity, is_worn: l.isWorn })),
+    children: kept.filter((k) => k.parentRef === kit.ref).map((k) => k.ref),
+  }));
+  return { items, kits };
+}
+
+// A draft kept in the browser, against the library and the gear as they are
+// now: a line whose library item was retired, or whose gear is gone, is
+// dropped. dropped says how many, so the page can tell the person. Gear they
+// got, or marked as needed, since the draft last looked changes its tick too.
+export function refreshDraft(draft: KitDraft, context: StartContext): { draft: KitDraft; dropped: number } {
+  if (draft.isSent) return { draft, dropped: 0 };
+  const byId = new Map(context.items.map((i) => [i.id, i]));
+  const pieces = Object.fromEntries(
+    Object.entries(draft.pieces).map(([ref, piece]) => {
+      const item = piece.itemId === null ? undefined : byId.get(piece.itemId);
+      const isChanged = item !== undefined && item.isNeeded !== piece.wasNeeded;
+      return [ref, isChanged ? { ...piece, isHad: !item.isNeeded, wasNeeded: item.isNeeded } : piece];
+    }),
+  );
+  const templates = new Set(context.library.templates.map((t) => t.key));
+  let dropped = 0;
+  const kits = draft.kits.map((kit) => ({
+    ...kit,
+    lines: kit.lines.filter((line) => {
+      const { itemId } = pieceOf(draft, kit, line);
+      const isKept = context.library.byKey.has(line.itemKey) && (itemId === null || byId.has(itemId));
+      if (!isKept && !line.isOut && !kit.isOut) dropped += 1;
+      return isKept;
+    }),
+  }));
+  return { draft: settle({ ...draft, kits, pieces, picks: draft.picks.filter((p) => templates.has(p)) }, context.items), dropped };
+}
+~~~
+
+Create `src/lib/kitDraft.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import type { KitDraft } from './kitStart.ts';
+
+// The Ready-made kits choices, kept in this tab per person until they finish,
+// skip or sign out, so a reload or a phone dropping the tab loses nothing.
+const PREFIX = 'gearforge.kit-start.';
+
+// Storage can be missing or refused (a private window): then the choices last
+// only as long as the page.
+export function saveKitDraft(userId: string, draft: KitDraft): void {
+  try {
+    window.sessionStorage.setItem(PREFIX + userId, JSON.stringify(draft));
+  } catch {
+    // Not kept.
+  }
+}
+
+export function savedKitDraft(userId: string): KitDraft | null {
+  try {
+    const draft = JSON.parse(window.sessionStorage.getItem(PREFIX + userId) ?? 'null') as Partial<KitDraft> | null;
+    const isDraft =
+      draft !== null && draft.version === 1 && Array.isArray(draft.kits) && Array.isArray(draft.picks) && typeof draft.pieces === 'object';
+    return isDraft ? (draft as KitDraft) : null;
+  } catch {
+    return null;
+  }
+}
+
+// Everyone's: nothing is left behind in the tab after a sign-out.
+export function forgetKitDrafts(): void {
+  try {
+    const keys = Object.keys(window.sessionStorage).filter((k) => k.startsWith(PREFIX));
+    for (const key of keys) window.sessionStorage.removeItem(key);
+  } catch {
+    // Nothing to forget.
+  }
+}
+~~~
+
+Create `src/lib/startKits.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { failOn } from './errors.ts';
+import { loadItems } from './items.ts';
+import { kitRequest, type KitDraft, type StartContext } from './kitStart.ts';
+import { loadLibrary } from './library.ts';
+import { loadListRefs } from './lists.ts';
+import { supabase } from './supabase.ts';
+
+// What the Ready-made kits pages start from: the library, the person's own
+// active gear (never gear they only see through someone else), and the names
+// their kits already have.
+export async function loadStartContext(): Promise<StartContext> {
+  const [library, items, kits, setting] = await Promise.all([
+    loadLibrary(),
+    loadItems(),
+    loadListRefs('kit'),
+    supabase.schema('forge').from('profile_setting').select('default_household_id').maybeSingle(),
+  ]);
+  failOn(setting.error);
+  const ownId = setting.data?.default_household_id ?? null;
+  return {
+    library,
+    items: items.filter((i) => i.isActive && i.householdId === ownId),
+    kitNames: kits.map((k) => k.name),
+  };
+}
+
+export type CreatedKits = { idByRef: Map<string, number>; wasAlreadyDone: boolean };
+
+// One call, all or nothing. The draft's request id makes it safe to send
+// again: if the first try was saved, it answers with the same kits.
+export async function createKits(draft: KitDraft): Promise<CreatedKits> {
+  const { items, kits } = kitRequest(draft);
+  const { data, error } = await supabase
+    .schema('gear')
+    .rpc('create_kits_from_templates', { p_request_id: draft.requestId, p_items: items, p_kits: kits });
+  failOn(error);
+  const rows = data ?? [];
+  return { idByRef: new Map(rows.map((r) => [r.kit_ref, r.collection_id])), wasAlreadyDone: rows.some((r) => r.was_already_done) };
+}
+
+// For the last page: the new kits' names as saved, and how much is still needed.
+export async function loadStartSummary(): Promise<{ nameById: Map<number, string>; neededCount: number }> {
+  const [kits, items] = await Promise.all([loadListRefs('kit'), loadItems()]);
+  return { nameById: new Map(kits.map((k) => [k.id, k.name])), neededCount: items.filter((i) => i.isActive && i.isNeeded).length };
+}
+~~~
+
+Create `src/lib/weight.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+// The one place weights are formatted and parsed (Design.md: Weight summary).
+// The database always holds grams; the person's weight unit only changes what
+// they see and type.
+import type { WeightUnit } from '../auth/account.ts';
+
+export const GRAMS_PER_OUNCE = 28.349523125;
+
+// metric: "850 g" below 1,000 g, then "11.4 kg". imperial: "12.3 oz" below
+// 16 oz, then "3 lb 4.1 oz". No weight: an em dash.
+export function formatWeight(grams: number | null, unit: WeightUnit): string {
+  if (grams === null || !Number.isFinite(grams)) return '—';
+  if (unit === 'metric') {
+    if (grams < 1000) return `${Math.round(grams)} g`;
+    return `${(grams / 1000).toFixed(1)} kg`;
+  }
+  const tenths = Math.round((grams / GRAMS_PER_OUNCE) * 10);
+  if (tenths < 160) return `${(tenths / 10).toFixed(1)} oz`;
+  const pounds = Math.floor(tenths / 160);
+  return `${pounds} lb ${((tenths - pounds * 160) / 10).toFixed(1)} oz`;
+}
+
+// A weight with ~ before it when it is the library's typical one, or adds up
+// any, so it never reads as a measured weight.
+export function formatMaybeTypical(grams: number | null, unit: WeightUnit, isTypical: boolean): string {
+  const text = formatWeight(grams, unit);
+  return isTypical && grams !== null ? `~${text}` : text;
+}
+
+// What WeightInput shows at its right edge.
+export function weightInputUnit(unit: WeightUnit): string {
+  return unit === 'metric' ? 'g' : 'oz';
+}
+
+// Grams as the person would type them: whole grams, or ounces to one decimal.
+export function gramsToInput(grams: number | null, unit: WeightUnit): string {
+  if (grams === null) return '';
+  return unit === 'metric' ? String(Math.round(grams)) : (grams / GRAMS_PER_OUNCE).toFixed(1);
+}
+
+// A ready-made kit's typical weight, rounded, because nobody weighed it:
+// "~27 lb" or "~12 kg"; under a pound or a kilogram, the exact form.
+export function formatRoughWeight(grams: number, unit: WeightUnit): string {
+  const whole = unit === 'metric' ? grams / 1000 : grams / (GRAMS_PER_OUNCE * 16);
+  return whole < 1 ? `~${formatWeight(grams, unit)}` : `~${Math.round(whole)} ${unit === 'metric' ? 'kg' : 'lb'}`;
+}
+
+// "3 lb 4 oz", "3 lb", "3lb 4": pounds, then maybe ounces.
+const POUNDS = /^(\d+(?:\.\d+)?|\.\d+)\s*lbs?\.?(?:\s*(\d+(?:\.\d+)?|\.\d+)\s*(?:oz)?\.?)?$/i;
+
+// Typed text to whole grams: null for empty, 'invalid' for anything that
+// isn't a number of zero or more. In ounces, "12 oz" and pounds work too ("3 lb 4 oz"),
+// because nobody knows what a kayak weighs in ounces.
+export function inputToGrams(text: string, unit: WeightUnit): number | null | 'invalid' {
+  const trimmed = text.trim();
+  if (trimmed === '') return null;
+  const pounds = unit === 'imperial' ? POUNDS.exec(trimmed) : null;
+  if (pounds) return Math.round((Number(pounds[1]) * 16 + Number(pounds[2] ?? 0)) * GRAMS_PER_OUNCE);
+  const value = Number(unit === 'imperial' ? trimmed.replace(/([\d.])\s*oz\.?$/i, '$1') : trimmed);
+  if (!Number.isFinite(value) || value < 0) return 'invalid';
+  return Math.round(unit === 'metric' ? value : value * GRAMS_PER_OUNCE);
+}
+~~~
+
+Create `src/lib/lists.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { failOn } from './errors.ts';
+import { allRows } from './paged.ts';
+import { supabase } from './supabase.ts';
+import { loadVocabulary, traitId, type ListKind } from './vocabulary.ts';
+
+// Kits and trips are ForgeDB collections of the kit and trip types. What a
+// list holds, and its weights, come from gear.list_contents and
+// gear.list_weight, so the totals always match the rows shown.
+
+// Every figure but the last two is over the gear the person has (spec
+// 2026-12-15): neededCount and neededG are what they still need, and
+// typicalCount is how many of the weights counted are the library's.
+export type ListWeight = {
+  totalG: number;
+  baseG: number;
+  wornG: number;
+  consumableG: number;
+  itemCount: number;
+  checkedCount: number;
+  unweighedCount: number;
+  typicalCount: number;
+  neededCount: number;
+  neededG: number;
+};
+
+export type ContentRow = {
+  itemId: number;
+  itemName: string;
+  typeKey: string | null;
+  viaId: number;
+  path: string;
+  quantity: number;
+  weightG: number | null;
+  lineWeightG: number | null;
+  isWorn: boolean;
+  isConsumable: boolean;
+  checkedAt: string | null;
+  isTypicalWeight: boolean;
+  isNeeded: boolean;
+};
+
+export type ListRef = { id: number; name: string; isActive: boolean };
+export type ListSummary = ListRef & { weight: ListWeight | null };
+
+export type ListDetail = ListRef & {
+  kind: ListKind;
+  rows: ContentRow[];
+  weight: ListWeight;
+  childKits: ListRef[];
+};
+
+// The rows under one heading: the list's own entries, or one kit's.
+export type ContentGroup = {
+  viaId: number;
+  title: string;
+  isOwn: boolean;
+  isDirectKit: boolean;
+  rows: ContentRow[];
+};
+
+const ZERO: ListWeight = {
+  totalG: 0,
+  baseG: 0,
+  wornG: 0,
+  consumableG: 0,
+  itemCount: 0,
+  checkedCount: 0,
+  unweighedCount: 0,
+  typicalCount: 0,
+  neededCount: 0,
+  neededG: 0,
+};
+
+async function loadWeight(id: number): Promise<ListWeight | null> {
+  const { data, error } = await supabase.schema('gear').rpc('list_weight', { p_collection_id: id });
+  failOn(error);
+  const row = data?.[0];
+  if (!row) return null;
+  return {
+    totalG: Number(row.total_g),
+    baseG: Number(row.base_g),
+    wornG: Number(row.worn_g),
+    consumableG: Number(row.consumable_g),
+    itemCount: row.item_count,
+    checkedCount: row.checked_count,
+    unweighedCount: row.unweighed_count,
+    typicalCount: row.typical_count,
+    neededCount: row.needed_count,
+    neededG: Number(row.needed_g),
+  };
+}
+
+async function loadRows(id: number): Promise<ContentRow[]> {
+  const { data, error } = await supabase.schema('gear').rpc('list_contents', { p_collection_id: id });
+  failOn(error);
+  // The generated types can't see which columns may be null; these can.
+  return (data ?? []).map((r) => ({
+    itemId: r.item_id,
+    itemName: r.item_name,
+    typeKey: (r.type_key as string | null) ?? null,
+    viaId: r.via_collection_id,
+    path: r.path,
+    quantity: r.quantity,
+    weightG: (r.weight_g as number | null) === null ? null : Number(r.weight_g),
+    lineWeightG: (r.line_weight_g as number | null) === null ? null : Number(r.line_weight_g),
+    isWorn: r.is_worn,
+    isConsumable: r.is_consumable,
+    checkedAt: (r.checked_at as string | null) ?? null,
+    isTypicalWeight: r.is_typical_weight,
+    isNeeded: r.is_needed,
+  }));
+}
+
+// The person's kits or trips by name (no weights): for pickers.
+export async function loadListRefs(kind: ListKind): Promise<ListRef[]> {
+  const vocabulary = await loadVocabulary();
+  const { data, error } = await supabase
+    .schema('forge')
+    .from('collection')
+    .select('id, name, is_active')
+    .eq('collection_type_id', vocabulary.listTypeIds[kind])
+    .order('name');
+  failOn(error);
+  return (data ?? []).map((c) => ({ id: c.id, name: c.name, isActive: c.is_active }));
+}
+
+// The active kits each item is in directly, by name: for gear that is told
+// apart by its kit, such as three sets of bandages.
+export async function loadKitNames(): Promise<Map<number, string[]>> {
+  const vocabulary = await loadVocabulary();
+  const rows = await allRows((from, to) =>
+    supabase
+      .schema('forge')
+      .from('item_collection')
+      .select('item_id, collection_id, collection!inner(name, is_active, collection_type_id)')
+      .eq('collection.collection_type_id', vocabulary.listTypeIds.kit)
+      .eq('collection.is_active', true)
+      .order('item_id')
+      .order('collection_id')
+      .range(from, to),
+  );
+  const names = new Map<number, string[]>();
+  for (const row of rows) names.set(row.item_id, [...(names.get(row.item_id) ?? []), row.collection.name]);
+  for (const list of names.values()) list.sort((a, b) => a.localeCompare(b));
+  return names;
+}
+
+// The person's kits or trips, each with its weights.
+export async function loadLists(kind: ListKind): Promise<ListSummary[]> {
+  const refs = await loadListRefs(kind);
+  const weights = await Promise.all(refs.map((r) => loadWeight(r.id)));
+  return refs.map((r, i) => ({ ...r, weight: weights[i] ?? null }));
+}
+
+// One kit or trip, or null when there is no such list of that kind (or it
+// belongs to someone else: row level security hides it).
+export async function loadList(id: number, kind: ListKind): Promise<ListDetail | null> {
+  const vocabulary = await loadVocabulary();
+  const forge = supabase.schema('forge');
+  const found = await forge
+    .from('collection')
+    .select('id, name, is_active')
+    .eq('id', id)
+    .eq('collection_type_id', vocabulary.listTypeIds[kind])
+    .maybeSingle();
+  failOn(found.error);
+  if (!found.data) return null;
+
+  const [rows, weight, members] = await Promise.all([
+    loadRows(id),
+    loadWeight(id),
+    forge.from('collection_member').select('child_collection_id').eq('parent_collection_id', id),
+  ]);
+  failOn(members.error);
+  const childIds = (members.data ?? []).map((m) => m.child_collection_id);
+  let childKits: ListRef[] = [];
+  if (childIds.length > 0) {
+    const kids = await forge.from('collection').select('id, name, is_active').in('id', childIds).order('name');
+    failOn(kids.error);
+    childKits = (kids.data ?? []).map((c) => ({ id: c.id, name: c.name, isActive: c.is_active }));
+  }
+  return {
+    id: found.data.id,
+    name: found.data.name,
+    isActive: found.data.is_active,
+    kind,
+    rows,
+    weight: weight ?? ZERO,
+    childKits,
+  };
+}
+
+// Rows grouped under the list they sit in directly (spec section 7): the
+// list's own entries, then each kit's, by name. A kit placed straight on this
+// list gets a heading even while it is empty, so it can be removed.
+export function groupRows(detail: ListDetail, ownTitle: string, ownFirst: boolean): ContentGroup[] {
+  const byVia = new Map<number, ContentRow[]>();
+  for (const row of detail.rows) byVia.set(row.viaId, [...(byVia.get(row.viaId) ?? []), row]);
+  const direct = new Set(detail.childKits.map((k) => k.id));
+  const kitGroups: ContentGroup[] = [];
+  for (const [viaId, rows] of byVia) {
+    if (viaId === detail.id) continue;
+    kitGroups.push({ viaId, title: rows[0]?.path ?? '', isOwn: false, isDirectKit: direct.has(viaId), rows });
+  }
+  for (const kit of detail.childKits) {
+    if (!byVia.has(kit.id)) kitGroups.push({ viaId: kit.id, title: kit.name, isOwn: false, isDirectKit: true, rows: [] });
+  }
+  kitGroups.sort((a, b) => a.title.localeCompare(b.title));
+  for (const g of kitGroups) g.rows.sort((a, b) => a.itemName.localeCompare(b.itemName));
+  const own: ContentGroup = {
+    viaId: detail.id,
+    title: ownTitle,
+    isOwn: true,
+    isDirectKit: false,
+    rows: [...(byVia.get(detail.id) ?? [])].sort((a, b) => a.itemName.localeCompare(b.itemName)),
+  };
+  const groups = own.rows.length > 0 ? [own] : [];
+  return ownFirst ? [...groups, ...kitGroups] : [...kitGroups, ...groups];
+}
+
+export async function createList(kind: ListKind, name: string): Promise<number> {
+  const vocabulary = await loadVocabulary();
+  const { data, error } = await supabase
+    .schema('forge')
+    .from('collection')
+    .insert({ collection_type_id: vocabulary.listTypeIds[kind], name: name.trim() })
+    .select('id')
+    .single();
+  failOn(error);
+  return data!.id;
+}
+
+export async function renameList(id: number, name: string): Promise<void> {
+  const { error } = await supabase.schema('forge').from('collection').update({ name: name.trim() }).eq('id', id);
+  failOn(error);
+}
+
+export async function setListArchived(id: number, isArchived: boolean): Promise<void> {
+  const { error } = await supabase.schema('forge').from('collection').update({ is_active: !isArchived }).eq('id', id);
+  failOn(error);
+}
+
+// How many lists hold this kit directly (for the delete dialog).
+export async function countKitUses(id: number): Promise<number> {
+  const { count, error } = await supabase
+    .schema('forge')
+    .from('collection_member')
+    .select('parent_collection_id', { count: 'exact', head: true })
+    .eq('child_collection_id', id);
+  failOn(error);
+  return count ?? 0;
+}
+
+// Deleting a list removes its entries and links; the gear and kits survive.
+export async function deleteList(id: number): Promise<void> {
+  const { error } = await supabase.schema('forge').from('collection').delete().eq('id', id);
+  failOn(error);
+}
+
+// Put an item straight on a list. On a trip this overrides the same item's
+// entry in any of the trip's kits (ForgeDB's shortest route).
+export async function addEntry(listId: number, itemId: number, quantity: number, isWorn: boolean): Promise<void> {
+  const forge = supabase.schema('forge');
+  const added = await forge.from('item_collection').insert({ item_id: itemId, collection_id: listId, quantity });
+  failOn(added.error);
+  if (isWorn) await setWorn(listId, itemId, true);
+}
+
+// Worn is a list entry trait: a row means worn, no row means not worn. Insert
+// or delete, never an upsert (the key columns have no update grant).
+async function setWorn(listId: number, itemId: number, isWorn: boolean): Promise<void> {
+  const vocabulary = await loadVocabulary();
+  const worn = traitId(vocabulary, 'worn');
+  const table = supabase.schema('forge').from('item_collection_trait');
+  const { error } = isWorn
+    ? await table.insert({ item_id: itemId, collection_id: listId, trait_id: worn, value_bool: true })
+    : await table.delete().eq('item_id', itemId).eq('collection_id', listId).eq('trait_id', worn);
+  failOn(error);
+}
+
+export async function updateEntry(listId: number, row: ContentRow, quantity: number, isWorn: boolean): Promise<void> {
+  if (quantity !== row.quantity) {
+    const { error } = await supabase
+      .schema('forge')
+      .from('item_collection')
+      .update({ quantity })
+      .eq('item_id', row.itemId)
+      .eq('collection_id', listId);
+    failOn(error);
+  }
+  if (isWorn !== row.isWorn) await setWorn(listId, row.itemId, isWorn);
+}
+
+// Removing an entry removes its worn setting with it (cascade); the item stays.
+export async function removeEntry(listId: number, itemId: number): Promise<void> {
+  const { error } = await supabase.schema('forge').from('item_collection').delete().eq('item_id', itemId).eq('collection_id', listId);
+  failOn(error);
+}
+
+// A kit inside this list. ForgeDB refuses a kit that would end up inside
+// itself (23514).
+export async function addKit(listId: number, kitId: number): Promise<void> {
+  const { error } = await supabase.schema('forge').from('collection_member').insert({ parent_collection_id: listId, child_collection_id: kitId });
+  failOn(error);
+}
+
+export async function removeKit(listId: number, kitId: number): Promise<void> {
+  const { error } = await supabase
+    .schema('forge')
+    .from('collection_member')
+    .delete()
+    .eq('parent_collection_id', listId)
+    .eq('child_collection_id', kitId);
+  failOn(error);
+}
+~~~
+
+Create `src/lib/items.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { errorCode, failOn } from './errors.ts';
+import { allRows } from './paged.ts';
+import { supabase } from './supabase.ts';
+import { loadVocabulary, type TypeDef } from './vocabulary.ts';
+
+// A piece of gear and its trait values, keyed by trait key (weight is grams).
+export type TraitValue = string | number | boolean;
+export type GearItem = {
+  id: number;
+  name: string;
+  isActive: boolean;
+  typeId: number | null;
+  typeKey: string | null;
+  typeName: string | null;
+  values: Record<string, TraitValue>;
+  householdId: number;
+  // The library item it came from or stands in for (spec 2026-12-15); null for
+  // gear typed in by hand.
+  source: ItemSource | null;
+  // True while the person still needs it: it is never ticked or in a total.
+  isNeeded: boolean;
+};
+
+// isSeparate: it belongs to one kit, such as a first aid kit's bandages, so no
+// other kit offers to share it.
+export type ItemSource = { key: string; name: string; weightG: number; isSeparate: boolean };
+
+// What the add and edit form saves: the name, the type, a value for each of
+// the type's traits (null or '' means none), and its location (null: none).
+export type ItemDraft = {
+  name: string;
+  type: TypeDef;
+  values: Record<string, TraitValue | null>;
+  locationId: number | null;
+  // The library item a new item comes from, if any; an existing one keeps its own.
+  libraryKey?: string | null;
+};
+
+const ITEM_COLUMNS =
+  'id, name, is_active, household_id, item_type(is_primary, type(id, key, name)), item_trait(value_text, value_num, value_bool, value_date, trait(key))';
+
+type ItemRow = {
+  id: number;
+  name: string;
+  is_active: boolean;
+  household_id: number;
+  item_type: { is_primary: boolean; type: { id: number; key: string; name: string } | null }[];
+  item_trait: {
+    value_text: string | null;
+    value_num: number | null;
+    value_bool: boolean | null;
+    value_date: string | null;
+    trait: { key: string } | null;
+  }[];
+};
+
+type SourceRow = { item_id: number; is_separate: boolean; library_item: { key: string; name: string; weight_g: number } | null };
+
+const SOURCE_COLUMNS = 'item_id, is_separate, library_item(key, name, weight_g)';
+
+function toGearItem(row: ItemRow, source: SourceRow | undefined, isNeeded: boolean): GearItem {
+  const primary = row.item_type.find((t) => t.is_primary)?.type ?? null;
+  const values: Record<string, TraitValue> = {};
+  for (const v of row.item_trait) {
+    const value = v.value_text ?? v.value_num ?? v.value_bool ?? v.value_date;
+    if (v.trait && value !== null) values[v.trait.key] = value;
+  }
+  return {
+    id: row.id,
+    name: row.name,
+    isActive: row.is_active,
+    typeId: primary?.id ?? null,
+    typeKey: primary?.key ?? null,
+    typeName: primary?.name ?? null,
+    values,
+    householdId: row.household_id,
+    source: source?.library_item
+      ? {
+          key: source.library_item.key,
+          name: source.library_item.name,
+          weightG: Number(source.library_item.weight_g),
+          isSeparate: source.is_separate,
+        }
+      : null,
+    isNeeded,
+  };
+}
+
+// The weight rule (spec 2026-12-15, section 6), the same as in
+// gear.list_contents: the person's own weight, else the library item's typical
+// weight, else none.
+export function itemWeight(item: GearItem): number | null {
+  return typeof item.values.weight === 'number' ? item.values.weight : (item.source?.weightG ?? null);
+}
+
+export function hasTypicalWeight(item: GearItem): boolean {
+  return typeof item.values.weight !== 'number' && item.source !== null;
+}
+
+export function itemText(item: GearItem, key: string): string {
+  const value = item.values[key];
+  return typeof value === 'string' ? value : '';
+}
+
+export function isConsumable(item: GearItem): boolean {
+  return item.values.consumable === true;
+}
+
+// Every item of the person's household, by name, then by id, so two items
+// with the same name always come in the same order (paging relies on it).
+// Its library items and needs are in the gear schema, which one request can't
+// read together with forge, so they are fetched beside it.
+export async function loadItems(): Promise<GearItem[]> {
+  const gear = supabase.schema('gear');
+  const [items, sources, needs] = await Promise.all([
+    allRows((from, to) => supabase.schema('forge').from('item').select(ITEM_COLUMNS).order('name').order('id').range(from, to)),
+    allRows((from, to) => gear.from('item_source').select(SOURCE_COLUMNS).order('item_id').range(from, to)),
+    allRows((from, to) => gear.from('item_need').select('item_id').order('item_id').range(from, to)),
+  ]);
+  const sourceOf = new Map((sources as SourceRow[]).map((s) => [s.item_id, s]));
+  const needed = new Set(needs.map((n) => n.item_id));
+  return (items as ItemRow[]).map((row) => toGearItem(row, sourceOf.get(row.id), needed.has(row.id)));
+}
+
+export async function loadItem(id: number): Promise<GearItem | null> {
+  const gear = supabase.schema('gear');
+  const [item, source, need] = await Promise.all([
+    supabase.schema('forge').from('item').select(ITEM_COLUMNS).eq('id', id).maybeSingle(),
+    gear.from('item_source').select(SOURCE_COLUMNS).eq('item_id', id).maybeSingle(),
+    gear.from('item_need').select('item_id').eq('item_id', id).maybeSingle(),
+  ]);
+  failOn(item.error);
+  failOn(source.error);
+  failOn(need.error);
+  return item.data ? toGearItem(item.data as ItemRow, (source.data as SourceRow | null) ?? undefined, need.data !== null) : null;
+}
+
+// The draft's values for the traits its type offers, without empty ones.
+function draftValues(draft: ItemDraft): Record<string, TraitValue> {
+  const values: Record<string, TraitValue> = {};
+  for (const trait of draft.type.traits) {
+    const value = draft.values[trait.key];
+    if (value !== null && value !== undefined && value !== '') values[trait.key] = value;
+  }
+  return values;
+}
+
+// p_location_id: null means no location. The generated types say number,
+// because a Postgres argument can't be marked not null.
+// One call, one transaction: gear.save_item_with_location writes the name,
+// the primary type and every trait value together (through gear.save_item),
+// then the item's one location, under the caller's row level security (a
+// false boolean is stored as no row). A new item goes to the person's default
+// household.
+export async function createItem(draft: ItemDraft): Promise<number> {
+  const { data, error } = await supabase.schema('gear').rpc('save_item_with_location', {
+    p_name: draft.name.trim(),
+    p_type_key: draft.type.key,
+    p_values: draftValues(draft),
+    p_location_id: draft.locationId as number,
+    p_library_item: draft.libraryKey ?? undefined,
+  });
+  failOn(error);
+  return data!;
+}
+
+export async function updateItem(item: GearItem, draft: ItemDraft): Promise<void> {
+  const { error } = await supabase.schema('gear').rpc('save_item_with_location', {
+    p_name: draft.name.trim(),
+    p_type_key: draft.type.key,
+    p_values: draftValues(draft),
+    p_location_id: draft.locationId as number,
+    p_item_id: item.id,
+  });
+  failOn(error);
+}
+
+export async function setItemArchived(id: number, isArchived: boolean): Promise<void> {
+  const { error } = await supabase.schema('forge').from('item').update({ is_active: !isArchived }).eq('id', id);
+  failOn(error);
+}
+
+// Got it (false), or Mark as still needed (true). Either way the database
+// takes its ticks off every list, so it starts unticked. Doing it twice, from
+// two tabs, is no error: it is already so.
+export async function setItemNeeded(id: number, isNeeded: boolean): Promise<void> {
+  const table = supabase.schema('gear').from('item_need');
+  const { error } = isNeeded ? await table.insert({ item_id: id }) : await table.delete().eq('item_id', id);
+  try {
+    failOn(error);
+  } catch (err) {
+    if (!(isNeeded && errorCode(err) === '23505')) throw err;
+  }
+}
+
+// How many kits and trips list the item directly (for the delete dialog).
+// Only kits and trips: the item's location is an item_collection row too.
+export async function countItemEntries(id: number): Promise<number> {
+  const vocabulary = await loadVocabulary();
+  const { count, error } = await supabase
+    .schema('forge')
+    .from('item_collection')
+    .select('item_id, collection!inner(collection_type_id)', { count: 'exact', head: true })
+    .eq('item_id', id)
+    .in('collection.collection_type_id', [vocabulary.listTypeIds.kit, vocabulary.listTypeIds.trip]);
+  failOn(error);
+  return count ?? 0;
+}
+
+// Deleting an item removes it from every kit and trip; the lists survive.
+export async function deleteItem(id: number): Promise<void> {
+  const { error } = await supabase.schema('forge').from('item').delete().eq('id', id);
+  failOn(error);
+}
+~~~
+
+Create `src/lib/errors.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+// Errors from Supabase calls, with the Postgres error code kept, so a page can
+// tell "that would make a cycle" (23514) from anything else.
+export class DbError extends Error {
+  readonly code: string | null;
+
+  constructor(message: string, code: string | null) {
+    super(message);
+    this.name = 'DbError';
+    this.code = code;
+  }
+}
+
+type SupabaseError = { message: string; code?: string | null } | null;
+
+export function failOn(error: SupabaseError): void {
+  if (error) throw new DbError(error.message, error.code ?? null);
+}
+
+// What Chrome, Safari and Firefox say when no answer came back; a sentence
+// around it stays.
+const NO_ANSWER = /(?:TypeError: )?(?:Failed to fetch(?: \([^)]*\))?|Load failed(?: \([^)]*\))?|NetworkError when attempting to fetch resource\.?)/;
+
+export function errorMessage(err: unknown): string {
+  const message = err instanceof Error ? err.message : String(err);
+  return message.replace(NO_ANSWER, 'the connection was lost');
+}
+
+export function errorCode(err: unknown): string | null {
+  return err instanceof DbError ? err.code : null;
+}
+~~~
+
+Create `src/components/ui/WeightInput.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useId, useState } from 'react';
+import type { WeightUnit } from '../../auth/account.ts';
+import { gramsToInput, inputToGrams, weightInputUnit } from '../../lib/weight.ts';
+import { ERROR_CLASSES, HELP_CLASSES, LABEL_CLASSES, fieldClasses } from './fieldStyles.ts';
+
+type WeightInputProps = {
+  label: string;
+  unit: WeightUnit;
+  initialGrams: number | null;
+  onChange: (value: { grams: number | null; isValid: boolean }) => void;
+  help?: string;
+};
+
+// The person types in their own unit (g; or oz, or pounds and ounces); the parent always gets whole
+// grams, or null for "no weight" (Design.md: WeightInput).
+export default function WeightInput({ label, unit, initialGrams, onChange, help }: WeightInputProps) {
+  const id = useId();
+  const [text, setText] = useState(() => gramsToInput(initialGrams, unit));
+  const parsed = inputToGrams(text, unit);
+  const example = unit === 'metric' ? '12.5' : '12.5, or 3 lb 4 oz';
+  const error = parsed === 'invalid' ? `Enter a number, such as ${example}, or leave it empty.` : null;
+
+  return (
+    <div>
+      <label htmlFor={id} className={LABEL_CLASSES}>
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          // A phone's number pad has no letters, and pounds need them.
+          inputMode={unit === 'metric' ? 'decimal' : 'text'}
+          className={`${fieldClasses(Boolean(error))} pr-8 text-right tabular-nums`}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            const next = inputToGrams(e.target.value, unit);
+            onChange(next === 'invalid' ? { grams: null, isValid: false } : { grams: next, isValid: true });
+          }}
+        />
+        <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-sm text-gray-500">
+          {weightInputUnit(unit)}
+        </span>
+      </div>
+      {error ? <p className={ERROR_CLASSES}>{error}</p> : help ? <p className={HELP_CLASSES}>{help}</p> : null}
+    </div>
+  );
+}
+~~~
+
+- [ ] **Step 2: The Ready-made kits pages, and where setup ends**
+
+The choices are kept in `sessionStorage` under the person's id and forgotten when they finish, skip or sign out (D139).
+
+Create `src/components/start/StartActions.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import type { ReactNode } from 'react';
+
+// Each step's buttons. They stay at the bottom of the window while the list
+// above scrolls, because a step can be many screens long on a phone.
+export default function StartActions({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t-2 border-gray-900 bg-gray-50 px-4 py-3">
+      {children}
+    </div>
+  );
+}
+~~~
+
+Create `src/components/start/StartHeading.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+type StartHeadingProps = { step: 1 | 2 | 3; title: string; text: string };
+
+// The top of each step: where the person is, and what to do here.
+export default function StartHeading({ step, title, text }: StartHeadingProps) {
+  return (
+    <div>
+      <p className="text-xs font-extrabold uppercase tracking-wider text-gray-600">Step {step} of 3</p>
+      <h2 className="font-display text-2xl text-gray-900">{title}</h2>
+      <p className="mt-1 text-sm text-gray-500">{text}</p>
+    </div>
+  );
+}
+~~~
+
+Create `src/components/start/StartLine.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useState } from 'react';
+import { useAccount } from '../../auth/account.ts';
+import { hasTypicalWeight, itemWeight, type GearItem } from '../../lib/items.ts';
+import {
+  changeLine,
+  changePiece,
+  leaderOf,
+  pieceOf,
+  pieceRef,
+  usableItems,
+  type DraftKit,
+  type DraftLine,
+  type KitDraft,
+  type StartContext,
+} from '../../lib/kitStart.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
+import Button from '../ui/Button.tsx';
+import Checkbox from '../ui/Checkbox.tsx';
+import Select from '../ui/Select.tsx';
+
+type StartLineProps = {
+  kit: DraftKit;
+  line: DraftLine;
+  draft: KitDraft;
+  context: StartContext;
+  itemById: Map<number, GearItem>;
+  onChange: (draft: KitDraft) => void;
+};
+
+// One thing a kit calls for: a tick for "I have it", and, under its name, what
+// it is shared with and what else it could be.
+export default function StartLine({ kit, line, draft, context, itemById, onChange }: StartLineProps) {
+  const { weightUnit } = useAccount();
+  const [isChoosing, setIsChoosing] = useState(false);
+  const libraryItem = context.library.byKey.get(line.itemKey);
+  if (!libraryItem) return null;
+  const { items } = context;
+  const label = line.quantity > 1 ? `${libraryItem.name} × ${line.quantity}` : libraryItem.name;
+
+  if (line.isOut) {
+    return (
+      <div className="flex min-h-11 items-center justify-between gap-3 py-1.5 text-sm sm:min-h-0">
+        <span className="text-gray-500">{label}: left out</span>
+        <Button variant="ghost" aria-label={`Put back: ${libraryItem.name}`} onClick={() => onChange(changeLine(draft, items, kit.ref, line.itemKey, { isOut: false }))}>
+          Put back
+        </Button>
+      </div>
+    );
+  }
+
+  const ref = pieceRef(kit, line);
+  const piece = pieceOf(draft, kit, line);
+  const item = piece.itemId === null ? null : (itemById.get(piece.itemId) ?? null);
+  const leader = line.isOwn ? null : leaderOf(draft, line.itemKey);
+  const isFollower = leader !== null && leader.ref !== kit.ref;
+  // Gear the person has can't be unticked here, only left out or replaced.
+  const isFixed = isFollower || (item !== null && !item.isNeeded);
+  const usable = isFollower || kit.isAlwaysSeparate || item !== null ? [] : usableItems(draft, items, ref, libraryItem);
+  const weight = item
+    ? formatMaybeTypical(scale(itemWeight(item), line.quantity), weightUnit, hasTypicalWeight(item))
+    : formatMaybeTypical(libraryItem.weightG * line.quantity, weightUnit, true);
+
+  const own = (
+    <Button variant="ghost" aria-label={`This kit has its own: ${libraryItem.name}`} onClick={() => onChange(changeLine(draft, items, kit.ref, line.itemKey, { isOwn: true }))}>
+      This kit has its own
+    </Button>
+  );
+
+  return (
+    <div className="py-1.5 text-sm">
+      <div className="flex min-h-11 items-center gap-3 sm:min-h-0">
+        <span className="min-w-0 flex-1">
+          <Checkbox
+            label={item && item.name !== libraryItem.name ? `${label}: using your ${item.name}` : label}
+            checked={piece.isHad}
+            disabled={isFixed}
+            onChange={(e) => onChange(changePiece(draft, items, ref, { isHad: e.target.checked }))}
+          />
+        </span>
+        <span className="shrink-0 text-right tabular-nums">{weight}</span>
+        <Button variant="ghost" aria-label={`Leave out: ${libraryItem.name}`} onClick={() => onChange(changeLine(draft, items, kit.ref, line.itemKey, { isOut: true }))}>
+          Leave out
+        </Button>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-7 text-gray-500 empty:hidden">
+        {isFollower && (
+          <>
+            <span>Same one as in {leader.name}.</span>
+            {own}
+          </>
+        )}
+        {!isFollower && piece.chosen === 'found' && (
+          <>
+            <span>{item?.isNeeded ? 'It’s on your Still need list.' : 'You have this already.'}</span>
+            {own}
+          </>
+        )}
+        {!isFollower && piece.chosen === 'picked' && (
+          <>
+            {item?.isNeeded && <span>It’s on your Still need list.</span>}
+            <Button variant="ghost" aria-label={`Use a new one instead: ${libraryItem.name}`} onClick={() => onChange(changePiece(draft, items, ref, { itemId: null, chosen: null, isHad: false }))}>
+              Use a new one instead
+            </Button>
+          </>
+        )}
+        {line.isOwn && !kit.isAlwaysSeparate && (
+          <Button variant="ghost" aria-label={`Share it with other kits: ${libraryItem.name}`} onClick={() => onChange(changeLine(draft, items, kit.ref, line.itemKey, { isOwn: false }))}>
+            Share it with other kits
+          </Button>
+        )}
+        {usable.length > 0 && !isChoosing && (
+          <Button variant="ghost" aria-label={`Use something I have: ${libraryItem.name}`} onClick={() => setIsChoosing(true)}>
+            Use something I have
+          </Button>
+        )}
+      </div>
+      {usable.length > 0 && isChoosing && (
+        <div className="max-w-sm pl-7 pt-1">
+          <Select
+            label={`Use for ${libraryItem.name}`}
+            placeholder="Choose from your gear"
+            options={usable.map((i) => ({ value: String(i.id), label: i.name }))}
+            value=""
+            onChange={(e) => {
+              setIsChoosing(false);
+              if (e.target.value !== '') onChange(changePiece(draft, items, ref, { itemId: Number(e.target.value), chosen: 'picked', isHad: true }));
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function scale(grams: number | null, quantity: number): number | null {
+  return grams === null ? null : grams * quantity;
+}
+~~~
+
+Create `src/components/start/StartPickStep.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useAccount } from '../../auth/account.ts';
+import { forgetKitDrafts } from '../../lib/kitDraft.ts';
+import { templateTotals, type KitTemplate } from '../../lib/library.ts';
+import { formatRoughWeight } from '../../lib/weight.ts';
+import Button from '../ui/Button.tsx';
+import ButtonLink from '../ui/ButtonLink.tsx';
+import Card from '../ui/Card.tsx';
+import Checkbox from '../ui/Checkbox.tsx';
+import StartActions from './StartActions.tsx';
+import StartHeading from './StartHeading.tsx';
+
+type StartPickStepProps = {
+  templates: KitTemplate[];
+  picks: string[];
+  onPick: (picks: string[]) => void;
+  onNext: () => void;
+};
+
+function size(template: KitTemplate, things: number): string {
+  const small = template.small.length;
+  const inside = small === 0 ? '' : small === 1 ? ', 1 small kit inside' : `, ${small} small kits inside`;
+  return `${things} things${inside}`;
+}
+
+// Step 1: the ready-made kits by use, each with its typical weight.
+export default function StartPickStep({ templates, picks, onPick, onNext }: StartPickStepProps) {
+  const { weightUnit } = useAccount();
+  const groups = [...new Set(templates.map((t) => t.groupName))];
+  return (
+    <div className="space-y-4">
+      <StartHeading step={1} title="Pick your kits" text="A kit is a bag or bin you actually grab. Pick as many as you like: you can change anything later." />
+      <div className="grid gap-4 lg:grid-cols-2">
+        {groups.map((group) => (
+          <Card key={group}>
+            <section aria-label={group} className="space-y-3">
+              <h3 className="font-display text-lg text-gray-900">{group}</h3>
+              {templates
+                .filter((t) => t.groupName === group)
+                .map((template) => {
+                  const totals = templateTotals(template);
+                  return (
+                    <div key={template.key}>
+                      <div className="flex items-center justify-between gap-3">
+                        <Checkbox
+                          label={template.name}
+                          checked={picks.includes(template.key)}
+                          onChange={(e) => onPick(e.target.checked ? [...picks, template.key] : picks.filter((p) => p !== template.key))}
+                        />
+                        <span className="shrink-0 text-sm font-bold text-gray-900 tabular-nums">
+                          {formatRoughWeight(totals.weightG, weightUnit)}
+                        </span>
+                      </div>
+                      <p className="pl-7 text-sm text-gray-500">
+                        {template.description} {size(template, totals.things)}.
+                      </p>
+                    </div>
+                  );
+                })}
+            </section>
+          </Card>
+        ))}
+      </div>
+      <StartActions>
+        <Button variant="primary" disabled={picks.length === 0} onClick={onNext}>
+          Next: check off your gear
+        </Button>
+        <ButtonLink to="/gear" variant="ghost" onClick={forgetKitDrafts}>
+          Skip for now
+        </ButtonLink>
+      </StartActions>
+    </div>
+  );
+}
+~~~
+
+Create `src/components/start/StartCheckStep.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import type { GearItem } from '../../lib/items.ts';
+import { forgetKitDrafts } from '../../lib/kitDraft.ts';
+import { changeKit, haveAll, keptKits, neededCount, type DraftKit, type KitDraft, type StartContext } from '../../lib/kitStart.ts';
+import Button from '../ui/Button.tsx';
+import ButtonLink from '../ui/ButtonLink.tsx';
+import Card from '../ui/Card.tsx';
+import Input from '../ui/Input.tsx';
+import StartActions from './StartActions.tsx';
+import StartHeading from './StartHeading.tsx';
+import StartLine from './StartLine.tsx';
+
+type StartCheckStepProps = {
+  draft: KitDraft;
+  context: StartContext;
+  onChange: (draft: KitDraft) => void;
+  onBack: () => void;
+  onNext: () => void;
+};
+
+// Step 2: every kit picked, with its small kits inside it, and a tick for each
+// thing the person has.
+export default function StartCheckStep({ draft, context, onChange, onBack, onNext }: StartCheckStepProps) {
+  const itemById = new Map(context.items.map((i) => [i.id, i]));
+  const hasBlankName = keptKits(draft).some((k) => k.name.trim() === '');
+  const needed = neededCount(draft);
+  const section = (kit: DraftKit) => (
+    <KitSection key={kit.ref} kit={kit} draft={draft} context={context} itemById={itemById} onChange={onChange} />
+  );
+  return (
+    <div className="space-y-4">
+      <StartHeading step={2} title="What do you have?" text="Tick what you own. The rest goes on your Still need list, and never counts as packed weight." />
+      {draft.kits
+        .filter((k) => k.parentRef === null)
+        .map((kit) => (
+          <Card key={kit.ref}>
+            <div className="space-y-6">
+              {section(kit)}
+              {draft.kits.filter((k) => k.parentRef === kit.ref).map(section)}
+            </div>
+          </Card>
+        ))}
+      <p className="text-sm text-gray-700">
+        {needed === 0 ? 'You have all of it.' : needed === 1 ? '1 thing goes on your Still need list.' : `${needed} things go on your Still need list.`}
+      </p>
+      <StartActions>
+        <Button variant="secondary" onClick={onBack}>
+          Back
+        </Button>
+        <Button variant="primary" disabled={hasBlankName} onClick={onNext}>
+          Next: make it yours
+        </Button>
+        <ButtonLink to="/gear" variant="ghost" onClick={forgetKitDrafts}>
+          Skip for now
+        </ButtonLink>
+        {hasBlankName && <span className="text-sm text-danger-700">Every kit needs a name.</span>}
+      </StartActions>
+    </div>
+  );
+}
+
+type KitSectionProps = {
+  kit: DraftKit;
+  draft: KitDraft;
+  context: StartContext;
+  itemById: Map<number, GearItem>;
+  onChange: (draft: KitDraft) => void;
+};
+
+function KitSection({ kit, draft, context, itemById, onChange }: KitSectionProps) {
+  const isSmall = kit.parentRef !== null;
+  if (kit.isOut) {
+    return (
+      <section aria-label={kit.name} className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-gray-900 pt-4">
+        <span className="text-sm text-gray-500">{kit.name}: left out</span>
+        <Button variant="ghost" aria-label={`Put back: ${kit.name}`} onClick={() => onChange(changeKit(draft, kit.ref, { isOut: false }))}>
+          Put back
+        </Button>
+      </section>
+    );
+  }
+  return (
+    <section aria-label={kit.name} className={isSmall ? 'space-y-3 border-t-2 border-dashed border-gray-900 pt-4' : 'space-y-3'}>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="w-full sm:w-72">
+          <Input
+            label={isSmall ? 'Small kit inside' : 'Kit name'}
+            value={kit.name}
+            error={kit.name.trim() === '' ? 'Give the kit a name.' : null}
+            onChange={(e) => onChange(changeKit(draft, kit.ref, { name: e.target.value }))}
+          />
+        </div>
+        <Button variant="secondary" onClick={() => onChange(haveAll(draft, kit.ref))}>
+          I have all of these
+        </Button>
+        {isSmall && (
+          <Button variant="ghost" aria-label={`Leave out: ${kit.name}`} onClick={() => onChange(changeKit(draft, kit.ref, { isOut: true }))}>
+            Leave out
+          </Button>
+        )}
+      </div>
+      <div className="divide-y divide-dashed divide-gray-300">
+        {kit.lines.map((line) => (
+          <StartLine key={line.itemKey} kit={kit} line={line} draft={draft} context={context} itemById={itemById} onChange={onChange} />
+        ))}
+      </div>
+    </section>
+  );
+}
+~~~
+
+Create `src/components/start/StartDetailStep.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useState } from 'react';
+import { useAccount, type WeightUnit } from '../../auth/account.ts';
+import { changePiece, usedPieces, type KitDraft, type Piece, type StartContext } from '../../lib/kitStart.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
+import Alert from '../ui/Alert.tsx';
+import Button from '../ui/Button.tsx';
+import Card from '../ui/Card.tsx';
+import Input from '../ui/Input.tsx';
+import WeightInput from '../ui/WeightInput.tsx';
+import StartActions from './StartActions.tsx';
+import StartHeading from './StartHeading.tsx';
+
+type StartDetailStepProps = {
+  draft: KitDraft;
+  context: StartContext;
+  busy: boolean;
+  error: string | null;
+  onChange: (draft: KitDraft) => void;
+  onBack: () => void;
+  onCreate: () => void;
+};
+
+// Step 3: a name, a brand and a weight for the new gear the person has, all
+// optional, so each thing is one line until they ask for its fields. Gear they
+// had before is changed on its own page.
+export default function StartDetailStep({ draft, context, busy, error, onChange, onBack, onCreate }: StartDetailStepProps) {
+  const { weightUnit } = useAccount();
+  const [invalid, setInvalid] = useState<Set<string>>(new Set());
+  const pieces = usedPieces(draft).filter((p) => p.piece.isHad && p.piece.itemId === null);
+
+  function setValid(ref: string, isValid: boolean) {
+    setInvalid((s) => {
+      const next = new Set(s);
+      if (isValid) next.delete(ref);
+      else next.add(ref);
+      return next;
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      <StartHeading
+        step={3}
+        title="Make it yours"
+        text="Optional: add a name, a brand or your own weight to anything here. You can also do it later, one piece at a time."
+      />
+      {pieces.length === 0 ? (
+        <p className="text-sm text-gray-700">Nothing new to describe. Make your kits, then tick things off as you get them.</p>
+      ) : (
+        <Card>
+          <fieldset disabled={busy || draft.isSent} aria-label="Details" className="min-w-0 divide-y divide-dashed divide-gray-300">
+            {pieces.map(({ ref, itemKey, piece, isSeparate, kitName }) => {
+              const libraryItem = context.library.byKey.get(itemKey);
+              if (!libraryItem) return null;
+              return (
+                <DetailRow
+                  key={ref}
+                  name={libraryItem.name}
+                  kitName={isSeparate ? kitName : null}
+                  typicalG={libraryItem.weightG}
+                  unit={weightUnit}
+                  piece={piece}
+                  onChange={(change) => onChange(changePiece(draft, context.items, ref, change))}
+                  onValid={(isValid) => setValid(ref, isValid)}
+                />
+              );
+            })}
+          </fieldset>
+        </Card>
+      )}
+      {draft.isSent && !busy && (
+        <Alert tone="warning">
+          We can't tell whether your kits were saved{error ? `: ${error}` : ''}. Try again to find out: the same kits are never made twice. Your choices
+          stay as they are until then, and you can change the kits on their own pages.
+        </Alert>
+      )}
+      {error && !draft.isSent && <Alert tone="danger">Your kits couldn't be saved: {error}. Your choices are kept, so you can try again.</Alert>}
+      <StartActions>
+        <Button variant="secondary" disabled={busy || draft.isSent} onClick={onBack}>
+          Back
+        </Button>
+        <Button variant="primary" disabled={busy || invalid.size > 0} onClick={onCreate}>
+          {error || (draft.isSent && !busy) ? 'Try again' : 'Create my kits'}
+        </Button>
+        {invalid.size > 0 && <span className="text-sm text-danger-700">A weight above needs fixing.</span>}
+      </StartActions>
+    </div>
+  );
+}
+
+type DetailRowProps = {
+  name: string;
+  // The kit it belongs to, when it's that kit's own.
+  kitName: string | null;
+  typicalG: number;
+  unit: WeightUnit;
+  piece: Piece;
+  onChange: (change: Partial<Piece>) => void;
+  onValid: (isValid: boolean) => void;
+};
+
+function DetailRow({ name, kitName, typicalG, unit, piece, onChange, onValid }: DetailRowProps) {
+  // Open when something was filled in before (Back and forth, or a reload).
+  const [wasFilled] = useState(piece.name !== '' || piece.brand !== '' || piece.weightG !== null);
+  const [isOpen, setIsOpen] = useState(wasFilled);
+  const label = kitName === null ? name : `${name}, ${kitName}`;
+  return (
+    <div role="group" aria-label={label} className="py-1.5 text-sm">
+      <div className="flex min-h-11 items-center gap-3 sm:min-h-0">
+        <span className="min-w-0 flex-1 text-gray-900">
+          {name}
+          {kitName !== null && <span className="text-gray-500"> in {kitName}</span>}
+        </span>
+        <span className="shrink-0 text-right tabular-nums">{formatMaybeTypical(piece.weightG ?? typicalG, unit, piece.weightG === null)}</span>
+        {!isOpen && (
+          <Button variant="ghost" aria-label={`Add details: ${label}`} onClick={() => setIsOpen(true)}>
+            Add details
+          </Button>
+        )}
+      </div>
+      {isOpen && (
+        <div className="grid gap-3 pb-2 pt-1 sm:grid-cols-3">
+          <Input label="Name" autoFocus={!wasFilled} placeholder={name} value={piece.name} onChange={(e) => onChange({ name: e.target.value })} />
+          <Input label="Brand" value={piece.brand} onChange={(e) => onChange({ brand: e.target.value })} />
+          <WeightInput
+            label="Weight"
+            unit={unit}
+            initialGrams={piece.weightG}
+            help={`Typical: ${formatMaybeTypical(typicalG, unit, false)}. Leave it empty to use that.`}
+            onChange={({ grams, isValid }) => {
+              onValid(isValid);
+              onChange({ weightG: grams });
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `src/components/start/StartDone.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { Link } from 'react-router';
+import Alert from '../ui/Alert.tsx';
+import ButtonLink from '../ui/ButtonLink.tsx';
+import Card from '../ui/Card.tsx';
+
+export type DoneKit = { id: number; name: string; isInside: boolean };
+
+type StartDoneProps = { kits: DoneKit[]; neededCount: number; wasAlreadyDone: boolean };
+
+// The last page: the kits that were made, and what to do next.
+export default function StartDone({ kits, neededCount, wasAlreadyDone }: StartDoneProps) {
+  const tripKits = kits.filter((k) => !k.isInside).map((k) => `kit=${k.id}`);
+  return (
+    <div className="max-w-md space-y-4">
+      <h2 className="font-display text-2xl text-gray-900">Your kits are ready</h2>
+      {wasAlreadyDone && <Alert tone="info">Your kits had already been saved. You can change them on their own pages.</Alert>}
+      <Card>
+        <ul className="space-y-1 text-sm">
+          {kits.map((kit) => (
+            <li key={kit.id} className={kit.isInside ? 'pl-6' : 'font-semibold'}>
+              <Link to={`/kits/${kit.id}`} className="text-accent-600 hover:text-accent-700 hover:underline">
+                {kit.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <p className="text-sm text-gray-700">
+        {neededCount === 0 ? (
+          'You have everything they call for.'
+        ) : (
+          <>
+            You still need{' '}
+            <Link to="/gear?need=1" className="text-accent-600 hover:text-accent-700 hover:underline">
+              {neededCount === 1 ? '1 thing' : `${neededCount} things`}
+            </Link>
+            .
+          </>
+        )}
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <ButtonLink to={`/trips/new?${tripKits.join('&')}`} variant="primary">
+          Plan a trip with these
+        </ButtonLink>
+        <ButtonLink to="/gear" variant="ghost">
+          Go to my gear
+        </ButtonLink>
+      </div>
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/kits/StartKitsPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useEffect, useState } from 'react';
+import { useAccount } from '../../auth/account.ts';
+import StartCheckStep from '../../components/start/StartCheckStep.tsx';
+import StartDetailStep from '../../components/start/StartDetailStep.tsx';
+import StartDone, { type DoneKit } from '../../components/start/StartDone.tsx';
+import StartPickStep from '../../components/start/StartPickStep.tsx';
+import Alert from '../../components/ui/Alert.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { errorCode, errorMessage } from '../../lib/errors.ts';
+import { forgetKitDrafts, savedKitDraft, saveKitDraft } from '../../lib/kitDraft.ts';
+import { buildKits, keptKits, neededCount, newDraft, refreshDraft, type KitDraft, type StartContext } from '../../lib/kitStart.ts';
+import { createKits, loadStartContext, loadStartSummary } from '../../lib/startKits.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+
+type Done = { kits: DoneKit[]; neededCount: number; wasAlreadyDone: boolean };
+
+// Ready-made kits (spec 2026-12-15, section 7): pick kits, tick what you have,
+// add details if you like, and one call makes them all. First-time setup ends
+// here, and the Kits page links here.
+export default function StartKitsPage() {
+  const { state } = useLoad(useCallback(() => loadStartContext(), []));
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Ready-made kits" />
+      {state.status === 'loading' && <Spinner />}
+      {state.status === 'error' && <Alert tone="danger">The ready-made kits couldn't be loaded: {state.error}</Alert>}
+      {state.status === 'ready' && <StartFlow initialContext={state.data} />}
+    </div>
+  );
+}
+
+function droppedText(count: number): string | null {
+  if (count === 0) return null;
+  return count === 1 ? '1 thing was left out, because it changed since you chose it.' : `${count} things were left out, because they changed since you chose them.`;
+}
+
+function StartFlow({ initialContext }: { initialContext: StartContext }) {
+  const { userId } = useAccount();
+  const [context, setContext] = useState(initialContext);
+  const [restored] = useState(() => {
+    const saved = savedKitDraft(userId);
+    return saved ? refreshDraft(saved, initialContext) : { draft: newDraft(), dropped: 0 };
+  });
+  const [draft, setDraft] = useState<KitDraft>(restored.draft);
+  const [notice, setNotice] = useState<string | null>(droppedText(restored.dropped));
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<Done | null>(null);
+
+  useEffect(() => {
+    if (done === null) saveKitDraft(userId, draft);
+  }, [userId, draft, done]);
+
+  function goTo(next: KitDraft) {
+    setDraft(next);
+    setError(null);
+    window.scrollTo(0, 0);
+  }
+
+  async function create() {
+    setBusy(true);
+    setError(null);
+    // Kept as sent before it goes, so even a reload now can't change it.
+    setDraft({ ...draft, isSent: true });
+    try {
+      const created = await createKits(draft);
+      forgetKitDrafts();
+      // The kits are saved: if reading them back fails, say what was asked for.
+      const summary = await loadStartSummary().catch(() => null);
+      const named = new Map(keptKits(draft).map((k) => [k.ref, k.name.trim()]));
+      const kits = [...created.idByRef].map(([ref, id]) => ({
+        id,
+        name: summary?.nameById.get(id) ?? named.get(ref) ?? 'Kit',
+        isInside: ref.includes('/'),
+      }));
+      setDone({ kits, neededCount: summary?.neededCount ?? neededCount(draft), wasAlreadyDone: created.wasAlreadyDone });
+      window.scrollTo(0, 0);
+    } catch (err) {
+      setError(errorMessage(err));
+      // No code: no answer came, so the kits may be saved. The choices stay as
+      // they were sent, and Try again finds out. After that, only 22023 says
+      // they weren't: the function raises it once it has looked for them, and
+      // anything else (signed out, paused) can come before.
+      if (!errorCode(err) || (draft.isSent && errorCode(err) !== '22023')) return;
+      const refused = { ...draft, isSent: false };
+      setDraft(refused);
+      // Something chosen isn't there any more: bring the choices up to date.
+      if (errorCode(err) === '22023') {
+        const fresh = await loadStartContext().catch(() => null);
+        if (fresh) {
+          const next = refreshDraft(refused, fresh);
+          setContext(fresh);
+          setDraft(next.draft);
+          setNotice(droppedText(next.dropped));
+        }
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (done) return <StartDone {...done} />;
+  return (
+    <div className="space-y-4">
+      {notice && <Alert tone="warning">{notice}</Alert>}
+      {draft.step === 1 && (
+        <StartPickStep
+          templates={context.library.templates}
+          picks={draft.picks}
+          onPick={(picks) => setDraft({ ...draft, picks })}
+          onNext={() => goTo(buildKits(draft, context))}
+        />
+      )}
+      {draft.step === 2 && (
+        <StartCheckStep
+          draft={draft}
+          context={context}
+          onChange={setDraft}
+          onBack={() => goTo({ ...draft, step: 1 })}
+          onNext={() => goTo({ ...draft, step: 3 })}
+        />
+      )}
+      {draft.step === 3 && (
+        <StartDetailStep
+          draft={draft}
+          context={context}
+          busy={busy}
+          error={error}
+          onChange={setDraft}
+          onBack={() => goTo({ ...draft, step: 2 })}
+          onCreate={() => void create()}
+        />
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `src/App.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { Route, Routes } from 'react-router';
+import RequireAdmin from './components/auth/RequireAdmin.tsx';
+import RequireAuth from './components/auth/RequireAuth.tsx';
+import PublicLayout from './components/PublicLayout.tsx';
+import AdminInvitesPage from './pages/admin/AdminInvitesPage.tsx';
+import AdminPage from './pages/admin/AdminPage.tsx';
+import AdminTypesPage from './pages/admin/AdminTypesPage.tsx';
+import AdminUsersPage from './pages/admin/AdminUsersPage.tsx';
+import GearListPage from './pages/gear/GearListPage.tsx';
+import ItemFormPage from './pages/gear/ItemFormPage.tsx';
+import HomePage from './pages/HomePage.tsx';
+import KitDetailPage from './pages/kits/KitDetailPage.tsx';
+import KitListPage from './pages/kits/KitListPage.tsx';
+import NewKitPage from './pages/kits/NewKitPage.tsx';
+import StartKitsPage from './pages/kits/StartKitsPage.tsx';
+import NotFoundPage from './pages/NotFoundPage.tsx';
+import ProfilePage from './pages/ProfilePage.tsx';
+import SetupPage from './pages/SetupPage.tsx';
+import SignInPage from './pages/SignInPage.tsx';
+import SignUpPage from './pages/SignUpPage.tsx';
+import NewTripPage from './pages/trips/NewTripPage.tsx';
+import TripDetailPage from './pages/trips/TripDetailPage.tsx';
+import TripListPage from './pages/trips/TripListPage.tsx';
+import LocationsPage from './pages/locations/LocationsPage.tsx';
+import MaintenancePage from './pages/maintenance/MaintenancePage.tsx';
+import LogbookPage from './pages/logbook/LogbookPage.tsx';
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<PublicLayout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/sign-in" element={<SignInPage />} />
+        <Route path="/sign-up" element={<SignUpPage />} />
+      </Route>
+      <Route element={<RequireAuth />}>
+        <Route path="/setup" element={<SetupPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/gear" element={<GearListPage />} />
+        <Route path="/gear/new" element={<ItemFormPage />} />
+        <Route path="/gear/:itemId" element={<ItemFormPage />} />
+        <Route path="/kits" element={<KitListPage />} />
+        <Route path="/kits/new" element={<NewKitPage />} />
+        <Route path="/kits/start" element={<StartKitsPage />} />
+        <Route path="/kits/:kitId" element={<KitDetailPage />} />
+        <Route path="/trips" element={<TripListPage />} />
+        <Route path="/trips/new" element={<NewTripPage />} />
+        <Route path="/trips/:tripId" element={<TripDetailPage />} />
+        <Route path="/locations" element={<LocationsPage />} />
+        <Route path="/maintenance" element={<MaintenancePage />} />
+        <Route path="/logbook" element={<LogbookPage />} />
+        <Route element={<RequireAdmin />}>
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/invites" element={<AdminInvitesPage />} />
+          <Route path="/admin/types" element={<AdminTypesPage />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}
+~~~
+
+Create `src/components/auth/RequireAuth.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
+import { AccountContext, loadAccount, type Account, type AccountContextValue } from '../../auth/account.ts';
+import { signOut, useSession } from '../../auth/session.tsx';
+import { errorMessage } from '../../lib/errors.ts';
+import { forgetKitDrafts } from '../../lib/kitDraft.ts';
+import Alert from '../ui/Alert.tsx';
+import Button from '../ui/Button.tsx';
+import Nav from '../ui/Nav.tsx';
+import PageHeader from '../ui/PageHeader.tsx';
+import Spinner from '../ui/Spinner.tsx';
+
+// isRefreshed: loaded by a page's refresh(), not by a move to another page.
+type Loaded = { userId: string; account: Account | null; error: string | null; isRefreshed?: boolean };
+
+function Page({ children }: { children: ReactNode }) {
+  return <main className="max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-8">{children}</main>;
+}
+
+// The signed-in layout. Nothing below it renders until the session and the
+// account are known. It owns Nav for every signed-in page (a MyGear lesson),
+// and sends anyone who hasn't finished first-time setup to /setup, and from
+// there, once they have, to the ready-made kits (spec 2026-12-15). A
+// suspended person sees only the paused message, on every page. The account
+// is loaded again on every move to another page (keeping the page shown
+// meanwhile), so a suspension takes effect without a reload.
+export default function RequireAuth() {
+  const session = useSession();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const userId = session?.user.id ?? null;
+  const email = session?.user.email ?? '';
+  const pathname = location.pathname;
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    loadAccount(userId, email).then(
+      (account) => {
+        if (active) setLoaded({ userId, account, error: null });
+      },
+      (err: unknown) => {
+        if (active) setLoaded({ userId, account: null, error: errorMessage(err) });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [userId, email, pathname]);
+
+  const refresh = useCallback(async () => {
+    if (!userId) return;
+    const account = await loadAccount(userId, email);
+    setLoaded({ userId, account, error: null, isRefreshed: true });
+  }, [userId, email]);
+
+  const value = useMemo<AccountContextValue | null>(
+    () => (loaded?.account ? { ...loaded.account, refresh } : null),
+    [loaded, refresh],
+  );
+
+  async function handleSignOut() {
+    forgetKitDrafts();
+    await signOut();
+    navigate('/sign-in', { replace: true });
+  }
+
+  if (session === undefined) {
+    return (
+      <Page>
+        <Spinner />
+      </Page>
+    );
+  }
+  if (session === null) return <Navigate to="/sign-in" replace />;
+  if (!loaded || loaded.userId !== session.user.id) {
+    return (
+      <Page>
+        <Spinner />
+      </Page>
+    );
+  }
+  if (loaded.error || !value) {
+    return (
+      <Page>
+        <Alert tone="danger">Your account couldn't be loaded: {loaded.error}</Alert>
+      </Page>
+    );
+  }
+
+  if (value.isSuspended) {
+    return (
+      <Page>
+        <div className="max-w-md space-y-4">
+          <PageHeader title="Access paused" />
+          <Alert tone="warning">Your access to Gear is paused. Your gear, kits and trips are kept.</Alert>
+          <Button variant="secondary" onClick={() => void handleSignOut()}>
+            Sign out
+          </Button>
+        </div>
+      </Page>
+    );
+  }
+
+  const onSetup = location.pathname === '/setup';
+  if (!value.isSetUp && !onSetup) return <Navigate to="/setup" replace />;
+  // Setup is the only page at /setup, and it refreshes only when it is done.
+  if (value.isSetUp && onSetup) return <Navigate to={loaded.isRefreshed ? '/kits/start' : '/'} replace />;
+
+  return (
+    <AccountContext.Provider value={value}>
+      <Nav isAdmin={value.isAdmin} onSignOut={handleSignOut} />
+      <Page>
+        <Outlet />
+      </Page>
+    </AccountContext.Provider>
+  );
+}
+~~~
+
+Create `src/pages/SetupPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { setUpAccount, useAccount } from '../auth/account.ts';
+import { forgetInvite, inviteCode, rememberedInvite } from '../auth/invite.ts';
+import AccountForm from '../components/account/AccountForm.tsx';
+import Alert from '../components/ui/Alert.tsx';
+import Card from '../components/ui/Card.tsx';
+import PageHeader from '../components/ui/PageHeader.tsx';
+import { errorCode } from '../lib/errors.ts';
+
+// First-time setup, shown once: RequireAuth sends people here until their
+// settings row exists (and has already run forge.ensure_profile()). During
+// the beta it needs the invite code from the link (in the address, or kept
+// in this browser when the link was opened), unless the person is an app
+// admin (who never uses one up); gear.redeem_invite() checks it again on the
+// server.
+export default function SetupPage() {
+  const account = useAccount();
+  const [params] = useSearchParams();
+  const [remembered] = useState(rememberedInvite);
+  const invite = inviteCode(params) ?? remembered;
+  const [isRefused, setIsRefused] = useState(false);
+
+  if (isRefused || (invite === null && !account.isAdmin)) {
+    return (
+      <div className="max-w-md space-y-4">
+        <PageHeader title="Invite only" />
+        <Alert tone="warning">
+          Gear is invite-only during the beta. Ask the person who invited you for a new link.
+        </Alert>
+        <p className="text-sm text-gray-500">If you have an invite link you haven't used yet, open it again.</p>
+        <p className="text-sm text-gray-500">Signed in as {account.email}.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-md space-y-4">
+      <PageHeader title="Welcome to Gear" />
+      <p className="text-sm text-gray-500">Two things before you start. You can change both later on your profile.</p>
+      <Card>
+        <AccountForm
+          initialName={account.displayName ?? ''}
+          initialUnit={account.weightUnit}
+          submitLabel="Continue"
+          onSave={async (name, unit) => {
+            try {
+              await setUpAccount(account, account.isAdmin ? null : invite, name, unit);
+            } catch (err) {
+              // The invite was used, revoked or never existed.
+              if (errorCode(err) === '42501') {
+                forgetInvite();
+                setIsRefused(true);
+                return;
+              }
+              throw err;
+            }
+            forgetInvite();
+            // RequireAuth moves them on, to the ready-made kits.
+            await account.refresh();
+          }}
+        />
+      </Card>
+    </div>
+  );
+}
+~~~
+
+- [ ] **Step 3: The library on Add item, Rename, and the ways in**
+
+Choosing a library item fills the name and type and leaves the weight empty, so the typical one counts. Kits, New kit and an empty My gear link to Ready-made kits.
+
+Create `src/components/gear/LibrarySearch.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useState } from 'react';
+import type { WeightUnit } from '../../auth/account.ts';
+import { searchLibrary, type LibraryItem } from '../../lib/library.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
+import Button from '../ui/Button.tsx';
+import Input from '../ui/Input.tsx';
+
+type LibrarySearchProps = {
+  items: LibraryItem[];
+  chosen: LibraryItem | null;
+  unit: WeightUnit;
+  onChoose: (item: LibraryItem | null) => void;
+};
+
+const SHOWN = 8;
+
+// "Find it in the library" on Add item: optional, and choosing one fills in
+// the type and the name, and gives the item its typical weight.
+export default function LibrarySearch({ items, chosen, unit, onChoose }: LibrarySearchProps) {
+  const [text, setText] = useState('');
+  if (chosen) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span className="text-gray-700">
+          From the library: <span className="font-semibold text-gray-900">{chosen.name}</span>
+        </span>
+        <Button variant="ghost" onClick={() => onChoose(null)}>
+          Clear
+        </Button>
+      </div>
+    );
+  }
+  const found = searchLibrary(items, text);
+  return (
+    <div className="space-y-2">
+      <Input
+        label="Find it in the library"
+        type="search"
+        autoComplete="off"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        // Enter would save the form; here it only means "search".
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.preventDefault();
+        }}
+        help="Optional. It fills in the type and a typical weight. Or choose a type below and type it in yourself."
+      />
+      {text.trim() !== '' && found.length === 0 && <p className="text-sm text-gray-500">Nothing in the library matches. Choose a type below instead.</p>}
+      {found.length > 0 && (
+        <ul aria-label="Library matches" className="divide-y divide-dashed divide-gray-300 text-sm">
+          {found.slice(0, SHOWN).map((item) => (
+            <li key={item.key} className="flex items-center justify-between gap-3 py-1.5">
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setText('');
+                  onChoose(item);
+                }}
+              >
+                {item.name}
+              </Button>
+              <span className="shrink-0 tabular-nums">{formatMaybeTypical(item.weightG, unit, true)}</span>
+            </li>
+          ))}
+          {found.length > SHOWN && <li className="py-1.5 text-gray-500">{found.length - SHOWN} more. Type more of the name.</li>}
+        </ul>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `src/components/lists/RenameKitForm.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useState } from 'react';
+import Button from '../ui/Button.tsx';
+import Card from '../ui/Card.tsx';
+import Input from '../ui/Input.tsx';
+
+type RenameKitFormProps = {
+  initialName: string;
+  busy: boolean;
+  onSave: (name: string) => void;
+  onCancel: () => void;
+};
+
+// A kit's name, changed on its page.
+export default function RenameKitForm({ initialName, busy, onSave, onCancel }: RenameKitFormProps) {
+  const [name, setName] = useState(initialName);
+  return (
+    <Card>
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (name.trim() !== '') onSave(name);
+        }}
+      >
+        <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" variant="primary" disabled={busy || name.trim() === ''}>
+            Save name
+          </Button>
+          <Button variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+~~~
+
+Create `src/pages/gear/ItemFormPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useId, useState, type ReactNode } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useAccount, type WeightUnit } from '../../auth/account.ts';
+import LibrarySearch from '../../components/gear/LibrarySearch.tsx';
+import Alert from '../../components/ui/Alert.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import Input from '../../components/ui/Input.tsx';
+import MeasureInput from '../../components/ui/MeasureInput.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Pager from '../../components/ui/Pager.tsx';
+import Select from '../../components/ui/Select.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import WeightInput from '../../components/ui/WeightInput.tsx';
+import { buttonClasses } from '../../components/ui/buttonStyles.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { filterQuery, pageOf, readFilter } from '../../lib/gearFilter.ts';
+import {
+  countItemEntries,
+  createItem,
+  deleteItem,
+  loadItem,
+  loadItems,
+  setItemArchived,
+  setItemNeeded,
+  updateItem,
+  type GearItem,
+  type TraitValue,
+} from '../../lib/items.ts';
+import { loadLibraryItems, type LibraryItem } from '../../lib/library.ts';
+import { loadLocations, locationOptions, type Locations } from '../../lib/locations.ts';
+import { amountToInput, cmToInput, inputToAmount, inputToCm, lengthInputUnit } from '../../lib/measure.ts';
+import { removeItemPhotoFiles } from '../../lib/photos.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
+import {
+  CONSUMABLE_TYPE_KEYS,
+  FIELD_GROUPS,
+  loadVocabulary,
+  type TraitDef,
+  type Vocabulary,
+} from '../../lib/vocabulary.ts';
+import ItemCare from './ItemCare.tsx';
+import ItemHistory from './ItemHistory.tsx';
+import ItemPhotos from './ItemPhotos.tsx';
+
+// One-line hints at the point of use, by trait key.
+const HINTS: Record<string, string> = {
+  weight: 'Leave it empty if you haven’t weighed it yet.',
+  consumable: 'Used up on a trip, like food or fuel. It counts toward consumable weight, not base weight.',
+  condition: 'How it is now. Archive it when it’s out of use for good.',
+  expires_on: 'For food, fuel, first aid and batteries.',
+  manual_url: 'A link to the manual or the maker’s product page.',
+};
+
+// The manual field's value as a link, only for a web address (http or https),
+// never anything else a browser would follow, such as a javascript: link.
+function webAddress(value: TraitValue | null): string | null {
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function Back({ listPath }: { listPath: string }) {
+  return (
+    <ButtonLink to={listPath} variant="ghost">
+      ← Back to gear
+    </ButtonLink>
+  );
+}
+
+export default function ItemFormPage() {
+  const { itemId } = useParams();
+  const id = itemId === undefined ? null : Number(itemId);
+  // The gear list's filter comes along in the address: Previous and Next
+  // page through exactly that list, and every way back returns to it.
+  const [params] = useSearchParams();
+  const filter = readFilter(params);
+  const query = filterQuery(filter);
+  const listPath = `/gear${query}`;
+  const load = useCallback(async () => {
+    const [vocabulary, locations, library] = await Promise.all([
+      loadVocabulary(),
+      loadLocations(),
+      // Only Add item searches the library.
+      id === null ? loadLibraryItems() : [],
+    ]);
+    const isExisting = id !== null && Number.isInteger(id);
+    const [item, items] = isExisting ? await Promise.all([loadItem(id), loadItems()]) : [null, []];
+    return { vocabulary, locations, library, item, items };
+  }, [id]);
+  const { state } = useLoad(load);
+
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status === 'error') return <Alert tone="danger">This item couldn't be loaded: {state.error}</Alert>;
+  if (id !== null && !state.data.item) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Item not found" back={<Back listPath={listPath} />} />
+        <EmptyState title="There's no such item in your gear." description="Go back to your gear list and pick one from there." />
+      </div>
+    );
+  }
+  const page = state.data.item ? pageOf(state.data.items, filter, state.data.item.id) : null;
+  const pager = page && (
+    <Pager
+      position={page.position}
+      total={page.total}
+      previousTo={page.previousId === null ? null : `/gear/${page.previousId}${query}`}
+      nextTo={page.nextId === null ? null : `/gear/${page.nextId}${query}`}
+    />
+  );
+  return (
+    <ItemForm
+      key={id ?? 'new'}
+      vocabulary={state.data.vocabulary}
+      locations={state.data.locations}
+      library={state.data.library}
+      item={state.data.item}
+      listPath={listPath}
+      pager={pager}
+    />
+  );
+}
+
+type FieldProps = {
+  trait: TraitDef;
+  value: TraitValue | null;
+  unit: WeightUnit;
+  // The library item's weight in grams, for an item that has one.
+  typicalWeight: number | null;
+  onChange: (value: TraitValue | null, isValid?: boolean) => void;
+};
+
+// One trait's field, chosen by its data type (spec: the type's fields appear
+// once it is chosen).
+function TraitField({ trait, value, unit, typicalWeight, onChange }: FieldProps) {
+  const hint = HINTS[trait.key];
+  if (trait.dataType === 'number' && trait.key === 'weight') {
+    return (
+      <WeightInput
+        label={trait.label}
+        unit={unit}
+        initialGrams={typeof value === 'number' ? value : null}
+        help={typicalWeight === null ? hint : `Typical: ${formatMaybeTypical(typicalWeight, unit, false)}. Leave it empty to use that.`}
+        onChange={({ grams, isValid }) => onChange(grams, isValid)}
+      />
+    );
+  }
+  if (trait.dataType === 'number' && (trait.key === 'length' || trait.unit !== null)) {
+    const isLength = trait.key === 'length';
+    const stored = typeof value === 'number' ? value : null;
+    return (
+      <MeasureInput
+        label={trait.label}
+        suffix={isLength ? lengthInputUnit(unit) : (trait.unit ?? '')}
+        initialText={isLength ? cmToInput(stored, unit) : amountToInput(stored)}
+        parse={(text) => (isLength ? inputToCm(text, unit) : inputToAmount(text))}
+        help={hint}
+        onChange={(next) => onChange(next.value, next.isValid)}
+      />
+    );
+  }
+  if (trait.dataType === 'option') {
+    return (
+      <Select
+        label={trait.label}
+        placeholder="—"
+        options={trait.options.map((o) => ({ value: o, label: o }))}
+        value={typeof value === 'string' ? value : ''}
+        help={hint}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    );
+  }
+  if (trait.dataType === 'boolean') {
+    return (
+      <div>
+        <Checkbox label={trait.label} checked={value === true} onChange={(e) => onChange(e.target.checked)} />
+        {hint && <p className="mt-1 text-sm text-gray-500">{hint}</p>}
+      </div>
+    );
+  }
+  const input = (
+    <Input
+      label={trait.label}
+      type={trait.dataType === 'number' ? 'number' : trait.dataType === 'date' ? 'date' : 'text'}
+      value={value === null || typeof value === 'boolean' ? '' : String(value)}
+      help={hint}
+      onChange={(e) => {
+        const text = e.target.value;
+        if (trait.dataType !== 'number') onChange(text);
+        else onChange(text.trim() === '' ? null : Number(text), text.trim() === '' || Number.isFinite(Number(text)));
+      }}
+    />
+  );
+  const href = trait.key === 'manual_url' ? webAddress(value) : null;
+  if (href === null) return input;
+  return (
+    <div className="space-y-1">
+      {input}
+      <a href={href} target="_blank" rel="noopener noreferrer" className={buttonClasses('ghost')}>
+        Open link
+      </a>
+    </div>
+  );
+}
+
+type GroupProps = { title: string; children: ReactNode };
+
+// One group of fields under its heading (Design.md: Layout, field groups).
+function FieldGroup({ title, children }: GroupProps) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="space-y-3 pt-1">
+      <h3 id={id} className="text-sm font-semibold text-gray-900">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+type ItemFormProps = {
+  vocabulary: Vocabulary;
+  locations: Locations;
+  library: LibraryItem[];
+  item: GearItem | null;
+  listPath: string;
+  pager: ReactNode;
+};
+
+function ItemForm({ vocabulary, locations, library, item, listPath, pager }: ItemFormProps) {
+  const { weightUnit } = useAccount();
+  const navigate = useNavigate();
+  const [typeId, setTypeId] = useState<number | null>(item?.typeId ?? null);
+  const [name, setName] = useState(item?.name ?? '');
+  const [isNeeded, setIsNeeded] = useState(item?.isNeeded ?? false);
+  // A new item's library item (spec 2026-12-15).
+  const [chosen, setChosen] = useState<LibraryItem | null>(null);
+  // The name the library filled in, to tell it from one the person typed.
+  const [filledName, setFilledName] = useState<string | null>(null);
+  const [values, setValues] = useState<Record<string, TraitValue | null>>(item?.values ?? {});
+  // The item's one location (spec 2026-11-28); a new item starts with none.
+  const [locationId, setLocationId] = useState<number | null>(item ? (locations.ofItem.get(item.id) ?? null) : null);
+  const [invalid, setInvalid] = useState<Set<string>>(new Set());
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState<number | null>(null);
+  // The Care card and the History card read each other's changes: logging a
+  // task adds an event, and changing an event can move a due date. Each
+  // reloads its data when the other bumps its count; neither is redrawn.
+  const [careRefresh, setCareRefresh] = useState(0);
+  const [historyRefresh, setHistoryRefresh] = useState(0);
+
+  const type = vocabulary.types.find((t) => t.id === typeId) ?? null;
+  const grouped = new Set(FIELD_GROUPS.flatMap((g) => g.keys));
+  const field = (trait: TraitDef) => (
+    <TraitField
+      key={trait.key}
+      trait={trait}
+      unit={weightUnit}
+      typicalWeight={item?.source?.weightG ?? chosen?.weightG ?? null}
+      value={values[trait.key] ?? null}
+      onChange={(value, isValid) => setValue(trait.key, value, isValid)}
+    />
+  );
+  // Only the chosen type's fields count: a field the type doesn't offer isn't shown, so its mark can't hold Save back.
+  const canSave = type !== null && name.trim() !== '' && type.traits.every((t) => !invalid.has(t.key)) && !busy;
+
+  function chooseType(next: string) {
+    const nextType = vocabulary.types.find((t) => String(t.id) === next) ?? null;
+    setTypeId(nextType?.id ?? null);
+    // Another type of gear isn't that library item any more.
+    if (chosen && chosen.typeId !== nextType?.id) setChosen(null);
+    // A field the new type doesn't offer disappears, and so does its invalid mark: shown again later, it starts empty and valid.
+    setInvalid((s) => new Set([...s].filter((key) => nextType?.traits.some((t) => t.key === key))));
+    // The add form pre-ticks consumable for food, fuel and water.
+    if (!item && nextType) setValues((v) => ({ ...v, consumable: CONSUMABLE_TYPE_KEYS.has(nextType.key) }));
+  }
+
+  // A library item fills in the type, the name (unless one was typed) and
+  // consumable. Clearing it takes back the name it filled in, so the next
+  // choice brings its own.
+  function chooseLibraryItem(next: LibraryItem | null) {
+    const isNameFilledIn = name.trim() === '' || name === filledName;
+    setChosen(next);
+    if (isNameFilledIn) {
+      setName(next?.name ?? '');
+      setFilledName(next?.name ?? null);
+    }
+    if (!next) return;
+    chooseType(String(next.typeId));
+    setChosen(next);
+    setValue('consumable', next.isConsumable);
+  }
+
+  function setValue(key: string, value: TraitValue | null, isValid = true) {
+    setValues((v) => ({ ...v, [key]: value }));
+    setInvalid((s) => {
+      const next = new Set(s);
+      if (isValid) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  // Got it, or Mark as still needed: the page stays, and what hangs on having
+  // it (care, photos and history) comes or goes. Nothing is loaded again, so
+  // what was typed and not saved stays.
+  function setNeeded(target: GearItem, next: boolean) {
+    void run(async () => {
+      await setItemNeeded(target.id, next);
+      setIsNeeded(next);
+      setBusy(false);
+    });
+  }
+
+  function save() {
+    if (!type) return;
+    void run(async () => {
+      const draft = { name, type, values, locationId, libraryKey: chosen?.key ?? null };
+      if (item) await updateItem(item, draft);
+      else await createItem(draft);
+      navigate(listPath);
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title={item ? item.name : 'Add item'} back={<Back listPath={listPath} />} />
+      {pager}
+      <div className="max-w-md space-y-4">
+        {item && isNeeded && (
+          <Alert tone="warning">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold">You still need this.</span>
+              <Button variant="secondary" disabled={busy} onClick={() => setNeeded(item, false)}>
+                Got it
+              </Button>
+            </div>
+          </Alert>
+        )}
+        <Card>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save();
+            }}
+          >
+            {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+            {!item && <LibrarySearch items={library} chosen={chosen} unit={weightUnit} onChoose={chooseLibraryItem} />}
+            <Select
+              label="Type"
+              placeholder="Choose a type first"
+              options={vocabulary.types.map((t) => ({ value: String(t.id), label: t.name }))}
+              value={typeId === null ? '' : String(typeId)}
+              onChange={(e) => chooseType(e.target.value)}
+              help={type ? undefined : 'The type decides which fields the item has.'}
+            />
+            {type && (
+              <>
+                <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
+                <Select
+                  label="Location"
+                  placeholder="—"
+                  options={locationOptions(locations)}
+                  value={locationId === null ? '' : String(locationId)}
+                  help="Where it’s kept. Add locations on the Locations page."
+                  onChange={(e) => setLocationId(e.target.value === '' ? null : Number(e.target.value))}
+                />
+                {type.traits.filter((t) => !grouped.has(t.key)).map(field)}
+                {FIELD_GROUPS.map((group) => {
+                  const traits = type.traits.filter((t) => group.keys.includes(t.key));
+                  return traits.length === 0 ? null : (
+                    <FieldGroup key={group.title} title={group.title}>
+                      {traits.map(field)}
+                    </FieldGroup>
+                  );
+                })}
+              </>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" variant="primary" disabled={!canSave}>
+                {item ? 'Save' : 'Add item'}
+              </Button>
+              <ButtonLink to={listPath} variant="ghost">
+                Cancel
+              </ButtonLink>
+            </div>
+          </form>
+        </Card>
+        {item && (
+          <Card>
+            <div className="space-y-3">
+              <p className="text-sm text-gray-500">
+                {item.isActive
+                  ? 'Archived gear is kept but hidden, and drops out of every kit and trip, past trips included.'
+                  : 'This item is archived: it is hidden and is on no kit or trip.'}
+              </p>
+              {item.isActive && !isNeeded && (
+                <p className="text-sm text-gray-500">Marking it as still needed takes its ticks off every trip, past trips included.</p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      await setItemArchived(item.id, item.isActive);
+                      navigate(listPath);
+                    })
+                  }
+                >
+                  {item.isActive ? 'Archive' : 'Unarchive'}
+                </Button>
+                {item.isActive && !isNeeded && (
+                  <Button variant="secondary" disabled={busy} onClick={() => setNeeded(item, true)}>
+                    Mark as still needed
+                  </Button>
+                )}
+                <Button
+                  variant="danger"
+                  disabled={busy}
+                  onClick={() =>
+                    void countItemEntries(item.id).then(setConfirming, (err: unknown) => setError(errorMessage(err)))
+                  }
+                >
+                  Delete
+                </Button>
+              </div>
+            </div>
+          </Card>
+        )}
+        {item && !isNeeded && (
+          <ItemCare
+            itemId={item.id}
+            typeId={item.typeId}
+            typeName={item.typeName}
+            refresh={careRefresh}
+            onLogged={() => setHistoryRefresh((k) => k + 1)}
+          />
+        )}
+        {item && !isNeeded && <ItemPhotos itemId={item.id} />}
+        {item && !isNeeded && <ItemHistory itemId={item.id} refresh={historyRefresh} onChange={() => setCareRefresh((k) => k + 1)} />}
+      </div>
+      {item && (
+        <ConfirmDialog
+          open={confirming !== null}
+          title={`Delete ${item.name}?`}
+          confirmLabel="Delete"
+          busy={busy}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() =>
+            void run(async () => {
+              // Its photos' files first: Storage won't remove them once the item is gone.
+              await removeItemPhotoFiles(item.id);
+              await deleteItem(item.id);
+              navigate(listPath);
+            })
+          }
+        >
+          {confirming === 0
+            ? 'It isn’t on any kit or trip. This can’t be undone.'
+            : `It is on ${confirming} ${confirming === 1 ? 'kit or trip' : 'kits and trips'}, and will be removed from ${
+                confirming === 1 ? 'it' : 'them'
+              }. This can’t be undone.`}
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/gear/GearListPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { useAccount } from '../../auth/account.ts';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import Chip from '../../components/ui/Chip.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import Input from '../../components/ui/Input.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Select from '../../components/ui/Select.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { SortTh, TBody, THead, Table, Td, Th, Tr, type SortDirection } from '../../components/ui/Table.tsx';
+import {
+  filterItems,
+  filterParams,
+  filterQuery,
+  readFilter,
+  shownItems,
+  type GearFilter,
+  type GearSort,
+} from '../../lib/gearFilter.ts';
+import { loadOverdueItemIds } from '../../lib/care.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { hasTypicalWeight, isConsumable, itemText, itemWeight, loadItems, setItemNeeded } from '../../lib/items.ts';
+import { loadKitNames } from '../../lib/lists.ts';
+import { itemLocationPath, loadLocations } from '../../lib/locations.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
+
+export default function GearListPage() {
+  const { weightUnit } = useAccount();
+  // The gear, the locations for its Location column (spec 2026-11-28), the
+  // gear with an overdue care task, for the due badge (spec 2026-11-30), and
+  // the kits each item is in, under its name (spec 2026-12-15).
+  const load = useCallback(async () => {
+    const [items, locations, overdue, kitNames] = await Promise.all([
+      loadItems(),
+      loadLocations(),
+      loadOverdueItemIds(),
+      loadKitNames(),
+    ]);
+    return { items, locations, overdue, kitNames };
+  }, []);
+  const { state, reload } = useLoad(load);
+  const [getting, setGetting] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // The filter and the sort are kept in the address too, so an item's page can page
+  // through the same list (Previous and Next) and the back link returns to
+  // it. The page reads it from state, so a chip or a keystroke shows at once
+  // (the address catches up a moment later); whenever the address changes,
+  // including some other way (the Gear link in the nav), the state follows it.
+  const [params, setParams] = useSearchParams();
+  const query = params.toString();
+  const [seenQuery, setSeenQuery] = useState(query);
+  const [filter, setFilterState] = useState<GearFilter>(() => readFilter(params));
+  if (seenQuery !== query) {
+    setSeenQuery(query);
+    setFilterState(readFilter(params));
+  }
+  const { typeKey, search, showArchived, showNeeded, sort, desc } = filter;
+  function setFilter(change: Partial<GearFilter>) {
+    const next = { ...filter, ...change };
+    setFilterState(next);
+    setParams(filterParams(next), { replace: true });
+  }
+  // A header sorts by its column, ascending; the sorted column's header
+  // reverses it. The filter stays as it is.
+  function sortedBy(column: GearSort): SortDirection | null {
+    if (sort !== column) return null;
+    return desc ? 'descending' : 'ascending';
+  }
+  function sortBy(column: GearSort) {
+    setFilter(sort === column ? { desc: !desc } : { sort: column, desc: false });
+  }
+
+  // Got it: the item moves from Still need to the gear the person has.
+  async function gotIt(id: number) {
+    setGetting(id);
+    setError(null);
+    try {
+      await setItemNeeded(id, false);
+      await reload();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setGetting(null);
+    }
+  }
+
+  const items = state.status === 'ready' ? state.data.items : [];
+  const locations = state.status === 'ready' ? state.data.locations : null;
+  const kitNames = state.status === 'ready' ? state.data.kitNames : new Map<number, string[]>();
+  const neededCount = items.filter((i) => i.isNeeded && (i.isActive || showArchived)).length;
+  const overdue = state.status === 'ready' ? state.data.overdue : new Set<number>();
+  // One choice per type the shown gear uses, by name: chips, or on a phone,
+  // where the chips would fill the first screen, one select.
+  const byKey = new Map<string, string>();
+  for (const i of shownItems(items, filter)) if (i.typeKey && i.typeName) byKey.set(i.typeKey, i.typeName);
+  // The type chosen stays a choice when its last item leaves the list, so the
+  // select never says All types while a type still filters.
+  if (typeKey && !byKey.has(typeKey)) byKey.set(typeKey, items.find((i) => i.typeKey === typeKey)?.typeName ?? typeKey);
+  const types = [...byKey].sort((a, b) => a[1].localeCompare(b[1]));
+  const rows = filterItems(items, filter);
+  const itemQuery = filterQuery(filter);
+
+  const addItem = (
+    <ButtonLink to="/gear/new" variant="primary">
+      Add item
+    </ButtonLink>
+  );
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="My gear" actions={addItem} />
+      {state.status === 'loading' && <Spinner />}
+      {state.status === 'error' && <Alert tone="danger">Your gear couldn't be loaded: {state.error}</Alert>}
+      {state.status === 'ready' && items.length === 0 && (
+        <EmptyState
+          title="No gear yet."
+          description="Start from ready-made kits and tick off what you have, or add one item at a time."
+          action={
+            <ButtonLink to="/kits/start" variant="secondary">
+              Ready-made kits
+            </ButtonLink>
+          }
+        />
+      )}
+      {state.status === 'ready' && items.length > 0 && (
+        <>
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="w-full sm:w-64">
+              <Input label="Search by name" type="search" value={search} onChange={(e) => setFilter({ search: e.target.value })} />
+            </div>
+            <Checkbox label="Show archived" checked={showArchived} onChange={(e) => setFilter({ showArchived: e.target.checked })} />
+            {(neededCount > 0 || showNeeded) && (
+              <Checkbox
+                label={`Still need (${neededCount})`}
+                checked={showNeeded}
+                onChange={(e) => setFilter({ showNeeded: e.target.checked, typeKey: null })}
+              />
+            )}
+          </div>
+          {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+          <div className="sm:hidden">
+            <Select
+              label="Type"
+              placeholder="All types"
+              options={types.map(([key, label]) => ({ value: key, label }))}
+              value={typeKey ?? ''}
+              onChange={(e) => setFilter({ typeKey: e.target.value === '' ? null : e.target.value })}
+            />
+          </div>
+          <div className="hidden flex-wrap gap-2 sm:flex">
+            <Chip selected={typeKey === null} onClick={() => setFilter({ typeKey: null })}>
+              All
+            </Chip>
+            {types.map(([key, name]) => (
+              <Chip key={key} selected={typeKey === key} onClick={() => setFilter({ typeKey: typeKey === key ? null : key })}>
+                {name}
+              </Chip>
+            ))}
+          </div>
+          {rows.length === 0 ? (
+            <NothingShown filter={filter} neededCount={neededCount} />
+          ) : (
+            <Table>
+              <THead>
+                <SortTh sorted={sortedBy('name')} onSort={() => sortBy('name')}>
+                  Name
+                </SortTh>
+                <SortTh sorted={sortedBy('type')} onSort={() => sortBy('type')}>
+                  Type
+                </SortTh>
+                <SortTh sorted={sortedBy('brand')} onSort={() => sortBy('brand')}>
+                  Brand
+                </SortTh>
+                <Th>Location</Th>
+                <SortTh numeric sorted={sortedBy('weight')} onSort={() => sortBy('weight')}>
+                  Weight
+                </SortTh>
+                <Th />
+              </THead>
+              <TBody>
+                {rows.map((item) => (
+                  <Tr key={item.id}>
+                    <Td>
+                      <Link to={`/gear/${item.id}${itemQuery}`} className="text-accent-600 hover:text-accent-700 hover:underline">
+                        {item.name}
+                      </Link>
+                      {kitNames.has(item.id) && (
+                        <div className="text-xs text-gray-500">in {kitNames.get(item.id)?.join(', ')}</div>
+                      )}
+                      {item.isNeeded && (
+                        <Button
+                          variant="ghost"
+                          aria-label={`Got it: ${item.name}`}
+                          disabled={getting !== null}
+                          onClick={() => void gotIt(item.id)}
+                        >
+                          Got it
+                        </Button>
+                      )}
+                    </Td>
+                    <Td>{item.typeName ?? ''}</Td>
+                    <Td>{itemText(item, 'brand')}</Td>
+                    <Td>{(locations && itemLocationPath(locations, item.id)) ?? '—'}</Td>
+                    <Td numeric>{formatMaybeTypical(itemWeight(item), weightUnit, hasTypicalWeight(item))}</Td>
+                    <Td>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {isConsumable(item) && <Badge tone="accent">consumable</Badge>}
+                        {itemWeight(item) === null && <Badge tone="warning">no weight</Badge>}
+                        {!item.isActive && <Badge tone="neutral">archived</Badge>}
+                        {overdue.has(item.id) && <Badge tone="warning">due</Badge>}
+                      </div>
+                    </Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+// Why the list is empty, and what to do about it.
+function NothingShown({ filter, neededCount }: { filter: GearFilter; neededCount: number }) {
+  const isUnfiltered = filter.typeKey === null && filter.search.trim() === '';
+  if (isUnfiltered && filter.showNeeded) {
+    return <EmptyState title="Nothing left to get." description="You have everything your kits call for." />;
+  }
+  if (isUnfiltered && neededCount > 0) {
+    return <EmptyState title="You don't have any of it yet." description="Switch on Still need to see what your kits call for." />;
+  }
+  return <EmptyState title="Nothing matches." description="Clear the search, or pick another type." />;
+}
+~~~
+
+Create `src/pages/kits/KitDetailPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { Fragment, useCallback, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { useAccount } from '../../auth/account.ts';
+import AddItemPanel from '../../components/lists/AddItemPanel.tsx';
+import AddKitPanel from '../../components/lists/AddKitPanel.tsx';
+import EntryBadges from '../../components/lists/EntryBadges.tsx';
+import EntryEditor from '../../components/lists/EntryEditor.tsx';
+import RenameKitForm from '../../components/lists/RenameKitForm.tsx';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import GroupHeader from '../../components/ui/GroupHeader.tsx';
+import ListRow from '../../components/ui/ListRow.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import WeightSummary from '../../components/ui/WeightSummary.tsx';
+import { errorCode, errorMessage } from '../../lib/errors.ts';
+import { loadItems } from '../../lib/items.ts';
+import {
+  addEntry,
+  addKit,
+  countKitUses,
+  deleteList,
+  groupRows,
+  loadKitNames,
+  loadList,
+  loadListRefs,
+  removeEntry,
+  removeKit,
+  renameList,
+  setListArchived,
+  updateEntry,
+} from '../../lib/lists.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
+
+const BACK = (
+  <ButtonLink to="/kits" variant="ghost">
+    ← Back to kits
+  </ButtonLink>
+);
+
+// A kit: the same layout as a trip (the weight panel beside the list), without
+// ticking. Its own entries can be edited here; a nested kit's entries are
+// edited on that kit's page.
+export default function KitDetailPage() {
+  const { kitId } = useParams();
+  const id = Number(kitId);
+  const { weightUnit } = useAccount();
+  const navigate = useNavigate();
+  const load = useCallback(async () => {
+    if (!Number.isInteger(id)) return null;
+    const [detail, items, kits, kitNames] = await Promise.all([
+      loadList(id, 'kit'),
+      loadItems(),
+      loadListRefs('kit'),
+      loadKitNames(),
+    ]);
+    return detail ? { detail, items, kits, kitNames } : null;
+  }, [id]);
+  const { state, reload } = useLoad(load);
+  const [panel, setPanel] = useState<'item' | 'kit' | 'name' | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<number | null>(null);
+
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status === 'error') return <Alert tone="danger">This kit couldn't be loaded: {state.error}</Alert>;
+  if (!state.data) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Kit not found" back={BACK} />
+        <EmptyState title="There's no such kit in your lists." description="Go back to your kits and pick one from there." />
+      </div>
+    );
+  }
+
+  const { detail, items, kits, kitNames } = state.data;
+  const ownIds = new Set(detail.rows.filter((r) => r.viaId === detail.id).map((r) => r.itemId));
+  const childIds = new Set(detail.childKits.map((k) => k.id));
+  const addableItems = items.filter((i) => i.isActive && !ownIds.has(i.id));
+  const addableKits = kits.filter((k) => k.isActive && k.id !== detail.id && !childIds.has(k.id));
+  const groups = groupRows(detail, detail.name, true);
+
+  async function run(action: () => Promise<void>, kitError?: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      await reload();
+    } catch (err) {
+      setError(kitError && errorCode(err) === '23514' ? kitError : errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title={detail.name}
+        back={BACK}
+        actions={
+          <>
+            <Button variant="ghost" onClick={() => setPanel(panel === 'name' ? null : 'name')}>
+              Rename
+            </Button>
+            <Button variant="secondary" onClick={() => setPanel(panel === 'kit' ? null : 'kit')}>
+              + Kit
+            </Button>
+            <Button variant="primary" onClick={() => setPanel(panel === 'item' ? null : 'item')}>
+              + Item
+            </Button>
+          </>
+        }
+      />
+      {!detail.isActive && <Alert tone="info">This kit is archived: it is hidden, and drops out of every trip that uses it.</Alert>}
+      {error && <Alert tone="danger">{error}</Alert>}
+      <div className="space-y-4 lg:flex lg:items-start lg:gap-6 lg:space-y-0">
+        <div className="lg:order-last lg:w-80 lg:shrink-0">
+          <WeightSummary weight={detail.weight} unit={weightUnit} />
+        </div>
+        <div className="min-w-0 flex-1 space-y-4">
+          {panel === 'name' && (
+            <RenameKitForm
+              initialName={detail.name}
+              busy={busy}
+              onCancel={() => setPanel(null)}
+              onSave={(name) =>
+                void run(async () => {
+                  await renameList(detail.id, name);
+                  setPanel(null);
+                })
+              }
+            />
+          )}
+          {panel === 'item' && (
+            <AddItemPanel
+              items={addableItems}
+              kitNames={kitNames}
+              busy={busy}
+              onCancel={() => setPanel(null)}
+              onAdd={(itemId, quantity, isWorn) =>
+                void run(async () => {
+                  await addEntry(detail.id, itemId, quantity, isWorn);
+                  setPanel(null);
+                })
+              }
+            />
+          )}
+          {panel === 'kit' && (
+            <AddKitPanel
+              kits={addableKits}
+              busy={busy}
+              onCancel={() => setPanel(null)}
+              onAdd={(kitIdToAdd) =>
+                void run(async () => {
+                  await addKit(detail.id, kitIdToAdd);
+                  setPanel(null);
+                }, 'That kit already holds this one, so it can’t also go inside it.')
+              }
+            />
+          )}
+          {groups.length === 0 ? (
+            <EmptyState title="This kit is empty." description="Add an item or another kit with the buttons above." />
+          ) : (
+            <Card flush>
+              {groups.map((group) => (
+                <Fragment key={group.viaId}>
+                  <GroupHeader
+                    title={
+                      group.isOwn ? (
+                        group.title
+                      ) : (
+                        <span className="inline-flex flex-wrap items-center gap-2">
+                          <Link to={`/kits/${group.viaId}`} className="text-accent-700 hover:text-gray-900 hover:underline">
+                            {group.title}
+                          </Link>
+                          {detail.childKits.some((k) => k.id === group.viaId && !k.isActive) && <Badge tone="neutral">archived</Badge>}
+                        </span>
+                      )
+                    }
+                    actions={
+                      group.isDirectKit && (
+                        <Button variant="ghost" disabled={busy} onClick={() => void run(() => removeKit(detail.id, group.viaId))}>
+                          Remove
+                        </Button>
+                      )
+                    }
+                  />
+                  {group.rows.length === 0 && <p className="px-4 py-2 text-sm text-gray-500">No gear in this kit yet.</p>}
+                  <div className="divide-y divide-dashed divide-gray-300">
+                    {group.rows.map((row) => (
+                      <Fragment key={row.itemId}>
+                        <ListRow
+                          name={row.itemName}
+                          quantity={row.quantity}
+                          weight={formatMaybeTypical(row.lineWeightG, weightUnit, row.isTypicalWeight)}
+                          badges={<EntryBadges row={row} />}
+                          action={
+                            group.isOwn && (
+                              <Button variant="ghost" onClick={() => setEditing(editing === row.itemId ? null : row.itemId)}>
+                                Edit
+                              </Button>
+                            )
+                          }
+                        />
+                        {group.isOwn && editing === row.itemId && (
+                          <EntryEditor
+                            initialQuantity={row.quantity}
+                            initialWorn={row.isWorn}
+                            busy={busy}
+                            onCancel={() => setEditing(null)}
+                            onSave={(quantity, isWorn) =>
+                              void run(async () => {
+                                await updateEntry(detail.id, row, quantity, isWorn);
+                                setEditing(null);
+                              })
+                            }
+                            onRemove={() =>
+                              void run(async () => {
+                                await removeEntry(detail.id, row.itemId);
+                                setEditing(null);
+                              })
+                            }
+                          />
+                        )}
+                      </Fragment>
+                    ))}
+                  </div>
+                </Fragment>
+              ))}
+            </Card>
+          )}
+        </div>
+      </div>
+      <Card>
+        <div className="space-y-3">
+          <p className="text-sm text-gray-500">
+            {detail.isActive
+              ? 'Archiving keeps the kit but hides it, and it drops out of every trip, past trips included.'
+              : 'Unarchive the kit to bring it back on every trip that uses it.'}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" disabled={busy} onClick={() => void run(() => setListArchived(detail.id, detail.isActive))}>
+              {detail.isActive ? 'Archive kit' : 'Unarchive kit'}
+            </Button>
+            <Button
+              variant="danger"
+              disabled={busy}
+              onClick={() => void countKitUses(detail.id).then(setConfirming, (err: unknown) => setError(errorMessage(err)))}
+            >
+              Delete kit
+            </Button>
+          </div>
+        </div>
+      </Card>
+      <ConfirmDialog
+        open={confirming !== null}
+        title={`Delete ${detail.name}?`}
+        confirmLabel="Delete kit"
+        busy={busy}
+        onCancel={() => setConfirming(null)}
+        onConfirm={() => {
+          setBusy(true);
+          deleteList(detail.id).then(
+            () => navigate('/kits', { replace: true }),
+            (err: unknown) => {
+              setConfirming(null);
+              setBusy(false);
+              setError(errorMessage(err));
+            },
+          );
+        }}
+      >
+        {confirming === 0
+          ? 'No trip or kit uses it.'
+          : `It is used by ${confirming} ${confirming === 1 ? 'trip or kit' : 'trips and kits'}, and will be removed from ${
+              confirming === 1 ? 'it' : 'them'
+            }.`}{' '}
+        Its gear is kept. This can’t be undone.
+      </ConfirmDialog>
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/kits/KitListPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useState } from 'react';
+import { Link } from 'react-router';
+import { useAccount } from '../../auth/account.ts';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
+import { loadLists } from '../../lib/lists.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
+
+export default function KitListPage() {
+  const { weightUnit } = useAccount();
+  const load = useCallback(() => loadLists('kit'), []);
+  const { state } = useLoad(load);
+  const [showArchived, setShowArchived] = useState(false);
+
+  const newKit = (
+    <ButtonLink to="/kits/new" variant="primary">
+      New kit
+    </ButtonLink>
+  );
+  const readyMade = (
+    <ButtonLink to="/kits/start" variant="secondary">
+      Ready-made kits
+    </ButtonLink>
+  );
+  const kits = state.status === 'ready' ? state.data.filter((k) => showArchived || k.isActive) : [];
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="Kits"
+        actions={
+          <>
+            {readyMade}
+            {newKit}
+          </>
+        }
+      />
+      {state.status === 'loading' && <Spinner />}
+      {state.status === 'error' && <Alert tone="danger">Your kits couldn't be loaded: {state.error}</Alert>}
+      {state.status === 'ready' && state.data.length === 0 && (
+        <EmptyState
+          title="No kits yet."
+          description="Start from ready-made kits, such as a backpacking kit or a vehicle kit, or make your own and add gear to it."
+          action={readyMade}
+        />
+      )}
+      {state.status === 'ready' && state.data.length > 0 && (
+        <>
+          <Checkbox label="Show archived" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
+          <Table>
+            <THead>
+              <Th>Name</Th>
+              <Th numeric>Items</Th>
+              <Th numeric>Total</Th>
+              <Th numeric>Base</Th>
+            </THead>
+            <TBody>
+              {kits.map((kit) => (
+                <Tr key={kit.id}>
+                  <Td>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link to={`/kits/${kit.id}`} className="text-accent-600 hover:text-accent-700 hover:underline">
+                        {kit.name}
+                      </Link>
+                      {!kit.isActive && <Badge tone="neutral">archived</Badge>}
+                    </div>
+                  </Td>
+                  <Td numeric>{kit.weight?.itemCount ?? 0}</Td>
+                  <Td numeric>{formatMaybeTypical(kit.weight?.totalG ?? 0, weightUnit, (kit.weight?.typicalCount ?? 0) > 0)}</Td>
+                  <Td numeric>{formatMaybeTypical(kit.weight?.baseG ?? 0, weightUnit, (kit.weight?.typicalCount ?? 0) > 0)}</Td>
+                </Tr>
+              ))}
+            </TBody>
+          </Table>
+        </>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/kits/NewKitPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import Alert from '../../components/ui/Alert.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import Input from '../../components/ui/Input.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import { errorMessage } from '../../lib/errors.ts';
+import { createList } from '../../lib/lists.ts';
+
+export default function NewKitPage() {
+  const navigate = useNavigate();
+  const [name, setName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit() {
+    setBusy(true);
+    setError(null);
+    try {
+      const id = await createList('kit', name);
+      navigate(`/kits/${id}`, { replace: true });
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="New kit"
+        back={
+          <ButtonLink to="/kits" variant="ghost">
+            ← Back to kits
+          </ButtonLink>
+        }
+      />
+      <div className="max-w-md">
+        <Card>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit();
+            }}
+          >
+            {error && <Alert tone="danger">Couldn't create the kit: {error}</Alert>}
+            <Input
+              label="Name"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              help="Such as Day hike kit or Cook kit. You add gear and other kits to it next."
+            />
+            <Button type="submit" variant="primary" disabled={busy || name.trim() === ''}>
+              Create kit
+            </Button>
+          </form>
+        </Card>
+      </div>
+    </div>
+  );
+}
+~~~
+
+Create `docs/superpowers/Design.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~markdown
+# GearForge design system (Forge Outdoors look)
+
+The visual source of truth for GearForge. Every component, whether written by hand or by the loop, follows this file. Nothing outside it adds new colours, spacing values or component patterns. If something isn't covered here, add it here first, then use it (see `style-task.md`).
+
+**Status: the Forge Outdoors look** (spec `docs/superpowers/specs/2026-12-13-gearforge-look-and-feel-design.md`, v1.8; Shawn chose direction B, "Campsites frame, compact data", 2026-12-13). It replaces the v1 prototyping look. GearForge is **Gear** to the people who use it, one app in the Forge Outdoors family next to Campsites: the frame (header, page titles, cards, main buttons) is chunky like Campsites, and the data inside it (tables, kit and trip lists) stays dense. Gear's colour is **rust**, where Campsites' is teal.
+
+**Stack:** React 19, TypeScript, Tailwind CSS v4 (`@tailwindcss/vite`). The fonts are bundled with the app (Fontsource packages), never loaded from Google.
+
+## Principles
+
+- **Dense, not cramped.** The frame is chunky; the data isn't. Tables and lists keep single-line rows with thin dashed dividers, so a trip with 40 items still reads like a list. Body text stays at `text-sm` (14px); nothing a person reads in running text is smaller.
+- **Paper, ink and one colour.** Surfaces are paper and card, outlines and shadows are ink, and rust is the one accent. Mustard marks the main action and where you are; teal, mustard and cherry are for states.
+- **Numbers line up.** Every weight, quantity and count is right-aligned, in `tabular-nums`.
+- **One way to do each thing.** One button, one input, one table, one list row. Never two components that do the same job differently.
+- **Hard edges, no blur.** Shadows are solid ink offsets (the two block shadows); there are no soft shadows, gradients or animation for its own sake.
+
+## Colour tokens
+
+In `src/index.css`, after `@import "tailwindcss";`. Tailwind v4 reads these as utilities (`bg-accent-600`, `text-gray-500`, `bg-card`, …). The scale names stay from the prototyping look and take the family's colours, so a name no longer says its colour: `gray-50` is paper, `gray-900` is ink, `accent-600` is rust. This table is the one place that maps them.
+
+| Token | Value | Brand name | Main use |
+|---|---|---|---|
+| `gray-50` | `#f3e9d2` | paper | page background, row hover |
+| `gray-100` | `#e7dcc2` | sand | group header, secondary button and chip hover |
+| `gray-200` | `#d6c8ab` | — | light dividers (location tree line, photo borders) |
+| `gray-300` | `#9c8f80` | — | dashed row dividers |
+| `gray-400` | `#73665a` | — | placeholder text, spinner |
+| `gray-500` | `#66594e` | — | muted text |
+| `gray-600` | `#54473e` | — | dialog body, small labels |
+| `gray-700` | `#3d332d` | — | body text |
+| `gray-800` | `#332a25` | — | (kept for the scale) |
+| `gray-900` | `#2b2420` | ink | titles, strong text, outlines, shadows, table head |
+| `accent-50` | `#f5e1d6` | rust tint | Alert info background |
+| `accent-100` | `#e9c3b0` | — | Alert info border |
+| `accent-400` | `#c8694b` | — | (kept for the scale) |
+| `accent-500` | `#b9563a` | — | field focus border |
+| `accent-600` | `#a8462a` | **rust** | header bar, page titles, links, chips on, ticks, base segment |
+| `accent-700` | `#7f3320` | rust-deep | nav pills, ghost buttons, links on sand |
+| `success-50` / `100` / `500` / `700` | `#dcefea` / `#b9ded5` / `#2f8f89` / `#1f6b66` | teal family | success alert |
+| `warning-50` / `100` / `500` / `700` | `#f8ecc9` / `#efd89a` / `#e8a93a` / `#8a5a0c` | mustard family | warning alert, no-weight and due text |
+| `danger-50` / `100` / `500` / `700` | `#f7e1da` / `#ecc0b3` / `#b8381f` / `#9a2e1d` | cherry family | danger button and alert, errors |
+| `card` | `#fbf4e4` | card | every raised surface (cards, the table card, fields, the dialog) |
+| `cream` | `#f5ead6` | cream | text and ticks on rust and ink, table head text |
+| `mustard` | `#e8a93a` | mustard | Primary button, the active nav pill, the packed bar |
+| `mustard-dark` | `#d4952a` | — | Primary hover |
+| `teal` | `#2f8f89` | teal | (the family badge only) |
+| `teal-deep` | `#1f6b66` | teal-deep | Badge accent tone (consumable), consumables segment |
+
+The values are Campsites' `--rt-*` tokens wherever they exist and the hub's Gear colours (rust and rust-deep).
+
+**Usage**
+- **Page background:** `bg-gray-50` (paper). Raised surfaces are `bg-card`; there is no `bg-white`.
+- **Text:** primary `text-gray-900`, body `text-gray-700`, muted `text-gray-500`.
+- **Outlines:** `border-gray-900` (ink) on controls and frames. Light dividers `border-gray-200`; row dividers `divide-dashed divide-gray-300`.
+- **Links:** `text-accent-600`, hover `text-accent-700`. **On sand (`gray-100`), a link is `text-accent-700`**, because rust on sand is only 4.31:1.
+- **Contrast:** every text colour on its background is at least 4.5:1 (the spec's table, section 4). Row hover is paper, never sand, so a rust link in a hovered row keeps its contrast.
+- **Never** use a raw hex value or a Tailwind colour outside this palette (no `blue-500`, `red-400`, `bg-[#…]`).
+
+## Typography
+
+Three families, bundled with the app and imported once in `src/main.tsx` (Fontsource: `@fontsource-variable/archivo`, `@fontsource/alfa-slab-one`, `@fontsource/yellowtail`, pinned):
+
+| Token | Family | Use |
+|---|---|---|
+| `font-sans` | Archivo (variable), then `system-ui, sans-serif` | everything by default |
+| `font-display` | Alfa Slab One, then `serif` | page titles, section titles, group headers, empty-state titles, the panel's total, dialog titles |
+| `font-script` | Yellowtail, then `cursive` | the "Forge Outdoors" wordmark only |
+
+| Role | Classes |
+|---|---|
+| Page title (h1) | `font-display text-3xl sm:text-4xl leading-tight text-accent-600` |
+| Section title (h2) | `font-display text-xl text-gray-900` |
+| Group heading (h3) | `text-sm font-semibold text-gray-900` |
+| Body text | `text-sm text-gray-700` |
+| Muted or help text | `text-sm text-gray-500` |
+| Form label | `text-sm font-semibold text-gray-900` |
+| Small label (table head, badges, pills, figure labels) | `text-xs font-extrabold uppercase tracking-wider` (the only places `text-xs` is used, with the trip's ticked count) |
+| Numbers (weights, quantities, counts) | add `tabular-nums text-right` |
+
+**Text shadow:** `text-shadow-block` (`2px 2px 0` ink), on the wordmark and the panel's total only. Use Tailwind's default line height elsewhere.
+
+## Spacing
+
+Use only Tailwind's default scale: `0.5` = 2px, `1` = 4px, `1.5` = 6px, `2` = 8px, `2.5` = 10px, `3` = 12px, `4` = 16px, `5` = 20px, `6` = 24px, `8` = 32px, `11` = 44px (the phone row height). **No arbitrary values** (`p-[13px]`).
+
+| Where | Classes |
+|---|---|
+| Page container | `max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-8` |
+| Between page sections | `space-y-4` |
+| Inside a card or panel | `p-4` (the dialog `p-5`) |
+| Between form fields | `space-y-3` |
+| Label to input | `mb-1` |
+| Button | `px-4 py-2` |
+| Input | `px-3 py-2` |
+| Table cell | `px-4 py-2` (head `px-4 py-2.5`) |
+| List row | `px-4 py-1.5` |
+| Between inline items (chips, buttons) | `gap-2` |
+
+## Radius and elevation
+
+- **Radius:** `rounded-full` for pills (buttons, nav links, chips, badges, bars), `rounded-lg` for inputs and alerts, `rounded-xl` for cards, the table card and the weight panel, `rounded-2xl` for the dialog, `rounded` (4px) for the checkbox box.
+- **Borders:** `border-2` on controls (buttons, inputs, chips, checkboxes, pills, badges), `border-3` on frames (cards, the table card, the weight panel, the dialog), `border-b-4` under the header bar.
+- **Shadows** (in `@theme`): `shadow-block` (`5px 5px 0 0` ink) on frames, and `shadow-block-sm` (`3px 3px 0 0` ink) on the Primary button and Sign out, which drop it when pressed (`active:shadow-none` with a 1px nudge). **No soft shadows** (`shadow`, `shadow-sm` … `shadow-2xl`, `shadow-inner`) anywhere.
+- **Focus:** every focus ring is the **ink ring**, `focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-50` (fields use `focus:` for it, so it shows however they are reached). On rust (the header bar) it is the **cream ring**, `ring-cream` with `ring-offset-accent-600`, and on ink (a table head) `ring-cream` with `ring-offset-gray-900`.
+
+## Components
+
+All of these live in `src/components/ui/`, one component per file, and are the only way to draw these things. Pages compose them; pages never restyle them.
+
+### Button (`Button.tsx`)
+
+Four variants only. Prop `variant`: `primary` | `secondary` | `danger` | `ghost`. Prop `size` is not offered.
+
+```
+primary:   bg-mustard text-gray-900 border-gray-900 shadow-block-sm hover:bg-mustard-dark
+           active:translate-x-px active:translate-y-px active:shadow-none
+secondary: bg-card text-gray-900 border-gray-900 hover:bg-gray-100
+danger:    bg-transparent text-danger-700 border-danger-700 hover:bg-danger-50
+ghost:     text-sm font-bold text-accent-700 hover:text-gray-900 hover:underline (no padding, border or background)
+all but ghost: rounded-full border-2 px-4 py-2 text-sm font-bold
+all:       inline-flex items-center disabled:opacity-50 disabled:cursor-not-allowed, the ink ring
+```
+
+Use Primary for the one main action on a screen, Secondary for everything else, Danger for destructive actions (delete, remove), and Ghost for low-emphasis ones (cancel, "tick all"). A disabled button isn't pressed, so it never moves.
+
+### Button link (`ButtonLink.tsx`)
+
+A react-router `Link` drawn exactly like a Button, with the same four variants (the classes live in `buttonStyles.ts`, shared by both). Use it whenever the action **goes to another page** ("Add item", "New kit", "← Back to kits"), and Button when it **does something** on this page. Navigation is always a real link, so every page can be reached by `<a href>` (the loop's console check follows links, never buttons).
+
+**A link out of GearForge** (only the manual link on the gear form) is a plain `<a href target="_blank" rel="noopener noreferrer">` with the ghost Button classes (`buttonClasses('ghost')`), labelled "Open link". It is shown only for an `http:` or `https:` address; any other value (a `javascript:` link, a bare word) shows no link.
+
+### Input, Select and Textarea (`Input.tsx`, `Select.tsx`, `Textarea.tsx`)
+
+```
+label:  block text-sm font-semibold text-gray-900 mb-1
+field:  w-full rounded-lg border-2 border-gray-900 bg-card px-3 py-2 text-sm text-gray-900
+        placeholder:text-gray-400
+        focus:outline-none focus:border-accent-500, and the ink ring (focus:ring-2 focus:ring-gray-900
+        focus:ring-offset-2 focus:ring-offset-gray-50)
+error:  border-danger-500, and a text-sm text-danger-700 message below (mt-1)
+help:   text-sm text-gray-500 below (mt-1)
+```
+
+The classes live in `fieldStyles.ts`. Each takes `label`, `error` and `help` props and wires `id`/`htmlFor` itself. Any field whose purpose isn't obvious from its label gets a `help` line: a hint at the point of use, never a paragraph.
+
+### WeightInput (`WeightInput.tsx`)
+
+A number field with the user's unit shown at its right edge (`g`, or `oz`, in `text-gray-500`; the field's `pr-8` keeps its text clear of it). The user types in their unit; the component reports **grams** (an integer) to its parent. Same field classes as Input. Empty means "no weight", or, for gear from the library, its typical weight; the help line says which. In ounces, pounds work too ("3 lb 4 oz", v1.9).
+
+### MeasureInput (`MeasureInput.tsx`)
+
+A number field with its unit shown at its right edge, for every number trait except weight: `USD` (purchase price), `L` (packed volume), and `cm` or `in` for length, by the user's unit setting. Same markup and field classes as WeightInput (`pr-12` for the longer units). The parent gives the text to start with and a `parse` function from `src/lib/measure.ts`, which turns what the user typed into the stored number (a length always in **centimetres**, to one decimal) or `'invalid'`, shown as the same error line as WeightInput. Empty means "no value". Weight keeps WeightInput.
+
+### Checkbox (`Checkbox.tsx`)
+
+A real `<input type="checkbox">`, drawn as the box itself, with the same props as a plain checkbox:
+
+```
+label:  -m-1.5 inline-flex items-center gap-2 p-1.5 text-sm text-gray-700
+        (the padding, undone by the negative margin, gives a 32px hit area without moving the row)
+box:    peer h-5 w-5 appearance-none rounded border-2 border-gray-900 bg-card
+        checked:bg-accent-600 disabled:opacity-50, the ink ring
+tick:   an SVG over the box (pointer-events-none absolute inset-0, aria-hidden), text-cream,
+        hidden peer-checked:block peer-disabled:opacity-50
+```
+
+Always the shared `<Checkbox label="…" />`. A bare `<input type="checkbox">` is never written in a page. A tick with no visible label (a trip's rows) passes `label=""` and an `aria-label`.
+
+### Card (`Card.tsx`)
+
+`bg-card border-3 border-gray-900 rounded-xl shadow-block p-4`. Use cards only where something must stand apart (a form, a summary, a list panel), never one inside another.
+
+Prop **`flush`** (default false): no padding, and `overflow-hidden`, for a list panel whose group headers and rows run to the edges (the kit and trip lists).
+
+### Table (`Table.tsx`: `Table`, `Th`, `Td`)
+
+```
+card:       bg-card border-3 border-gray-900 rounded-xl shadow-block overflow-hidden,
+            around an overflow-x-auto wrapper holding the table (w-full text-sm)
+header row: bg-gray-900 text-cream text-xs font-extrabold uppercase tracking-wider; cells px-4 py-2.5
+cells:      px-4 py-2 text-left, numeric cells text-right tabular-nums
+rows:       divide-y divide-dashed divide-gray-300, hover:bg-gray-50
+```
+
+`Table.tsx` exports `Table`, `THead`, `TBody`, `Tr`, `Th`, `SortTh` and `Td`. `Th`, `SortTh` and `Td` take `numeric` to right-align. The table scrolls sideways inside its card at phone width; the page never does.
+
+**Sortable headers (`SortTh`, v1.2).** A column that sorts the table has `SortTh` in place of `Th`. Its label is a button in the header's own type (no padding, border or background), with an arrow after it:
+
+```
+button: inline-flex items-center gap-1 uppercase tracking-wider hover:text-gray-50
+        focus-visible:outline-none, the cream ring on ink (ring-cream, ring-offset-gray-900)
+arrow:  ▲ ascending, ▼ descending, text-cream, aria-hidden; invisible when the column isn't sorted (so headers don't shift)
+```
+
+The sorted header carries `aria-sort` (`ascending` or `descending`); the others carry none. Clicking a header sorts by that column, ascending; clicking the sorted header reverses it. The sort lives in the address with the page's filter (My gear), so paging follows it. A sort is a button, never a link: it changes this page, it doesn't go to another one.
+
+### List row (`ListRow.tsx`)
+
+One item on a kit or trip. A single line from `sm`:
+
+```
+row:     flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-sm hover:bg-gray-50 sm:min-h-0 sm:flex-nowrap
+         [checkbox, trip only] [name] [quantity] [weight] [badges] [row action]
+name:    min-w-0 flex-1 break-words text-gray-900 sm:truncate
+badges:  order-last flex w-full flex-wrap gap-2 empty:hidden sm:order-none sm:w-auto, plus pl-8 sm:pl-0 when the row has a checkbox
+```
+
+Below `sm` a row is at least 44px tall, for a thumb. The name wraps rather than being cut short, and the badges take their own line under it, lined up with the name. From `sm` the name truncates and the badges sit before the row action. Quantity and weight are right-aligned and `tabular-nums`, in fixed-width columns (`w-10` and `w-20`), so the columns line up down the list. A group's rows sit in one `divide-y divide-dashed divide-gray-300` container.
+
+**Gear still needed (v1.9)** can't be ticked: on a trip, its row has a ghost Button **Got it** where the checkbox would be, and the header's count leaves it out. My gear hides it until **Still need (n)** (a Checkbox beside Show archived) shows only that gear, each with **Got it** under its name, where a phone shows it without scrolling the table. On the item's own page, a warning Alert says "You still need this." with **Got it** (secondary) at its right.
+
+**The kits an item is in (v1.9)** show under its name on My gear, `text-xs text-gray-500` ("in Kayak race kit"), because a ready-made first aid kit has bandages of its own.
+
+### Location tree (on the Locations page)
+
+Locations nested as lists, one level inside another (v1.4):
+
+```
+level:     ul space-y-2; a nested level adds mt-1 border-l border-gray-200 pl-4
+location:  li aria-label="<its path>"
+  line:    flex flex-wrap items-center gap-2
+           [name: h3, Group heading] [count: text-sm text-gray-500 tabular-nums, "3 items"]
+           [Rename] [Move] [Delete]: Button ghost, each with aria-label "<action> <path>"
+  editing: an inline form (mt-1 flex max-w-md flex-wrap items-end gap-2): a name Input or an
+           "into" Select ("Top level" first), then Save (primary) and Cancel (ghost)
+  gear:    ul mt-1 space-y-0.5 pl-4; each item a link (the ghost link colours) and its type in text-gray-500
+```
+
+A path is the names from the top joined with " › " ("Garage › Shelf 2 › Blue bin"), and every picker lists locations by path. Deleting a location always asks first (Confirm dialog), saying what happens to its gear and to the locations inside it.
+
+### Event history (on a gear item's page)
+
+The item's events in a Card under its form (v1.5):
+
+```
+title:    h2, Section title: "History"
+list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<date> <title>"
+  line:   flex flex-wrap items-center gap-2
+          [date: text-sm text-gray-500 tabular-nums, "May 1, 2026"] [kind: Badge neutral, lower case]
+          [title: text-sm font-medium text-gray-900] [cost: text-sm text-gray-700 tabular-nums, "$12.50"]
+          [who: text-sm text-gray-500, "by me"]
+  notes:  text-sm text-gray-700, line breaks kept
+  actions: Edit, Delete (Button ghost, aria-label "<action> <title>")
+none:     text-sm text-gray-500 "Nothing logged yet."
+form:     a Group heading (h3, outside the form, border-t border-gray-200 pt-3): "Log an event" or "Edit the event";
+          Date, Kind, What happened, Notes (Textarea), Cost (MeasureInput, USD), Done by; "Log event" or "Save event" (primary), Cancel (ghost) when editing
+```
+
+Newest first: by date, then the newest entry. Delete asks first (Confirm dialog). Dates are shown with `formatDate` from `src/lib/dates.ts`.
+
+### Care tasks (on a gear item's page, and the Maintenance page)
+
+The Care card sits between the gear form and the History card (v1.5), laid out like Event history:
+
+```
+title:    h2, Section title: "Care"
+list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<task>"
+  line:   [task: text-sm font-medium text-gray-900] [type task: Badge neutral "all <Type>"] [interval: text-sm text-gray-500, "every 365 days" / "as needed"]
+  dates:  text-sm text-gray-700: "Last done May 1, 2026" or "Not done yet", then " · Next due …", or, overdue, " · Overdue since …" in text-warning-700 font-medium
+  how:    instructions, text-sm text-gray-500, line breaks kept
+  actions: Log it, Edit, Delete (Button ghost, aria-label "Log it: <task>", "Edit care task: <task>", "Delete care task: <task>")
+none:     text-sm text-gray-500 "No care tasks yet."
+form:     Group heading outside the form (as in Event history): "Add a care task" or "Edit the care task";
+          Task, Instructions (Textarea), Every (days) with its help line, and, when adding, the Checkbox "For every <Type> item"
+```
+
+**Log it** opens an inline form in its place (`LogCareForm`, the same on both pages): Done on (today), Note, Log (primary), Cancel (ghost). It logs a maintenance event titled with the task.
+
+**The Maintenance page** (`/maintenance`): an h2 section per group, **Overdue** then **Due in the next 30 days**, each a Table: Gear (a link), Care task, Due (overdue in text-warning-700 font-medium), Last done, and Log it. Nothing due: an Empty state.
+
+### Photos (on a gear item's page)
+
+The Photos card sits between the Care card and the History card (v1.7):
+
+```
+title:    h2, Section title: "Photos"; then Add photos (Button secondary; "Uploading…" and disabled while it works;
+          disabled once the item holds 20), with a hidden file input, aria-label "Choose photos" (JPEG, PNG or WebP, several at once)
+full:     text-sm text-gray-500 "An item holds up to 20 photos."
+list:     ul flex flex-wrap items-start gap-3, aria-label "Photos"; each li aria-label "Main photo: <caption>" or "Photo: <caption>"
+  main:   first, w-full max-w-xs; img w-full rounded border border-gray-200
+  others: newest first, w-24; img h-24 w-24 rounded border border-gray-200 object-cover
+  missing: text-sm text-gray-500 "This photo's file is missing." in place of the img
+  caption: text-sm text-gray-700; the img's alt is the caption, else "Main photo" or "Photo"
+  actions: Make main (not on the main photo), Edit caption (not on a missing file), Delete (Button ghost, aria-label "<action>: <li label>", "Delete <li label>")
+caption:  an inline form, aria-label "Edit the caption": Input "Caption" (up to 200 characters), Save caption (primary), Cancel (ghost)
+none:     text-sm text-gray-500 "No photos yet."
+```
+
+Each file is turned into a JPEG of at most 2,048 px on its longer side, upright and without its EXIF, before it is uploaded, one at a time (`src/lib/photos.ts`). A file that can't be added is named in an Alert, warning; once the item holds 20, the rest are skipped and counted there. Delete asks first (Confirm dialog); deleting the main photo makes the newest other photo the main one. Deleting the item deletes its photos' files first.
+
+### Logbook (the Logbook page)
+
+The Logbook page (`/logbook`, v1.6): every event on the household's gear, newest first, laid out like Event history:
+
+```
+header:   Page header "Logbook"; actions: the count (text-sm text-gray-500 tabular-nums, "1 entry", "1,213 entries"), then Download CSV
+          (Button secondary; "Preparing…" and disabled while it builds; disabled when nothing matches)
+filters:  Input "Search gear, titles and notes" (type search, w-full sm:w-64), then Chips: All, then the eight kinds in the event form's order
+years:    a section per year (aria-label "<year>"): a Group header with the year, then ul divide-y divide-gray-200, aria-label "Entries in <year>"
+  entry:  li px-2 py-2 space-y-0.5, aria-label "<date> <title>"
+  line:   as Event history, [date] [kind] [title], then [gear: a link, text-sm text-accent-600 hover:text-accent-700 hover:underline]
+          [archived gear: Badge neutral "archived"] [type: text-sm text-gray-500] [cost] [who]
+  notes:  as Event history
+more:     Show older entries (Button secondary) while older entries remain; "Loading…" and disabled while it loads
+none:     Empty state "Nothing logged yet." with "Log events from a piece of gear's page."; with a kind or a search, "No entries match."
+```
+
+The newest 100 first, then 100 more at a time. The kind and the search are kept in the address (`?kind=repair&q=zip`); the search applies 300 ms after typing stops. A failed load, a failed Show older entries and a failed export each show an Alert, danger. The CSV holds every entry that matches (`src/lib/logbook.ts`).
+
+### Group header (`GroupHeader.tsx`)
+
+The heading over one kit's rows on a kit or trip, or over its own entries ("Trip only"):
+
+```
+flex items-center gap-3 bg-gray-100 border-y-2 border-gray-900 px-4 py-2 first:border-t-0
+  [name: flex-1 font-display text-lg text-gray-900; a kit link in it is text-accent-700]
+  [ticked count "4/6": text-xs text-gray-600 tabular-nums] [Tick all, Remove: Button ghost]
+```
+
+The first header in a flush Card has no top border (the Card's own frame is there). `first:border-t-0` does this for the first header in any parent, so on the Logbook, where each year's header is the first child of its section, a year band has only its bottom rule, on purpose.
+
+### Weight panel (`WeightSummary.tsx`)
+
+The totals beside a kit's or trip's list. Props: `weight`, `unit`, and on a trip `packed` (`{ ticked, total }`: the rows with a tick, of the rows the person has). Every figure is over the gear they have; what they still need is only in its own note (v1.9).
+
+```
+frame:   bg-card border-3 border-gray-900 rounded-xl shadow-block overflow-hidden
+band:    bg-accent-600 border-b-3 border-gray-900 px-4 py-3
+         "Total": block text-xs font-extrabold uppercase tracking-widest text-cream
+         total:   block font-display text-2xl lg:text-3xl text-cream text-shadow-block tabular-nums
+body:    p-4 space-y-3
+  bar:   (when the total is above 0) flex h-3 rounded-full border-2 border-gray-900 overflow-hidden, aria-hidden;
+         a segment per part above 0, its width its share of the total: base bg-accent-600, worn bg-gray-900,
+         consumables bg-teal-deep
+  figures: flex flex-wrap gap-x-4 gap-y-1, from lg a column (lg:flex-col) with each value at the right
+         (lg:justify-between); each: a swatch (h-3 w-3 rounded-sm border-2 border-gray-900, the segment's colour,
+         aria-hidden), the label (text-xs font-extrabold uppercase tracking-wider text-gray-600), the value
+         (font-bold text-gray-900 tabular-nums); order Base, Worn, Consumables
+  notes:  (when there is one) space-y-1 border-t-2 border-dashed border-gray-900 pt-3 text-sm, in this order:
+         no weight:  (unweighed_count > 0) font-semibold text-warning-700 "3 items have no weight"
+         typical:    (typical_count > 0) text-gray-700 "35 weights are typical. Weigh yours to be sure."
+         still need: (needed_count > 0) font-semibold text-warning-700 "Still need 3 things (1 lb 1.3 oz)"
+packed:  (a trip with rows) px-4 pb-4, then border-t-2 border-dashed border-gray-900 pt-3 space-y-2:
+         "Packed" (the label style) and "4 of 18" (font-bold tabular-nums), and a track
+         h-2.5 rounded-full border-2 border-gray-900 bg-cream holding a bg-mustard fill
+```
+
+**Inline styles:** the bar's segments and the packed fill are sized with `style={{ width: '<n>%' }}`. These are the **only** inline styles in the app (the style self-check enforces it).
+
+Weights are formatted by one shared helper (`src/lib/weight.ts`):
+- **metric:** grams below 1,000 g ("850 g"), kilograms with one decimal from there ("11.4 kg");
+- **imperial:** ounces below 16 oz, with one decimal ("12.3 oz"), then pounds and ounces ("3 lb 4.1 oz").
+
+**Typical weights (v1.9).** A weight that is the library's, not the person's own, has `~` before it ("~3.4 oz") wherever one item's weight shows, and so has a total in a list of kits or trips when any weight in it is typical (`formatMaybeTypical`). The weight panel's own figures have no `~`: its note says how many weights are typical. Never write "estimated" or "default".
+
+### Badge (`Badge.tsx`)
+
+`inline-flex items-center rounded-full border-2 bg-card px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide`. Tones:
+- `neutral` (`border-gray-900 text-gray-900`) for **worn** and **archived**;
+- `accent` (`border-teal-deep text-teal-deep`) for **consumable**: drawn in teal, so it reads apart from rust links;
+- `warning` (`border-warning-700 text-warning-700`) for **no weight**, **due** (v1.5: gear with an overdue care task) and **need it** (v1.9: gear on a kit or trip the person doesn't have yet, which never also says no weight).
+
+On the admin pages (v1.1): `accent` for **admin** and a **pending** invite, `warning` for **suspended** and a **revoked** invite, `neutral` for a **used** invite.
+
+### Figures (`Figures.tsx`)
+
+A strip of labelled counts, with the weight panel's label and value styles: the admin report's totals (v1.1). It is not a panel.
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-xs font-extrabold uppercase tracking-wider text-gray-600,
+               value font-bold text-gray-900 tabular-nums
+```
+
+Prop `figures`: a list of `{ label, value }`. Weights never go in it (they are the weight panel's).
+
+### Chip (`Chip.tsx`)
+
+A filter that is switched on or off, such as a type on My gear. A row of chips sits in `flex flex-wrap gap-2`, and one of them ("All") clears the filter.
+
+```
+base:     inline-flex items-center rounded-full border-2 border-gray-900 px-3 py-1 text-sm font-semibold, the ink ring
+on:       bg-accent-600 text-cream
+off:      bg-card text-gray-900 hover:bg-gray-100
+```
+
+It is a button with `aria-pressed`. Never use a chip for navigation (that is a ButtonLink) or for an action.
+
+**On a phone (v1.9),** a row of chips that can grow with the data (My gear's types) would fill the first screen, so below `sm` one Select takes its place, with the same choices and "All types" first: the Select sits in `sm:hidden`, the chips in `hidden flex-wrap gap-2 sm:flex`. The Logbook's fixed, short set of kinds stays chips.
+
+### Alert (`Alert.tsx`)
+
+```
+base:    rounded-lg border-2 p-3 text-sm
+info:    bg-accent-50 border-accent-100 text-accent-700
+success: bg-success-50 border-success-100 text-success-700
+warning: bg-warning-50 border-warning-100 text-warning-700
+danger:  bg-danger-50 border-danger-100 text-danger-700
+```
+
+### Empty state (`EmptyState.tsx`)
+
+`py-6 text-center`, with the title in `font-display text-lg text-gray-900` and the description in `text-sm text-gray-500 mt-1`. The action, if any, is a Button at `mt-3`. It always says what to do next ("No gear yet. Add your first item.").
+
+### Spinner (`Spinner.tsx`)
+
+One inline spinner, `h-4 w-4` in `text-gray-400`, with "Loading…" beside it in `text-sm text-gray-500`. There is no other loading pattern.
+
+### Confirm dialog (`ConfirmDialog.tsx`)
+
+```
+overlay: fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4
+panel:   w-full max-w-md bg-card border-3 border-gray-900 rounded-2xl shadow-block p-5
+title:   font-display text-xl text-gray-900
+body:    mt-2 text-sm text-gray-600
+actions: mt-4 flex justify-end gap-2: [Cancel: secondary] [Confirm]
+```
+
+Every delete confirms first and says what else is affected ("Delete Cook kit? It is used by 2 trips."). Confirm is Danger for destructive actions and Primary otherwise. Escape cancels. Never `window.confirm`.
+
+### Pager (`Pager.tsx`)
+
+Previous and next through a list, above an item's form (v1.1): "← Previous · 3 of 27 · Next →".
+
+```
+flex flex-wrap items-center gap-2 text-sm
+  [← Previous: ButtonLink ghost] [· text-gray-500] [3 of 27: text-gray-500 tabular-nums] [·] [Next →: ButtonLink ghost]
+```
+
+Previous and Next are links (so the console check can follow them). At either end that one is a disabled ghost Button instead: no wrap-around. The links keep the list's filter in the address, so paging follows the list the person came from.
+
+### Page header (`PageHeader.tsx`)
+
+The top of every signed-in page:
+
+```
+[back: optional "← Back to …" ButtonLink ghost, mb-1]
+flex flex-wrap items-center gap-2
+  [h1: flex-1 font-display text-3xl sm:text-4xl leading-tight text-accent-600] [actions: flex flex-wrap items-center gap-2]
+```
+
+Props: `title`, `back` and `actions`. The page's one Primary action goes in `actions`.
+
+### Nav (`Nav.tsx`): the Forge Outdoors header bar
+
+```
+bar:     nav bg-accent-600 border-b-4 border-gray-900; inside, flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3
+brand:   a link to /, aria-label "Forge Outdoors · Gear home", the cream ring:
+         [badge: img /forge-outdoors-badge.svg, alt "", h-12 w-12 sm:h-14 sm:w-14]
+         [wordmark "Forge Outdoors": font-script text-3xl sm:text-4xl text-cream text-shadow-block]
+         [app label "Gear": text-xs font-extrabold uppercase tracking-widest text-cream, hidden sm:inline xl:hidden 2xl:inline]
+pills:   a row: order-last w-full -m-1 p-1 flex flex-nowrap gap-2 overflow-x-auto, from xl xl:order-none xl:w-auto xl:flex-1
+         each: inline-flex items-center h-10 px-3 rounded-full border-2 border-gray-900 text-xs font-extrabold
+         uppercase tracking-wider shrink-0, the cream ring; off: bg-accent-700 text-cream hover:bg-gray-900;
+         active: bg-mustard text-gray-900
+sign out: a button at the right end (ml-auto), the Primary button's classes with the cream ring
+```
+
+Links: Gear, Kits, Trips, Locations (v1.4), Maintenance (v1.5), Logbook (v1.6), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The signed-in layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own); the person's name isn't in the bar (it is on Profile). From `xl` the brand, the pills and Sign out share one row; below `xl` the pills take a row of their own that scrolls sideways, and the page never does. That row scrolls to the current page's pill by itself (v1.9), so a phone never shows a bar with no pill lit. The public layout renders `<Nav brandOnly />`: the brand alone, with no pills and no Sign out. A detail page also has a "← Back to …" ghost link above its title.
+
+The badge (`public/forge-outdoors-badge.svg`, the family's, from Campsites) is also the favicon, and the tab title is "Gear · Forge Outdoors".
+
+### Ready-made kits (the `/kits/start` page, v1.9)
+
+Three steps and a last page on one route, each step's heading from `StartHeading.tsx`:
+
+```
+"Step 2 of 3": text-xs font-extrabold uppercase tracking-wider text-gray-600
+title:         h2 font-display text-2xl text-gray-900
+one line:      mt-1 text-sm text-gray-500
+```
+
+- **Pick your kits:** a Card per use, two columns from `lg`, its title a section h3 in `font-display text-lg`; each kit a Checkbox with its rough weight at the right (`~27 lb`: `formatRoughWeight`, because nobody weighed it) and one line under it.
+- **What do you have?:** a Card per picked kit, its small kits inside the same Card, each after a `border-t-2 border-dashed border-gray-900`. A line (`StartLine.tsx`) is a Checkbox, the weight and a ghost **Leave out**; under the name, in `text-gray-500`, what it is shared with and the ghost Buttons that change that.
+- **Make it yours:** one line per new thing they have, with a ghost **Add details** that opens its Name, Brand and Weight in three columns from `sm`. Never all the fields at once: that is the long form this page exists to avoid.
+- **The buttons (`StartActions.tsx`)** stay at the bottom of the window, because a step can be many screens long: `sticky bottom-0 -mx-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t-2 border-gray-900 bg-gray-50 px-4 py-3`. This is the app's only sticky bar.
+- Ghost Buttons that repeat down a list ("Leave out", "Got it") carry an `aria-label` that names the thing ("Leave out: Headlamp").
+
+### Library search (`LibrarySearch.tsx`, v1.9)
+
+At the top of Add item: an Input of type search, and up to eight matches as a `divide-y divide-dashed divide-gray-300` list of ghost Buttons, each with its typical weight at the right. Choosing one replaces the search with "From the library: **Headlamp**" and a ghost **Clear**.
+
+## Layout
+
+- **Every page:** the header bar, then the page container with the h1 at the top, and the page's main action (a Primary button) on the same line as the h1, at the right.
+- **Forms and settings:** single column, `max-w-md`.
+- **Field groups on a form:** fields that belong together (on the gear form: Purchase and condition, Expiry, Size and material) sit after the main fields in a `<section aria-labelledby>` with a Group heading (h3, Typography) and `space-y-3 pt-1`. A group with no fields shows no heading.
+- **Lists (gear, kits, trips):** full container width, a Table, or List rows in a flush Card.
+- **A kit or trip:** from `lg`, two columns (`lg:flex lg:items-start lg:gap-6`): the add panels, the empty state and the list on the left (`min-w-0 flex-1 space-y-4`), the weight panel on the right (`lg:order-last lg:w-80 lg:shrink-0`). Below `lg` the panel comes first and the list follows. The trip's date form sits above the columns, and the archive card below them.
+- **Phone width:** everything stacks to one column. A table scrolls inside its card, the nav pills scroll in their row, and the page body never scrolls sideways.
+
+## What not to do
+
+- No arbitrary Tailwind values (`p-[17px]`, `text-[15px]`, `bg-[#…]`). A value the scale lacks becomes a token in `@theme` and a line here.
+- No colours outside the palette, including Tailwind's defaults (`blue-500`, `red-400`), and no `bg-white`.
+- No soft shadows; only `shadow-block` and `shadow-block-sm`.
+- No Google Fonts or any other font URL: the fonts are bundled.
+- No inline style (`style={{ … }}`), except the weight panel's bar and packed widths.
+- No `text-xs` for anything a person reads as body text.
+- No rust text on sand (`gray-100`): use `accent-700` there.
+- No second component that does an existing component's job.
+~~~
+
+- [ ] **Step 4: Verify Task 26**
+
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The start check makes two people with fresh invites, takes them through setup and the three steps at 1440 and 390, drops an answer once, changes gear behind a kept draft's back, and deletes both accounts and their households. The earlier browser checks are taken again from the plan where this task branched, with only the swaps D140 lists, and their counts are `main`'s. The setup check now expects `/kits/start` after Continue. Task 23's and 25's checks run with them.
+
+```bash
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/lib/library.ts src/lib/kitStart.ts src/lib/kitDraft.ts src/lib/startKits.ts src/lib/weight.ts src/lib/lists.ts src/lib/items.ts src/lib/errors.ts src/components/ui/WeightInput.tsx src/components/start/StartActions.tsx src/components/start/StartHeading.tsx src/components/start/StartLine.tsx src/components/start/StartPickStep.tsx src/components/start/StartCheckStep.tsx src/components/start/StartDetailStep.tsx src/components/start/StartDone.tsx src/pages/kits/StartKitsPage.tsx src/App.tsx src/components/auth/RequireAuth.tsx src/pages/SetupPage.tsx src/components/gear/LibrarySearch.tsx src/components/lists/RenameKitForm.tsx src/pages/gear/ItemFormPage.tsx src/pages/gear/GearListPage.tsx src/pages/kits/KitDetailPage.tsx src/pages/kits/KitListPage.tsx src/pages/kits/NewKitPage.tsx docs/superpowers/Design.md; do plan_match 26 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "28 MATCH"
+timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
+# expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+|^Result: [A-Z]+'
+# expect: two lines: "Files=35, Tests=920", then "Result: PASS"   (the same suite as on main: this task changes no database file)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/ forge/ src/auth/ package.json package-lock.json CONTEXT.md README.md && echo DATABASE AND PACKAGES UNCHANGED
+# expect: DATABASE AND PACKAGES UNCHANGED   (no migration, test, seed or package changes)
+C=/tmp/gf-proof.css && cat dist/assets/*.css > "$C" && n=0 && m=0 && for t in -mx-4 bg-gray-50 bottom-0 gap-4 gap-y-2 lg:grid-cols-2 max-w-sm pb-2 pl-6 pl-7 pt-4 sm:grid-cols-3 sm:w-72 space-y-6 sticky; do n=$((n+1)); e=$(printf '%s' "$t" | sed -E 's/([:./%])/\\\1/g'); case "$e" in [0-9]*) e="\\3${e:0:1} ${e:1}";; esac; grep -qP "\Q.$e\E(?![\w\\\\-])" "$C" || { echo "MISSING $t"; m=$((m+1)); }; done; echo "utility proof: $n checked, $m missing"
+# expect: only the line "utility proof: 15 checked, 0 missing"   (every Tailwind class this task adds is in the CSS the build wrote)
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/start-check.mjs <<'EOF'
+// Task 26 check: the first run, in the production build: from a fresh invite to a person's own kits, at 1440x900, then a second person at 390x844
+// who has gear already. It deletes its two accounts, their households and their invites before it ends.
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
+const sql = (q) => execFileSync('psql', [process.env.DATABASE_URL, '-X', '-q', '-t', '-A', '-v', 'ON_ERROR_STOP=1', '-c', q], { encoding: 'utf8' }).trim();
+const { inputToGrams } = await import(`${process.cwd()}/src/lib/weight.ts`);
+const { errorMessage } = await import(`${process.cwd()}/src/lib/errors.ts`);
+const results = [];
+const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+const WIDE = 'check-start-1@gearforge.test';
+const PHONE = 'check-start-2@gearforge.test';
+const OURS = "select id from auth.users where email like 'check-start-%@gearforge.test'";
+function clean() {
+  sql(`delete from forge.household h using forge.profile_setting s where s.default_household_id = h.id and s.profile_id in (${OURS})`);
+  sql("delete from auth.users where email like 'check-start-%@gearforge.test'");
+  sql("delete from gear.invite where code like 'checkStartInvite%'");
+}
+const everything = () => sql("select concat_ws(',', (select count(*) from auth.users), (select count(*) from gear.invite), (select count(*) from forge.household), (select count(*) from forge.item), (select count(*) from forge.collection), (select count(*) from gear.item_source), (select count(*) from gear.item_need), (select count(*) from gear.kit_request))");
+clean();
+const before = everything();
+sql("insert into gear.invite (code, note) values ('checkStartInvite000001', 'CHECK start one'), ('checkStartInvite000002', 'CHECK start two')");
+const home = (email) => `(select s.default_household_id from forge.profile_setting s join auth.users u on u.id = s.profile_id where u.email = '${email}')`;
+// A household's kits, by name: what is in each, with its quantity, worn (w) and needed (?) marks, in a fixed order.
+const kitNames = (email) => sql(`select string_agg(c.name, '|' order by c.name collate "C") from forge.collection c join forge.collection_type t on t.id = c.collection_type_id where t.key = 'kit' and c.household_id = ${home(email)}`);
+const inKit = (email, kit) => sql(`select string_agg(li.key || 'x' || ic.quantity || case when exists (select 1 from forge.item_collection_trait w where w.item_id = ic.item_id and w.collection_id = ic.collection_id) then 'w' else '' end || case when n.item_id is null then '' else '?' end, ' ' order by li.key collate "C") from forge.collection c join forge.item_collection ic on ic.collection_id = c.id join gear.item_source s on s.item_id = ic.item_id join gear.library_item li on li.id = s.library_item_id left join gear.item_need n on n.item_id = ic.item_id where c.name = '${kit}' and c.household_id = ${home(email)}`);
+const items = (email) => Number(sql(`select count(*) from forge.item where household_id = ${home(email)}`));
+const needed = (email) => Number(sql(`select count(*) from gear.item_need n join forge.item i on i.id = n.item_id where i.household_id = ${home(email)}`));
+const ofItem = (email, key, what) => sql(`select string_agg(${what}, '|' order by i.id) from forge.item i join gear.item_source s on s.item_id = i.id join gear.library_item li on li.id = s.library_item_id where li.key = '${key}' and i.household_id = ${home(email)}`);
+
+const typed = ['12 oz', '12.5', '3 lb 4 oz', '3lb 4', '2 lb', 'oz', '-1', 'heavy', ''].map((t) => String(inputToGrams(t, 'imperial'))).join(',');
+ok('ounces and pounds are understood, and nonsense is not', typed === '340,354,1474,1474,907,invalid,invalid,invalid,null' && inputToGrams('12 oz', 'metric') === 'invalid', typed);
+const said = ['TypeError: Failed to fetch', 'TypeError: Failed to fetch (127.0.0.1:1)', 'Load failed', 'NetworkError when attempting to fetch resource.', 'It wasn\'t deleted: Failed to fetch', 'another reason'].map((m) => errorMessage(new Error(m))).join('|');
+ok('a lost connection is said in words, and the sentence around it stays', said === 'the connection was lost|the connection was lost|the connection was lost|the connection was lost|It wasn\'t deleted: the connection was lost|another reason', said);
+// Two things of one type in a kit: one is left out, its gear is used for the other, and then it is put back.
+const { buildKits, changeLine, changePiece, kitRequest, newDraft } = await import(`${process.cwd()}/src/lib/kitStart.ts`);
+const [one, two] = ['one', 'two'].map((key, i) => ({ id: i + 1, key, name: key, typeId: 1, weightG: 1, isConsumable: false }));
+const tiny = {
+  library: { items: [one, two], byKey: new Map([['one', one], ['two', two]]), templates: [{ key: 'k', name: 'K', description: '', groupName: '', isAlwaysSeparate: false, entries: [one, two].map((item) => ({ item, quantity: 1, isWorn: false })), small: [] }] },
+  items: [{ id: 9, name: 'X', isActive: true, typeId: 1, values: {}, source: { key: 'one', name: 'one', weightG: 1, isSeparate: false }, isNeeded: false }],
+  kitNames: [],
+};
+let pair = changeLine(buildKits({ ...newDraft(), picks: ['k'] }, tiny), tiny.items, 'k', 'one', { isOut: true });
+pair = changePiece(pair, tiny.items, 'two', { itemId: 9, chosen: 'picked', isHad: true });
+pair = kitRequest(changeLine(pair, tiny.items, 'k', 'one', { isOut: false }));
+const uses = pair.items.map((i) => `${i.library_item}:${i.item_id ?? 'new'}`).sort().join(',');
+ok('a thing put back leaves gear where it is used by now', uses === 'one:new,two:9' && pair.kits[0].entries.length === 2, uses);
+const { server, url } = await serveSpa('dist');
+const browser = await chromium.launch();
+const path = (page) => { const u = new URL(page.url()); return u.pathname + u.search; };
+const text = async (locator) => ((await locator.textContent()) ?? '').replace(/\s+/g, ' ').trim();
+const region = (page, name) => page.getByRole('region', { name, exact: true });
+const heading = (page, name) => page.getByRole('heading', { level: 2, name, exact: true }).waitFor({ timeout: 10000 });
+const drafts = (page) => page.evaluate(() => Object.keys(window.sessionStorage).filter((k) => k.startsWith('gearforge.kit-start.')).length);
+const sideways = (page) => page.evaluate(() => document.scrollingElement.scrollWidth - window.innerWidth);
+const inView = async (page, name) => {
+  const box = await page.getByRole('button', { name, exact: true }).boundingBox();
+  return box !== null && box.y >= 0 && box.y + box.height <= page.viewportSize().height;
+};
+async function join(viewport, email, code) {
+  const page = await (await browser.newContext({ viewport })).newPage();
+  await page.goto(`${url}/sign-up?invite=${code}`);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill('check-start-only');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByLabel('Weight unit').selectOption('imperial');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.waitForURL('**/kits/start', { timeout: 10000 }).catch(() => {});
+  return page;
+}
+try {
+  // One: a first run on a laptop.
+  const page = await join({ width: 1440, height: 900 }, WIDE, 'checkStartInvite000001');
+  ok('setup ends on the ready-made kits', path(page) === '/kits/start', path(page));
+  await heading(page, 'Pick your kits');
+  ok('nothing picked, there is no way on but Skip for now', await page.getByRole('button', { name: 'Next: check off your gear' }).isDisabled());
+  ok('every kit says what it is, its size and a rough weight', (await text(region(page, 'Paddling'))).includes('Kayak race kit~53 lbA long-distance river race, day and night. 42 things, 2 small kits inside.'), await text(region(page, 'Paddling')));
+  await page.getByLabel('Day hike kit', { exact: true }).check();
+  await page.getByLabel('Kayak race kit', { exact: true }).check();
+  await page.getByRole('button', { name: 'Next: check off your gear' }).click();
+  await heading(page, 'What do you have?');
+  const hike = region(page, 'Day hike kit');
+  const race = region(page, 'Kayak race kit');
+  const sections = (await page.getByRole('region').evaluateAll((all) => all.map((s) => s.getAttribute('aria-label')))).join('|');
+  ok('each kit comes with its small kits under it', sections === 'Day hike kit|Day hike first aid kit|Kayak race kit|Kayak race first aid kit|Kayak race repair kit', sections);
+
+  // Shared, separate, left out.
+  await hike.getByLabel('Headlamp', { exact: true }).check();
+  ok('a headlamp ticked in one kit is the same one in the other', (await race.getByLabel('Headlamp', { exact: true }).isChecked()) && (await race.getByLabel('Headlamp', { exact: true }).isDisabled()) && (await text(race)).includes('Same one as in Day hike kit.'));
+  await race.getByRole('button', { name: 'This kit has its own: Whistle' }).click();
+  await race.getByLabel('Whistle', { exact: true }).check();
+  ok('a kit can have its own', !(await hike.getByLabel('Whistle', { exact: true }).isChecked()) && (await race.getByRole('button', { name: 'Share it with other kits: Whistle' }).count()) === 1);
+  ok('a first aid kit\'s things are its own: nothing to share', !(await text(region(page, 'Kayak race first aid kit'))).includes('Same one as in') && (await region(page, 'Kayak race first aid kit').getByRole('button', { name: /^This kit has its own/ }).count()) === 0);
+  await hike.getByRole('button', { name: 'Leave out: Insect repellent' }).click();
+  await page.getByRole('button', { name: 'Leave out: Kayak race repair kit' }).click();
+  await race.getByRole('button', { name: 'I have all of these' }).click();
+  await race.getByLabel('GPS unit', { exact: true }).uncheck();
+  await hike.getByLabel('Kit name').fill('');
+  ok('a kit needs a name', await page.getByRole('button', { name: 'Next: make it yours' }).isDisabled());
+  await page.getByLabel('Kit name').first().fill('CHECK Ridge hike');
+
+  // A reload keeps all of it.
+  await page.reload();
+  await heading(page, 'What do you have?');
+  const ridge = region(page, 'CHECK Ridge hike');
+  ok('a reload keeps every choice', (await ridge.getByLabel('Headlamp', { exact: true }).isChecked()) && !(await race.getByLabel('GPS unit', { exact: true }).isChecked()) && (await text(ridge)).includes('Insect repellent: left out') && (await page.getByText('Kayak race repair kit: left out').count()) === 1 && (await race.getByRole('button', { name: 'Share it with other kits: Whistle' }).count()) === 1);
+  const promised = Number(/(\d+) things go on your Still need list\./.exec(await text(page.getByRole('main')))?.[1]);
+  await page.getByRole('button', { name: 'Next: make it yours' }).click();
+  await heading(page, 'Make it yours');
+
+  // Details, all optional.
+  ok('step 3 lists only gear they have', (await page.getByRole('group', { name: 'GPS unit', exact: true }).count()) === 0 && (await page.getByRole('group', { name: 'Race kayak', exact: true }).count()) === 1 && (await page.getByRole('group', { name: 'Whistle, Kayak race kit', exact: true }).count()) === 1);
+  ok('its fields are closed until asked for, with the button in view', (await page.getByLabel('Brand').count()) === 0 && (await inView(page, 'Create my kits')));
+  const boat = page.getByRole('group', { name: 'Race kayak', exact: true });
+  await page.getByRole('button', { name: 'Add details: Race kayak', exact: true }).click();
+  ok('a phone gets letters for pounds and ounces', (await boat.getByLabel('Weight').getAttribute('inputmode')) === 'text');
+  await boat.getByLabel('Name').fill('CHECK Blue boat');
+  await boat.getByLabel('Brand').fill('Epic');
+  await boat.getByLabel('Weight').fill('heavy');
+  ok('a weight that makes no sense stops it', await page.getByRole('button', { name: 'Create my kits' }).isDisabled());
+  await boat.getByLabel('Weight').fill('28 lb 8 oz');
+
+  // The answer is lost on the way back: trying again makes nothing twice.
+  let calls = 0;
+  await page.route('**/rpc/create_kits_from_templates', async (route) => {
+    calls += 1;
+    if (calls === 2) return route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ code: '42501', message: 'CHECK paused', details: null, hint: null }) });
+    if (calls > 2) return route.continue();
+    await route.fetch();
+    return route.abort();
+  });
+  await page.getByRole('button', { name: 'Create my kits' }).click();
+  await page.getByRole('button', { name: 'Try again' }).waitFor({ timeout: 15000 });
+  const warning = page.getByRole('status').filter({ hasText: 'We can\'t tell whether your kits were saved' });
+  const locked = async () => (await warning.count()) === 1 && (await boat.getByLabel('Name').isDisabled()) && (await page.getByRole('button', { name: 'Back', exact: true }).isDisabled()) && (await boat.getByLabel('Name').inputValue()) === 'CHECK Blue boat';
+  ok('an answer that never came keeps the choices as sent, and offers Try again', (await text(warning)).includes('saved: the connection was lost. Try again to find out') && (await locked()) && (await drafts(page)) === 1, await text(warning));
+  await page.reload();
+  await heading(page, 'Make it yours');
+  ok('also after a reload', await locked());
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.getByText('CHECK paused').waitFor({ timeout: 10000 });
+  ok('and after an answer that can\'t say whether they are there', await locked());
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await heading(page, 'Your kits are ready');
+  ok('Try again finds them made', (await text(page.getByRole('main'))).includes('Your kits had already been saved.') && calls === 3, String(calls));
+  ok('one set of kits, the left-out one not among them', kitNames(WIDE) === 'CHECK Ridge hike|Day hike first aid kit|Kayak race first aid kit|Kayak race kit', kitNames(WIDE));
+  ok('with quantities, worn, needed and left-out gear as chosen', inKit(WIDE, 'CHECK Ridge hike') === 'day_packx1? emergency_blanketx1 fire_starterx1? fleecex1? headlampx1 map_compassx1? pocket_knifex1? rain_jacketx1? sun_hatx1w sunscreenx1 trail_shoesx1w? trail_snacksx1? water_bottlex2? whistlex1?', inKit(WIDE, 'CHECK Ridge hike'));
+  const nested = sql(`select string_agg(p.name || '>' || c.name, '|' order by c.name collate "C") from forge.collection_member m join forge.collection p on p.id = m.parent_collection_id join forge.collection c on c.id = m.child_collection_id where p.household_id = ${home(WIDE)}`);
+  ok('each small kit is inside its kit', nested === 'CHECK Ridge hike>Day hike first aid kit|Kayak race kit>Kayak race first aid kit', nested);
+  ok('one headlamp in both kits, and two whistles, one of them the race kit\'s own', ofItem(WIDE, 'headlamp', 's.is_separate::text') === 'false' && ofItem(WIDE, 'whistle', 's.is_separate::text') === 'false|true', `${ofItem(WIDE, 'headlamp', 's.is_separate::text')} ${ofItem(WIDE, 'whistle', 's.is_separate::text')}`);
+  const saved = ofItem(WIDE, 'race_kayak', "i.name || ',' || (select string_agg(coalesce(v.value_text, round(v.value_num)::text), ',' order by t.key) from forge.item_trait v join forge.trait t on t.id = v.trait_id where v.item_id = i.id)");
+  ok('the boat has its own name, brand and weight (28 lb 8 oz)', saved === 'CHECK Blue boat,Epic,12927', saved);
+  ok('the number still needed is the one step 2 promised', needed(WIDE) === promised && (await text(page.getByRole('main'))).includes(`You still need ${promised} things.`), `${needed(WIDE)} ${promised}`);
+  ok('finishing forgets the choices', (await drafts(page)) === 0);
+  const kitIds = sql(`select string_agg('kit=' || id, '&' order by array_position(array['CHECK Ridge hike', 'Kayak race kit'], name)) from forge.collection where name in ('CHECK Ridge hike', 'Kayak race kit') and household_id = ${home(WIDE)}`);
+  ok('Plan a trip with these names the two kits, not the small ones', (await page.getByRole('link', { name: 'Plan a trip with these' }).getAttribute('href')) === `/trips/new?${kitIds}`, (await page.getByRole('link', { name: 'Plan a trip with these' }).getAttribute('href')) ?? '');
+  await page.getByRole('link', { name: `${promised} things` }).click();
+  await page.getByRole('table').waitFor({ timeout: 10000 });
+  ok('and the number links to the list of them', path(page) === '/gear?need=1' && (await page.getByRole('row').count()) === promised + 1, `${path(page)} ${await page.getByRole('row').count()}`);
+
+  // A kit's name can change later.
+  await page.goto(`${url}/kits`);
+  await page.getByRole('link', { name: 'Kayak race kit', exact: true }).click();
+  await page.getByRole('button', { name: 'Rename', exact: true }).click();
+  await page.getByLabel('Name', { exact: true }).fill('CHECK River race');
+  await page.getByRole('button', { name: 'Save name' }).click();
+  await page.getByRole('heading', { level: 1, name: 'CHECK River race' }).waitFor({ timeout: 10000 }).catch(() => {});
+  ok('a kit can be renamed on its page', kitNames(WIDE).includes('CHECK River race') && (await page.getByRole('heading', { level: 1, name: 'CHECK River race' }).count()) === 1, kitNames(WIDE));
+
+  // Two: a phone, skipped at first, with gear added by hand and from the library.
+  const phone = await join({ width: 390, height: 844 }, PHONE, 'checkStartInvite000002');
+  await heading(phone, 'Pick your kits');
+  await phone.getByLabel('Day hike kit', { exact: true }).check();
+  ok('step 1 fits a phone, with its button in view', (await sideways(phone)) <= 0 && (await inView(phone, 'Next: check off your gear')), String(await sideways(phone)));
+  await phone.getByRole('link', { name: 'Skip for now' }).click();
+  await phone.getByText('No gear yet.').waitFor({ timeout: 10000 });
+  ok('Skip for now goes to My gear and forgets the picks', path(phone) === '/gear' && (await drafts(phone)) === 0 && items(PHONE) === 0);
+  await phone.getByRole('link', { name: 'Add item' }).click();
+  await phone.getByLabel('Find it in the library').fill('headlamp');
+  await phone.getByRole('button', { name: 'Headlamp', exact: true }).click();
+  await phone.getByRole('button', { name: 'Clear', exact: true }).click();
+  await phone.getByLabel('Find it in the library').fill('2-person');
+  await phone.getByRole('button', { name: '2-person tent', exact: true }).click();
+  ok('choosing a library item fills in the type and the name, also after another was cleared', (await phone.getByLabel('Name', { exact: true }).inputValue()) === '2-person tent' && (await phone.getByLabel('Type', { exact: true }).locator('option:checked').textContent()) === 'Tent' && (await phone.getByText(/^Typical: 3 lb 15\.5 oz\./).count()) === 1);
+  await phone.getByRole('button', { name: 'Add item', exact: true }).click();
+  await phone.getByRole('table').waitFor({ timeout: 10000 });
+  ok('and the item is saved with it', ofItem(PHONE, 'tent_2p', 'i.name') === '2-person tent' && (await text(phone.getByRole('table'))).includes('~3 lb 15.5 oz'), await text(phone.getByRole('table')));
+  await phone.getByRole('link', { name: 'Add item' }).click();
+  await phone.getByLabel('Type', { exact: true }).selectOption({ label: 'Headlamp' });
+  await phone.getByLabel('Name', { exact: true }).fill('CHECK Old lamp');
+  await phone.getByLabel('Weight', { exact: true }).fill('3');
+  await phone.getByRole('button', { name: 'Add item', exact: true }).click();
+  await phone.getByRole('table').waitFor({ timeout: 10000 });
+  ok('leaving the search empty works as before', items(PHONE) === 2 && sql(`select count(*) from gear.item_source s join forge.item i on i.id = s.item_id where i.name = 'CHECK Old lamp'`) === '0');
+
+  await phone.goto(`${url}/kits`);
+  await phone.getByText('No kits yet.').waitFor({ timeout: 10000 });
+  await phone.getByRole('main').getByRole('link', { name: 'Ready-made kits' }).last().click();
+  await heading(phone, 'Pick your kits');
+  await phone.getByLabel('Day hike kit', { exact: true }).check();
+  await phone.getByRole('button', { name: 'Next: check off your gear' }).click();
+  await heading(phone, 'What do you have?');
+  ok('step 2 fits a phone, with its button in view', (await sideways(phone)) <= 0 && (await inView(phone, 'Next: make it yours')), String(await sideways(phone)));
+  await phone.getByRole('button', { name: 'Use something I have: Headlamp' }).click();
+  await phone.getByLabel('Use for Headlamp').selectOption({ label: 'CHECK Old lamp' });
+  const standIn = phone.getByLabel('Headlamp: using your CHECK Old lamp');
+  ok('gear typed in by hand can stand in', (await standIn.isChecked()) && (await standIn.isDisabled()));
+  const old = sql("select id from forge.item where name = 'CHECK Old lamp'");
+  sql(`insert into gear.item_need (item_id) values (${old})`);
+  await phone.reload();
+  await heading(phone, 'What do you have?');
+  ok('marked as needed meanwhile, it can be ticked again, and the page says why', !(await standIn.isChecked()) && (await standIn.isEnabled()) && (await phone.getByText('It’s on your Still need list.').count()) === 1);
+  sql(`delete from gear.item_need where item_id = ${old}`);
+  await phone.reload();
+  await heading(phone, 'What do you have?');
+  await phone.getByRole('button', { name: 'Next: make it yours' }).click();
+  await heading(phone, 'Make it yours');
+  ok('with nothing new to describe, step 3 says so', (await phone.getByText('Nothing new to describe.').count()) === 1 && (await sideways(phone)) <= 0);
+  await phone.getByRole('button', { name: 'Create my kits' }).click();
+  await heading(phone, 'Your kits are ready');
+  const lamp = ofItem(PHONE, 'headlamp', "i.name || ',' || (select round(v.value_num) from forge.item_trait v join forge.trait t on t.id = v.trait_id where v.item_id = i.id and t.key = 'weight')");
+  ok('the old lamp is in the kit, with its own name and weight, and no second one was made', lamp === 'CHECK Old lamp,85' && inKit(PHONE, 'Day hike kit').includes('headlampx1 '), `${lamp} ${inKit(PHONE, 'Day hike kit')}`);
+
+  // Again, with the same kit: what they have is found, and the name is free.
+  const count = items(PHONE);
+  await phone.goto(`${url}/kits/start`);
+  await heading(phone, 'Pick your kits');
+  await phone.getByLabel('Day hike kit', { exact: true }).check();
+  await phone.getByRole('button', { name: 'Next: check off your gear' }).click();
+  await heading(phone, 'What do you have?');
+  const second = region(phone, 'Day hike kit 2');
+  ok('a second copy gets a name of its own, and finds the gear there is', (await second.count()) === 1 && (await text(second)).includes('You have this already.') && (await text(second)).includes('It’s on your Still need list.'));
+  ok('gear they have can\'t be unticked into a need', await second.getByLabel('Headlamp: using your CHECK Old lamp').isDisabled());
+
+  // Gear that changes while the choices are kept: one thing got, one marked as needed, one archived.
+  const idOf = (key) => ofItem(PHONE, key, 'i.id::text');
+  const nameOf = (key) => sql(`select name from gear.library_item where key = '${key}'`);
+  const box = (key) => second.getByRole('checkbox', { name: nameOf(key), exact: true });
+  ok('before that, they are as they were', !(await box('fleece').isChecked()) && (await box('map_compass').isEnabled()));
+  sql(`delete from gear.item_need where item_id = ${idOf('fleece')}`);
+  sql(`insert into gear.item_need (item_id) values (${idOf('headlamp')})`);
+  sql(`update forge.item set is_active = false where id = ${idOf('map_compass')}`);
+  await phone.reload();
+  await heading(phone, 'What do you have?');
+  const lampBox = second.getByLabel('Headlamp: using your CHECK Old lamp');
+  ok('gear got meanwhile is ticked, and gear needed meanwhile is not', (await box('fleece').isChecked()) && (await box('fleece').isDisabled()) && !(await lampBox.isChecked()) && (await lampBox.isEnabled()));
+  ok('gear that is gone is left out, and the page says so', (await box('map_compass').count()) === 0 && (await phone.getByText('1 thing was left out, because it changed since you chose it.').count()) === 1);
+  await phone.getByRole('button', { name: 'Next: make it yours' }).click();
+  await heading(phone, 'Make it yours');
+  sql(`update forge.item set is_active = false where id = ${idOf('pocket_knife')}`);
+  await phone.getByRole('button', { name: 'Create my kits' }).click();
+  await phone.getByRole('alert').waitFor({ timeout: 10000 });
+  await phone.getByText('1 thing was left out').waitFor({ timeout: 10000 });
+  await phone.locator('button:enabled', { hasText: 'Try again' }).waitFor({ timeout: 10000 });
+  ok('a save that is refused says why, and leaves out what is gone', (await text(phone.getByRole('alert'))).includes('some of your gear changed while you were choosing') && (await phone.getByText('1 thing was left out, because it changed since you chose it.').count()) === 1 && (await phone.getByRole('button', { name: 'Back', exact: true }).isEnabled()) && !kitNames(PHONE).includes('Day hike kit 2'), await text(phone.getByRole('alert')));
+  await phone.getByRole('button', { name: 'Try again' }).click();
+  await heading(phone, 'Your kits are ready');
+  ok('and the next try saves the rest', kitNames(PHONE).includes('Day hike kit 2') && !inKit(PHONE, 'Day hike kit 2').includes('pocket_knife') && inKit(PHONE, 'Day hike kit 2').includes('fleecex1 ') && inKit(PHONE, 'Day hike kit 2').includes('headlampx1?'), inKit(PHONE, 'Day hike kit 2'));
+  const aid = Number(sql("select count(*) from gear.kit_template_entry e join gear.kit_template_member m on m.child_kit_template_id = e.kit_template_id join gear.kit_template t on t.id = m.parent_kit_template_id where t.key = 'day_hike'"));
+  ok('only the second first aid kit\'s own things are new', items(PHONE) === count + aid, `${items(PHONE)} ${count} ${aid}`);
+
+  // Signing out leaves nothing in the tab.
+  await phone.goto(`${url}/kits/start`);
+  await heading(phone, 'Pick your kits');
+  await phone.getByLabel('RV kit', { exact: true }).check();
+  const kept = await drafts(phone);
+  await phone.getByRole('button', { name: 'Sign out' }).click();
+  await phone.waitForURL('**/sign-in', { timeout: 10000 });
+  ok('signing out forgets the choices', kept === 1 && (await drafts(phone)) === 0, `${kept} ${await drafts(phone)}`);
+} catch (err) {
+  ok('the check ran', false, err.message.split('\n')[0]);
+} finally {
+  await browser.close();
+  server.close();
+  clean();
+}
+ok('it left nothing behind', everything() === before, `${before} ${everything()}`);
+console.log(results.join('\n'));
+process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
+EOF
+timeout 400 node /tmp/gf-checks/start-check.mjs; echo "start check exit $?"
+# expect: 50 PASS lines and no FAIL line, then "start check exit 0"   (as two new people, whom it makes and deletes)
+timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" -e "s/\(one\|again\|three\)\.waitForURL('\*\*\/gear'/\1.waitForURL('**\/kits\/start'/" -e "s/path(\(one\|again\|three\)) === '\/gear'/path(\1) === '\/kits\/start'/" > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
+# expect: seventeen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 11 0", "needs-check exit 0 32 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
+# expect: 0,0,0,0,0,0,0   (the seed has no care tasks, events or photos, the checks delete what they add, files included, and the setup check's three invites and three accounts are deleted before and after the reruns, so this block can run twice on one database)
+grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
+# expect: only the line "private-details grep exit 1"
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
+grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
+# expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
+grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
+# expect: only the line "UI words grep exit 1"   (pages use CONTEXT.md's words; data access lives in src/lib/ and src/auth/)
+grep -rn 'GearForge' src/ index.html | grep -vE '^[^:]+:[0-9]+:\s*(//|/?\*|\{/\*)'; echo "name check exit $?"
+# expect: only the line "name check exit 1"   (no "GearForge" a person can read; comments keep it)
+grep -rnE 'service_role|auth\.admin' src/ --exclude=database.types.ts; echo "service-role grep exit $?"
+# expect: only the line "service-role grep exit 1"   (Global Constraints 18)
+{ grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\bshadow(?:-(?:sm|md|lg|xl|2xl|inner))?(?![-\w])' src/ --include='*.ts' --include='*.tsx'
+  grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'window\.confirm' src/
+  grep -rnE 'fonts\.(googleapis|gstatic)\.com' src/ index.html
+  grep -rnF 'style={{' src/ --include='*.tsx' | grep -v '^src/components/ui/WeightSummary.tsx:'; } ; echo "style self-check done"
+# expect: only the line "style self-check done"   (the eight greps from docs/superpowers/style-task.md print nothing)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+# expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/lib/library.ts -e src/lib/kitStart.ts -e src/lib/kitDraft.ts -e src/lib/startKits.ts -e src/lib/weight.ts -e src/lib/lists.ts -e src/lib/items.ts -e src/lib/errors.ts -e src/components/ui/WeightInput.tsx -e src/components/start/StartActions.tsx -e src/components/start/StartHeading.tsx -e src/components/start/StartLine.tsx -e src/components/start/StartPickStep.tsx -e src/components/start/StartCheckStep.tsx -e src/components/start/StartDetailStep.tsx -e src/components/start/StartDone.tsx -e src/pages/kits/StartKitsPage.tsx -e src/App.tsx -e src/components/auth/RequireAuth.tsx -e src/pages/SetupPage.tsx -e src/components/gear/LibrarySearch.tsx -e src/components/lists/RenameKitForm.tsx -e src/pages/gear/ItemFormPage.tsx -e src/pages/gear/GearListPage.tsx -e src/pages/kits/KitDetailPage.tsx -e src/pages/kits/KitListPage.tsx -e src/pages/kits/NewKitPage.tsx -e docs/superpowers/Design.md; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
+```
+
+- [ ] **Step 5: Commit Task 26**
+
+Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
+
+```bash
+git add src/lib/library.ts src/lib/kitStart.ts src/lib/kitDraft.ts src/lib/startKits.ts src/lib/weight.ts src/lib/lists.ts src/lib/items.ts src/lib/errors.ts src/components/ui/WeightInput.tsx src/components/start/StartActions.tsx src/components/start/StartHeading.tsx src/components/start/StartLine.tsx src/components/start/StartPickStep.tsx src/components/start/StartCheckStep.tsx src/components/start/StartDetailStep.tsx src/components/start/StartDone.tsx src/pages/kits/StartKitsPage.tsx src/App.tsx src/components/auth/RequireAuth.tsx src/pages/SetupPage.tsx src/components/gear/LibrarySearch.tsx src/components/lists/RenameKitForm.tsx src/pages/gear/ItemFormPage.tsx src/pages/gear/GearListPage.tsx src/pages/kits/KitDetailPage.tsx src/pages/kits/KitListPage.tsx src/pages/kits/NewKitPage.tsx docs/superpowers/Design.md ralphloop/task.md
+git commit -m "Task 26: Ready-made kits, the first run, and the library on Add item"
+```
+
+**QC (for Shawn, in the browser):**
+- Kits has Ready-made kits. Pick Kayak float and Day hike, and look at step 2: the small kits are grouped inside, and a headlamp in both is one headlamp unless you choose a separate one.
+- Leave a few things unticked; step 3 asks only about new things you have, and nothing is required. Create my kits, then open Still need.
+- Open Add item and type "head": pick Headlamp. The weight field says what is typical.
+- Open a kit and use Rename.
+- Make a new account with an invite: after Continue you land on Ready-made kits, and Skip takes you to My gear.
+
+---
+
+## Task 27: Kits on a new trip, the review person, and a full regression
+
+The last piece (spec 2026-12-15, sections 8 and 9). New trip lists the person's kits with the small ones under the kit they are in, ticked already when Ready-made kits sent them there. The local seed gets a fourth person, Robin, whose gear came from the library: three big kits, two trips, locations, care tasks and three years of history, so every page can be looked at with real amounts on it. Then every check of v1.9 and before runs on the finished app.
+
+**Files:** Replace `src/lib/lists.ts`, `src/pages/trips/NewTripPage.tsx`, `supabase/seed.sql` (Robin added at the end; the rest is unchanged) and `README.md` (Robin's row).
+
+**Interfaces:** Consumes: `ListRef`, `renameList` (`lists.ts`, Task 26); `/trips/new?kit=…` links (Task 26); `gear.create_kits_from_templates` (Task 24). The console check, the review app and the ratify prompt know Robin's login already: they came with this plan, and skip a user the database doesn't have. Produces: `KitChoice = { id: number; name: string; depth: number; parentId: number | null }`, `loadKitChoices(): Promise<KitChoice[]>`, `saveKits(listId: number, kitIds: number[]): Promise<void>` (the trip's kits become exactly these); the seed's `robin@gearforge.test`.
+
+- [ ] **Step 1: New trip's kits**
+
+A ticked kit brings the small kits inside it, and a line under the list says so; their own boxes stay as they are, so a small kit can also be taken alone (spec, section 8). If a save stops half way, **Create trip** goes on with the trip it made and writes only what is missing (D137).
+
+Create `src/lib/lists.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { failOn } from './errors.ts';
+import { allRows } from './paged.ts';
+import { supabase } from './supabase.ts';
+import { loadVocabulary, traitId, type ListKind } from './vocabulary.ts';
+
+// Kits and trips are ForgeDB collections of the kit and trip types. What a
+// list holds, and its weights, come from gear.list_contents and
+// gear.list_weight, so the totals always match the rows shown.
+
+// Every figure but the last two is over the gear the person has (spec
+// 2026-12-15): neededCount and neededG are what they still need, and
+// typicalCount is how many of the weights counted are the library's.
+export type ListWeight = {
+  totalG: number;
+  baseG: number;
+  wornG: number;
+  consumableG: number;
+  itemCount: number;
+  checkedCount: number;
+  unweighedCount: number;
+  typicalCount: number;
+  neededCount: number;
+  neededG: number;
+};
+
+export type ContentRow = {
+  itemId: number;
+  itemName: string;
+  typeKey: string | null;
+  viaId: number;
+  path: string;
+  quantity: number;
+  weightG: number | null;
+  lineWeightG: number | null;
+  isWorn: boolean;
+  isConsumable: boolean;
+  checkedAt: string | null;
+  isTypicalWeight: boolean;
+  isNeeded: boolean;
+};
+
+export type ListRef = { id: number; name: string; isActive: boolean };
+export type ListSummary = ListRef & { weight: ListWeight | null };
+
+export type ListDetail = ListRef & {
+  kind: ListKind;
+  rows: ContentRow[];
+  weight: ListWeight;
+  childKits: ListRef[];
+};
+
+// The rows under one heading: the list's own entries, or one kit's.
+export type ContentGroup = {
+  viaId: number;
+  title: string;
+  isOwn: boolean;
+  isDirectKit: boolean;
+  rows: ContentRow[];
+};
+
+const ZERO: ListWeight = {
+  totalG: 0,
+  baseG: 0,
+  wornG: 0,
+  consumableG: 0,
+  itemCount: 0,
+  checkedCount: 0,
+  unweighedCount: 0,
+  typicalCount: 0,
+  neededCount: 0,
+  neededG: 0,
+};
+
+async function loadWeight(id: number): Promise<ListWeight | null> {
+  const { data, error } = await supabase.schema('gear').rpc('list_weight', { p_collection_id: id });
+  failOn(error);
+  const row = data?.[0];
+  if (!row) return null;
+  return {
+    totalG: Number(row.total_g),
+    baseG: Number(row.base_g),
+    wornG: Number(row.worn_g),
+    consumableG: Number(row.consumable_g),
+    itemCount: row.item_count,
+    checkedCount: row.checked_count,
+    unweighedCount: row.unweighed_count,
+    typicalCount: row.typical_count,
+    neededCount: row.needed_count,
+    neededG: Number(row.needed_g),
+  };
+}
+
+async function loadRows(id: number): Promise<ContentRow[]> {
+  const { data, error } = await supabase.schema('gear').rpc('list_contents', { p_collection_id: id });
+  failOn(error);
+  // The generated types can't see which columns may be null; these can.
+  return (data ?? []).map((r) => ({
+    itemId: r.item_id,
+    itemName: r.item_name,
+    typeKey: (r.type_key as string | null) ?? null,
+    viaId: r.via_collection_id,
+    path: r.path,
+    quantity: r.quantity,
+    weightG: (r.weight_g as number | null) === null ? null : Number(r.weight_g),
+    lineWeightG: (r.line_weight_g as number | null) === null ? null : Number(r.line_weight_g),
+    isWorn: r.is_worn,
+    isConsumable: r.is_consumable,
+    checkedAt: (r.checked_at as string | null) ?? null,
+    isTypicalWeight: r.is_typical_weight,
+    isNeeded: r.is_needed,
+  }));
+}
+
+// The person's kits or trips by name (no weights): for pickers.
+export async function loadListRefs(kind: ListKind): Promise<ListRef[]> {
+  const vocabulary = await loadVocabulary();
+  const { data, error } = await supabase
+    .schema('forge')
+    .from('collection')
+    .select('id, name, is_active')
+    .eq('collection_type_id', vocabulary.listTypeIds[kind])
+    .order('name');
+  failOn(error);
+  return (data ?? []).map((c) => ({ id: c.id, name: c.name, isActive: c.is_active }));
+}
+
+// The person's active kits as a picker shows them: each one, then the kits
+// inside it. A kit inside another isn't also listed at the top, but one inside
+// two kits is listed under both.
+export type KitChoice = { id: number; name: string; depth: number; parentId: number | null };
+
+export async function loadKitChoices(): Promise<KitChoice[]> {
+  const kits = (await loadListRefs('kit')).filter((k) => k.isActive);
+  const links = await allRows((from, to) =>
+    supabase
+      .schema('forge')
+      .from('collection_member')
+      .select('parent_collection_id, child_collection_id')
+      .order('parent_collection_id')
+      .order('child_collection_id')
+      .range(from, to),
+  );
+  const ids = new Set(kits.map((k) => k.id));
+  const inside = links.filter((l) => ids.has(l.parent_collection_id) && ids.has(l.child_collection_id));
+  const nested = new Set(inside.map((l) => l.child_collection_id));
+  const choices: KitChoice[] = [];
+  function add(kit: ListRef, depth: number, parentId: number | null) {
+    choices.push({ id: kit.id, name: kit.name, depth, parentId });
+    const children = new Set(inside.filter((l) => l.parent_collection_id === kit.id).map((l) => l.child_collection_id));
+    for (const child of kits) if (children.has(child.id)) add(child, depth + 1, kit.id);
+  }
+  // ForgeDB refuses a kit inside itself, so this always ends.
+  for (const kit of kits) if (!nested.has(kit.id)) add(kit, 0, null);
+  return choices;
+}
+
+// The active kits each item is in directly, by name: for gear that is told
+// apart by its kit, such as three sets of bandages.
+export async function loadKitNames(): Promise<Map<number, string[]>> {
+  const vocabulary = await loadVocabulary();
+  const rows = await allRows((from, to) =>
+    supabase
+      .schema('forge')
+      .from('item_collection')
+      .select('item_id, collection_id, collection!inner(name, is_active, collection_type_id)')
+      .eq('collection.collection_type_id', vocabulary.listTypeIds.kit)
+      .eq('collection.is_active', true)
+      .order('item_id')
+      .order('collection_id')
+      .range(from, to),
+  );
+  const names = new Map<number, string[]>();
+  for (const row of rows) names.set(row.item_id, [...(names.get(row.item_id) ?? []), row.collection.name]);
+  for (const list of names.values()) list.sort((a, b) => a.localeCompare(b));
+  return names;
+}
+
+// The person's kits or trips, each with its weights.
+export async function loadLists(kind: ListKind): Promise<ListSummary[]> {
+  const refs = await loadListRefs(kind);
+  const weights = await Promise.all(refs.map((r) => loadWeight(r.id)));
+  return refs.map((r, i) => ({ ...r, weight: weights[i] ?? null }));
+}
+
+// One kit or trip, or null when there is no such list of that kind (or it
+// belongs to someone else: row level security hides it).
+export async function loadList(id: number, kind: ListKind): Promise<ListDetail | null> {
+  const vocabulary = await loadVocabulary();
+  const forge = supabase.schema('forge');
+  const found = await forge
+    .from('collection')
+    .select('id, name, is_active')
+    .eq('id', id)
+    .eq('collection_type_id', vocabulary.listTypeIds[kind])
+    .maybeSingle();
+  failOn(found.error);
+  if (!found.data) return null;
+
+  const [rows, weight, members] = await Promise.all([
+    loadRows(id),
+    loadWeight(id),
+    forge.from('collection_member').select('child_collection_id').eq('parent_collection_id', id),
+  ]);
+  failOn(members.error);
+  const childIds = (members.data ?? []).map((m) => m.child_collection_id);
+  let childKits: ListRef[] = [];
+  if (childIds.length > 0) {
+    const kids = await forge.from('collection').select('id, name, is_active').in('id', childIds).order('name');
+    failOn(kids.error);
+    childKits = (kids.data ?? []).map((c) => ({ id: c.id, name: c.name, isActive: c.is_active }));
+  }
+  return {
+    id: found.data.id,
+    name: found.data.name,
+    isActive: found.data.is_active,
+    kind,
+    rows,
+    weight: weight ?? ZERO,
+    childKits,
+  };
+}
+
+// Rows grouped under the list they sit in directly (spec section 7): the
+// list's own entries, then each kit's, by name. A kit placed straight on this
+// list gets a heading even while it is empty, so it can be removed.
+export function groupRows(detail: ListDetail, ownTitle: string, ownFirst: boolean): ContentGroup[] {
+  const byVia = new Map<number, ContentRow[]>();
+  for (const row of detail.rows) byVia.set(row.viaId, [...(byVia.get(row.viaId) ?? []), row]);
+  const direct = new Set(detail.childKits.map((k) => k.id));
+  const kitGroups: ContentGroup[] = [];
+  for (const [viaId, rows] of byVia) {
+    if (viaId === detail.id) continue;
+    kitGroups.push({ viaId, title: rows[0]?.path ?? '', isOwn: false, isDirectKit: direct.has(viaId), rows });
+  }
+  for (const kit of detail.childKits) {
+    if (!byVia.has(kit.id)) kitGroups.push({ viaId: kit.id, title: kit.name, isOwn: false, isDirectKit: true, rows: [] });
+  }
+  kitGroups.sort((a, b) => a.title.localeCompare(b.title));
+  for (const g of kitGroups) g.rows.sort((a, b) => a.itemName.localeCompare(b.itemName));
+  const own: ContentGroup = {
+    viaId: detail.id,
+    title: ownTitle,
+    isOwn: true,
+    isDirectKit: false,
+    rows: [...(byVia.get(detail.id) ?? [])].sort((a, b) => a.itemName.localeCompare(b.itemName)),
+  };
+  const groups = own.rows.length > 0 ? [own] : [];
+  return ownFirst ? [...groups, ...kitGroups] : [...kitGroups, ...groups];
+}
+
+export async function createList(kind: ListKind, name: string): Promise<number> {
+  const vocabulary = await loadVocabulary();
+  const { data, error } = await supabase
+    .schema('forge')
+    .from('collection')
+    .insert({ collection_type_id: vocabulary.listTypeIds[kind], name: name.trim() })
+    .select('id')
+    .single();
+  failOn(error);
+  return data!.id;
+}
+
+export async function renameList(id: number, name: string): Promise<void> {
+  const { error } = await supabase.schema('forge').from('collection').update({ name: name.trim() }).eq('id', id);
+  failOn(error);
+}
+
+export async function setListArchived(id: number, isArchived: boolean): Promise<void> {
+  const { error } = await supabase.schema('forge').from('collection').update({ is_active: !isArchived }).eq('id', id);
+  failOn(error);
+}
+
+// How many lists hold this kit directly (for the delete dialog).
+export async function countKitUses(id: number): Promise<number> {
+  const { count, error } = await supabase
+    .schema('forge')
+    .from('collection_member')
+    .select('parent_collection_id', { count: 'exact', head: true })
+    .eq('child_collection_id', id);
+  failOn(error);
+  return count ?? 0;
+}
+
+// Deleting a list removes its entries and links; the gear and kits survive.
+export async function deleteList(id: number): Promise<void> {
+  const { error } = await supabase.schema('forge').from('collection').delete().eq('id', id);
+  failOn(error);
+}
+
+// Put an item straight on a list. On a trip this overrides the same item's
+// entry in any of the trip's kits (ForgeDB's shortest route).
+export async function addEntry(listId: number, itemId: number, quantity: number, isWorn: boolean): Promise<void> {
+  const forge = supabase.schema('forge');
+  const added = await forge.from('item_collection').insert({ item_id: itemId, collection_id: listId, quantity });
+  failOn(added.error);
+  if (isWorn) await setWorn(listId, itemId, true);
+}
+
+// Worn is a list entry trait: a row means worn, no row means not worn. Insert
+// or delete, never an upsert (the key columns have no update grant).
+async function setWorn(listId: number, itemId: number, isWorn: boolean): Promise<void> {
+  const vocabulary = await loadVocabulary();
+  const worn = traitId(vocabulary, 'worn');
+  const table = supabase.schema('forge').from('item_collection_trait');
+  const { error } = isWorn
+    ? await table.insert({ item_id: itemId, collection_id: listId, trait_id: worn, value_bool: true })
+    : await table.delete().eq('item_id', itemId).eq('collection_id', listId).eq('trait_id', worn);
+  failOn(error);
+}
+
+export async function updateEntry(listId: number, row: ContentRow, quantity: number, isWorn: boolean): Promise<void> {
+  if (quantity !== row.quantity) {
+    const { error } = await supabase
+      .schema('forge')
+      .from('item_collection')
+      .update({ quantity })
+      .eq('item_id', row.itemId)
+      .eq('collection_id', listId);
+    failOn(error);
+  }
+  if (isWorn !== row.isWorn) await setWorn(listId, row.itemId, isWorn);
+}
+
+// Removing an entry removes its worn setting with it (cascade); the item stays.
+export async function removeEntry(listId: number, itemId: number): Promise<void> {
+  const { error } = await supabase.schema('forge').from('item_collection').delete().eq('item_id', itemId).eq('collection_id', listId);
+  failOn(error);
+}
+
+// A kit inside this list. ForgeDB refuses a kit that would end up inside
+// itself (23514).
+export async function addKit(listId: number, kitId: number): Promise<void> {
+  const { error } = await supabase.schema('forge').from('collection_member').insert({ parent_collection_id: listId, child_collection_id: kitId });
+  failOn(error);
+}
+
+// Makes a new trip's kits exactly these. It looks at what is there first, so
+// a try whose answer was lost can be made again.
+export async function saveKits(listId: number, kitIds: number[]): Promise<void> {
+  const members = () => supabase.schema('forge').from('collection_member');
+  const current = await members().select('child_collection_id').eq('parent_collection_id', listId);
+  failOn(current.error);
+  const there = (current.data ?? []).map((r) => r.child_collection_id);
+  const missing = kitIds.filter((id) => !there.includes(id));
+  if (missing.length > 0) {
+    const { error } = await members().insert(missing.map((kitId) => ({ parent_collection_id: listId, child_collection_id: kitId })));
+    failOn(error);
+  }
+  const extra = there.filter((id) => !kitIds.includes(id));
+  if (extra.length > 0) {
+    const { error } = await members().delete().eq('parent_collection_id', listId).in('child_collection_id', extra);
+    failOn(error);
+  }
+}
+
+export async function removeKit(listId: number, kitId: number): Promise<void> {
+  const { error } = await supabase
+    .schema('forge')
+    .from('collection_member')
+    .delete()
+    .eq('parent_collection_id', listId)
+    .eq('child_collection_id', kitId);
+  failOn(error);
+}
+~~~
+
+Create `src/pages/trips/NewTripPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import Alert from '../../components/ui/Alert.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import Input from '../../components/ui/Input.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { errorMessage } from '../../lib/errors.ts';
+import { createList, loadKitChoices, renameList, saveKits, type KitChoice } from '../../lib/lists.ts';
+import { loadTripDates, saveTripDates, type TripDates } from '../../lib/trips.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+
+// How far a kit inside another is set in (three levels, then no further).
+const INDENT = ['', 'pl-6', 'pl-12', 'pl-16'];
+
+const NO_DATES: TripDates = { start: null, end: null };
+
+// A new trip: its name, its dates, and the kits to take (spec 2026-12-15).
+// The last page of Ready-made kits links here with its kits in the address
+// (?kit=12&kit=15), already ticked.
+export default function NewTripPage() {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const { state, reload } = useLoad(useCallback(() => loadKitChoices(), []));
+  const [picked, setPicked] = useState<Set<number>>(() => new Set(params.getAll('kit').map(Number)));
+  // The trip an earlier try made, with the name it has, so trying again goes
+  // on with it instead of making a second one.
+  const [made, setMade] = useState<{ id: number; name: string } | null>(null);
+  const [name, setName] = useState('');
+  const [start, setStart] = useState('');
+  const [end, setEnd] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const backwards = start !== '' && end !== '' && end < start;
+
+  // A trip isn't made without the kits that were chosen for it.
+  const isWaitingForKits = state.status === 'loading' || (state.status === 'error' && picked.size > 0);
+  const kits: KitChoice[] = state.status === 'ready' ? state.data : [];
+
+  function pick(id: number, isPicked: boolean) {
+    const next = new Set(picked);
+    if (isPicked) next.add(id);
+    else next.delete(id);
+    setPicked(next);
+  }
+
+  async function submit() {
+    setBusy(true);
+    setError(null);
+    try {
+      const id = made?.id ?? (await createList('trip', name));
+      if (made && made.name !== name) await renameList(id, name);
+      setMade({ id, name });
+      // On another try, some of it may be saved: only the difference is written.
+      const current = made ? (await loadTripDates([id])).get(id) : undefined;
+      await saveTripDates(id, { start: start || null, end: end || null }, current ?? NO_DATES);
+      // Only kits that are listed: one in the address may be gone.
+      await saveKits(id, [...new Set(kits.map((k) => k.id))].filter((k) => picked.has(k)));
+      navigate(`/trips/${id}`, { replace: true });
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="New trip"
+        back={
+          <ButtonLink to="/trips" variant="ghost">
+            ← Back to trips
+          </ButtonLink>
+        }
+      />
+      <div className="max-w-md">
+        <Card>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit();
+            }}
+          >
+            {error && <Alert tone="danger">Couldn't create the trip: {error}</Alert>}
+            <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} help="Such as Boundary Waters." />
+            <Input label="Start date" type="date" value={start} onChange={(e) => setStart(e.target.value)} help="Optional." />
+            <Input
+              label="End date"
+              type="date"
+              value={end}
+              onChange={(e) => setEnd(e.target.value)}
+              error={backwards ? 'The end date is before the start date.' : null}
+            />
+            <fieldset className="space-y-2">
+              <legend className="mb-1 text-sm font-semibold text-gray-900">Kits to take</legend>
+              {state.status === 'loading' && <Spinner />}
+              {state.status === 'error' && (
+                <Alert tone="danger">
+                  Your kits couldn't be loaded: {state.error}.{' '}
+                  <Button variant="ghost" onClick={() => void reload()}>
+                    Load them again
+                  </Button>
+                </Alert>
+              )}
+              {state.status === 'ready' && kits.length === 0 && (
+                <p className="text-sm text-gray-500">
+                  No kits yet.{' '}
+                  <Link to="/kits/start" className="text-accent-600 hover:text-accent-700 hover:underline">
+                    Start from ready-made kits
+                  </Link>
+                  , or add gear to the trip next.
+                </p>
+              )}
+              {kits.map((kit, i) => (
+                // A kit inside two kits is listed under both.
+                <div key={`${i}-${kit.id}`} className={INDENT[Math.min(kit.depth, INDENT.length - 1)]}>
+                  <Checkbox label={kit.name} checked={picked.has(kit.id)} onChange={(e) => pick(kit.id, e.target.checked)} />
+                </div>
+              ))}
+              {kits.some((k) => k.depth > 0) && <p className="text-sm text-gray-500">A kit brings the small kits inside it.</p>}
+            </fieldset>
+            <Button type="submit" variant="primary" disabled={busy || isWaitingForKits || name.trim() === '' || backwards}>
+              Create trip
+            </Button>
+          </form>
+        </Card>
+      </div>
+    </div>
+  );
+}
+~~~
+
+- [ ] **Step 2: Robin, and the README**
+
+Robin's kits are made by `gear.create_kits_from_templates`, as the app makes them, with fixed request ids. Every date is relative to the day the seed runs. The seed can run twice: the second run changes nothing.
+
+Create `supabase/seed.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- Local development seed: the four dev users, their households and their
+-- GearForge settings. Local only, and safe to re-run: fixed ids for users and
+-- "only if missing" for everything else. Every block checks that its tables
+-- exist first (to_regclass), so the seed works at every stage of the build.
+-- The users have reserved .test emails and dev-only passwords (the README
+-- lists them), so the loop's console check and the review app can sign in on
+-- a local stack. Never use them, or these users, anywhere else.
+
+-- Users. GoTrue's token columns must be '' and never NULL, or sign-in breaks.
+insert into auth.users (
+  id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change,
+  email_change_token_current, phone_change, phone_change_token, reauthentication_token
+)
+select v.id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', v.email,
+  extensions.crypt(v.secret, extensions.gen_salt('bf')), now(),
+  '{"provider":"email","providers":["email"]}'::jsonb, jsonb_build_object('display_name', v.display_name), now(), now(),
+  '', '', '', '', '', '', '', ''
+from (values
+  ('9ea70000-0000-4000-8000-000000000001'::uuid, 'admin@gearforge.test', 'Ada Admin', 'gearforge-admin'),
+  ('9ea70000-0000-4000-8000-000000000002'::uuid, 'pat@gearforge.test', 'Pat Paddler', 'gearforge-pat'),
+  ('9ea70000-0000-4000-8000-000000000003'::uuid, 'sam@gearforge.test', 'Sam Hiker', 'gearforge-sam'),
+  ('9ea70000-0000-4000-8000-000000000004'::uuid, 'robin@gearforge.test', 'Robin River', 'gearforge-robin')
+) as v (id, email, display_name, secret)
+on conflict (id) do nothing;
+
+insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+select u.id, u.id, u.id::text, 'email',
+  jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true), now(), now(), now()
+from auth.users u
+where u.id in ('9ea70000-0000-4000-8000-000000000001', '9ea70000-0000-4000-8000-000000000002', '9ea70000-0000-4000-8000-000000000003',
+  '9ea70000-0000-4000-8000-000000000004')
+on conflict do nothing;
+
+-- The dev admin. is_admin can't be set through the API; the seed runs as the owner.
+do $$
+begin
+  if to_regclass('public.profile') is not null then
+    update public.profile set is_admin = true
+    where id = '9ea70000-0000-4000-8000-000000000001' and not is_admin;
+  end if;
+end $$;
+
+-- Households: the same path as the app, forge.ensure_profile(), run as each user.
+do $$
+declare
+  v_id uuid;
+begin
+  if to_regprocedure('forge.ensure_profile()') is null then
+    return;
+  end if;
+  foreach v_id in array array['9ea70000-0000-4000-8000-000000000001', '9ea70000-0000-4000-8000-000000000002',
+                              '9ea70000-0000-4000-8000-000000000003', '9ea70000-0000-4000-8000-000000000004']::uuid[] loop
+    perform set_config('request.jwt.claims', json_build_object('sub', v_id, 'role', 'authenticated')::text, true);
+    perform forge.ensure_profile();
+  end loop;
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
+-- GearForge settings, so the dev users skip first-time setup. Sam uses metric,
+-- so both unit systems can be seen in the review app.
+do $$
+begin
+  if to_regclass('gear.profile_setting') is null then
+    return;
+  end if;
+  insert into gear.profile_setting (profile_id, weight_unit) values
+    ('9ea70000-0000-4000-8000-000000000001', 'imperial'),
+    ('9ea70000-0000-4000-8000-000000000002', 'imperial'),
+    ('9ea70000-0000-4000-8000-000000000003', 'metric'),
+    ('9ea70000-0000-4000-8000-000000000004', 'imperial')
+  on conflict (profile_id) do nothing;
+end $$;
+
+-- Sample gear, kits and trips, so every screen has something to show.
+-- Pat: about 25 items across the types (one with no weight), two kits (Base
+-- kit, and Cook kit with a nested Fuel bag), and two trips. Boundary Waters is
+-- part-ticked and has trip-only entries: a worn rain jacket (which overrides
+-- the Base kit's entry), boots and food. Sam: a small set (a kit with a nested
+-- kit, and a trip), so the loop's console check, which follows at most 25
+-- links per person, reaches every kind of page; Pat's item links alone would
+-- use up that budget. Admin has nothing, so the empty states show.
+-- Each person's sample data goes in only while their household is empty (no
+-- items and no lists), so a re-run adds nothing, and renaming or deleting a
+-- sample trip in the review app never brings back a second set.
+create or replace function pg_temp.seed_list(p_household_id int, p_type_key text, p_name text) returns int
+language sql as $$
+  insert into forge.collection (household_id, collection_type_id, name)
+  select p_household_id, t.id, p_name from forge.collection_type t where t.key = p_type_key
+  returning id;
+$$;
+
+create or replace function pg_temp.seed_item(p_household_id int, p_type_key text, p_name text, p_brand text,
+                                             p_grams numeric, p_is_consumable boolean) returns int
+language plpgsql as $$
+declare
+  v_id int;
+begin
+  insert into forge.item (household_id, name) values (p_household_id, p_name) returning id into v_id;
+  insert into forge.item_type (item_id, type_id, is_primary) select v_id, t.id, true from forge.type t where t.key = p_type_key;
+  if p_brand is not null then
+    insert into forge.item_trait (item_id, trait_id, value_text) select v_id, t.id, p_brand from forge.trait t where t.key = 'brand';
+  end if;
+  if p_grams is not null then
+    insert into forge.item_trait (item_id, trait_id, value_num) select v_id, t.id, p_grams from forge.trait t where t.key = 'weight';
+  end if;
+  if p_is_consumable then
+    insert into forge.item_trait (item_id, trait_id, value_bool) select v_id, t.id, true from forge.trait t where t.key = 'consumable';
+  end if;
+  return v_id;
+end;
+$$;
+
+do $$
+declare
+  v_pat uuid := '9ea70000-0000-4000-8000-000000000002';
+  v_sam uuid := '9ea70000-0000-4000-8000-000000000003';
+  v_hh int;
+  v_items jsonb := '{}'::jsonb;
+  v_base int;
+  v_cook int;
+  v_fuel_bag int;
+  v_bwca int;
+  v_sht int;
+  v_day int;
+  v_snack_bag int;
+  v_lake int;
+  r record;
+begin
+  -- Needs the vocabulary and ForgeDB v0.2.0 (list entry quantity and traits).
+  if to_regclass('forge.item_collection_trait') is null
+     or not exists (select 1 from forge.collection_type where key = 'trip') then
+    return;
+  end if;
+
+  v_hh := (select s.default_household_id from forge.profile_setting s where s.profile_id = v_pat);
+  if v_hh is not null and not exists (select 1 from forge.item i where i.household_id = v_hh)
+     and not exists (select 1 from forge.collection c where c.household_id = v_hh) then
+    for r in select * from (values
+        ('tent', 'Tent, 2P', 'Big Agnes', 1640, false),
+        ('tarp', 'Tarp', 'Sea to Summit', 340, false),
+        ('sleeping_bag', 'Sleeping bag 20°F', 'Western Mountaineering', 1050, false),
+        ('sleeping_pad', 'Sleeping pad', 'Therm-a-Rest', 480, false),
+        ('pillow', 'Pillow', null, 85, false),
+        ('backpack', 'Backpack 60 L', 'Granite Gear', 1250, false),
+        ('dry_bag', 'Dry bag 20 L', null, 120, false),
+        ('stove', 'Stove', 'MSR', 85, false),
+        ('cookware', 'Cook pot 1 L', 'Toaks', 150, false),
+        ('utensil', 'Spork', null, 15, false),
+        ('water_filter', 'Water filter', 'Sawyer', 85, false),
+        ('water_container', 'Water bottle 1 L', null, 180, false),
+        ('fuel', 'Fuel canister', 'MSR', 180, true),
+        ('food', 'Dinner, freeze-dried', null, 160, true),
+        ('food', 'Trail mix', null, 450, true),
+        ('clothing', 'Fleece jacket', null, 340, false),
+        ('rain_gear', 'Rain jacket', 'Outdoor Research', 310, false),
+        ('footwear', 'Boots', null, 1100, false),
+        ('headlamp', 'Headlamp', 'Petzl', 90, false),
+        ('navigation', 'Map and compass', null, 120, false),
+        ('first_aid', 'First aid kit', null, 200, false),
+        ('repair_kit', 'Duct tape', null, null, false),
+        ('paddle', 'Canoe paddle', 'Bending Branches', 680, false),
+        ('pfd', 'PFD', 'NRS', 700, false),
+        ('toiletries', 'Toothbrush and paste', null, 60, false),
+        ('electronics', 'Phone', null, 190, false),
+        ('knife_tool', 'Pocket knife', null, 85, false)
+      ) as v (type_key, name, brand, grams, is_consumable) loop
+      v_items := v_items || jsonb_build_object(r.name, pg_temp.seed_item(v_hh, r.type_key, r.name, r.brand, r.grams, r.is_consumable));
+    end loop;
+
+    v_base := pg_temp.seed_list(v_hh, 'kit', 'Base kit');
+    v_cook := pg_temp.seed_list(v_hh, 'kit', 'Cook kit');
+    v_fuel_bag := pg_temp.seed_list(v_hh, 'kit', 'Fuel bag');
+    v_bwca := pg_temp.seed_list(v_hh, 'trip', 'Boundary Waters');
+    v_sht := pg_temp.seed_list(v_hh, 'trip', 'Superior Hiking Trail');
+
+    insert into forge.item_collection (item_id, collection_id, quantity, added_by)
+    select (v_items ->> v.name)::int, v.collection_id, v.quantity, v_pat
+    from (values
+      ('Tent, 2P', v_base, 1), ('Sleeping bag 20°F', v_base, 1), ('Sleeping pad', v_base, 1),
+      ('Backpack 60 L', v_base, 1), ('Headlamp', v_base, 1), ('First aid kit', v_base, 1),
+      ('Water filter', v_base, 1), ('Rain jacket', v_base, 1), ('Duct tape', v_base, 1),
+      ('Cook pot 1 L', v_cook, 1), ('Spork', v_cook, 1),
+      ('Stove', v_fuel_bag, 1), ('Fuel canister', v_fuel_bag, 2),
+      ('Rain jacket', v_bwca, 1), ('Boots', v_bwca, 1), ('Dinner, freeze-dried', v_bwca, 4),
+      ('Trail mix', v_bwca, 1), ('Canoe paddle', v_bwca, 1), ('PFD', v_bwca, 1),
+      ('Boots', v_sht, 1), ('Trail mix', v_sht, 2), ('Water bottle 1 L', v_sht, 2)
+    ) as v (name, collection_id, quantity);
+
+    insert into forge.collection_member (parent_collection_id, child_collection_id, added_by) values
+      (v_cook, v_fuel_bag, v_pat), (v_bwca, v_base, v_pat), (v_bwca, v_cook, v_pat),
+      (v_sht, v_base, v_pat), (v_sht, v_cook, v_pat);
+
+    -- Worn on Boundary Waters: the trip-only rain jacket and the boots.
+    insert into forge.item_collection_trait (item_id, collection_id, trait_id, value_bool, created_by)
+    select (v_items ->> v.name)::int, v_bwca, t.id, true, v_pat
+    from (values ('Rain jacket'), ('Boots')) as v (name), forge.trait t where t.key = 'worn';
+    insert into forge.item_collection_trait (item_id, collection_id, trait_id, value_bool, created_by)
+    select (v_items ->> 'Boots')::int, v_sht, t.id, true, v_pat from forge.trait t where t.key = 'worn';
+
+    insert into forge.collection_trait (collection_id, trait_id, value_date)
+    select v.collection_id, t.id, v.day
+    from (values (v_bwca, 'trip_start', date '2026-06-12'), (v_bwca, 'trip_end', date '2026-06-16'),
+                 (v_sht, 'trip_start', date '2026-08-20'), (v_sht, 'trip_end', date '2026-08-27')) as v (collection_id, trait_key, day)
+    join forge.trait t on t.key = v.trait_key;
+
+    -- Boundary Waters is part-ticked.
+    insert into forge.collection_check (collection_id, item_id, checked_by)
+    select v_bwca, (v_items ->> v.name)::int, v_pat
+    from (values ('Tent, 2P'), ('Sleeping bag 20°F'), ('Stove'), ('Boots')) as v (name);
+  end if;
+
+  v_hh := (select s.default_household_id from forge.profile_setting s where s.profile_id = v_sam);
+  if v_hh is not null and not exists (select 1 from forge.item i where i.household_id = v_hh)
+     and not exists (select 1 from forge.collection c where c.household_id = v_hh) then
+    v_items := '{}'::jsonb;
+    for r in select * from (values
+        ('backpack', 'Day pack', null, 600, false),
+        ('pfd', 'Life jacket', null, 650, false),
+        ('paddle', 'Kayak paddle', null, 900, false),
+        ('food', 'Snacks', null, 300, true),
+        ('rain_gear', 'Rain shell', null, 280, false)
+      ) as v (type_key, name, brand, grams, is_consumable) loop
+      v_items := v_items || jsonb_build_object(r.name, pg_temp.seed_item(v_hh, r.type_key, r.name, r.brand, r.grams, r.is_consumable));
+    end loop;
+    v_day := pg_temp.seed_list(v_hh, 'kit', 'Day kit');
+    v_snack_bag := pg_temp.seed_list(v_hh, 'kit', 'Snack bag');
+    v_lake := pg_temp.seed_list(v_hh, 'trip', 'Lake day');
+    insert into forge.item_collection (item_id, collection_id, quantity, added_by)
+    select (v_items ->> v.name)::int, v.collection_id, v.quantity, v_sam
+    from (values ('Day pack', v_day, 1), ('Life jacket', v_day, 1), ('Kayak paddle', v_day, 1),
+                 ('Snacks', v_snack_bag, 2), ('Rain shell', v_lake, 1)) as v (name, collection_id, quantity);
+    insert into forge.collection_member (parent_collection_id, child_collection_id, added_by) values
+      (v_day, v_snack_bag, v_sam), (v_lake, v_day, v_sam);
+    insert into forge.item_collection_trait (item_id, collection_id, trait_id, value_bool, created_by)
+    select (v_items ->> 'Rain shell')::int, v_lake, t.id, true, v_sam from forge.trait t where t.key = 'worn';
+    insert into forge.collection_trait (collection_id, trait_id, value_date)
+    select v_lake, t.id, date '2026-07-04' from forge.trait t where t.key in ('trip_start', 'trip_end');
+  end if;
+end $$;
+
+-- v1.1: two sample invites, so the admin's invite page has something to
+-- show: one pending, and one Sam used. Fixed codes, so a re-run adds nothing
+-- (and never brings back one revoked in the review app). The pending code is
+-- a real invite on a local stack: /sign-up?invite=devPendingInvite000001.
+do $$
+begin
+  if to_regclass('gear.invite') is null then
+    return;
+  end if;
+  insert into gear.invite (code, note, created_by, created_at) values
+    ('devPendingInvite000001', 'Sample: a pending invite', '9ea70000-0000-4000-8000-000000000001', now() - interval '2 days'),
+    ('devUsedInvite000000001', 'Sample: Sam''s invite', '9ea70000-0000-4000-8000-000000000001', now() - interval '10 days')
+  on conflict (code) do nothing;
+  update gear.invite set used_by = '9ea70000-0000-4000-8000-000000000003', used_at = now() - interval '9 days'
+  where code = 'devUsedInvite000000001' and used_at is null and revoked_at is null;
+end $$;
+
+-- v1.9: Robin River, who started from ready-made kits: Kayak float, Kayak race
+-- and Vehicle, with their small kits, copied as Robin through
+-- gear.create_kits_from_templates, the way the app does it. The paddling kits
+-- share gear, except the race kit's headlamp, which is its own; some gear has
+-- its own name, brand and weight, and eight things are still needed. Robin also
+-- has a tree of locations, three years of history, care that is overdue, due
+-- soon and later, a past trip, and a part-ticked one that takes two kits.
+-- Every date counts from today, so what is overdue stays overdue. Like the
+-- others' data, it goes in only while Robin's household is empty.
+do $$
+declare
+  v_robin uuid := '9ea70000-0000-4000-8000-000000000004';
+  v_hh int;
+  v_items jsonb;
+  v_kits jsonb;
+  v_made jsonb;
+  v_garage int;
+  v_rack int;
+  v_bin int;
+  v_basement int;
+  v_closet int;
+  v_car int;
+  v_trip int;
+  v_past int;
+  r record;
+begin
+  if to_regprocedure('gear.create_kits_from_templates(uuid,jsonb,jsonb)') is null then
+    return;
+  end if;
+  v_hh := (select s.default_household_id from forge.profile_setting s where s.profile_id = v_robin);
+  if v_hh is null or exists (select 1 from forge.item i where i.household_id = v_hh)
+     or exists (select 1 from forge.collection c where c.household_id = v_hh) then
+    return;
+  end if;
+
+  -- What Robin chose: one ref per piece of gear (a library key when kits share
+  -- it, kit/key when a kit has its own), as the app sends it.
+  create temporary table robin_line on commit drop as
+  with kit as (
+    select p.key as ref, p.id, p.name, null::text as parent_ref, p.is_always_separate, p.sort_order * 100 as place
+    from gear.kit_template p where p.key in ('kayak_float', 'kayak_race', 'vehicle')
+    union all
+    select p.key || '/' || c.key, c.id, m.copy_name, p.key, c.is_always_separate, p.sort_order * 100 + m.sort_order
+    from gear.kit_template_member m
+    join gear.kit_template p on p.id = m.parent_kit_template_id
+    join gear.kit_template c on c.id = m.child_kit_template_id
+    where p.key in ('kayak_float', 'kayak_race', 'vehicle')
+  )
+  select kit.ref as kit_ref, kit.name as kit_name, kit.parent_ref, kit.place, e.sort_order, li.key as item_key, e.quantity, e.is_worn,
+         kit.is_always_separate or (kit.ref = 'kayak_race' and li.key = 'headlamp') as is_separate,
+         case when kit.is_always_separate or (kit.ref = 'kayak_race' and li.key = 'headlamp')
+              then kit.ref || '/' || li.key else li.key end as item_ref
+  from kit
+  join gear.kit_template_entry e on e.kit_template_id = kit.id
+  join gear.library_item li on li.id = e.library_item_id and li.is_active;
+
+  select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+           'ref', l.item_ref, 'library_item', l.item_key, 'is_separate', l.is_separate,
+           'is_needed', l.item_ref in ('gps', 'satellite_messenger', 'boat_lights', 'jump_starter', 'road_triangles', 'fire_extinguisher',
+                                       'vehicle/first_aid_vehicle/tourniquet', 'kayak_float/first_aid_paddling/splint'),
+           'name', own.name, 'brand', own.brand, 'weight_g', own.weight_g)) order by l.place, l.sort_order)
+  into v_items
+  from (select distinct on (item_ref) * from robin_line order by item_ref, place) l
+  left join (values
+    ('rec_kayak', 'Big red', 'Wilderness Systems', 23590),
+    ('race_kayak', 'The Epic', 'Epic', 13150),
+    ('wing_paddle', 'Wing paddle, carbon', 'Epic', 680),
+    ('kayak_paddle', null, 'Werner', 880),
+    ('pfd', 'River PFD', 'NRS', 710),
+    ('pfd_race', null, 'Mocke', 480),
+    ('tent_2p', null, 'REI', null),
+    ('headlamp', 'Camp headlamp', 'Petzl', 86),
+    ('kayak_race/headlamp', 'Race headlamp', 'Black Diamond', 78),
+    ('jumper_cables', null, null, 2300),
+    ('rain_jacket', null, 'Patagonia', 370)
+  ) as own (ref, name, brand, weight_g) on own.ref = l.item_ref;
+
+  select jsonb_agg(jsonb_build_object('ref', k.kit_ref, 'name', k.kit_name, 'entries', k.entries,
+           'children', (select coalesce(jsonb_agg(distinct c.kit_ref), '[]') from robin_line c where c.parent_ref = k.kit_ref)) order by k.place)
+  into v_kits
+  from (select l.kit_ref, l.kit_name, l.place,
+               jsonb_agg(jsonb_build_object('item_ref', l.item_ref, 'quantity', l.quantity, 'is_worn', l.is_worn) order by l.sort_order) as entries
+        from robin_line l group by l.kit_ref, l.kit_name, l.place) k;
+
+  -- From here on, as Robin: the app's role and row level security.
+  perform set_config('request.jwt.claims', json_build_object('sub', v_robin, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+
+  select jsonb_object_agg(x.kit_ref, x.collection_id) into v_made
+  from gear.create_kits_from_templates('9ea70000-0000-4000-8000-0000000000a1', v_items, v_kits) x;
+
+  -- Where it is kept.
+  v_garage := gear.save_location('Garage');
+  v_rack := gear.save_location('Kayak rack', v_garage);
+  v_bin := gear.save_location('Paddling bin', v_garage);
+  v_basement := gear.save_location('Basement');
+  v_closet := gear.save_location('Gear closet', v_basement);
+  v_car := gear.save_location('Car trunk');
+  insert into forge.item_collection (item_id, collection_id)
+  select p.item_id, p.location_id
+  from (select distinct on (i.id) i.id as item_id,
+               case when ty.key in ('boat', 'paddle') then v_rack
+                    when ic.collection_id in ((v_made ->> 'vehicle')::int, (v_made ->> 'vehicle/first_aid_vehicle')::int) then v_car
+                    when ty.key in ('tent', 'sleeping_bag', 'sleeping_pad', 'cookware', 'stove') then v_closet
+                    when ty.key in ('pfd', 'dry_bag', 'boat_accessory', 'first_aid', 'repair_kit') then v_bin end as location_id
+        from forge.item i
+        join forge.item_type it on it.item_id = i.id and it.is_primary
+        join forge.type ty on ty.id = it.type_id
+        join forge.item_collection ic on ic.item_id = i.id
+        where i.household_id = v_hh and not exists (select 1 from gear.item_need n where n.item_id = i.id)
+        order by i.id, ic.collection_id) p
+  where p.location_id is not null;
+
+  -- Care: overdue, due soon, later, a type's default, and one with no interval.
+  insert into gear.care_task (item_id, type_id, title, instructions, interval_days, starts_on)
+  select i.id, null, v.title, v.instructions, v.interval_days, current_date - v.started_days_ago
+  from (values
+    ('Big red', 'Rinse and wax the hull', 'Fresh water first, then marine wax.', 90, 1000),
+    ('The Epic', 'Check the rudder cables', 'Look for fraying at both ends.', 60, 900),
+    ('Jumper cables', 'Check the clamps', null::text, 365, 700),
+    ('River PFD', 'Float test', 'In the water, with a full breath out.', 365, 800),
+    ('Rain jacket', 'Re-apply DWR', null, null, 400)
+  ) as v (name, title, instructions, interval_days, started_days_ago)
+  join forge.item i on i.name = v.name and i.household_id = v_hh;
+  insert into gear.care_task (type_id, title, instructions, interval_days, starts_on)
+  select ty.id, 'Put in fresh batteries', 'Or charge it fully.', 180, current_date - 600 from forge.type ty where ty.key = 'headlamp';
+
+  insert into gear.item_event (item_id, care_task_id, kind, occurred_on, title, notes, cost, performed_by)
+  select i.id, (select t.id from gear.care_task t where t.title = v.task_title and (t.item_id = i.id or t.item_id is null) limit 1),
+         v.kind, current_date - v.days_ago, v.title, v.notes, v.cost, v.performed_by
+  from (values
+    ('Big red', null, 'purchase', 1080, 'Bought used', 'From a paddling club swap.', 450.00, null),
+    ('Big red', 'Rinse and wax the hull', 'maintenance', 620, 'Waxed the hull', null, null, 'Robin'),
+    ('Big red', null, 'repair', 410, 'Patched the keel', 'Plastic weld, two passes.', 35.00, 'River Outfitters'),
+    ('Big red', 'Rinse and wax the hull', 'maintenance', 130, 'Waxed the hull', null, null, 'Robin'),
+    ('The Epic', null, 'purchase', 760, 'Bought new', null, 3200.00, null),
+    ('The Epic', null, 'modification', 700, 'Moved the footboard', 'Two notches forward.', null, 'Robin'),
+    ('The Epic', null, 'milestone', 385, 'First 50-mile race', null, null, null),
+    ('The Epic', 'Check the rudder cables', 'inspection', 45, 'Rudder cables fine', null, null, 'Robin'),
+    ('River PFD', 'Float test', 'inspection', 350, 'Still floats high', null, null, null),
+    ('Jumper cables', 'Check the clamps', 'inspection', 100, 'Cleaned the clamps', null, null, null),
+    ('Camp headlamp', 'Put in fresh batteries', 'maintenance', 210, 'New batteries', null, 6.50, null),
+    ('Race headlamp', 'Put in fresh batteries', 'maintenance', 20, 'New batteries', null, 6.50, null),
+    ('Wing paddle, carbon', null, 'loan', 60, 'Lent to a friend', 'Back by the next race.', null, null),
+    ('Rain jacket', null, 'note', 15, 'Wets out at the shoulders', null, null, null)
+  ) as v (name, task_title, kind, days_ago, title, notes, cost, performed_by)
+  join forge.item i on i.name = v.name and i.household_id = v_hh;
+
+  -- A race last season, and a trip in three weeks with two kits, part-ticked.
+  insert into forge.collection (collection_type_id, name) select t.id, 'River race' from forge.collection_type t where t.key = 'trip' returning id into v_past;
+  insert into forge.collection (collection_type_id, name) select t.id, 'Weekend float' from forge.collection_type t where t.key = 'trip' returning id into v_trip;
+  insert into forge.collection_member (parent_collection_id, child_collection_id) values
+    (v_past, (v_made ->> 'kayak_race')::int), (v_trip, (v_made ->> 'kayak_float')::int), (v_trip, (v_made ->> 'vehicle')::int);
+  insert into forge.collection_trait (collection_id, trait_id, value_date)
+  select v.collection_id, t.id, current_date + v.days
+  from (values (v_past, 'trip_start', -385), (v_past, 'trip_end', -384), (v_trip, 'trip_start', 21), (v_trip, 'trip_end', 23)) as v (collection_id, trait_key, days)
+  join forge.trait t on t.key = v.trait_key;
+  for r in
+    select c.item_id from gear.list_contents(v_trip) c
+    where not c.is_needed and c.type_key in ('boat', 'paddle', 'pfd', 'tent', 'sleeping_bag', 'vehicle_gear')
+  loop
+    perform forge.set_item_checked(v_trip, r.item_id, true);
+  end loop;
+
+  perform set_config('role', 'none', true);
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+~~~
+
+Create `README.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~markdown
+# GearForge
+
+A private, text-first gear list and trip packing planner for long-distance paddlers and backpackers. You keep your gear, group it into kits, and plan trips from those kits, with check-off and weights (total, base, worn and consumable).
+
+GearForge is the first app built on [ForgeDB](https://github.com/Farmer-Forge/ForgeDB), the Farmer-Forge item model. It is built by a Ralph loop: one reviewed pull request per task, with a database gate, an app gate and a ratify step.
+
+- Design spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (v1), and `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (v1.1: the admin area, invites, and paging through gear)
+- Glossary: `CONTEXT.md`
+- Decisions: `docs/adr/`
+- Look: `docs/superpowers/Design.md` (a dense prototyping look, for v1)
+
+## ForgeDB version
+
+**ForgeDB v0.2.1** (tag `v0.2.1`, commit `e5b9203`): v0.1.0 plus a quantity and trait values on every list entry (v0.2.0), and one admin rule (v0.2.1: `forge.is_current_user_admin()` asks `forge_private.is_app_admin()`). Its migrations and tests are copied byte for byte into `supabase/migrations/` and `supabase/tests/`, and are never edited here. To upgrade, copy the new files from a later tag. Every GearForge migration sorts after every ForgeDB one (GearForge's start at `20261117000000`).
+
+## Schemas
+
+| Schema | Owner | Holds |
+|---|---|---|
+| `public` | ForgeDB | `profile` only: the shared identity. GearForge creates nothing here. |
+| `forge`, `forge_private` | ForgeDB | The item model: households, vocabulary, items, lists (collections), list entries, check-off. |
+| `gear` | GearForge | `profile_setting` (the weight unit, and the suspend flag), `invite`, `list_contents()`, `list_weight()`, `save_item()`, `redeem_invite()`, and the `admin_*` functions. |
+
+**The admin area (v1.1).** An app admin (ForgeDB's `public.profile.is_admin`) gets an Admin link: a report, the user list (make or remove admin, suspend or unsuspend), invites, and gear types. Every `gear.admin_*` function is `security definer`, checks `forge_private.is_app_admin()` before anything else, and returns counts and dates only, never anyone's items, kits or trips. During the beta, first-time setup needs a one-time invite link (`/sign-up?invite=<code>`), which the admin copies and sends; GearForge sends no email. Nothing uses Supabase's service role. The admin flag and the gear types are ForgeDB's, so they are shared by every app on the project built on ForgeDB.
+
+GearForge's vocabulary (gear types, traits, the `kit` and `trip` list kinds) is loaded by a migration, `20261117000200_create_gear_vocabulary.sql`, not by the seed. Weights are always stored in grams; the app shows them in the person's weight unit.
+
+**A hosted project needs `forge` and `gear` in its exposed schemas** (Project Settings, Data API), as `supabase/config.toml` has them in `[api] schemas` locally. Never expose `forge_private`.
+
+## Running it locally
+
+You need Docker, the Supabase CLI and Node 22 or later.
+
+```bash
+supabase start                 # first time: starts the local stack
+supabase db reset              # applies the migrations, then supabase/seed.sql
+supabase test db               # the pgTAP suite: ForgeDB's tests, then GearForge's
+npm ci
+cp .env.example .env.local     # then fill in the API URL and anon key from `supabase status`
+npm run dev                    # the app, on http://localhost:5173
+```
+
+`npm run lint`, `npm run typecheck` and `npm run build` are what the loop's app check runs, plus a headless browser check of the production build. `src/lib/database.types.ts` is generated from the local database (`supabase gen types typescript --local --schema public,forge,gear`); never edit it by hand.
+
+## Dev logins
+
+The seed (`supabase/seed.sql`, local only) makes four users, each with a dev-only password, and gives them sample data:
+
+| Email | Dev password | What they have |
+|---|---|---|
+| `admin@gearforge.test` | `gearforge-admin` | An app admin with no gear, so the empty states show. The Admin pages show everyone. |
+| `pat@gearforge.test` | `gearforge-pat` | 27 items, three kits (Base kit, and Cook kit holding Fuel bag), and two trips. Boundary Waters is part-ticked and has a worn rain jacket on the trip only. Imperial units. |
+| `sam@gearforge.test` | `gearforge-sam` | A few items, Day kit holding Snack bag, and one trip. Metric units. Another household, so Pat and Sam never see each other's data. |
+| `robin@gearforge.test` | `gearforge-robin` | The one to review with: 133 items from the library, in the Kayak float, Kayak race and Vehicle kits and their small kits. Some have their own name, brand and weight, and eight are still needed. Two trips (one part-packed), a locations tree, care tasks overdue and due soon, and three years of logbook entries. Dates are relative to the day the seed runs. Imperial units. |
+
+The seed also makes two sample invites: one Sam used, and one pending, whose link works on a local stack: `/sign-up?invite=devPendingInvite000001`.
+
+These passwords are for a local stack only. They are not secrets, and must never be used anywhere else.
+
+## What v1.1 doesn't do
+
+Sharing lists with other people, account deletion, trip snapshots (editing a kit changes past trips too), importing data, storage locations, and the hosted deploy (v1 spec, section 12). From v1.1 (its spec, section 8): anything that needs the service role (deleting accounts, banning at the login level, emailed invites), choosing fields for a new gear type, and page-view analytics.
+~~~
+
+- [ ] **Step 3: Verify Task 27**
+
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The Robin check makes a trip from Robin's kits and deletes it, then reads Robin's, Pat's and the admin's pages. The seed runs a second time in place. The earlier browser checks are taken again from the plan where this task branched, with only the swaps D140 lists, and their counts are `main`'s. The checks of Tasks 23, 25 and 26 run with them. The leftover check now counts Robin's six care tasks and fourteen events.
+
+```bash
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/lib/lists.ts src/pages/trips/NewTripPage.tsx supabase/seed.sql README.md; do plan_match 27 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "4 MATCH"
+timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
+# expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+|^Result: [A-Z]+'
+# expect: two lines: "Files=35, Tests=920", then "Result: PASS"   (the same suite as on main, now with Robin in the seed)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/migrations/ supabase/tests/ forge/ src/auth/ src/App.tsx package.json package-lock.json CONTEXT.md docs/ && echo DATABASE ROUTES AND DOCS UNCHANGED
+# expect: DATABASE ROUTES AND DOCS UNCHANGED   (no migration, test, route, package or design rule changes)
+Q="select concat_ws(',', (select count(*) from auth.users), (select count(*) from forge.item), (select count(*) from forge.collection), (select count(*) from forge.item_collection), (select count(*) from forge.item_collection_trait), (select count(*) from forge.collection_member), (select count(*) from forge.collection_check), (select count(*) from forge.item_trait), (select count(*) from gear.item_source), (select count(*) from gear.item_need), (select count(*) from gear.item_event), (select count(*) from gear.care_task), (select count(*) from gear.kit_request), (select count(*) from gear.invite))"; timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "$Q"; timeout 120 psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f supabase/seed.sql > /dev/null; echo "seed exit $?"; timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "$Q"
+# expect: three lines: the same counts before and after ("4,165,25,255,13,16,17,75,133,8,14,6,1,2"), with "seed exit 0" between them
+C=/tmp/gf-proof.css && cat dist/assets/*.css > "$C" && n=0 && m=0 && for t in pl-12 pl-16; do n=$((n+1)); e=$(printf '%s' "$t" | sed -E 's/([:./%])/\\\1/g'); case "$e" in [0-9]*) e="\\3${e:0:1} ${e:1}";; esac; grep -qP "\Q.$e\E(?![\w\\\\-])" "$C" || { echo "MISSING $t"; m=$((m+1)); }; done; echo "utility proof: $n checked, $m missing"
+# expect: only the line "utility proof: 2 checked, 0 missing"   (every Tailwind class this task adds is in the CSS the build wrote)
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/robin-check.mjs <<'EOF'
+// Task 27 check: a trip made from its kits, and the seed's people, in the production build: Robin River (the library case), Pat (the hand-typed
+// case) and Ada (nothing yet). It deletes the one trip it makes.
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
+const { formatMaybeTypical } = await import(`${process.cwd()}/src/lib/weight.ts`);
+const sql = (q) => execFileSync('psql', [process.env.DATABASE_URL, '-X', '-q', '-t', '-A', '-v', 'ON_ERROR_STOP=1', '-c', q], { encoding: 'utf8' }).trim();
+const as = (uid, q) => sql(`begin; set local role authenticated; select set_config('request.jwt.claims', '{"sub":"${uid}","role":"authenticated"}', true); ${q}; commit;`).split('\n').pop();
+const uid = (email) => sql(`select id from auth.users where email = '${email}'`);
+const ROBIN = uid('robin@gearforge.test');
+const PAT = uid('pat@gearforge.test');
+const results = [];
+const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+const clean = () => sql("delete from forge.collection where name like 'CHECK trip%'");
+const kit = (name) => sql(`select id from forge.collection where name = '${name}'`);
+clean();
+const RACE = kit('Kayak race kit');
+const CAR = kit('Vehicle kit');
+const trips = () => sql("select count(*) from forge.collection where name like 'CHECK trip%'");
+const { server, url } = await serveSpa('dist');
+const browser = await chromium.launch();
+const text = async (locator) => ((await locator.textContent()) ?? '').replace(/\s+/g, ' ').trim();
+async function signIn(who, viewport = { width: 1440, height: 900 }) {
+  const page = await (await browser.newContext({ viewport })).newPage();
+  await page.goto(`${url}/sign-in`);
+  await page.getByLabel('Email').fill(`${who}@gearforge.test`);
+  await page.getByLabel('Password').fill(`gearforge-${who}`);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForURL('**/gear', { timeout: 10000 });
+  return page;
+}
+// My gear's weight for every item in the person's lists, beside gear.list_contents'.
+async function weightsMatch(page, who) {
+  const rows = JSON.parse(as(who, `select json_agg(distinct jsonb_build_object('id', r.item_id, 'g', r.weight_g, 't', r.is_typical_weight, 'n', r.is_needed)) from forge.collection c join forge.collection_type t on t.id = c.collection_type_id cross join lateral gear.list_contents(c.id) r where t.key in ('kit', 'trip') and c.is_active`));
+  const shown = {};
+  for (const query of ['', '?need=1']) {
+    await page.goto(`${url}/gear${query}`);
+    await page.getByLabel('Search by name').waitFor({ timeout: 10000 });
+    Object.assign(shown, await page.getByRole('row').evaluateAll((all) => Object.fromEntries(all.slice(1).map((r) => [/\/gear\/(\d+)/.exec(r.querySelector('a').getAttribute('href'))[1], r.querySelectorAll('td')[4].textContent.trim()]))));
+  }
+  const off = rows.filter((r) => shown[r.id] !== formatMaybeTypical(r.g === null ? null : Number(r.g), 'imperial', r.t));
+  return { checked: rows.length, typical: rows.filter((r) => r.t).length, off: off.length };
+}
+try {
+  // Robin starts a trip as "the kits I'm taking".
+  const page = await signIn('robin');
+  await page.goto(`${url}/trips/new?kit=${RACE}&kit=${CAR}&kit=99999999`);
+  const box = (name) => page.getByRole('main').getByLabel(name, { exact: true });
+  await box('Vehicle kit').waitFor({ timeout: 10000 });
+  const ticked = await page.getByRole('checkbox').evaluateAll((all) => all.filter((c) => c.checked).map((c) => c.closest('label').textContent.trim()).join('|'));
+  ok('the kits in the address are ticked, and only those', ticked === 'Kayak race kit|Vehicle kit', ticked);
+  const order = (await page.getByRole('checkbox').evaluateAll((all) => all.map((c) => c.closest('label').textContent.trim()))).join('|');
+  ok('a kit\'s small kits are listed under it', order === 'Kayak float kit|Kayak float cook kit|Kayak float first aid kit|Kayak float repair kit|Kayak race kit|Kayak race first aid kit|Kayak race repair kit|Vehicle kit|Vehicle first aid kit', order);
+  await page.getByLabel('Name', { exact: true }).fill('CHECK trip one');
+  await page.getByLabel('Start date').fill('2027-05-01');
+  await page.getByLabel('End date').fill('2027-05-03');
+  // Three tries that stop half way: the second date never arrives, then the kits' request never arrives, then it is saved and its answer is lost.
+  // The fourth finds everything there.
+  let dates = 0;
+  await page.route('**/rest/v1/collection_trait*', (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    dates += 1;
+    return dates === 2 ? route.abort() : route.continue();
+  });
+  let calls = 0;
+  await page.route('**/rest/v1/collection_member*', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    calls += 1;
+    if (calls === 2) await route.fetch();
+    return calls <= 2 ? route.abort() : route.continue();
+  });
+  const failed = async () => {
+    await page.getByRole('button', { name: 'Create trip' }).click();
+    await page.getByRole('alert').waitFor({ timeout: 10000 });
+    await page.locator('button:enabled', { hasText: 'Create trip' }).waitFor({ timeout: 10000 });
+  };
+  await failed();
+  ok('a trip saved with one date says it failed', trips() === '1' && dates === 2 && calls === 0, `${trips()} ${dates} ${calls}`);
+  await page.getByLabel('Name', { exact: true }).fill('CHECK trip');
+  await failed();
+  ok('when the kits can\'t be added, it says so', (await text(page.getByRole('alert'))) === 'Couldn\'t create the trip: the connection was lost' && trips() === '1', await text(page.getByRole('alert')));
+  await failed();
+  await page.getByRole('button', { name: 'Create trip' }).click();
+  await page.getByRole('heading', { level: 1, name: 'CHECK trip', exact: true }).waitFor({ timeout: 10000 });
+  ok('and trying again goes on with the same trip, whatever was saved', trips() === '1' && dates === 3 && calls === 2, `${trips()} ${dates} ${calls}`);
+  const TRIP = kit('CHECK trip');
+  const made = sql(`select (select string_agg(c.name, '|' order by c.name collate "C") from forge.collection_member m join forge.collection c on c.id = m.child_collection_id where m.parent_collection_id = ${TRIP}) || ' ' || (select string_agg(v.value_date::text, '..' order by t.key desc) from forge.collection_trait v join forge.trait t on t.id = v.trait_id where v.collection_id = ${TRIP})`);
+  ok('the trip has its two kits and its dates', made === 'Kayak race kit|Vehicle kit 2027-05-01..2027-05-03', made);
+  const count = as(ROBIN, `select item_count || ',' || needed_count from gear.list_weight(${TRIP})`).split(',');
+  const main = await text(page.getByRole('main'));
+  ok('with the small kits\' gear, and Packed over what Robin has', main.includes('Vehicle first aid kit') && main.includes(`Packed0 of ${count[0]}`) && main.includes(`Still need ${count[1]} things`), count.join(','));
+
+  // The kits can't be read: the trip isn't made without them
+  // (the client tries a read again by itself, so every one fails until the second press).
+  let isDown = true;
+  await page.route('**/rest/v1/collection_member*', (route) => (isDown ? route.abort() : route.continue()));
+  await page.goto(`${url}/trips/new?kit=${RACE}`);
+  await page.getByLabel('Name', { exact: true }).fill('CHECK trip two');
+  await page.getByRole('button', { name: 'Load them again' }).waitFor({ timeout: 40000 });
+  const isHeld = await page.getByRole('button', { name: 'Create trip' }).isDisabled();
+  isDown = false;
+  await page.getByRole('button', { name: 'Load them again' }).click();
+  await box('Kayak race kit').waitFor({ timeout: 10000 });
+  ok('a trip waits for the kits chosen for it', isHeld && (await page.getByRole('button', { name: 'Create trip' }).isEnabled()) && (await box('Kayak race kit').isChecked()));
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+
+  // Robin's pages.
+  const robin = await weightsMatch(page, ROBIN);
+  ok('Robin: My gear and gear.list_contents give every item the same weight', robin.off === 0 && robin.checked > 100 && robin.typical > 80, JSON.stringify(robin));
+  await page.goto(`${url}/gear`);
+  await page.getByRole('table').waitFor({ timeout: 10000 });
+  ok('Robin still needs eight things', (await page.getByLabel('Still need (8)').count()) === 1);
+  ok('and has gear with a care task overdue', (await page.getByText('due', { exact: true }).count()) === 3, String(await page.getByText('due', { exact: true }).count()));
+  await page.goto(`${url}/maintenance`);
+  await page.getByRole('table').first().waitFor({ timeout: 10000 });
+  const due = [await page.getByRole('table').nth(0).getByRole('row').count(), await page.getByRole('table').nth(1).getByRole('row').count()].join(',');
+  ok('Maintenance has three things overdue and two due soon', due === '4,3', due);
+  await page.goto(`${url}/logbook`);
+  await page.getByText('14 entries').waitFor({ timeout: 10000 }).catch(() => {});
+  ok('the Logbook has Robin\'s fourteen entries', (await page.getByText('14 entries').count()) === 1);
+  await page.goto(`${url}/trips/${kit('Weekend float')}`);
+  await page.getByText('Packed', { exact: true }).waitFor({ timeout: 10000 });
+  const panel = await text(page.getByRole('main'));
+  ok('the next trip is part packed, with things still to get', /Packed13 of \d+/.test(panel) && /Still need \d+ things/.test(panel), (/Packed\d+ of \d+/.exec(panel) ?? [''])[0]);
+
+  // Pat typed everything in: nothing of Pat's is typical or needed.
+  const pat = await signIn('pat');
+  const pats = await weightsMatch(pat, PAT);
+  ok('Pat: the same, with no typical weight', pats.off === 0 && pats.checked > 10 && pats.typical === 0, JSON.stringify(pats));
+  const marks = [];
+  for (const path of ['/gear', '/kits', '/trips', `/kits/${kit('Base kit')}`, `/trips/${kit('Boundary Waters')}`]) {
+    await pat.goto(url + path);
+    await pat.getByText(/oz/).first().waitFor({ timeout: 10000 });
+    const body = await text(pat.getByRole('main'));
+    if (body.includes('~') || /still need|typical/i.test(body)) marks.push(path);
+  }
+  ok('and Pat\'s pages say nothing about typical weights or needs', marks.length === 0, marks.join(' '));
+
+  // Ada has no kits yet.
+  const ada = await signIn('admin');
+  await ada.goto(`${url}/trips/new`);
+  await ada.getByText('No kits yet.').waitFor({ timeout: 10000 }).catch(() => {});
+  ok('with no kits, New trip points to the ready-made ones', (await ada.getByRole('link', { name: 'Start from ready-made kits' }).getAttribute('href')) === '/kits/start');
+} catch (err) {
+  ok('the check ran', false, err.message.split('\n')[0]);
+} finally {
+  await browser.close();
+  server.close();
+  clean();
+}
+ok('it left no trip behind', trips() === '0', trips());
+console.log(results.join('\n'));
+process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
+EOF
+timeout 400 node /tmp/gf-checks/robin-check.mjs; echo "robin check exit $?"
+# expect: 18 PASS lines and no FAIL line, then "robin check exit 0"   (as Robin, Pat and the admin)
+timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" -e "s/\(one\|again\|three\)\.waitForURL('\*\*\/gear'/\1.waitForURL('**\/kits\/start'/" -e "s/path(\(one\|again\|three\)) === '\/gear'/path(\1) === '\/kits\/start'/" > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
+# expect: eighteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 11 0", "needs-check exit 0 32 0", "start-check exit 0 50 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
+# expect: 6,14,0,0,0,0,0   (Robin's care tasks and events from the seed; nothing left by any check, so this block can run twice on one database)
+grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
+# expect: only the line "private-details grep exit 1"
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
+grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
+# expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
+grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
+# expect: only the line "UI words grep exit 1"   (pages use CONTEXT.md's words; data access lives in src/lib/ and src/auth/)
+grep -rn 'GearForge' src/ index.html | grep -vE '^[^:]+:[0-9]+:\s*(//|/?\*|\{/\*)'; echo "name check exit $?"
+# expect: only the line "name check exit 1"   (no "GearForge" a person can read; comments keep it)
+grep -rnE 'service_role|auth\.admin' src/ --exclude=database.types.ts; echo "service-role grep exit $?"
+# expect: only the line "service-role grep exit 1"   (Global Constraints 18)
+{ grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\bshadow(?:-(?:sm|md|lg|xl|2xl|inner))?(?![-\w])' src/ --include='*.ts' --include='*.tsx'
+  grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'window\.confirm' src/
+  grep -rnE 'fonts\.(googleapis|gstatic)\.com' src/ index.html
+  grep -rnF 'style={{' src/ --include='*.tsx' | grep -v '^src/components/ui/WeightSummary.tsx:'; } ; echo "style self-check done"
+# expect: only the line "style self-check done"   (the eight greps from docs/superpowers/style-task.md print nothing)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+# expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/lib/lists.ts -e src/pages/trips/NewTripPage.tsx -e supabase/seed.sql -e README.md; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
+```
+
+- [ ] **Step 4: Commit Task 27**
+
+Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
+
+```bash
+git add src/lib/lists.ts src/pages/trips/NewTripPage.tsx supabase/seed.sql README.md ralphloop/task.md
+git commit -m "Task 27: Kits on a new trip, the review person, and a full regression"
+```
+
+**QC (for Shawn, in the browser):**
+- Sign in as robin@gearforge.test / gearforge-robin (the review app prints it). My gear has 133 items with the kits they are in, and Still need has eight.
+- Open the Kayak float kit: the weight panel says how many weights are typical and what is still needed.
+- New trip: tick Kayak float and leave its small kits unticked. Create it: the trip has the small kits' gear too.
+- Maintenance has something overdue and something due soon, and Logbook goes back three years.
+
+---
+
+## Self-Review Notes (v1.9)
+
+*(Architect's draft, 2026-12-15. Tasks 1 to 22 and their notes are unchanged. The other edits are the title, the v1.9 lines in the header (the iteration paragraph, the spec and the goal), Global Constraints 4, 7, 9, 13, 17 and 18 (v1.9 sentences), and Review Focus 29. This plan's pull request also holds the planner's own changes (D142): Robin in the console check's, the review app's and ratify's logins, `CONTEXT.md`, ADR 0004, the spec and its content file, and the two plan-adversary reports.)*
+
+**How the code was checked.** Every file in Tasks 23 to 27 was written and run in a scratch copy of the repository at `main` (`1d8f297`, Task 22 merged). These sections were generated from those files, so each block is the tested file byte for byte, and the generator refuses to write a task whose Files line and commit differ.
+- **On a throwaway Supabase stack** on the loop server (its own `project_id`, ports 55531 to 55538; the scratch copy refuses a Supabase command unless its configuration names that stack).
+- **The replay.** The five tasks were run from this plan's text, in order, in the worker image, as the loop runs them: each step's files written from the plan, then the gate (reset, database tests, seed, generated types, app check), then the task's Verify after a fresh reset, and then the same Verify again without one. Every command gave its expected result both times.
+
+  | Task | Gates | Verify, twice | What it ended on |
+  |---|---|---|---|
+  | 23 | 1 | 18 of 18 | 753 database tests, 62 page loads |
+  | 24 | 2 | 19 of 19 | 920 database tests; Step 1 alone passes the old 753 |
+  | 25 | 2 | 17 of 17 | the needs check's 32 |
+  | 26 | 3 | 18 of 18 | the start check's 50, 64 page loads |
+  | 27 | 2 | 19 of 19 | the Robin check's 18, 89 page loads, and all eighteen earlier and new checks on the finished app |
+
+  The two runs of a Verify differ only in the ids of the rows the checks make.
+
+**Break-tests: the database.** Each change was made to a migration, the stack reset, the suite run, and the change undone. All 27 were caught: a library anyone can write; a source anyone can read; a need on another household's item; a suspended person writing a need or a source; the tick trigger on insert only, on delete only, deleting every tick, or callable; a needed item's tick still shown; the typical weight winning over the person's own; needed gear in the total, in the worn weight or in the item count; needed gear's care still due; a copy with no request id; gear of another household, or archived gear, in a copy; a need added to gear the person has; a retired library item; a request that isn't recorded; three levels of kits; a library item set on an old item; no weight limit; another person's requests readable; and the copy function without its set-up check, or without its paused check.
+
+**Break-tests: the app.** Each change was made, rebuilt, checked with the task's own new check, and undone. All 66 were caught.
+
+| Check | Breaks caught |
+|---|---|
+| phone (Task 23) | the chips on a phone too; no Type select; the select on wide screens too; a pill row that doesn't follow the page; one that ignores a late font; ids only from `randomUUID`; ids of the wrong version; the old help on Display name; a chosen type with no gear left that drops out of the select |
+| needs (Task 25) | `itemWeight` without the library; no `~`; needed gear on My gear; Packed over every row; **Tick all** ticking needed gear; a tick box on needed gear; no need it badge; history on needed gear; **Got it** off a phone's screen; no typical help on the weight field; `~` in the Kits list from the wrong count; an item picker that says nothing about needs; Still need not kept in the address; a chosen type that drops out after **Got it**; **Got it** loading the page again |
+| start (Task 26) | setup going home; nothing shared; first aid gear shared; left-out lines sent; left-out kits sent; nothing kept on a reload; a new request id on every try; pounds not understood; a button bar that doesn't stay; every field open; a draft kept after sign-out, and after finishing; the person's gear not found; the same kit name twice; the library link not saved; small kits in **Plan a trip with these**; a Rename that does nothing; the browser's own words for a lost connection; after a lost answer: the choices open, the fields open, **Back** open, or any answer opening them; a picked item that stays fixed; a refused save that stays locked, or doesn't bring the choices up to date; a kept draft never refreshed, with changed needs ignored, or with gear that is gone; a number pad for pounds; a cleared library item's name kept; a left-out line that comes back taking gear another line has by now; "12 oz" not understood; the sentence around a lost connection gone |
+| robin (Task 27) | no kits ticked from the address; a second trip on a retry; a retry that writes every date, or every kit, again, or ignores a new name; a trip made without its kits; kits never added; small kits not nested; weights that differ between My gear and the kit |
+
+**What the break-tests changed.** Three things, all fixed before the replay:
+- **The pill row and a late font (an app bug).** The phone check failed now and then on `/profile`. Measured with the fonts held back 600 ms, the pills grew after the row had scrolled, and the current one ended 66px past the edge and stayed there. Nav now scrolls the row again once the fonts are ready, and the check always holds the fonts back.
+- **The Kits list's `~` (a weak check).** A break that used the wrong count passed, because the check's one kit had both a typical and a missing weight. It now also has a kit with only a missing one.
+- **The copy function's two refusals (a weak test).** Without its set-up check, or its paused check, every test still passed, because row level security refuses the same caller with the same `42501`. `02700` now expects each refusal's own sentence, which is what those two checks are for.
+
+**Round 1 (plan-adversary, 0 High, 8 Med, 3 Low: `docs/superpowers/specs/2026-12-15-gearforge-v1.9-plan-adversary-r1.md`).** All eleven are fixed; the gate rules on the three defaults.
+- **F1 (Med, gate):** a choice changed after a save with no answer was thrown away. Once sent, the choices can't change until an answer comes, also after a reload (D143). The fields are off while a save runs, too.
+- **F2 (Med, gate):** an iPhone's number pad has no letters for "28 lb 8 oz". With imperial units the field opens the full keyboard (D132).
+- **F3 (Med):** Task 27's Step 1 and QC said that small kits tick with their kit. They don't, as the spec asks; the text now says what the page does.
+- **F4 (Med):** Review Focus 29 was written and not put into the plan. It is there now.
+- **F5 (Med):** a kept draft follows gear that was got, or marked as needed, meanwhile.
+- **F6 (Med):** New trip's retry got stuck on duplicate keys. It now reads what the trip has and writes the difference, its name included (D137).
+- **F7 (Med):** on Add item, Clear takes back the name the library filled in.
+- **F8 (Med):** the start check now changes gear behind a kept draft's back and gets a save refused.
+- **F9 (Low, gate):** the card says what **Mark as still needed** does to the item's ticks (D144).
+- **F10 (Low):** Profile, setup and the account's own error page use `errorMessage` as well (D138).
+- **F11 (Low):** New trip waits for the kits that were chosen for it, and can load them again.
+
+**Round 2 (a fresh plan-adversary, 0 High, 1 Med, 2 Low: the same name with `-r2`).** It found ten of round 1's eleven fixed, and all three below are fixed now.
+- **F4 (Med, still open):** Review Focus 29 said "Tasks 24 to 27", which the loop's filter reads as Task 24 only. It names each task now, and the loop's own function gives it to all four.
+- **F12 (Low):** after a lost answer, a refusal that comes before the request id is looked up (signed out, paused) opened the choices again. Only `22023` does now.
+- **F13 (Low):** gear picked with **Use something I have** and marked as needed meanwhile was unticked and couldn't be ticked. It can, and the page says why.
+
+**`/code-review` on the code (7 findings: 3 important, 4 small; none in the SQL or the seed).** All seven are fixed.
+- **My gear:** the chosen type stays in the list when its last item leaves the page, and the number on **Still need** follows **Show archived**.
+- **The item page:** **Got it** and **Mark as still needed** no longer load the item again, which threw away what was typed.
+- **Ready-made kits:** a line that is put back gives way when another line took its gear meanwhile.
+- **Errors:** only the browser's own words for a lost connection are replaced; the sentence around them stays.
+- **Weights:** with imperial units, "12 oz" is understood.
+- **New trip:** two kits with one name no longer share a React key.
+
+The number on **Still need** and the React key have no break-test of their own.
+
+**What the checks cover.**
+- **Who may do what:** `02600` and `02700`, as household members, other households, people who only see a shared list, suspended and never-set-up people, and `anon`.
+- **One copy per request:** `02700` for a repeated call, the two-session check for two at once, and the start check for a connection lost after the save.
+- **One weight rule in two languages:** the needs and Robin checks compare My gear with `gear.list_contents` item by item.
+- **The library's content:** the counts, and a checksum of every row as the content file gives it (D128).
+- **Not tested in the loop:** how the pages look. The planner opened every screenshot, as Robin at 1440 and 390, and does it again before each merge. The typical weights are estimates from the content file, not measurements.
+
+**Task boundaries.**
+- **Task 23** stands alone.
+- **Task 24** changes no page. The app on `main` reads `gear.list_contents` and `gear.list_weight` by column name, so two more columns change nothing.
+- **Task 25** works with nobody having a source or a need.
+- **Task 26** links to `/trips/new?kit=…`; until Task 27, New trip ignores the address and opens empty.
+- **Task 27** changes the seed last, so the counts in the earlier tasks' checks don't move.
+
+**Order check.**
+- Every app step that uses a new table, column or function comes in a later task than the migration that makes it, after the gate has generated the types.
+- `paged.ts` (Task 25 Step 1) comes before `library.ts` and `startKits.ts`; `ids.ts` (Task 23) before `kitStart.ts`.
+- In Task 26, the components come in the same step as the page that uses them, after the functions they call.
+- The console check knows Robin's login from this plan's pull request, and skips users the database doesn't have until Task 27.
