@@ -904,3 +904,7 @@ RATIFIED: Task 20
 - Step 1 done. Font packages checked (3, 3). Wrote src/index.css (tokens + the 112-utility @source inline proof), src/main.tsx (3 font imports), index.html (favicon link) and public/forge-outdoors-badge.svg, each copied from the plan's fenced blocks.
 - Verified: vite build exit 0; utility proof "112 checked, 0 missing"; bash ralphloop/app-check.sh passed (62 page loads, no console errors).
 - Note for Step 2: index.css must lose the @source inline list (the plan gives the file again).
+
+## Task 21, call 2
+- Step 2 done. Extracted the 17 fenced files from the plan (index.css without the utility list, 14 ui components/styles, Design.md, style-task.md) verbatim with a node script (no python here).
+- Verified: all style-task self-check greps print nothing; bash ralphloop/app-check.sh passed (62 page loads, no console errors).

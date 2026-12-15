@@ -11,7 +11,7 @@ const TONE: Record<Tone, string> = {
 
 export default function Alert({ tone = 'info', children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <div role={tone === 'danger' ? 'alert' : 'status'} className={`rounded border p-2 text-sm ${TONE[tone]}`}>
+    <div role={tone === 'danger' ? 'alert' : 'status'} className={`rounded-lg border-2 p-3 text-sm ${TONE[tone]}`}>
       {children}
     </div>
   );

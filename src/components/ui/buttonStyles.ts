@@ -2,17 +2,18 @@
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: 'bg-accent-600 text-white hover:bg-accent-700',
-  secondary: 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50',
-  danger: 'bg-white text-danger-700 border border-danger-500 hover:bg-danger-50',
-  ghost: 'text-accent-600 hover:text-accent-700 hover:underline',
+  primary:
+    'bg-mustard text-gray-900 border-gray-900 shadow-block-sm hover:bg-mustard-dark active:translate-x-px active:translate-y-px active:shadow-none',
+  secondary: 'bg-card text-gray-900 border-gray-900 hover:bg-gray-100',
+  danger: 'bg-transparent text-danger-700 border-danger-700 hover:bg-danger-50',
+  ghost: 'text-accent-700 hover:text-gray-900 hover:underline',
 };
 
-const BOXED = 'px-3 py-1.5 rounded text-sm font-medium';
+const BOXED = 'rounded-full border-2 px-4 py-2 text-sm font-bold';
 const ALL =
-  'inline-flex items-center disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500';
+  'inline-flex items-center disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-50';
 
 export function buttonClasses(variant: ButtonVariant): string {
-  const box = variant === 'ghost' ? 'text-sm' : BOXED;
+  const box = variant === 'ghost' ? 'text-sm font-bold' : BOXED;
   return `${ALL} ${box} ${VARIANT[variant]}`;
 }

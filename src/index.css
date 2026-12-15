@@ -1,10 +1,5 @@
 @import "tailwindcss";
 
-/* Task 21 Step 1 only: the utility proof (every utility v1.8 adds, so Tailwind
-   writes each one into the build before any component uses it). Step 2 gives
-   this file again without it. */
-@source inline("-m-1 -m-1.5 2xl:inline active:shadow-none active:translate-x-px active:translate-y-px appearance-none bg-card bg-cream bg-gray-900 bg-gray-900/60 bg-mustard bg-teal-deep bg-transparent border-2 border-3 border-b-3 border-b-4 border-danger-700 border-dashed border-gray-900 border-t-2 border-teal-deep border-warning-700 border-y-2 break-words checked:bg-accent-600 divide-dashed divide-gray-300 empty:hidden first:border-t-0 flex-nowrap focus-visible:ring-cream focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-accent-600 focus-visible:ring-offset-gray-50 focus-visible:ring-offset-gray-900 focus:ring-gray-900 focus:ring-offset-2 focus:ring-offset-gray-50 font-bold font-display font-extrabold font-script gap-x-3 gap-y-3 h-10 h-12 h-2.5 h-3 h-5 h-full hover:bg-gray-100 hover:bg-mustard-dark hover:text-gray-50 justify-between leading-tight lg:flex lg:flex-col lg:gap-6 lg:items-start lg:justify-between lg:order-last lg:shrink-0 lg:space-y-0 lg:text-3xl lg:w-80 min-h-11 order-last overflow-hidden p-1 p-1.5 p-5 pb-4 peer-checked:block peer-disabled:opacity-50 px-4 py-2.5 py-3 rounded-2xl rounded-lg rounded-sm rounded-xl shadow-block shadow-block-sm shrink-0 sm:flex-nowrap sm:h-14 sm:min-h-0 sm:order-none sm:px-8 sm:py-8 sm:text-4xl sm:truncate sm:w-14 sm:w-auto text-2xl text-3xl text-cream text-lg text-shadow-block text-teal-deep tracking-wider tracking-widest w-12 w-3 w-5 xl:flex-1 xl:hidden xl:order-none xl:w-auto");
-
 /* Design tokens: docs/superpowers/Design.md is the source of truth (the Forge
    Outdoors look). The scale names stay; their values are the family's colours,
    so gray-50 is paper, gray-900 is ink and accent-600 is Gear's rust. */

@@ -26341,7 +26341,7 @@ C=/tmp/gf-proof.css && cat dist/assets/*.css > "$C" && n=0 && m=0 && for t in -m
 
 If the build fails, or a utility is missing: append the line `BLOCKED: Task 21 Step 1: <the build error, or the MISSING lines>` to `ralphloop/activity.md` and stop. Never change a recipe or use another class to get round it (Global Constraints 3); a missing utility is the planner's to fix.
 
-- [ ] **Step 2: Restyle the shared components, and rewrite Design.md and style-task.md**
+- [x] **Step 2: Restyle the shared components, and rewrite Design.md and style-task.md**
 
 Each component keeps its name, file, props and behaviour; only its classes change, except `Card` (the `flush` prop) and `Checkbox` (the input drawn as the box, D112). The kit and trip pages still wrap each group in its own `div` until Task 22, so `first:border-t-0` takes the top border off every group header there for one task (D121). `src/index.css` loses Step 1's utility list.
 

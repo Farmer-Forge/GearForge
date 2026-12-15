@@ -10,7 +10,7 @@ This keeps GearForge's UI consistent across many unattended loop passes, because
 
 ## While building
 
-- Use only the tokens, spacing scale and patterns in `Design.md`. No new hex value, no Tailwind colour outside the palette, no arbitrary value (`p-[13px]`), and no new shadow.
+- Use only the tokens, spacing scale and patterns in `Design.md`. No new hex value, no Tailwind colour outside the palette, no arbitrary value (`p-[13px]`), no shadow but the two block shadows, no font from outside the app, and no inline style but the weight panel's widths.
 - If you genuinely need a pattern `Design.md` doesn't have, do both in the **same step**: add it to `Design.md` with the same level of detail as the existing entries, and implement it in `src/components/ui/`. Never improvise inline.
 - Prefer composing existing components over new markup, even for a page that feels unique.
 
@@ -21,10 +21,12 @@ Run these from the worktree root. Each must print nothing:
 ```bash
 grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'                     # arbitrary values (p-[13px], bg-[#fff]), in strings, templates or clsx()
 grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'   # colours outside the palette
-grep -rnE '\bshadow(-(sm|md|lg|xl|2xl|inner))?\b' src/ --include='*.tsx' | grep -v 'src/components/ui/ConfirmDialog.tsx'   # shadows (only the dialog has one)
+grep -rnP '\bshadow(?:-(?:sm|md|lg|xl|2xl|inner))?(?![-\w])' src/ --include='*.ts' --include='*.tsx'   # soft shadows (only the block shadows are allowed)
 grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'   # hand-rolled buttons, including a multi-line <button
 grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'  # hand-rolled checkboxes
 grep -rnE 'window\.confirm' src/                                                    # native confirm
+grep -rnE 'fonts\.(googleapis|gstatic)\.com' src/ index.html                          # fonts from Google (they are bundled with the app)
+grep -rnF 'style={{' src/ --include='*.tsx' | grep -v '^src/components/ui/WeightSummary.tsx:'   # inline styles (only the weight panel's widths)
 ```
 
 Then confirm by reading the step's own files:
