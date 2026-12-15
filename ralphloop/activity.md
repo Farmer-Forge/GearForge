@@ -916,3 +916,29 @@ RATIFIED: Task 20
 - Step 4 done. Checkpoint commits already hold every file (index.css, main.tsx, index.html, badge svg, ui components, Design.md, style-task.md); git status clean, so nothing to commit.
 
 TASK 21 COMPLETE
+
+## Task 21, ratify
+What I ran (Task 21 Step 3 Verify, every line, from the worktree root):
+- plan-match on all 20 files: "20 MATCH".
+- bash ralphloop/app-check.sh: exit 0, "CONSOLE CHECK PASSED: 62 page loads, no console errors."
+- pg_prove: "Files=32, Tests=753", "Result: PASS".
+- Database, data access and packages unchanged against the merge base (supabase/, forge/, src/lib/, src/auth/, App.tsx, package.json, package-lock.json, CONTEXT.md, README.md).
+- The eight style greps print nothing. I ran the planted-violation self-test on a copy of src/ in /tmp, so nothing was written into the repo: each of the 8 greps caught its own line (lines 1 to 8). The @source list is gone (0, exit 1).
+- The 12 earlier browser checks, taken from the plan at the merge base with the two D118 swaps: gear 12/0, kit 12/0, trip 18/0, setup 20/0, paging 16/0, sort 20/0, locations 28/0, details 27/1 (the expected D104 failure), events 17/0, care 25/1 (the expected D104 failure), logbook 24/0, photos 30/0. The leftover count afterwards was 0,0,0,0,0,0,0, and the CHECK invites and accounts were deleted before and after.
+- The private-details, public-schema, source, UI-words and service-role greps all gave their expected lines. Loop and config are unchanged. task.md changes only this task's step ticks. No file outside the Files list changed.
+
+What I tried to break:
+- Tailwind dropping a recipe without a word: I pulled every class out of src/components/ui/*.ts(x) and looked for its rule in the built CSS. All 170 tokens are present (the only "misses" were non-class strings such as "label:").
+- Fonts from somewhere else: I signed in as pat in my own Playwright run at 1440 and 390. Every request went to the app's own server or the local Supabase API, with no Google host. The loaded fonts are Archivo Variable and Alfa Slab One from /assets. The body is paper (#f3e9d2) in Archivo, the h1 is Alfa Slab One in rust, and the table head is ink. dist/assets CSS has no outside url(). The favicon is in dist and linked from index.html.
+- The appearance-none Checkbox (D112): on trip 4 the element at the box's centre is the real input, not the SVG. The box is 20px with a 32px label hit area. Ticked rows draw rust (accent-600) and unticked rows draw card. Rows are 44px or taller at 390 and about 32 to 36px at 1440. The kit and trip checks tick, untick, add and remove through it and pass.
+- Contrast: I computed every text pairing the restyled components use. The ones not in the spec's table are all above 4.5: gray-600 on sand 6.57, on paper 7.41 and on card 8.16 (group count, Figures label, dialog body), and ink on sand 11.2 (chip and secondary hover). The others are in the table and match it: cream on rust 4.93, Alert tones 5.03 to 6.94, teal-deep on card, warning-700 on card.
+- Security: there is no database, src/lib, src/auth or route change, so this task adds nothing new to attack. The full pgTAP suite still passes against the shared database.
+- Scope in diff.patch: only the listed files plus the step ticks. No ForgeDB or migration file, no generated types, no .env, no silenced error, no test edits, no arbitrary values or raw palette colours.
+
+For the person merging (none of this is a Task 21 defect; all of it is Task 22's planned scope):
+- At 390px the signed-in pages scroll sideways (scrollWidth 564px) because the old Nav bar is too wide. main's build does the same (557px). The Nav redesign is Task 22's.
+- Until Task 22 lands, the "via kit" links in the kit and trip pages' group headers are accent-600 on the new sand header (4.31, below 4.5). The pages also still use bg-white list wrappers. The spec's "two kit links get darker" and the page restyle are in Task 22.
+- Two Verify lines write into the repo for a moment: the style self-test file in src/ and the gitignored dist/ and .env.local. I ran the self-test on a /tmp copy. git status shows only the pre-existing ralphloop/activity.md modification.
+
+I did not see the worker's activity log.
+RATIFIED: Task 21
