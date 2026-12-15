@@ -113,6 +113,8 @@
 
 28. **A restyle that changes what the app does, a recipe Tailwind drops without a word, text that can't be read, or a font from somewhere else (Tasks 21 and 22):** the earlier browser checks (gear, kit, trip, setup, paging, sort, locations, details, events, care, logbook, photos) run again after each task, from the plan on `main`, with only the selector and sentences v1.8 changes on purpose swapped, plus a wait in the events check's empty-history cases (D118), and must give `main`'s results, and can run twice (the setup check's invites and accounts are deleted before and after, and counted): the kit and trip checks tick, add, edit and remove through the restyled Checkbox (an `appearance-none` input, D112), Button and List row, and read the weight panel's figures in the same text as before (D117). Task 21 Step 1 builds the 112 new utilities from an `@source inline(…)` list before any component uses them, and Task 22's Verify proves all 112 again from the app's own files; a utility that isn't in the CSS stops the task. The style self-check gains two greps (Google fonts, inline styles outside the weight panel), its shadow grep allows only the block shadows, and Task 21's Verify plants one violation of each of the eight and expects each caught on its own line. The look check (Task 22) asserts the colours, the three fonts loaded from the app's own files (no request to Google), the header on one row at 1440 and its scrolling pill row at 390, the admin's Admin pill and Sign out, section titles in the display font, the panel beside the list at 1440 and above it at 390, rows at least 44px on a phone with each name whole, Packed equal to the group counts and `list_weight`, and no inline style outside the panel. Contrast: every text pairing the components use is in the spec's table (section 4); ratify reads the diff for others. Break-tested: see the v1.8 notes.
 
+29. **A kit made twice or half made, gear that isn't theirs in it, needed gear counted as packed, a typical weight that means two things, or a trigger function that does too much (Tasks 24 to 27):** `gear.create_kits_from_templates` is `security invoker` and takes an advisory lock on the request id before it looks for a finished one, so two overlapping calls make one set (Task 24's two-session check, `02700`), and any error leaves nothing. An `item_id` must be active and in the caller's own default household: another household's item, or one they only see through a shared list, is `22023` (`02700`). `gear.item_source` and `gear.item_need` follow their item: whoever can read the item reads them, and only a set-up, unsuspended member of its household writes them (`02600`). Needed gear is in no total, not in Packed, not ticked by **Tick all**, and a tick put on it through the API is never shown (`02600`, the needs check). The app's `itemWeight` and `gear.list_contents` use one rule, and the needs check compares the two on the same gear. `gear.clear_item_ticks` is the only definer function that isn't an admin one or `redeem_invite`: it returns `trigger`, no API role can call it, and it deletes only its row's item's ticks (`01000` tests 9 and 20, `02600`; D126). The library is read-only to every API role (`02500`). In the browser, choices survive a reload, are forgotten on skip and sign-out, and follow gear that changed meanwhile; once sent without an answer they can't change until one comes (the start check, D139, D143). Break-tested: see the v1.9 notes.
+
 ## Task 1: Manual infrastructure (done by hand, before the loop)
 
 - [x] **Step 1: The first commit on `main`: README, `.gitignore`, `CONTEXT.md`, ADRs 0001 to 0003 and the spec copy**
@@ -30304,6 +30306,7 @@ Create `src/components/account/AccountForm.tsx` with exactly this content (overw
 ~~~tsx
 import { useState } from 'react';
 import type { WeightUnit } from '../../auth/account.ts';
+import { errorMessage } from '../../lib/errors.ts';
 import Alert from '../ui/Alert.tsx';
 import Button from '../ui/Button.tsx';
 import Input from '../ui/Input.tsx';
@@ -30338,7 +30341,7 @@ export default function AccountForm({ initialName, initialUnit, submitLabel, onS
       await onSave(name, unit);
       setSaved(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -35592,6 +35595,9 @@ function ItemForm({ vocabulary, locations, item, listPath, pager, onReload }: It
                   ? 'Archived gear is kept but hidden, and drops out of every kit and trip, past trips included.'
                   : 'This item is archived: it is hidden and is on no kit or trip.'}
               </p>
+              {item.isActive && !item.isNeeded && (
+                <p className="text-sm text-gray-500">Marking it as still needed takes its ticks off every trip, past trips included.</p>
+              )}
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant="secondary"
@@ -36429,7 +36435,7 @@ Where the library reaches people (spec 2026-12-15, sections 7 and 8). **Ready-ma
 
 - [ ] **Step 1: The library, the draft and saving it**
 
-`kitStart.ts` holds every rule of the three steps as functions without React, so the pages only draw. The draft carries its request id from the first step, so **Create my kits** can be pressed again after a lost connection and makes nothing twice.
+`kitStart.ts` holds every rule of the three steps as functions without React, so the pages only draw. The draft carries its request id from the first step, so **Create my kits** can be pressed again after a lost connection and makes nothing twice; after one, `isSent` keeps the choices as they were sent until an answer comes (D143).
 
 Create `src/lib/library.ts` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -36573,6 +36579,8 @@ export type Piece = {
   itemId: number | null;
   chosen: 'found' | 'picked' | null;
   isHad: boolean;
+  // Whether that gear was still needed when the draft last looked at it.
+  wasNeeded: boolean;
   name: string;
   brand: string;
   weightG: number | null;
@@ -36594,6 +36602,9 @@ export type DraftKit = {
 export type KitDraft = {
   version: 1;
   requestId: string;
+  // Sent to be saved, and no answer came: it may be saved already, so nothing
+  // in it changes until an answer does.
+  isSent: boolean;
   step: 1 | 2 | 3;
   picks: string[];
   kits: DraftKit[];
@@ -36605,7 +36616,7 @@ export type KitDraft = {
 export type StartContext = { library: Library; items: GearItem[]; kitNames: string[] };
 
 export function newDraft(): KitDraft {
-  return { version: 1, requestId: newUuid(), step: 1, picks: [], kits: [], pieces: {} };
+  return { version: 1, requestId: newUuid(), isSent: false, step: 1, picks: [], kits: [], pieces: {} };
 }
 
 // The kits that will be made: a small kit left out is not one of them.
@@ -36622,7 +36633,7 @@ export function pieceOf(draft: KitDraft, kit: DraftKit, line: DraftLine): Piece 
 }
 
 function newPiece(): Piece {
-  return { itemId: null, chosen: null, isHad: false, name: '', brand: '', weightG: null };
+  return { itemId: null, chosen: null, isHad: false, wasNeeded: false, name: '', brand: '', weightG: null };
 }
 
 // The person's own gear to offer for a library item: the one added first that
@@ -36634,7 +36645,7 @@ function findItem(items: GearItem[], itemKey: string): GearItem | null {
 
 function sharedPiece(items: GearItem[], itemKey: string): Piece {
   const found = findItem(items, itemKey);
-  return found ? { ...newPiece(), itemId: found.id, chosen: 'found', isHad: !found.isNeeded } : newPiece();
+  return found ? { ...newPiece(), itemId: found.id, chosen: 'found', isHad: !found.isNeeded, wasNeeded: found.isNeeded } : newPiece();
 }
 
 // "Car camping first aid kit", or with " 2" (then 3 …) when the name is taken.
@@ -36729,7 +36740,10 @@ export function changeLine(
 
 export function changePiece(draft: KitDraft, items: GearItem[], ref: string, change: Partial<Piece>): KitDraft {
   const piece = draft.pieces[ref];
-  return piece ? settle({ ...draft, pieces: { ...draft.pieces, [ref]: { ...piece, ...change } } }, items) : draft;
+  if (!piece) return draft;
+  const next = { ...piece, ...change };
+  if (next.itemId !== piece.itemId) next.wasNeeded = items.find((i) => i.id === next.itemId)?.isNeeded ?? false;
+  return settle({ ...draft, pieces: { ...draft.pieces, [ref]: next } }, items);
 }
 
 // "I have all of these": every line still in this kit.
@@ -36827,21 +36841,30 @@ export function kitRequest(draft: KitDraft): { items: KitRequestItem[]; kits: Ki
 
 // A draft kept in the browser, against the library and the gear as they are
 // now: a line whose library item was retired, or whose gear is gone, is
-// dropped. dropped says how many, so the page can tell the person.
+// dropped. dropped says how many, so the page can tell the person. Gear they
+// got, or marked as needed, since the draft last looked changes its tick too.
 export function refreshDraft(draft: KitDraft, context: StartContext): { draft: KitDraft; dropped: number } {
-  const ids = new Set(context.items.map((i) => i.id));
+  if (draft.isSent) return { draft, dropped: 0 };
+  const byId = new Map(context.items.map((i) => [i.id, i]));
+  const pieces = Object.fromEntries(
+    Object.entries(draft.pieces).map(([ref, piece]) => {
+      const item = piece.itemId === null ? undefined : byId.get(piece.itemId);
+      const isChanged = item !== undefined && item.isNeeded !== piece.wasNeeded;
+      return [ref, isChanged ? { ...piece, isHad: !item.isNeeded, wasNeeded: item.isNeeded } : piece];
+    }),
+  );
   const templates = new Set(context.library.templates.map((t) => t.key));
   let dropped = 0;
   const kits = draft.kits.map((kit) => ({
     ...kit,
     lines: kit.lines.filter((line) => {
       const { itemId } = pieceOf(draft, kit, line);
-      const isKept = context.library.byKey.has(line.itemKey) && (itemId === null || ids.has(itemId));
+      const isKept = context.library.byKey.has(line.itemKey) && (itemId === null || byId.has(itemId));
       if (!isKept && !line.isOut && !kit.isOut) dropped += 1;
       return isKept;
     }),
   }));
-  return { draft: settle({ ...draft, kits, picks: draft.picks.filter((p) => templates.has(p)) }, context.items), dropped };
+  return { draft: settle({ ...draft, kits, pieces, picks: draft.picks.filter((p) => templates.has(p)) }, context.items), dropped };
 }
 ~~~
 
@@ -37608,7 +37631,8 @@ export default function WeightInput({ label, unit, initialGrams, onChange, help 
       <div className="relative">
         <input
           id={id}
-          inputMode="decimal"
+          // A phone's number pad has no letters, and pounds need them.
+          inputMode={unit === 'metric' ? 'decimal' : 'text'}
           className={`${fieldClasses(Boolean(error))} pr-8 text-right tabular-nums`}
           value={text}
           onChange={(e) => {
@@ -38047,7 +38071,7 @@ export default function StartDetailStep({ draft, context, busy, error, onChange,
         <p className="text-sm text-gray-700">Nothing new to describe. Make your kits, then tick things off as you get them.</p>
       ) : (
         <Card>
-          <div className="divide-y divide-dashed divide-gray-300">
+          <fieldset disabled={busy || draft.isSent} aria-label="Details" className="min-w-0 divide-y divide-dashed divide-gray-300">
             {pieces.map(({ ref, itemKey, piece, isSeparate, kitName }) => {
               const libraryItem = context.library.byKey.get(itemKey);
               if (!libraryItem) return null;
@@ -38064,20 +38088,22 @@ export default function StartDetailStep({ draft, context, busy, error, onChange,
                 />
               );
             })}
-          </div>
+          </fieldset>
         </Card>
       )}
-      {error && (
-        <Alert tone="danger">
-          Your kits couldn't be saved: {error}. Your choices are kept, so you can try again: the same kits are never made twice.
+      {draft.isSent && !busy && (
+        <Alert tone="warning">
+          We can't tell whether your kits were saved{error ? `: ${error}` : ''}. Try again to find out: the same kits are never made twice. Your choices
+          stay as they are until then, and you can change the kits on their own pages.
         </Alert>
       )}
+      {error && !draft.isSent && <Alert tone="danger">Your kits couldn't be saved: {error}. Your choices are kept, so you can try again.</Alert>}
       <StartActions>
-        <Button variant="secondary" disabled={busy} onClick={onBack}>
+        <Button variant="secondary" disabled={busy || draft.isSent} onClick={onBack}>
           Back
         </Button>
         <Button variant="primary" disabled={busy || invalid.size > 0} onClick={onCreate}>
-          {error ? 'Try again' : 'Create my kits'}
+          {error || (draft.isSent && !busy) ? 'Try again' : 'Create my kits'}
         </Button>
         {invalid.size > 0 && <span className="text-sm text-danger-700">A weight above needs fixing.</span>}
       </StartActions>
@@ -38258,6 +38284,8 @@ function StartFlow({ initialContext }: { initialContext: StartContext }) {
   async function create() {
     setBusy(true);
     setError(null);
+    // Kept as sent before it goes, so even a reload now can't change it.
+    setDraft({ ...draft, isSent: true });
     try {
       const created = await createKits(draft);
       forgetKitDrafts();
@@ -38273,11 +38301,16 @@ function StartFlow({ initialContext }: { initialContext: StartContext }) {
       window.scrollTo(0, 0);
     } catch (err) {
       setError(errorMessage(err));
+      // No code: no answer came, so the kits may be saved. The choices stay as
+      // they were sent, and Try again finds out.
+      if (!errorCode(err)) return;
+      const refused = { ...draft, isSent: false };
+      setDraft(refused);
       // Something chosen isn't there any more: bring the choices up to date.
       if (errorCode(err) === '22023') {
         const fresh = await loadStartContext().catch(() => null);
         if (fresh) {
-          const next = refreshDraft(draft, fresh);
+          const next = refreshDraft(refused, fresh);
           setContext(fresh);
           setDraft(next.draft);
           setNotice(droppedText(next.dropped));
@@ -38399,6 +38432,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { AccountContext, loadAccount, type Account, type AccountContextValue } from '../../auth/account.ts';
 import { signOut, useSession } from '../../auth/session.tsx';
+import { errorMessage } from '../../lib/errors.ts';
 import { forgetKitDrafts } from '../../lib/kitDraft.ts';
 import Alert from '../ui/Alert.tsx';
 import Button from '../ui/Button.tsx';
@@ -38437,7 +38471,7 @@ export default function RequireAuth() {
         if (active) setLoaded({ userId, account, error: null });
       },
       (err: unknown) => {
-        if (active) setLoaded({ userId, account: null, error: err instanceof Error ? err.message : String(err) });
+        if (active) setLoaded({ userId, account: null, error: errorMessage(err) });
       },
     );
     return () => {
@@ -38959,6 +38993,8 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager, onRel
   const [name, setName] = useState(item?.name ?? '');
   // A new item's library item (spec 2026-12-15).
   const [chosen, setChosen] = useState<LibraryItem | null>(null);
+  // The name the library filled in, to tell it from one the person typed.
+  const [filledName, setFilledName] = useState<string | null>(null);
   const [values, setValues] = useState<Record<string, TraitValue | null>>(item?.values ?? {});
   // The item's one location (spec 2026-11-28); a new item starts with none.
   const [locationId, setLocationId] = useState<number | null>(item ? (locations.ofItem.get(item.id) ?? null) : null);
@@ -38999,13 +39035,18 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager, onRel
   }
 
   // A library item fills in the type, the name (unless one was typed) and
-  // consumable. Clearing it keeps what is filled in.
+  // consumable. Clearing it takes back the name it filled in, so the next
+  // choice brings its own.
   function chooseLibraryItem(next: LibraryItem | null) {
+    const isNameFilledIn = name.trim() === '' || name === filledName;
     setChosen(next);
+    if (isNameFilledIn) {
+      setName(next?.name ?? '');
+      setFilledName(next?.name ?? null);
+    }
     if (!next) return;
     chooseType(String(next.typeId));
     setChosen(next);
-    if (name.trim() === '') setName(next.name);
     setValue('consumable', next.isConsumable);
   }
 
@@ -39123,6 +39164,9 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager, onRel
                   ? 'Archived gear is kept but hidden, and drops out of every kit and trip, past trips included.'
                   : 'This item is archived: it is hidden and is on no kit or trip.'}
               </p>
+              {item.isActive && !item.isNeeded && (
+                <p className="text-sm text-gray-500">Marking it as still needed takes its ticks off every trip, past trips included.</p>
+              )}
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant="secondary"
@@ -40400,7 +40444,7 @@ At the top of Add item: an Input of type search, and up to eight matches as a `d
 
 - [ ] **Step 4: Verify Task 26**
 
-Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The start check makes two people with fresh invites, takes them through setup and the three steps at 1440 and 390, drops the connection once, and deletes both accounts and their households. The earlier browser checks are taken again from the plan where this task branched, with only the swaps D140 lists, and their counts are `main`'s. The setup check now expects `/kits/start` after Continue. Task 23's and 25's checks run with them.
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The start check makes two people with fresh invites, takes them through setup and the three steps at 1440 and 390, drops an answer once, changes gear behind a kept draft's back, and deletes both accounts and their households. The earlier browser checks are taken again from the plan where this task branched, with only the swaps D140 lists, and their counts are `main`'s. The setup check now expects `/kits/start` after Continue. Task 23's and 25's checks run with them.
 
 ```bash
 plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/lib/library.ts src/lib/kitStart.ts src/lib/kitDraft.ts src/lib/startKits.ts src/lib/weight.ts src/lib/lists.ts src/lib/items.ts src/lib/errors.ts src/components/ui/WeightInput.tsx src/components/start/StartActions.tsx src/components/start/StartHeading.tsx src/components/start/StartLine.tsx src/components/start/StartPickStep.tsx src/components/start/StartCheckStep.tsx src/components/start/StartDetailStep.tsx src/components/start/StartDone.tsx src/pages/kits/StartKitsPage.tsx src/App.tsx src/components/auth/RequireAuth.tsx src/pages/SetupPage.tsx src/components/gear/LibrarySearch.tsx src/components/lists/RenameKitForm.tsx src/pages/gear/ItemFormPage.tsx src/pages/gear/GearListPage.tsx src/pages/kits/KitDetailPage.tsx src/pages/kits/KitListPage.tsx src/pages/kits/NewKitPage.tsx docs/superpowers/Design.md; do plan_match 26 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
@@ -40512,6 +40556,7 @@ try {
   ok('its fields are closed until asked for, with the button in view', (await page.getByLabel('Brand').count()) === 0 && (await inView(page, 'Create my kits')));
   const boat = page.getByRole('group', { name: 'Race kayak', exact: true });
   await page.getByRole('button', { name: 'Add details: Race kayak', exact: true }).click();
+  ok('a phone gets letters for pounds and ounces', (await boat.getByLabel('Weight').getAttribute('inputmode')) === 'text');
   await boat.getByLabel('Name').fill('CHECK Blue boat');
   await boat.getByLabel('Brand').fill('Epic');
   await boat.getByLabel('Weight').fill('heavy');
@@ -40528,7 +40573,12 @@ try {
   });
   await page.getByRole('button', { name: 'Create my kits' }).click();
   await page.getByRole('button', { name: 'Try again' }).waitFor({ timeout: 15000 });
-  ok('an answer that never came keeps the choices and offers Try again', (await text(page.getByRole('alert'))).includes('couldn\'t be saved: the connection was lost. Your choices are kept') && (await drafts(page)) === 1, await text(page.getByRole('alert')));
+  const warning = page.getByRole('status').filter({ hasText: 'We can\'t tell whether your kits were saved' });
+  const locked = async () => (await warning.count()) === 1 && (await boat.getByLabel('Name').isDisabled()) && (await page.getByRole('button', { name: 'Back', exact: true }).isDisabled()) && (await boat.getByLabel('Name').inputValue()) === 'CHECK Blue boat';
+  ok('an answer that never came keeps the choices as sent, and offers Try again', (await text(warning)).includes('saved: the connection was lost. Try again to find out') && (await locked()) && (await drafts(page)) === 1, await text(warning));
+  await page.reload();
+  await heading(page, 'Make it yours');
+  ok('also after a reload', await locked());
   await page.getByRole('button', { name: 'Try again' }).click();
   await heading(page, 'Your kits are ready');
   ok('Try again finds them made', (await text(page.getByRole('main'))).includes('Your kits had already been saved.') && calls === 2, String(calls));
@@ -40565,9 +40615,12 @@ try {
   await phone.getByText('No gear yet.').waitFor({ timeout: 10000 });
   ok('Skip for now goes to My gear and forgets the picks', path(phone) === '/gear' && (await drafts(phone)) === 0 && items(PHONE) === 0);
   await phone.getByRole('link', { name: 'Add item' }).click();
+  await phone.getByLabel('Find it in the library').fill('headlamp');
+  await phone.getByRole('button', { name: 'Headlamp', exact: true }).click();
+  await phone.getByRole('button', { name: 'Clear', exact: true }).click();
   await phone.getByLabel('Find it in the library').fill('2-person');
   await phone.getByRole('button', { name: '2-person tent', exact: true }).click();
-  ok('choosing a library item fills in the type and the name', (await phone.getByLabel('Name', { exact: true }).inputValue()) === '2-person tent' && (await phone.getByLabel('Type', { exact: true }).locator('option:checked').textContent()) === 'Tent' && (await phone.getByText(/^Typical: 3 lb 15\.5 oz\./).count()) === 1);
+  ok('choosing a library item fills in the type and the name, also after another was cleared', (await phone.getByLabel('Name', { exact: true }).inputValue()) === '2-person tent' && (await phone.getByLabel('Type', { exact: true }).locator('option:checked').textContent()) === 'Tent' && (await phone.getByText(/^Typical: 3 lb 15\.5 oz\./).count()) === 1);
   await phone.getByRole('button', { name: 'Add item', exact: true }).click();
   await phone.getByRole('table').waitFor({ timeout: 10000 });
   ok('and the item is saved with it', ofItem(PHONE, 'tent_2p', 'i.name') === '2-person tent' && (await text(phone.getByRole('table'))).includes('~3 lb 15.5 oz'), await text(phone.getByRole('table')));
@@ -40608,9 +40661,31 @@ try {
   const second = region(phone, 'Day hike kit 2');
   ok('a second copy gets a name of its own, and finds the gear there is', (await second.count()) === 1 && (await text(second)).includes('You have this already.') && (await text(second)).includes('It’s on your Still need list.'));
   ok('gear they have can\'t be unticked into a need', await second.getByLabel('Headlamp: using your CHECK Old lamp').isDisabled());
+
+  // Gear that changes while the choices are kept: one thing got, one marked as needed, one archived.
+  const idOf = (key) => ofItem(PHONE, key, 'i.id::text');
+  const nameOf = (key) => sql(`select name from gear.library_item where key = '${key}'`);
+  const box = (key) => second.getByRole('checkbox', { name: nameOf(key), exact: true });
+  ok('before that, they are as they were', !(await box('fleece').isChecked()) && (await box('map_compass').isEnabled()));
+  sql(`delete from gear.item_need where item_id = ${idOf('fleece')}`);
+  sql(`insert into gear.item_need (item_id) values (${idOf('headlamp')})`);
+  sql(`update forge.item set is_active = false where id = ${idOf('map_compass')}`);
+  await phone.reload();
+  await heading(phone, 'What do you have?');
+  const lampBox = second.getByLabel('Headlamp: using your CHECK Old lamp');
+  ok('gear got meanwhile is ticked, and gear needed meanwhile is not', (await box('fleece').isChecked()) && (await box('fleece').isDisabled()) && !(await lampBox.isChecked()) && (await lampBox.isEnabled()));
+  ok('gear that is gone is left out, and the page says so', (await box('map_compass').count()) === 0 && (await phone.getByText('1 thing was left out, because it changed since you chose it.').count()) === 1);
   await phone.getByRole('button', { name: 'Next: make it yours' }).click();
+  await heading(phone, 'Make it yours');
+  sql(`update forge.item set is_active = false where id = ${idOf('pocket_knife')}`);
   await phone.getByRole('button', { name: 'Create my kits' }).click();
+  await phone.getByRole('alert').waitFor({ timeout: 10000 });
+  await phone.getByText('1 thing was left out').waitFor({ timeout: 10000 });
+  await phone.locator('button:enabled', { hasText: 'Try again' }).waitFor({ timeout: 10000 });
+  ok('a save that is refused says why, and leaves out what is gone', (await text(phone.getByRole('alert'))).includes('some of your gear changed while you were choosing') && (await phone.getByText('1 thing was left out, because it changed since you chose it.').count()) === 1 && (await phone.getByRole('button', { name: 'Back', exact: true }).isEnabled()) && !kitNames(PHONE).includes('Day hike kit 2'), await text(phone.getByRole('alert')));
+  await phone.getByRole('button', { name: 'Try again' }).click();
   await heading(phone, 'Your kits are ready');
+  ok('and the next try saves the rest', kitNames(PHONE).includes('Day hike kit 2') && !inKit(PHONE, 'Day hike kit 2').includes('pocket_knife') && inKit(PHONE, 'Day hike kit 2').includes('fleecex1 ') && inKit(PHONE, 'Day hike kit 2').includes('headlampx1?'), inKit(PHONE, 'Day hike kit 2'));
   const aid = Number(sql("select count(*) from gear.kit_template_entry e join gear.kit_template_member m on m.child_kit_template_id = e.kit_template_id join gear.kit_template t on t.id = m.parent_kit_template_id where t.key = 'day_hike'"));
   ok('only the second first aid kit\'s own things are new', items(PHONE) === count + aid, `${items(PHONE)} ${count} ${aid}`);
 
@@ -40634,7 +40709,7 @@ console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 400 node /tmp/gf-checks/start-check.mjs; echo "start check exit $?"
-# expect: 38 PASS lines and no FAIL line, then "start check exit 0"   (as two new people, whom it makes and deletes)
+# expect: 45 PASS lines and no FAIL line, then "start check exit 0"   (as two new people, whom it makes and deletes)
 timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" -e "s/\(one\|again\|three\)\.waitForURL('\*\*\/gear'/\1.waitForURL('**\/kits\/start'/" -e "s/path(\(one\|again\|three\)) === '\/gear'/path(\1) === '\/kits\/start'/" > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
 # expect: seventeen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 10 0", "needs-check exit 0 30 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
@@ -40692,11 +40767,11 @@ The last piece (spec 2026-12-15, sections 8 and 9). New trip lists the person's 
 
 **Files:** Replace `src/lib/lists.ts`, `src/pages/trips/NewTripPage.tsx`, `supabase/seed.sql` (Robin added at the end; the rest is unchanged) and `README.md` (Robin's row).
 
-**Interfaces:** Consumes: `ListRef`, `addKit` (`lists.ts`); `/trips/new?kit=…` links (Task 26); `gear.create_kits_from_templates` (Task 24). The console check, the review app and the ratify prompt know Robin's login already: they came with this plan, and skip a user the database doesn't have. Produces: `KitChoice = { id: number; name: string; depth: number; parentId: number | null }`, `loadKitChoices(): Promise<KitChoice[]>`, `addKits(listId: number, kitIds: number[]): Promise<void>`; the seed's `robin@gearforge.test`.
+**Interfaces:** Consumes: `ListRef`, `renameList` (`lists.ts`, Task 26); `/trips/new?kit=…` links (Task 26); `gear.create_kits_from_templates` (Task 24). The console check, the review app and the ratify prompt know Robin's login already: they came with this plan, and skip a user the database doesn't have. Produces: `KitChoice = { id: number; name: string; depth: number; parentId: number | null }`, `loadKitChoices(): Promise<KitChoice[]>`, `saveKits(listId: number, kitIds: number[]): Promise<void>` (the trip's kits become exactly these); the seed's `robin@gearforge.test`.
 
 - [ ] **Step 1: New trip's kits**
 
-Ticking a kit brings the small kits inside it along, so theirs show ticked and can't be changed. If a save stops half way, **Create trip** goes on from what was saved (D137).
+A ticked kit brings the small kits inside it, and a line under the list says so; their own boxes stay as they are, so a small kit can also be taken alone (spec, section 8). If a save stops half way, **Create trip** goes on with the trip it made and writes only what is missing (D137).
 
 Create `src/lib/lists.ts` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -41037,14 +41112,23 @@ export async function addKit(listId: number, kitId: number): Promise<void> {
   failOn(error);
 }
 
-// Several kits onto a new trip in one request: all of them, or none.
-export async function addKits(listId: number, kitIds: number[]): Promise<void> {
-  if (kitIds.length === 0) return;
-  const { error } = await supabase
-    .schema('forge')
-    .from('collection_member')
-    .insert(kitIds.map((kitId) => ({ parent_collection_id: listId, child_collection_id: kitId })));
-  failOn(error);
+// Makes a new trip's kits exactly these. It looks at what is there first, so
+// a try whose answer was lost can be made again.
+export async function saveKits(listId: number, kitIds: number[]): Promise<void> {
+  const members = () => supabase.schema('forge').from('collection_member');
+  const current = await members().select('child_collection_id').eq('parent_collection_id', listId);
+  failOn(current.error);
+  const there = (current.data ?? []).map((r) => r.child_collection_id);
+  const missing = kitIds.filter((id) => !there.includes(id));
+  if (missing.length > 0) {
+    const { error } = await members().insert(missing.map((kitId) => ({ parent_collection_id: listId, child_collection_id: kitId })));
+    failOn(error);
+  }
+  const extra = there.filter((id) => !kitIds.includes(id));
+  if (extra.length > 0) {
+    const { error } = await members().delete().eq('parent_collection_id', listId).in('child_collection_id', extra);
+    failOn(error);
+  }
 }
 
 export async function removeKit(listId: number, kitId: number): Promise<void> {
@@ -41072,12 +41156,14 @@ import Input from '../../components/ui/Input.tsx';
 import PageHeader from '../../components/ui/PageHeader.tsx';
 import Spinner from '../../components/ui/Spinner.tsx';
 import { errorMessage } from '../../lib/errors.ts';
-import { addKits, createList, loadKitChoices, type KitChoice } from '../../lib/lists.ts';
-import { saveTripDates } from '../../lib/trips.ts';
+import { createList, loadKitChoices, renameList, saveKits, type KitChoice } from '../../lib/lists.ts';
+import { loadTripDates, saveTripDates, type TripDates } from '../../lib/trips.ts';
 import { useLoad } from '../../lib/useLoad.ts';
 
 // How far a kit inside another is set in (three levels, then no further).
 const INDENT = ['', 'pl-6', 'pl-12', 'pl-16'];
+
+const NO_DATES: TripDates = { start: null, end: null };
 
 // A new trip: its name, its dates, and the kits to take (spec 2026-12-15).
 // The last page of Ready-made kits links here with its kits in the address
@@ -41085,11 +41171,11 @@ const INDENT = ['', 'pl-6', 'pl-12', 'pl-16'];
 export default function NewTripPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { state } = useLoad(useCallback(() => loadKitChoices(), []));
+  const { state, reload } = useLoad(useCallback(() => loadKitChoices(), []));
   const [picked, setPicked] = useState<Set<number>>(() => new Set(params.getAll('kit').map(Number)));
-  // What an earlier try already saved, so trying again goes on from there
-  // instead of making a second trip.
-  const [saved, setSaved] = useState<{ id: number; hasDates: boolean } | null>(null);
+  // The trip an earlier try made, with the name it has, so trying again goes
+  // on with it instead of making a second one.
+  const [made, setMade] = useState<{ id: number; name: string } | null>(null);
   const [name, setName] = useState('');
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
@@ -41097,6 +41183,8 @@ export default function NewTripPage() {
   const [busy, setBusy] = useState(false);
   const backwards = start !== '' && end !== '' && end < start;
 
+  // A trip isn't made without the kits that were chosen for it.
+  const isWaitingForKits = state.status === 'loading' || (state.status === 'error' && picked.size > 0);
   const kits: KitChoice[] = state.status === 'ready' ? state.data : [];
 
   function pick(id: number, isPicked: boolean) {
@@ -41110,14 +41198,14 @@ export default function NewTripPage() {
     setBusy(true);
     setError(null);
     try {
-      const id = saved?.id ?? (await createList('trip', name));
-      if (!saved) setSaved({ id, hasDates: false });
-      if (!saved?.hasDates) {
-        await saveTripDates(id, { start: start || null, end: end || null }, { start: null, end: null });
-        setSaved({ id, hasDates: true });
-      }
+      const id = made?.id ?? (await createList('trip', name));
+      if (made && made.name !== name) await renameList(id, name);
+      setMade({ id, name });
+      // On another try, some of it may be saved: only the difference is written.
+      const current = made ? (await loadTripDates([id])).get(id) : undefined;
+      await saveTripDates(id, { start: start || null, end: end || null }, current ?? NO_DATES);
       // Only kits that are listed: one in the address may be gone.
-      await addKits(id, [...new Set(kits.map((k) => k.id))].filter((k) => picked.has(k)));
+      await saveKits(id, [...new Set(kits.map((k) => k.id))].filter((k) => picked.has(k)));
       navigate(`/trips/${id}`, { replace: true });
     } catch (err) {
       setError(errorMessage(err));
@@ -41157,7 +41245,14 @@ export default function NewTripPage() {
             <fieldset className="space-y-2">
               <legend className="mb-1 text-sm font-semibold text-gray-900">Kits to take</legend>
               {state.status === 'loading' && <Spinner />}
-              {state.status === 'error' && <Alert tone="danger">Your kits couldn't be loaded: {state.error}</Alert>}
+              {state.status === 'error' && (
+                <Alert tone="danger">
+                  Your kits couldn't be loaded: {state.error}.{' '}
+                  <Button variant="ghost" onClick={() => void reload()}>
+                    Load them again
+                  </Button>
+                </Alert>
+              )}
               {state.status === 'ready' && kits.length === 0 && (
                 <p className="text-sm text-gray-500">
                   No kits yet.{' '}
@@ -41174,7 +41269,7 @@ export default function NewTripPage() {
               ))}
               {kits.some((k) => k.depth > 0) && <p className="text-sm text-gray-500">A kit brings the small kits inside it.</p>}
             </fieldset>
-            <Button type="submit" variant="primary" disabled={busy || state.status === 'loading' || name.trim() === '' || backwards}>
+            <Button type="submit" variant="primary" disabled={busy || isWaitingForKits || name.trim() === '' || backwards}>
               Create trip
             </Button>
           </form>
@@ -41720,12 +41815,12 @@ const ROBIN = uid('robin@gearforge.test');
 const PAT = uid('pat@gearforge.test');
 const results = [];
 const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
-const clean = () => sql("delete from forge.collection where name = 'CHECK trip'");
+const clean = () => sql("delete from forge.collection where name like 'CHECK trip%'");
 const kit = (name) => sql(`select id from forge.collection where name = '${name}'`);
 clean();
 const RACE = kit('Kayak race kit');
 const CAR = kit('Vehicle kit');
-const trips = () => sql("select count(*) from forge.collection where name = 'CHECK trip'");
+const trips = () => sql("select count(*) from forge.collection where name like 'CHECK trip%'");
 const { server, url } = await serveSpa('dist');
 const browser = await chromium.launch();
 const text = async (locator) => ((await locator.textContent()) ?? '').replace(/\s+/g, ' ').trim();
@@ -41760,28 +41855,58 @@ try {
   ok('the kits in the address are ticked, and only those', ticked === 'Kayak race kit|Vehicle kit', ticked);
   const order = (await page.getByRole('checkbox').evaluateAll((all) => all.map((c) => c.closest('label').textContent.trim()))).join('|');
   ok('a kit\'s small kits are listed under it', order === 'Kayak float kit|Kayak float cook kit|Kayak float first aid kit|Kayak float repair kit|Kayak race kit|Kayak race first aid kit|Kayak race repair kit|Vehicle kit|Vehicle first aid kit', order);
-  await page.getByLabel('Name', { exact: true }).fill('CHECK trip');
+  await page.getByLabel('Name', { exact: true }).fill('CHECK trip one');
   await page.getByLabel('Start date').fill('2027-05-01');
   await page.getByLabel('End date').fill('2027-05-03');
-  // The kits' request never arrives: trying again goes on with the same trip.
+  // Three tries that stop half way: the second date never arrives, then the kits' request never arrives, then it is saved and its answer is lost.
+  // The fourth finds everything there.
+  let dates = 0;
+  await page.route('**/rest/v1/collection_trait*', (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    dates += 1;
+    return dates === 2 ? route.abort() : route.continue();
+  });
   let calls = 0;
-  await page.route('**/rest/v1/collection_member*', (route) => {
+  await page.route('**/rest/v1/collection_member*', async (route) => {
     if (route.request().method() !== 'POST') return route.continue();
     calls += 1;
-    return calls === 1 ? route.abort() : route.continue();
+    if (calls === 2) await route.fetch();
+    return calls <= 2 ? route.abort() : route.continue();
   });
-  await page.getByRole('button', { name: 'Create trip' }).click();
-  await page.getByRole('alert').waitFor({ timeout: 10000 });
+  const failed = async () => {
+    await page.getByRole('button', { name: 'Create trip' }).click();
+    await page.getByRole('alert').waitFor({ timeout: 10000 });
+    await page.locator('button:enabled', { hasText: 'Create trip' }).waitFor({ timeout: 10000 });
+  };
+  await failed();
+  ok('a trip saved with one date says it failed', trips() === '1' && dates === 2 && calls === 0, `${trips()} ${dates} ${calls}`);
+  await page.getByLabel('Name', { exact: true }).fill('CHECK trip');
+  await failed();
   ok('when the kits can\'t be added, it says so', (await text(page.getByRole('alert'))) === 'Couldn\'t create the trip: the connection was lost' && trips() === '1', await text(page.getByRole('alert')));
+  await failed();
   await page.getByRole('button', { name: 'Create trip' }).click();
-  await page.getByRole('heading', { level: 1, name: 'CHECK trip' }).waitFor({ timeout: 10000 });
-  ok('and trying again goes on with the same trip', trips() === '1' && calls === 2, `${trips()} ${calls}`);
+  await page.getByRole('heading', { level: 1, name: 'CHECK trip', exact: true }).waitFor({ timeout: 10000 });
+  ok('and trying again goes on with the same trip, whatever was saved', trips() === '1' && dates === 3 && calls === 2, `${trips()} ${dates} ${calls}`);
   const TRIP = kit('CHECK trip');
   const made = sql(`select (select string_agg(c.name, '|' order by c.name collate "C") from forge.collection_member m join forge.collection c on c.id = m.child_collection_id where m.parent_collection_id = ${TRIP}) || ' ' || (select string_agg(v.value_date::text, '..' order by t.key desc) from forge.collection_trait v join forge.trait t on t.id = v.trait_id where v.collection_id = ${TRIP})`);
   ok('the trip has its two kits and its dates', made === 'Kayak race kit|Vehicle kit 2027-05-01..2027-05-03', made);
   const count = as(ROBIN, `select item_count || ',' || needed_count from gear.list_weight(${TRIP})`).split(',');
   const main = await text(page.getByRole('main'));
   ok('with the small kits\' gear, and Packed over what Robin has', main.includes('Vehicle first aid kit') && main.includes(`Packed0 of ${count[0]}`) && main.includes(`Still need ${count[1]} things`), count.join(','));
+
+  // The kits can't be read: the trip isn't made without them
+  // (the client tries a read again by itself, so every one fails until the second press).
+  let isDown = true;
+  await page.route('**/rest/v1/collection_member*', (route) => (isDown ? route.abort() : route.continue()));
+  await page.goto(`${url}/trips/new?kit=${RACE}`);
+  await page.getByLabel('Name', { exact: true }).fill('CHECK trip two');
+  await page.getByRole('button', { name: 'Load them again' }).waitFor({ timeout: 40000 });
+  const isHeld = await page.getByRole('button', { name: 'Create trip' }).isDisabled();
+  isDown = false;
+  await page.getByRole('button', { name: 'Load them again' }).click();
+  await box('Kayak race kit').waitFor({ timeout: 10000 });
+  ok('a trip waits for the kits chosen for it', isHeld && (await page.getByRole('button', { name: 'Create trip' }).isEnabled()) && (await box('Kayak race kit').isChecked()));
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 
   // Robin's pages.
   const robin = await weightsMatch(page, ROBIN);
@@ -41832,9 +41957,9 @@ console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 400 node /tmp/gf-checks/robin-check.mjs; echo "robin check exit $?"
-# expect: 16 PASS lines and no FAIL line, then "robin check exit 0"   (as Robin, Pat and the admin)
+# expect: 18 PASS lines and no FAIL line, then "robin check exit 0"   (as Robin, Pat and the admin)
 timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" -e "s/\(one\|again\|three\)\.waitForURL('\*\*\/gear'/\1.waitForURL('**\/kits\/start'/" -e "s/path(\(one\|again\|three\)) === '\/gear'/path(\1) === '\/kits\/start'/" > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
-# expect: eighteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 10 0", "needs-check exit 0 30 0", "start-check exit 0 38 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
+# expect: eighteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 10 0", "needs-check exit 0 30 0", "start-check exit 0 45 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
 # expect: 6,14,0,0,0,0,0   (Robin's care tasks and events from the seed; nothing left by any check, so this block can run twice on one database)
 grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
@@ -41878,7 +42003,7 @@ git commit -m "Task 27: Kits on a new trip, the review person, and a full regres
 **QC (for Shawn, in the browser):**
 - Sign in as robin@gearforge.test / gearforge-robin (the review app prints it). My gear has 133 items with the kits they are in, and Still need has eight.
 - Open the Kayak float kit: the weight panel says how many weights are typical and what is still needed.
-- New trip: tick Kayak float; its small kits tick with it. Create it and look at the trip.
+- New trip: tick Kayak float and leave its small kits unticked. Create it: the trip has the small kits' gear too.
 - Maintenance has something overdue and something due soon, and Logbook goes back three years.
 
 ---
@@ -41893,18 +42018,31 @@ git commit -m "Task 27: Kits on a new trip, the review person, and a full regres
 
 **Break-tests: the database.** Each change was made to a migration, the stack reset, the suite run, and the change undone. All 25 were caught: a library anyone can write; a source anyone can read; a need on another household's item; a suspended person writing a need or a source; the tick trigger on insert only, on delete only, deleting every tick, or callable; a needed item's tick still shown; the typical weight winning over the person's own; needed gear in the total, in the worn weight or in the item count; needed gear's care still due; a copy with no request id; gear of another household, or archived gear, in a copy; a need added to gear the person has; a retired library item; a request that isn't recorded; three levels of kits; a library item set on an old item; no weight limit; and another person's requests readable. Taking the set-up check out of the copy function alone changes nothing a test can see, because row level security refuses the same caller with the same `42501`; the check is there for its sentence.
 
-**Break-tests: the app.** Each change was made, rebuilt, checked with the task's own new check, and undone. All 44 were caught.
+**Break-tests: the app.** Each change was made, rebuilt, checked with the task's own new check, and undone. All 58 were caught.
 
 | Check | Breaks caught |
 |---|---|
 | phone (Task 23) | the chips on a phone too; no Type select; the select on wide screens too; a pill row that doesn't follow the page; one that ignores a late font; ids only from `randomUUID`; ids of the wrong version; the old help on Display name |
 | needs (Task 25) | `itemWeight` without the library; no `~`; needed gear on My gear; Packed over every row; **Tick all** ticking needed gear; a tick box on needed gear; no need it badge; history on needed gear; **Got it** off a phone's screen; no typical help on the weight field; `~` in the Kits list from the wrong count; an item picker that says nothing about needs; Still need not kept in the address |
-| start (Task 26) | setup going home; nothing shared; first aid gear shared; left-out lines sent; left-out kits sent; nothing kept on a reload; a new request id on every try; pounds not understood; a button bar that doesn't stay; every field open; a draft kept after sign-out, and after finishing; the person's gear not found; the same kit name twice; the library link not saved; small kits in **Plan a trip with these**; a Rename that does nothing; the browser's own words for a lost connection |
-| robin (Task 27) | no kits ticked from the address; a second trip on a retry; kits never added; small kits not nested; weights that differ between My gear and the kit |
+| start (Task 26) | setup going home; nothing shared; first aid gear shared; left-out lines sent; left-out kits sent; nothing kept on a reload; a new request id on every try; pounds not understood; a button bar that doesn't stay; every field open; a draft kept after sign-out, and after finishing; the person's gear not found; the same kit name twice; the library link not saved; small kits in **Plan a trip with these**; a Rename that does nothing; the browser's own words for a lost connection; after a lost answer: the choices open, the fields open, **Back** open; a refused save that stays locked, or doesn't bring the choices up to date; a kept draft never refreshed, with changed needs ignored, or with gear that is gone; a number pad for pounds; a cleared library item's name kept |
+| robin (Task 27) | no kits ticked from the address; a second trip on a retry; a retry that writes every date, or every kit, again, or ignores a new name; a trip made without its kits; kits never added; small kits not nested; weights that differ between My gear and the kit |
 
 **What the break-tests changed.** Two things, both fixed before the replay:
 - **The pill row and a late font (an app bug).** The phone check failed now and then on `/profile`. Measured with the fonts held back 600 ms, the pills grew after the row had scrolled, and the current one ended 66px past the edge and stayed there. Nav now scrolls the row again once the fonts are ready, and the check always holds the fonts back.
 - **The Kits list's `~` (a weak check).** A break that used the wrong count passed, because the check's one kit had both a typical and a missing weight. It now also has a kit with only a missing one.
+
+**Round 1 (plan-adversary, 0 High, 8 Med, 3 Low).** All eleven are fixed; the gate rules on the three defaults.
+- **F1 (Med, gate):** a choice changed after a save with no answer was thrown away. Once sent, the choices can't change until an answer comes, also after a reload (D143). The fields are off while a save runs, too.
+- **F2 (Med, gate):** an iPhone's number pad has no letters for "28 lb 8 oz". With imperial units the field opens the full keyboard (D132).
+- **F3 (Med):** Task 27's Step 1 and QC said that small kits tick with their kit. They don't, as the spec asks; the text now says what the page does.
+- **F4 (Med):** Review Focus 29 was written and not put into the plan. It is there now.
+- **F5 (Med):** a kept draft follows gear that was got, or marked as needed, meanwhile.
+- **F6 (Med):** New trip's retry got stuck on duplicate keys. It now reads what the trip has and writes the difference, its name included (D137).
+- **F7 (Med):** on Add item, Clear takes back the name the library filled in.
+- **F8 (Med):** the start check now changes gear behind a kept draft's back and gets a save refused.
+- **F9 (Low, gate):** the card says what **Mark as still needed** does to the item's ticks (D144).
+- **F10 (Low):** Profile, setup and the account's own error page use `errorMessage` as well (D138).
+- **F11 (Low):** New trip waits for the kits that were chosen for it, and can load them again.
 
 **What the checks cover.**
 - **Who may do what:** `02600` and `02700`, as household members, other households, people who only see a shared list, suspended and never-set-up people, and `anon`.

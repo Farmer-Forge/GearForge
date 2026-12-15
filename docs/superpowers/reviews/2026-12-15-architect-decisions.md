@@ -18,7 +18,7 @@ D130: What Display name's help says. Draft: "Optional. Gear's admins see it next
 
 D131: `~` on totals. Draft: in the Kits and Trips lists a total has `~` when any weight in it is typical; the weight panel has none, because its note already says how many are typical (task.md: Task 25 Step 2; Design.md: Weight panel). Other: `~` in both places, or neither.
 
-D132: Pounds in a weight field. Draft: with imperial units, "28 lb 8 oz", "28 lb" and "28lb 8" are understood as well as ounces, everywhere a weight is typed; the error line gives the example (task.md: `weight.ts`, `WeightInput.tsx`, Task 26 Step 1). Why: step 3 asks what a kayak weighs, and nobody knows that in ounces. Other: ounces only.
+D132: Pounds in a weight field. Draft: with imperial units, "28 lb 8 oz", "28 lb" and "28lb 8" are understood as well as ounces, everywhere a weight is typed; the error line gives the example (task.md: `weight.ts`, `WeightInput.tsx`, Task 26 Step 1). With imperial units the field opens a phone's full keyboard, because the number pad has no letters. Why: step 3 asks what a kayak weighs, and nobody knows that in ounces; the spec's sketch has two fields, lb and oz, and one field keeps the same WeightInput everywhere. Other: the sketch's two number fields.
 
 D133: When a library item's link is dropped on Add item. Draft: choosing another type by hand drops it, because a tent isn't a headlamp any more; changing the name keeps it. An item already saved keeps its link whatever its type (task.md: `ItemFormPage.tsx`, Task 26 Step 3). Other: keep the link and let the typical weight be wrong.
 
@@ -28,7 +28,7 @@ D135: Where **Got it** sits on My gear. Draft: under the item's name (task.md: `
 
 D136: A kit inside two kits. Draft: New trip lists it under both; ticking either ticks the one kit, and it is linked once (task.md: `loadKitChoices`, Task 27 Step 1). Other: under the first one only.
 
-D137: A new trip that half fails. Draft: the trip, its dates and its kits are three requests, as they were two; if one fails, **Create trip** goes on from what was saved instead of making a second trip (task.md: `NewTripPage.tsx`, Task 27 Step 1). Other: a new SQL function that does all three.
+D137: A new trip that half fails. Draft: the trip, its dates and its kits are three requests, as they were two; if one fails, **Create trip** goes on with the trip that was made, looks at which dates and kits it has, and writes only the difference. The one case left is an answer lost for the very first request, which can make a second, empty trip, as it can today (task.md: `NewTripPage.tsx`, Task 27 Step 1). Other: a new SQL function that does all three.
 
 D138: Words for a lost connection. Draft: where the app showed the browser's "TypeError: Failed to fetch", it says "the connection was lost", on every page (task.md: `errors.ts`, Task 26 Step 1). Why: the first run is built to survive that case, so its message should make sense. Other: only on the new pages.
 
@@ -39,3 +39,7 @@ D140: How the earlier browser checks are rerun. Draft: as D118, plus the look ch
 D141: The four new browser checks (task.md: Verify of Tasks 23, 25, 26 and 27). Draft: the phone check (Pat at 390 and 1440, and ids without `crypto.randomUUID`), the needs check (Sam, with gear it makes and deletes), the start check (two people with fresh invites, at 1440 and 390; it deletes their accounts and households), and the Robin check (a trip from its kits, Robin's, Pat's and the admin's pages). Two overlapping sessions with one request id are checked with two `psql` connections (Task 24). Other: more cases in the older checks.
 
 D142: The planner's own changes in this PR, outside the tasks: Robin in the console check's and review app's logins and in the ratify prompt; `CONTEXT.md`; ADR 0004. The console check signs in only as the users the database has, so it passes before Task 27 adds Robin. Other: wait for Task 27, which may not touch `ralphloop/`.
+
+D143: Choices changed after a save with no answer. Draft: once the kits were sent and no answer came, step 3 keeps the choices exactly as they were sent, also after a reload: the fields and **Back** are off, and only **Try again** is on, with a line that says why. An answer, yes or no, opens them again. Why: the request id may already be used, so a changed choice would be thrown away without a word (task.md: `kitStart.ts` `isSent`, `StartKitsPage.tsx`, `StartDetailStep.tsx`, Task 26). Other: let them change, and say afterwards which changes weren't saved.
+
+D144: **Mark as still needed** takes the item's ticks off every trip for good. Draft: the card says so beside the button (task.md: `ItemFormPage.tsx`, Task 25 Step 2). Other: ask first when the item has ticks, or say nothing.
