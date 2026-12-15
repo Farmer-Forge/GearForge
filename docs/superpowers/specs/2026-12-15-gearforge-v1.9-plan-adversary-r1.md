@@ -1,5 +1,7 @@
 # Plan adversary: ralphloop/task.md (GearForge v1.9, Tasks 23 to 27), round 1, 2026-12-15
 
+> **Status:** this report describes the first draft (`e45d9db`). Every finding in it has been fixed since; the v1.9 Self-Review Notes in `ralphloop/task.md` say how.
+
 **Verdict:** 0 High, 8 Med, 3 Low. Architect can fix: 8. Decision for the gate: 3.
 
 ## Findings
