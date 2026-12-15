@@ -1,5 +1,4 @@
 import { Link, NavLink } from 'react-router';
-import Button from './Button.tsx';
 
 const LINKS = [
   { to: '/gear', label: 'Gear' },
@@ -11,36 +10,55 @@ const LINKS = [
   { to: '/profile', label: 'Profile' },
 ];
 
-function linkClass({ isActive }: { isActive: boolean }): string {
-  return isActive ? 'text-sm text-gray-900 font-medium' : 'text-sm text-gray-600 hover:text-gray-900';
+// On the rust bar a focus ring is cream, offset by the bar's own colour.
+const CREAM_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-accent-600';
+const PILL = `inline-flex items-center h-10 px-3 rounded-full border-2 border-gray-900 text-xs font-extrabold uppercase tracking-wider shrink-0 ${CREAM_RING}`;
+
+function pillClass({ isActive }: { isActive: boolean }): string {
+  return `${PILL} ${isActive ? 'bg-mustard text-gray-900' : 'bg-accent-700 text-cream hover:bg-gray-900'}`;
 }
 
 type NavProps = {
-  displayName?: string | null;
   isAdmin?: boolean;
   onSignOut?: () => void;
+  brandOnly?: boolean;
 };
 
-// Rendered once by the signed-in layout for every signed-in page (Design.md:
-// Nav). App admins also get an Admin link.
-export default function Nav({ displayName, isAdmin = false, onSignOut }: NavProps) {
+// The Forge Outdoors header bar (Design.md: Nav). The signed-in layout renders
+// it once for every signed-in page, with the pill links (app admins also get
+// Admin) and Sign out; the public layout renders it brandOnly. From xl the
+// brand, pills and Sign out share one row; below xl the pills take a row of
+// their own that scrolls sideways.
+export default function Nav({ isAdmin = false, onSignOut, brandOnly = false }: NavProps) {
   const links = isAdmin ? [...LINKS, { to: '/admin', label: 'Admin' }] : LINKS;
   return (
-    <nav className="bg-white border-b border-gray-200 h-11 flex items-center gap-4 px-3 sm:px-4">
-      <Link to="/" className="text-sm font-semibold text-gray-900">
-        GearForge
-      </Link>
-      {links.map((l) => (
-        <NavLink key={l.to} to={l.to} className={linkClass}>
-          {l.label}
-        </NavLink>
-      ))}
-      <div className="ml-auto flex items-center gap-4">
-        {displayName && <span className="hidden sm:inline text-sm text-gray-500">{displayName}</span>}
-        {onSignOut && (
-          <Button variant="ghost" onClick={onSignOut}>
-            Sign out
-          </Button>
+    <nav className="bg-accent-600 border-b-4 border-gray-900">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
+        <Link to="/" aria-label="Forge Outdoors · Gear home" className={`inline-flex items-center gap-3 rounded-full ${CREAM_RING}`}>
+          <img src="/forge-outdoors-badge.svg" alt="" className="h-12 w-12 sm:h-14 sm:w-14" />
+          <span className="font-script text-3xl sm:text-4xl text-cream text-shadow-block">Forge Outdoors</span>
+          <span className="hidden sm:inline xl:hidden 2xl:inline text-xs font-extrabold uppercase tracking-widest text-cream">Gear</span>
+        </Link>
+        {!brandOnly && (
+          <>
+            <div className="order-last w-full -m-1 p-1 flex flex-nowrap gap-2 overflow-x-auto xl:order-none xl:w-auto xl:flex-1">
+              {links.map((l) => (
+                <NavLink key={l.to} to={l.to} className={pillClass}>
+                  {l.label}
+                </NavLink>
+              ))}
+            </div>
+            {onSignOut && (
+              <button
+                type="button"
+                onClick={onSignOut}
+                className={`ml-auto inline-flex items-center rounded-full border-2 border-gray-900 bg-mustard px-4 py-2 text-sm font-bold text-gray-900 shadow-block-sm hover:bg-mustard-dark active:translate-x-px active:translate-y-px active:shadow-none ${CREAM_RING}`}
+              >
+                Sign out
+              </button>
+            )}
+          </>
         )}
       </div>
     </nav>

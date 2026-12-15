@@ -27447,7 +27447,7 @@ The second half (spec 2026-12-13, sections 5 and 6): Nav becomes the Forge Outdo
 
 **Interfaces:** Consumes: everything Task 21 produces (the tokens, `Card`'s `flush`, the restyled components); `formatWeight` (weight.ts); `ListWeight` (lists.ts: `totalG`, `baseG`, `wornG`, `consumableG`, `unweighedCount`); `groupRows` and the rows' `checkedAt` (unchanged). Produces: `Nav` props `isAdmin?`, `onSignOut?` and the new `brandOnly?: boolean` (the `displayName` prop is gone); `WeightSummary` props `weight`, `unit` and the new optional `packed?: Packed`, with `export type Packed = { ticked: number; total: number }`.
 
-- [ ] **Step 1: The header bar, the weight panel and the two layouts**
+- [x] **Step 1: The header bar, the weight panel and the two layouts**
 
 Nav keeps its links, their order and targets, and the admin rule; Sign out stays a button. The weight panel keeps the text the earlier kit and trip checks read: the "Total" label's grandparent holds exactly the total, the three figures and the no-weight line, and Packed sits outside it (D117). Its bar and packed widths are the app's only inline styles (Design.md). The pages don't use `packed` until Step 2.
 
