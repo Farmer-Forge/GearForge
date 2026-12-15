@@ -13,7 +13,7 @@ export default function PageHeader({ title, back, actions }: PageHeaderProps) {
     <div>
       {back && <div className="mb-1">{back}</div>}
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="flex-1 text-xl font-semibold text-gray-900">{title}</h1>
+        <h1 className="flex-1 font-display text-3xl sm:text-4xl leading-tight text-accent-600">{title}</h1>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
     </div>

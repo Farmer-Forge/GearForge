@@ -8,15 +8,13 @@ type ChipProps = {
 
 // A filter you switch on and off (Design.md: Chip), such as a type on My gear.
 export default function Chip({ selected, onClick, children }: ChipProps) {
-  const tone = selected
-    ? 'bg-accent-50 border-accent-500 text-accent-700'
-    : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50';
+  const tone = selected ? 'bg-accent-600 text-cream' : 'bg-card text-gray-900 hover:bg-gray-100';
   return (
     <button
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-sm ${tone} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500`}
+      className={`inline-flex items-center rounded-full border-2 border-gray-900 px-3 py-1 text-sm font-semibold ${tone} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-50`}
     >
       {children}
     </button>

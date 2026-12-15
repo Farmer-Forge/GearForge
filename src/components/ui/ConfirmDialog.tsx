@@ -35,9 +35,9 @@ export default function ConfirmDialog({
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4">
-      <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-dialog-title" className="w-full max-w-md rounded bg-white p-4 shadow-lg">
-        <h2 id="confirm-dialog-title" className="text-base font-semibold text-gray-900">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4">
+      <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-dialog-title" className="w-full max-w-md bg-card border-3 border-gray-900 rounded-2xl shadow-block p-5">
+        <h2 id="confirm-dialog-title" className="font-display text-xl text-gray-900">
           {title}
         </h2>
         <div className="mt-2 text-sm text-gray-600">{children}</div>

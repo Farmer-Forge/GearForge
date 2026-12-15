@@ -26191,7 +26191,7 @@ The first half of the restyle (spec 2026-12-13, look and feel, sections 4, 5 and
 
 **Interfaces:** Consumes: the packages `@fontsource-variable/archivo`, `@fontsource/alfa-slab-one` and `@fontsource/yellowtail` at 5.3.1 (on `main`, Task 1 Step 7); every component's existing props and callers. Produces: the tokens `card`, `cream`, `mustard`, `mustard-dark`, `teal`, `teal-deep`, `font-display`, `font-script`, `shadow-block`, `shadow-block-sm`, `text-shadow-block`; `Card`'s new prop `flush?: boolean` (default false); `Checkbox` still a real `<input type="checkbox">` with the same props (D112). No component's name, file, props or behaviour changes otherwise.
 
-- [ ] **Step 1: Check the font packages, write the tokens, the fonts and the favicon, and prove every new utility**
+- [x] **Step 1: Check the font packages, write the tokens, the fonts and the favicon, and prove every new utility**
 
 First, before writing anything, check that the plan's font packages are on this branch and installed:
 
@@ -26341,7 +26341,7 @@ C=/tmp/gf-proof.css && cat dist/assets/*.css > "$C" && n=0 && m=0 && for t in -m
 
 If the build fails, or a utility is missing: append the line `BLOCKED: Task 21 Step 1: <the build error, or the MISSING lines>` to `ralphloop/activity.md` and stop. Never change a recipe or use another class to get round it (Global Constraints 3); a missing utility is the planner's to fix.
 
-- [ ] **Step 2: Restyle the shared components, and rewrite Design.md and style-task.md**
+- [x] **Step 2: Restyle the shared components, and rewrite Design.md and style-task.md**
 
 Each component keeps its name, file, props and behaviour; only its classes change, except `Card` (the `flush` prop) and `Checkbox` (the input drawn as the box, D112). The kit and trip pages still wrap each group in its own `div` until Task 22, so `first:border-t-0` takes the top border off every group header there for one task (D121). `src/index.css` loses Step 1's utility list.
 
@@ -27367,7 +27367,7 @@ It renders and passes the gate, and also:
 If you keep wanting to deviate from `Design.md` for the same reason, the design system is missing something. Add it to `Design.md` properly; never deviate quietly.
 ~~~
 
-- [ ] **Step 3: Verify Task 21**
+- [x] **Step 3: Verify Task 21**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The earlier browser checks are taken again from the plan where this task branched, with two changes. The kit and trip checks find a group header by its classes, which this task changes (`bg-gray-50 border-y` becomes `bg-gray-100 border-y-2`), so the command swaps that selector. The events check's two empty-history cases count "Nothing logged yet." the moment the History heading shows, before the events have loaded, so the command makes them wait for the text (up to 10s) instead. Nothing else changes (D118). The care and details checks keep the one failure each that they have on `main` (D104).
 
@@ -27422,7 +27422,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 21**
+- [x] **Step 4: Commit Task 21**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
