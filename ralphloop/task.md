@@ -41372,7 +41372,7 @@ export default function NewTripPage() {
 }
 ~~~
 
-- [ ] **Step 2: Robin, and the README**
+- [x] **Step 2: Robin, and the README**
 
 Robin's kits are made by `gear.create_kits_from_templates`, as the app makes them, with fixed request ids. Every date is relative to the day the seed runs. The seed can run twice: the second run changes nothing.
 

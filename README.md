@@ -44,13 +44,14 @@ npm run dev                    # the app, on http://localhost:5173
 
 ## Dev logins
 
-The seed (`supabase/seed.sql`, local only) makes three users, each with a dev-only password, and gives them sample data:
+The seed (`supabase/seed.sql`, local only) makes four users, each with a dev-only password, and gives them sample data:
 
 | Email | Dev password | What they have |
 |---|---|---|
 | `admin@gearforge.test` | `gearforge-admin` | An app admin with no gear, so the empty states show. The Admin pages show everyone. |
 | `pat@gearforge.test` | `gearforge-pat` | 27 items, three kits (Base kit, and Cook kit holding Fuel bag), and two trips. Boundary Waters is part-ticked and has a worn rain jacket on the trip only. Imperial units. |
 | `sam@gearforge.test` | `gearforge-sam` | A few items, Day kit holding Snack bag, and one trip. Metric units. Another household, so Pat and Sam never see each other's data. |
+| `robin@gearforge.test` | `gearforge-robin` | The one to review with: 133 items from the library, in the Kayak float, Kayak race and Vehicle kits and their small kits. Some have their own name, brand and weight, and eight are still needed. Two trips (one part-packed), a locations tree, care tasks overdue and due soon, and three years of logbook entries. Dates are relative to the day the seed runs. Imperial units. |
 
 The seed also makes two sample invites: one Sam used, and one pending, whose link works on a local stack: `/sign-up?invite=devPendingInvite000001`.
 

@@ -1153,3 +1153,6 @@ RATIFIED: Task 26
 
 ## Task 27, call 1
 Step 1 done: wrote src/lib/lists.ts and NewTripPage.tsx from the plan; app-check.sh passed (64 page loads, no console errors).
+
+## Task 27, call 2
+Step 2 done: extracted supabase/seed.sql and README.md verbatim from the plan. Seed applied twice with psql without errors (Robin has 133 items, no duplicates on re-run). app-check.sh passed (89 page loads, no console errors, robin signs in and 25 pages load).
