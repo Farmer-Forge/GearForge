@@ -5,6 +5,7 @@ import AddItemPanel from '../../components/lists/AddItemPanel.tsx';
 import AddKitPanel from '../../components/lists/AddKitPanel.tsx';
 import EntryBadges from '../../components/lists/EntryBadges.tsx';
 import EntryEditor from '../../components/lists/EntryEditor.tsx';
+import RenameKitForm from '../../components/lists/RenameKitForm.tsx';
 import Alert from '../../components/ui/Alert.tsx';
 import Badge from '../../components/ui/Badge.tsx';
 import Button from '../../components/ui/Button.tsx';
@@ -30,6 +31,7 @@ import {
   loadListRefs,
   removeEntry,
   removeKit,
+  renameList,
   setListArchived,
   updateEntry,
 } from '../../lib/lists.ts';
@@ -61,7 +63,7 @@ export default function KitDetailPage() {
     return detail ? { detail, items, kits, kitNames } : null;
   }, [id]);
   const { state, reload } = useLoad(load);
-  const [panel, setPanel] = useState<'item' | 'kit' | null>(null);
+  const [panel, setPanel] = useState<'item' | 'kit' | 'name' | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -105,6 +107,9 @@ export default function KitDetailPage() {
         back={BACK}
         actions={
           <>
+            <Button variant="ghost" onClick={() => setPanel(panel === 'name' ? null : 'name')}>
+              Rename
+            </Button>
             <Button variant="secondary" onClick={() => setPanel(panel === 'kit' ? null : 'kit')}>
               + Kit
             </Button>
@@ -121,6 +126,19 @@ export default function KitDetailPage() {
           <WeightSummary weight={detail.weight} unit={weightUnit} />
         </div>
         <div className="min-w-0 flex-1 space-y-4">
+          {panel === 'name' && (
+            <RenameKitForm
+              initialName={detail.name}
+              busy={busy}
+              onCancel={() => setPanel(null)}
+              onSave={(name) =>
+                void run(async () => {
+                  await renameList(detail.id, name);
+                  setPanel(null);
+                })
+              }
+            />
+          )}
           {panel === 'item' && (
             <AddItemPanel
               items={addableItems}

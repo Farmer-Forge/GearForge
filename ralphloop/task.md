@@ -38665,7 +38665,7 @@ export default function SetupPage() {
 }
 ~~~
 
-- [ ] **Step 3: The library on Add item, Rename, and the ways in**
+- [x] **Step 3: The library on Add item, Rename, and the ways in**
 
 Choosing a library item fills the name and type and leaves the weight empty, so the typical one counts. Kits, New kit and an empty My gear link to Ready-made kits.
 

@@ -1115,3 +1115,6 @@ Step 1 done: extracted the plan's 9 code blocks verbatim (library.ts, kitStart.t
 
 ## Task 26, call 2
 Step 2 done: extracted the plan's 11 files verbatim (start components, StartKitsPage, App.tsx, RequireAuth, SetupPage) with a node script. app-check.sh passed (62 page loads, no console errors).
+
+## Task 26, call 3
+Step 3 done: extracted the plan's 8 files verbatim (LibrarySearch, RenameKitForm, ItemFormPage, GearListPage, KitDetailPage, KitListPage, NewKitPage, Design.md) with a node script. app-check.sh passed (64 page loads, no console errors).

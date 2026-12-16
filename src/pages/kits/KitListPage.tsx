@@ -24,15 +24,32 @@ export default function KitListPage() {
       New kit
     </ButtonLink>
   );
+  const readyMade = (
+    <ButtonLink to="/kits/start" variant="secondary">
+      Ready-made kits
+    </ButtonLink>
+  );
   const kits = state.status === 'ready' ? state.data.filter((k) => showArchived || k.isActive) : [];
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Kits" actions={newKit} />
+      <PageHeader
+        title="Kits"
+        actions={
+          <>
+            {readyMade}
+            {newKit}
+          </>
+        }
+      />
       {state.status === 'loading' && <Spinner />}
       {state.status === 'error' && <Alert tone="danger">Your kits couldn't be loaded: {state.error}</Alert>}
       {state.status === 'ready' && state.data.length === 0 && (
-        <EmptyState title="No kits yet." description="Make a kit, such as a base kit or a cook kit, then add gear to it." action={newKit} />
+        <EmptyState
+          title="No kits yet."
+          description="Start from ready-made kits, such as a backpacking kit or a vehicle kit, or make your own and add gear to it."
+          action={readyMade}
+        />
       )}
       {state.status === 'ready' && state.data.length > 0 && (
         <>

@@ -1,6 +1,7 @@
 import { useCallback, useId, useState, type ReactNode } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useAccount, type WeightUnit } from '../../auth/account.ts';
+import LibrarySearch from '../../components/gear/LibrarySearch.tsx';
 import Alert from '../../components/ui/Alert.tsx';
 import Button from '../../components/ui/Button.tsx';
 import ButtonLink from '../../components/ui/ButtonLink.tsx';
@@ -30,6 +31,7 @@ import {
   type GearItem,
   type TraitValue,
 } from '../../lib/items.ts';
+import { loadLibraryItems, type LibraryItem } from '../../lib/library.ts';
 import { loadLocations, locationOptions, type Locations } from '../../lib/locations.ts';
 import { amountToInput, cmToInput, inputToAmount, inputToCm, lengthInputUnit } from '../../lib/measure.ts';
 import { removeItemPhotoFiles } from '../../lib/photos.ts';
@@ -85,10 +87,15 @@ export default function ItemFormPage() {
   const query = filterQuery(filter);
   const listPath = `/gear${query}`;
   const load = useCallback(async () => {
-    const [vocabulary, locations] = await Promise.all([loadVocabulary(), loadLocations()]);
+    const [vocabulary, locations, library] = await Promise.all([
+      loadVocabulary(),
+      loadLocations(),
+      // Only Add item searches the library.
+      id === null ? loadLibraryItems() : [],
+    ]);
     const isExisting = id !== null && Number.isInteger(id);
     const [item, items] = isExisting ? await Promise.all([loadItem(id), loadItems()]) : [null, []];
-    return { vocabulary, locations, item, items };
+    return { vocabulary, locations, library, item, items };
   }, [id]);
   const { state } = useLoad(load);
 
@@ -116,6 +123,7 @@ export default function ItemFormPage() {
       key={id ?? 'new'}
       vocabulary={state.data.vocabulary}
       locations={state.data.locations}
+      library={state.data.library}
       item={state.data.item}
       listPath={listPath}
       pager={pager}
@@ -221,14 +229,25 @@ function FieldGroup({ title, children }: GroupProps) {
   );
 }
 
-type ItemFormProps = { vocabulary: Vocabulary; locations: Locations; item: GearItem | null; listPath: string; pager: ReactNode };
+type ItemFormProps = {
+  vocabulary: Vocabulary;
+  locations: Locations;
+  library: LibraryItem[];
+  item: GearItem | null;
+  listPath: string;
+  pager: ReactNode;
+};
 
-function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProps) {
+function ItemForm({ vocabulary, locations, library, item, listPath, pager }: ItemFormProps) {
   const { weightUnit } = useAccount();
   const navigate = useNavigate();
   const [typeId, setTypeId] = useState<number | null>(item?.typeId ?? null);
   const [name, setName] = useState(item?.name ?? '');
   const [isNeeded, setIsNeeded] = useState(item?.isNeeded ?? false);
+  // A new item's library item (spec 2026-12-15).
+  const [chosen, setChosen] = useState<LibraryItem | null>(null);
+  // The name the library filled in, to tell it from one the person typed.
+  const [filledName, setFilledName] = useState<string | null>(null);
   const [values, setValues] = useState<Record<string, TraitValue | null>>(item?.values ?? {});
   // The item's one location (spec 2026-11-28); a new item starts with none.
   const [locationId, setLocationId] = useState<number | null>(item ? (locations.ofItem.get(item.id) ?? null) : null);
@@ -249,7 +268,7 @@ function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProp
       key={trait.key}
       trait={trait}
       unit={weightUnit}
-      typicalWeight={item?.source?.weightG ?? null}
+      typicalWeight={item?.source?.weightG ?? chosen?.weightG ?? null}
       value={values[trait.key] ?? null}
       onChange={(value, isValid) => setValue(trait.key, value, isValid)}
     />
@@ -260,10 +279,28 @@ function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProp
   function chooseType(next: string) {
     const nextType = vocabulary.types.find((t) => String(t.id) === next) ?? null;
     setTypeId(nextType?.id ?? null);
+    // Another type of gear isn't that library item any more.
+    if (chosen && chosen.typeId !== nextType?.id) setChosen(null);
     // A field the new type doesn't offer disappears, and so does its invalid mark: shown again later, it starts empty and valid.
     setInvalid((s) => new Set([...s].filter((key) => nextType?.traits.some((t) => t.key === key))));
     // The add form pre-ticks consumable for food, fuel and water.
     if (!item && nextType) setValues((v) => ({ ...v, consumable: CONSUMABLE_TYPE_KEYS.has(nextType.key) }));
+  }
+
+  // A library item fills in the type, the name (unless one was typed) and
+  // consumable. Clearing it takes back the name it filled in, so the next
+  // choice brings its own.
+  function chooseLibraryItem(next: LibraryItem | null) {
+    const isNameFilledIn = name.trim() === '' || name === filledName;
+    setChosen(next);
+    if (isNameFilledIn) {
+      setName(next?.name ?? '');
+      setFilledName(next?.name ?? null);
+    }
+    if (!next) return;
+    chooseType(String(next.typeId));
+    setChosen(next);
+    setValue('consumable', next.isConsumable);
   }
 
   function setValue(key: string, value: TraitValue | null, isValid = true) {
@@ -301,7 +338,7 @@ function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProp
   function save() {
     if (!type) return;
     void run(async () => {
-      const draft = { name, type, values, locationId };
+      const draft = { name, type, values, locationId, libraryKey: chosen?.key ?? null };
       if (item) await updateItem(item, draft);
       else await createItem(draft);
       navigate(listPath);
@@ -332,6 +369,7 @@ function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProp
             }}
           >
             {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+            {!item && <LibrarySearch items={library} chosen={chosen} unit={weightUnit} onChoose={chooseLibraryItem} />}
             <Select
               label="Type"
               placeholder="Choose a type first"

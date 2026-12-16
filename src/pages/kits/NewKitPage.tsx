@@ -52,7 +52,7 @@ export default function NewKitPage() {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              help="Such as Base kit or Cook kit. You add gear and other kits to it next."
+              help="Such as Day hike kit or Cook kit. You add gear and other kits to it next."
             />
             <Button type="submit" variant="primary" disabled={busy || name.trim() === ''}>
               Create kit
