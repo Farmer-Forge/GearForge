@@ -1029,3 +1029,6 @@ RATIFIED: Task 23
 
 ## Task 24, call 1
 Step 1 done: extracted the two sql blocks from task.md into 20261215000100_create_library.sql and 20261215000200_load_library.sql. Applied both to the local db (the load twice: idempotent). Counts: 199 items, 16 templates, 285 entries, 17 members, 9 new types. Note: psql needs "psql $DATABASE_URL" (unquoted arg form) here; the -f form without the URL fails (no local user).
+
+## Task 24, call 2
+Step 2 done: extracted the 2 migrations and 4 test files from task.md (all match the plan byte for byte), applied both migrations to the local db. pg_prove: Files=35, Tests=920, PASS. app-check passed (62 page loads, no console errors).

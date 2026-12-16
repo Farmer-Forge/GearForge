@@ -31888,7 +31888,7 @@ join gear.kit_template c on c.key = v.child_key
 on conflict (parent_kit_template_id, child_kit_template_id) do nothing;
 ~~~
 
-- [ ] **Step 2: Where gear came from, what is still needed, copying kits, and the tests**
+- [x] **Step 2: Where gear came from, what is still needed, copying kits, and the tests**
 
 The typical weight is never copied onto an item: until the person enters a weight, the library's counts (ADR 0004). Needed gear is listed but never ticked and never in a total, so `gear.clear_item_ticks`, the one trigger function in `gear` that is `security definer`, removes its ticks (D126). `gear.create_kits_from_templates` takes a lock on the request id first, so two overlapping calls make one set of kits.
 
