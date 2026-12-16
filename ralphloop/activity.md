@@ -1150,3 +1150,6 @@ I made no repository changes. The database is as I found it: my attacks were all
 
 For the person merging: robin@gearforge.test does not exist yet (Task 27 adds it), so it played no part here.
 RATIFIED: Task 26
+
+## Task 27, call 1
+Step 1 done: wrote src/lib/lists.ts and NewTripPage.tsx from the plan; app-check.sh passed (64 page loads, no console errors).

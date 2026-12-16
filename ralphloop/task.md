@@ -40860,7 +40860,7 @@ The last piece (spec 2026-12-15, sections 8 and 9). New trip lists the person's 
 
 **Interfaces:** Consumes: `ListRef`, `renameList` (`lists.ts`, Task 26); `/trips/new?kit=…` links (Task 26); `gear.create_kits_from_templates` (Task 24). The console check, the review app and the ratify prompt know Robin's login already: they came with this plan, and skip a user the database doesn't have. Produces: `KitChoice = { id: number; name: string; depth: number; parentId: number | null }`, `loadKitChoices(): Promise<KitChoice[]>`, `saveKits(listId: number, kitIds: number[]): Promise<void>` (the trip's kits become exactly these); the seed's `robin@gearforge.test`.
 
-- [ ] **Step 1: New trip's kits**
+- [x] **Step 1: New trip's kits**
 
 A ticked kit brings the small kits inside it, and a line under the list says so; their own boxes stay as they are, so a small kit can also be taken alone (spec, section 8). If a save stops half way, **Create trip** goes on with the trip it made and writes only what is missing (D137).
 
