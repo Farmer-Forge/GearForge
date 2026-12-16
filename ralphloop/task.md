@@ -33284,7 +33284,7 @@ The pages read what Task 24 added (spec 2026-12-15, sections 5 and 6). A weight 
 
 **Interfaces:** Consumes: from Task 24, through the generated types: `gear.item_source`, `gear.item_need`, `gear.library_item`, and the new columns of `gear.list_contents` and `gear.list_weight`. From Task 23: `GearListPage.tsx` with its phone Select. Produces: `allRows<T>(page: (from: number, to: number) => PromiseLike<PageResult<T>>): Promise<T[]>` (`paged.ts`), which reads past the API's 1,000-row limit; `GearItem` with `source: ItemSource | null` and `isNeeded: boolean`; `itemWeight(item)` (their own weight, else the typical one, else null), `hasTypicalWeight(item)`, `setItemNeeded(id, isNeeded)`; `ContentRow` with `isTypicalWeight` and `isNeeded`; `ListWeight` with `typicalCount`, `neededCount` and `neededG`; `loadKitNames(): Promise<Map<number, string[]>>`; `formatMaybeTypical(grams, unit, isTypical)`; `GearFilter` with `showNeeded` (`?need=1`).
 
-- [ ] **Step 1: Reading sources, needs and typical weights**
+- [x] **Step 1: Reading sources, needs and typical weights**
 
 `itemWeight` follows the same rule as `gear.list_contents`; the needs check compares the two. My gear and the kits each item is in are read in pages of 1,000, because one person's kits from templates can pass the API's limit.
 

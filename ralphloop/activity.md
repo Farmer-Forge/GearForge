@@ -1073,3 +1073,6 @@ Nothing got through. The database is back as I found it: no rows left in item_so
 
 For the person merging: the SQL is exactly the plan's. One design point, not a defect of this task: authenticated has a direct insert grant on gear.item_source, so through the API a person can set a source on their own item. The policy limits this to their own household. Global Constraints 17 says only the two functions write sources from the app; nothing in src/ does this yet.
 RATIFIED: Task 24
+
+## Task 25, call 1
+Step 1 done: wrote src/lib/paged.ts, items.ts, weight.ts, lists.ts, gearFilter.ts by extracting the plan's code blocks verbatim. bash ralphloop/app-check.sh passed (lint, typecheck, build, 62 page loads, no console errors). Pages (Step 2) not yet using the new fields.

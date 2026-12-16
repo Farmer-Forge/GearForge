@@ -3,10 +3,11 @@ import { itemText, itemWeight, type GearItem } from './items.ts';
 // The gear list's filter (spec 2026-11-21, section 3): a type chip, the name
 // search and "Show archived", and its sort (spec 2026-11-26): a column and a
 // direction. It lives in the address (?type=tent&q=pad&archived=1&sort=weight
-// &desc=1), so an item's page can page through exactly the list the person
-// came from, in the same order. No filter means all active gear, by name.
+// &desc=1&need=1), so an item's page can page through exactly the list the person
+// came from, in the same order. No filter means all the active gear the person
+// has, by name; showNeeded ("Still need") shows what they still need instead.
 export type GearSort = 'name' | 'type' | 'brand' | 'weight';
-export type GearFilter = { typeKey: string | null; search: string; showArchived: boolean; sort: GearSort; desc: boolean };
+export type GearFilter = { typeKey: string | null; search: string; showArchived: boolean; showNeeded: boolean; sort: GearSort; desc: boolean };
 
 const SORTS: readonly GearSort[] = ['name', 'type', 'brand', 'weight'];
 
@@ -20,6 +21,7 @@ export function readFilter(params: URLSearchParams): GearFilter {
     typeKey: typeKey === null || typeKey === '' ? null : typeKey,
     search: params.get('q') ?? '',
     showArchived: params.get('archived') === '1',
+    showNeeded: params.get('need') === '1',
     sort: readSort(params.get('sort')),
     desc: params.get('desc') === '1',
   };
@@ -30,6 +32,7 @@ export function filterParams(filter: GearFilter): URLSearchParams {
   if (filter.typeKey !== null) params.set('type', filter.typeKey);
   if (filter.search !== '') params.set('q', filter.search);
   if (filter.showArchived) params.set('archived', '1');
+  if (filter.showNeeded) params.set('need', '1');
   if (filter.sort !== 'name') params.set('sort', filter.sort);
   if (filter.desc) params.set('desc', '1');
   return params;
@@ -41,9 +44,10 @@ export function filterQuery(filter: GearFilter): string {
   return query === '' ? '' : `?${query}`;
 }
 
-// The gear "Show archived" lets through; the type chips are made from these.
+// The gear "Show archived" and "Still need" let through; the type choices are
+// made from these.
 export function shownItems(items: GearItem[], filter: GearFilter): GearItem[] {
-  return items.filter((i) => filter.showArchived || i.isActive);
+  return items.filter((i) => (filter.showArchived || i.isActive) && i.isNeeded === filter.showNeeded);
 }
 
 // What a column sorts by: the type's name, the brand, or the weight in grams.

@@ -19,6 +19,13 @@ export function formatWeight(grams: number | null, unit: WeightUnit): string {
   return `${pounds} lb ${((tenths - pounds * 160) / 10).toFixed(1)} oz`;
 }
 
+// A weight with ~ before it when it is the library's typical one, or adds up
+// any, so it never reads as a measured weight.
+export function formatMaybeTypical(grams: number | null, unit: WeightUnit, isTypical: boolean): string {
+  const text = formatWeight(grams, unit);
+  return isTypical && grams !== null ? `~${text}` : text;
+}
+
 // What WeightInput shows at its right edge.
 export function weightInputUnit(unit: WeightUnit): string {
   return unit === 'metric' ? 'g' : 'oz';
