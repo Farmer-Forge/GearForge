@@ -40490,7 +40490,7 @@ At the top of Add item: an Input of type search, and up to eight matches as a `d
 - No second component that does an existing component's job.
 ~~~
 
-- [ ] **Step 4: Verify Task 26**
+- [x] **Step 4: Verify Task 26**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The start check makes two people with fresh invites, takes them through setup and the three steps at 1440 and 390, drops an answer once, changes gear behind a kept draft's back, and deletes both accounts and their households. The earlier browser checks are taken again from the plan where this task branched, with only the swaps D140 lists, and their counts are `main`'s. The setup check now expects `/kits/start` after Continue. Task 23's and 25's checks run with them.
 
