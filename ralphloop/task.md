@@ -33175,7 +33175,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 3: Verify Task 24**
+- [x] **Step 3: Verify Task 24**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The two-session check opens two database sessions with one request id, the first holding its transaction open, and deletes what it made. The earlier browser checks are taken again from the plan where this task branched, with only the swaps D140 lists, and their counts are `main`'s. Task 24 swaps only what Task 22 did.
 
