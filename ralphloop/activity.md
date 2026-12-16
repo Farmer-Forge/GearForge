@@ -1159,3 +1159,8 @@ Step 2 done: extracted supabase/seed.sql and README.md verbatim from the plan. S
 
 ## Task 27, call 3
 Step 3 done: ran the whole Verify block as written. 4 MATCH, app check 89 page loads, 35 files/920 tests PASS, seed counts identical before and after, utility proof 2/0, robin check 18 PASS, earlier checks all matched (details and care show the same two known failures as main), leftovers 6,14,0,0,0,0,0, all greps and scope checks printed only their expected lines.
+
+## Task 27, call 4
+Step 4 done: git commit had nothing to commit; all files (lists.ts, NewTripPage.tsx, seed.sql, README.md, task.md) appear in git log main..HEAD via checkpoint commits.
+
+TASK 27 COMPLETE
