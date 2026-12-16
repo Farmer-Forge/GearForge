@@ -207,6 +207,10 @@ badges:  order-last flex w-full flex-wrap gap-2 empty:hidden sm:order-none sm:w-
 
 Below `sm` a row is at least 44px tall, for a thumb. The name wraps rather than being cut short, and the badges take their own line under it, lined up with the name. From `sm` the name truncates and the badges sit before the row action. Quantity and weight are right-aligned and `tabular-nums`, in fixed-width columns (`w-10` and `w-20`), so the columns line up down the list. A group's rows sit in one `divide-y divide-dashed divide-gray-300` container.
 
+**Gear still needed (v1.9)** can't be ticked: on a trip, its row has a ghost Button **Got it** where the checkbox would be, and the header's count leaves it out. My gear hides it until **Still need (n)** (a Checkbox beside Show archived) shows only that gear, each with **Got it** under its name, where a phone shows it without scrolling the table. On the item's own page, a warning Alert says "You still need this." with **Got it** (secondary) at its right.
+
+**The kits an item is in (v1.9)** show under its name on My gear, `text-xs text-gray-500` ("in Kayak race kit"), because a ready-made first aid kit has bandages of its own.
+
 ### Location tree (on the Locations page)
 
 Locations nested as lists, one level inside another (v1.4):
@@ -317,7 +321,7 @@ The first header in a flush Card has no top border (the Card's own frame is ther
 
 ### Weight panel (`WeightSummary.tsx`)
 
-The totals beside a kit's or trip's list. Props: `weight`, `unit`, and on a trip `packed` (`{ ticked, total }`: the rows with a tick, of all its rows).
+The totals beside a kit's or trip's list. Props: `weight`, `unit`, and on a trip `packed` (`{ ticked, total }`: the rows with a tick, of the rows the person has). Every figure is over the gear they have; what they still need is only in its own note (v1.9).
 
 ```
 frame:   bg-card border-3 border-gray-900 rounded-xl shadow-block overflow-hidden
@@ -332,8 +336,10 @@ body:    p-4 space-y-3
          (lg:justify-between); each: a swatch (h-3 w-3 rounded-sm border-2 border-gray-900, the segment's colour,
          aria-hidden), the label (text-xs font-extrabold uppercase tracking-wider text-gray-600), the value
          (font-bold text-gray-900 tabular-nums); order Base, Worn, Consumables
-  no weight: (unweighed_count > 0) border-t-2 border-dashed border-gray-900 pt-3 text-sm font-semibold
-         text-warning-700 "3 items have no weight"
+  notes:  (when there is one) space-y-1 border-t-2 border-dashed border-gray-900 pt-3 text-sm, in this order:
+         no weight:  (unweighed_count > 0) font-semibold text-warning-700 "3 items have no weight"
+         typical:    (typical_count > 0) text-gray-700 "35 weights are typical. Weigh yours to be sure."
+         still need: (needed_count > 0) font-semibold text-warning-700 "Still need 3 things (1 lb 1.3 oz)"
 packed:  (a trip with rows) px-4 pb-4, then border-t-2 border-dashed border-gray-900 pt-3 space-y-2:
          "Packed" (the label style) and "4 of 18" (font-bold tabular-nums), and a track
          h-2.5 rounded-full border-2 border-gray-900 bg-cream holding a bg-mustard fill
@@ -345,12 +351,14 @@ Weights are formatted by one shared helper (`src/lib/weight.ts`):
 - **metric:** grams below 1,000 g ("850 g"), kilograms with one decimal from there ("11.4 kg");
 - **imperial:** ounces below 16 oz, with one decimal ("12.3 oz"), then pounds and ounces ("3 lb 4.1 oz").
 
+**Typical weights (v1.9).** A weight that is the library's, not the person's own, has `~` before it ("~3.4 oz") wherever one item's weight shows, and so has a total in a list of kits or trips when any weight in it is typical (`formatMaybeTypical`). The weight panel's own figures have no `~`: its note says how many weights are typical. Never write "estimated" or "default".
+
 ### Badge (`Badge.tsx`)
 
 `inline-flex items-center rounded-full border-2 bg-card px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide`. Tones:
 - `neutral` (`border-gray-900 text-gray-900`) for **worn** and **archived**;
 - `accent` (`border-teal-deep text-teal-deep`) for **consumable**: drawn in teal, so it reads apart from rust links;
-- `warning` (`border-warning-700 text-warning-700`) for **no weight** and **due** (v1.5: gear with an overdue care task).
+- `warning` (`border-warning-700 text-warning-700`) for **no weight**, **due** (v1.5: gear with an overdue care task) and **need it** (v1.9: gear on a kit or trip the person doesn't have yet, which never also says no weight).
 
 On the admin pages (v1.1): `accent` for **admin** and a **pending** invite, `warning` for **suspended** and a **revoked** invite, `neutral` for a **used** invite.
 

@@ -1,4 +1,5 @@
 import { failOn } from './errors.ts';
+import { allRows } from './paged.ts';
 import { supabase } from './supabase.ts';
 import { loadVocabulary, traitId, type ListKind } from './vocabulary.ts';
 
@@ -6,6 +7,9 @@ import { loadVocabulary, traitId, type ListKind } from './vocabulary.ts';
 // list holds, and its weights, come from gear.list_contents and
 // gear.list_weight, so the totals always match the rows shown.
 
+// Every figure but the last two is over the gear the person has (spec
+// 2026-12-15): neededCount and neededG are what they still need, and
+// typicalCount is how many of the weights counted are the library's.
 export type ListWeight = {
   totalG: number;
   baseG: number;
@@ -14,6 +18,9 @@ export type ListWeight = {
   itemCount: number;
   checkedCount: number;
   unweighedCount: number;
+  typicalCount: number;
+  neededCount: number;
+  neededG: number;
 };
 
 export type ContentRow = {
@@ -28,6 +35,8 @@ export type ContentRow = {
   isWorn: boolean;
   isConsumable: boolean;
   checkedAt: string | null;
+  isTypicalWeight: boolean;
+  isNeeded: boolean;
 };
 
 export type ListRef = { id: number; name: string; isActive: boolean };
@@ -49,7 +58,18 @@ export type ContentGroup = {
   rows: ContentRow[];
 };
 
-const ZERO: ListWeight = { totalG: 0, baseG: 0, wornG: 0, consumableG: 0, itemCount: 0, checkedCount: 0, unweighedCount: 0 };
+const ZERO: ListWeight = {
+  totalG: 0,
+  baseG: 0,
+  wornG: 0,
+  consumableG: 0,
+  itemCount: 0,
+  checkedCount: 0,
+  unweighedCount: 0,
+  typicalCount: 0,
+  neededCount: 0,
+  neededG: 0,
+};
 
 async function loadWeight(id: number): Promise<ListWeight | null> {
   const { data, error } = await supabase.schema('gear').rpc('list_weight', { p_collection_id: id });
@@ -64,6 +84,9 @@ async function loadWeight(id: number): Promise<ListWeight | null> {
     itemCount: row.item_count,
     checkedCount: row.checked_count,
     unweighedCount: row.unweighed_count,
+    typicalCount: row.typical_count,
+    neededCount: row.needed_count,
+    neededG: Number(row.needed_g),
   };
 }
 
@@ -83,6 +106,8 @@ async function loadRows(id: number): Promise<ContentRow[]> {
     isWorn: r.is_worn,
     isConsumable: r.is_consumable,
     checkedAt: (r.checked_at as string | null) ?? null,
+    isTypicalWeight: r.is_typical_weight,
+    isNeeded: r.is_needed,
   }));
 }
 
@@ -97,6 +122,27 @@ export async function loadListRefs(kind: ListKind): Promise<ListRef[]> {
     .order('name');
   failOn(error);
   return (data ?? []).map((c) => ({ id: c.id, name: c.name, isActive: c.is_active }));
+}
+
+// The active kits each item is in directly, by name: for gear that is told
+// apart by its kit, such as three sets of bandages.
+export async function loadKitNames(): Promise<Map<number, string[]>> {
+  const vocabulary = await loadVocabulary();
+  const rows = await allRows((from, to) =>
+    supabase
+      .schema('forge')
+      .from('item_collection')
+      .select('item_id, collection_id, collection!inner(name, is_active, collection_type_id)')
+      .eq('collection.collection_type_id', vocabulary.listTypeIds.kit)
+      .eq('collection.is_active', true)
+      .order('item_id')
+      .order('collection_id')
+      .range(from, to),
+  );
+  const names = new Map<number, string[]>();
+  for (const row of rows) names.set(row.item_id, [...(names.get(row.item_id) ?? []), row.collection.name]);
+  for (const list of names.values()) list.sort((a, b) => a.localeCompare(b));
+  return names;
 }
 
 // The person's kits or trips, each with its weights.

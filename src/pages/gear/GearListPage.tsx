@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { useAccount } from '../../auth/account.ts';
 import Alert from '../../components/ui/Alert.tsx';
 import Badge from '../../components/ui/Badge.tsx';
+import Button from '../../components/ui/Button.tsx';
 import ButtonLink from '../../components/ui/ButtonLink.tsx';
 import Checkbox from '../../components/ui/Checkbox.tsx';
 import Chip from '../../components/ui/Chip.tsx';
@@ -22,20 +23,30 @@ import {
   type GearSort,
 } from '../../lib/gearFilter.ts';
 import { loadOverdueItemIds } from '../../lib/care.ts';
-import { isConsumable, itemText, itemWeight, loadItems } from '../../lib/items.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { hasTypicalWeight, isConsumable, itemText, itemWeight, loadItems, setItemNeeded } from '../../lib/items.ts';
+import { loadKitNames } from '../../lib/lists.ts';
 import { itemLocationPath, loadLocations } from '../../lib/locations.ts';
 import { useLoad } from '../../lib/useLoad.ts';
-import { formatWeight } from '../../lib/weight.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
 
 export default function GearListPage() {
   const { weightUnit } = useAccount();
-  // The gear, the locations for its Location column (spec 2026-11-28), and
-  // the gear with an overdue care task, for the due badge (spec 2026-11-30).
+  // The gear, the locations for its Location column (spec 2026-11-28), the
+  // gear with an overdue care task, for the due badge (spec 2026-11-30), and
+  // the kits each item is in, under its name (spec 2026-12-15).
   const load = useCallback(async () => {
-    const [items, locations, overdue] = await Promise.all([loadItems(), loadLocations(), loadOverdueItemIds()]);
-    return { items, locations, overdue };
+    const [items, locations, overdue, kitNames] = await Promise.all([
+      loadItems(),
+      loadLocations(),
+      loadOverdueItemIds(),
+      loadKitNames(),
+    ]);
+    return { items, locations, overdue, kitNames };
   }, []);
-  const { state } = useLoad(load);
+  const { state, reload } = useLoad(load);
+  const [getting, setGetting] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
   // The filter and the sort are kept in the address too, so an item's page can page
   // through the same list (Previous and Next) and the back link returns to
   // it. The page reads it from state, so a chip or a keystroke shows at once
@@ -49,7 +60,7 @@ export default function GearListPage() {
     setSeenQuery(query);
     setFilterState(readFilter(params));
   }
-  const { typeKey, search, showArchived, sort, desc } = filter;
+  const { typeKey, search, showArchived, showNeeded, sort, desc } = filter;
   function setFilter(change: Partial<GearFilter>) {
     const next = { ...filter, ...change };
     setFilterState(next);
@@ -65,8 +76,24 @@ export default function GearListPage() {
     setFilter(sort === column ? { desc: !desc } : { sort: column, desc: false });
   }
 
+  // Got it: the item moves from Still need to the gear the person has.
+  async function gotIt(id: number) {
+    setGetting(id);
+    setError(null);
+    try {
+      await setItemNeeded(id, false);
+      await reload();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setGetting(null);
+    }
+  }
+
   const items = state.status === 'ready' ? state.data.items : [];
   const locations = state.status === 'ready' ? state.data.locations : null;
+  const kitNames = state.status === 'ready' ? state.data.kitNames : new Map<number, string[]>();
+  const neededCount = items.filter((i) => i.isNeeded && (i.isActive || showArchived)).length;
   const overdue = state.status === 'ready' ? state.data.overdue : new Set<number>();
   // One choice per type the shown gear uses, by name: chips, or on a phone,
   // where the chips would fill the first screen, one select.
@@ -100,7 +127,15 @@ export default function GearListPage() {
               <Input label="Search by name" type="search" value={search} onChange={(e) => setFilter({ search: e.target.value })} />
             </div>
             <Checkbox label="Show archived" checked={showArchived} onChange={(e) => setFilter({ showArchived: e.target.checked })} />
+            {(neededCount > 0 || showNeeded) && (
+              <Checkbox
+                label={`Still need (${neededCount})`}
+                checked={showNeeded}
+                onChange={(e) => setFilter({ showNeeded: e.target.checked, typeKey: null })}
+              />
+            )}
           </div>
+          {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
           <div className="sm:hidden">
             <Select
               label="Type"
@@ -121,7 +156,7 @@ export default function GearListPage() {
             ))}
           </div>
           {rows.length === 0 ? (
-            <EmptyState title="Nothing matches." description="Clear the search, or pick another type." />
+            <NothingShown filter={filter} neededCount={neededCount} />
           ) : (
             <Table>
               <THead>
@@ -147,13 +182,26 @@ export default function GearListPage() {
                       <Link to={`/gear/${item.id}${itemQuery}`} className="text-accent-600 hover:text-accent-700 hover:underline">
                         {item.name}
                       </Link>
+                      {kitNames.has(item.id) && (
+                        <div className="text-xs text-gray-500">in {kitNames.get(item.id)?.join(', ')}</div>
+                      )}
+                      {item.isNeeded && (
+                        <Button
+                          variant="ghost"
+                          aria-label={`Got it: ${item.name}`}
+                          disabled={getting !== null}
+                          onClick={() => void gotIt(item.id)}
+                        >
+                          Got it
+                        </Button>
+                      )}
                     </Td>
                     <Td>{item.typeName ?? ''}</Td>
                     <Td>{itemText(item, 'brand')}</Td>
                     <Td>{(locations && itemLocationPath(locations, item.id)) ?? '—'}</Td>
-                    <Td numeric>{formatWeight(itemWeight(item), weightUnit)}</Td>
+                    <Td numeric>{formatMaybeTypical(itemWeight(item), weightUnit, hasTypicalWeight(item))}</Td>
                     <Td>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {isConsumable(item) && <Badge tone="accent">consumable</Badge>}
                         {itemWeight(item) === null && <Badge tone="warning">no weight</Badge>}
                         {!item.isActive && <Badge tone="neutral">archived</Badge>}
@@ -169,4 +217,16 @@ export default function GearListPage() {
       )}
     </div>
   );
+}
+
+// Why the list is empty, and what to do about it.
+function NothingShown({ filter, neededCount }: { filter: GearFilter; neededCount: number }) {
+  const isUnfiltered = filter.typeKey === null && filter.search.trim() === '';
+  if (isUnfiltered && filter.showNeeded) {
+    return <EmptyState title="Nothing left to get." description="You have everything your kits call for." />;
+  }
+  if (isUnfiltered && neededCount > 0) {
+    return <EmptyState title="You don't have any of it yet." description="Switch on Still need to see what your kits call for." />;
+  }
+  return <EmptyState title="Nothing matches." description="Clear the search, or pick another type." />;
 }

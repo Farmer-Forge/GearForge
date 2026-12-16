@@ -11,7 +11,7 @@ import Spinner from '../../components/ui/Spinner.tsx';
 import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
 import { loadLists } from '../../lib/lists.ts';
 import { useLoad } from '../../lib/useLoad.ts';
-import { formatWeight } from '../../lib/weight.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
 
 export default function KitListPage() {
   const { weightUnit } = useAccount();
@@ -56,8 +56,8 @@ export default function KitListPage() {
                     </div>
                   </Td>
                   <Td numeric>{kit.weight?.itemCount ?? 0}</Td>
-                  <Td numeric>{formatWeight(kit.weight?.totalG ?? 0, weightUnit)}</Td>
-                  <Td numeric>{formatWeight(kit.weight?.baseG ?? 0, weightUnit)}</Td>
+                  <Td numeric>{formatMaybeTypical(kit.weight?.totalG ?? 0, weightUnit, (kit.weight?.typicalCount ?? 0) > 0)}</Td>
+                  <Td numeric>{formatMaybeTypical(kit.weight?.baseG ?? 0, weightUnit, (kit.weight?.typicalCount ?? 0) > 0)}</Td>
                 </Tr>
               ))}
             </TBody>

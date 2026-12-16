@@ -2,7 +2,7 @@ import type { WeightUnit } from '../../auth/account.ts';
 import type { ListWeight } from '../../lib/lists.ts';
 import { formatWeight } from '../../lib/weight.ts';
 
-// How much of a trip is ticked: rows with a tick, of all its rows.
+// How much of a trip is ticked: rows with a tick, of the rows the person has.
 export type Packed = { ticked: number; total: number };
 
 const PARTS = [
@@ -19,7 +19,8 @@ function share(part: number, whole: number): string {
 
 // The weight panel beside a kit's or trip's list (Design.md: Weight panel):
 // the total on a rust band, a bar and figures for base, worn and
-// consumables, the no-weight warning, and on a trip how much is packed.
+// consumables, how many weights are missing or typical, what is still needed
+// (never in the total), and on a trip how much is packed.
 export default function WeightSummary({ weight, unit, packed }: { weight: ListWeight; unit: WeightUnit; packed?: Packed }) {
   return (
     <div className="bg-card border-3 border-gray-900 rounded-xl shadow-block overflow-hidden">
@@ -49,10 +50,25 @@ export default function WeightSummary({ weight, unit, packed }: { weight: ListWe
               </span>
             ))}
           </div>
-          {weight.unweighedCount > 0 && (
-            <p className="border-t-2 border-dashed border-gray-900 pt-3 text-sm font-semibold text-warning-700">
-              {weight.unweighedCount === 1 ? '1 item has no weight' : `${weight.unweighedCount} items have no weight`}
-            </p>
+          {(weight.unweighedCount > 0 || weight.typicalCount > 0 || weight.neededCount > 0) && (
+            <div className="space-y-1 border-t-2 border-dashed border-gray-900 pt-3 text-sm">
+              {weight.unweighedCount > 0 && (
+                <p className="font-semibold text-warning-700">
+                  {weight.unweighedCount === 1 ? '1 item has no weight' : `${weight.unweighedCount} items have no weight`}
+                </p>
+              )}
+              {weight.typicalCount > 0 && (
+                <p className="text-gray-700">
+                  {weight.typicalCount === 1 ? '1 weight is typical.' : `${weight.typicalCount} weights are typical.`} Weigh yours to be sure.
+                </p>
+              )}
+              {weight.neededCount > 0 && (
+                <p className="font-semibold text-warning-700">
+                  {weight.neededCount === 1 ? 'Still need 1 thing' : `Still need ${weight.neededCount} things`}
+                  {weight.neededG > 0 && ` (${formatWeight(weight.neededG, unit)})`}
+                </p>
+              )}
+            </div>
           )}
         </div>
       </div>

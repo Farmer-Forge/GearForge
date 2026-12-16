@@ -21,12 +21,13 @@ import Spinner from '../../components/ui/Spinner.tsx';
 import WeightSummary from '../../components/ui/WeightSummary.tsx';
 import { formatDateRange } from '../../lib/dates.ts';
 import { errorMessage } from '../../lib/errors.ts';
-import { loadItems } from '../../lib/items.ts';
+import { loadItems, setItemNeeded } from '../../lib/items.ts';
 import {
   addEntry,
   addKit,
   deleteList,
   groupRows,
+  loadKitNames,
   loadList,
   loadListRefs,
   removeEntry,
@@ -36,7 +37,7 @@ import {
 } from '../../lib/lists.ts';
 import { loadTripDates, saveTripDates, setTicked, tickRows } from '../../lib/trips.ts';
 import { useLoad } from '../../lib/useLoad.ts';
-import { formatWeight } from '../../lib/weight.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
 
 const BACK = (
   <ButtonLink to="/trips" variant="ghost">
@@ -45,8 +46,8 @@ const BACK = (
 );
 
 // A trip: its kits (linked) and trip-only items, ticked off one at a time or a
-// kit's heading at once, with the weight panel beside the list (above it on a
-// phone).
+// kit's heading at once (gear still needed has Got it instead of a tick), with
+// the weight panel beside the list (above it on a phone).
 export default function TripDetailPage() {
   const { tripId } = useParams();
   const id = Number(tripId);
@@ -54,13 +55,14 @@ export default function TripDetailPage() {
   const navigate = useNavigate();
   const load = useCallback(async () => {
     if (!Number.isInteger(id)) return null;
-    const [detail, items, kits, dates] = await Promise.all([
+    const [detail, items, kits, dates, kitNames] = await Promise.all([
       loadList(id, 'trip'),
       loadItems(),
       loadListRefs('kit'),
       loadTripDates([id]),
+      loadKitNames(),
     ]);
-    return detail ? { detail, items, kits, dates: dates.get(id) ?? { start: null, end: null } } : null;
+    return detail ? { detail, items, kits, dates: dates.get(id) ?? { start: null, end: null }, kitNames } : null;
   }, [id]);
   const { state, reload } = useLoad(load);
   const [panel, setPanel] = useState<'item' | 'kit' | 'dates' | null>(null);
@@ -80,15 +82,16 @@ export default function TripDetailPage() {
     );
   }
 
-  const { detail, items, kits, dates } = state.data;
+  const { detail, items, kits, dates, kitNames } = state.data;
   const ownIds = new Set(detail.rows.filter((r) => r.viaId === detail.id).map((r) => r.itemId));
   const childIds = new Set(detail.childKits.map((k) => k.id));
   const addableItems = items.filter((i) => i.isActive && !ownIds.has(i.id));
   // "+ Kit" offers only kits: a trip never sits inside another list.
   const addableKits = kits.filter((k) => k.isActive && !childIds.has(k.id));
   const groups = groupRows(detail, 'Trip only', false);
-  const allRows = groups.flatMap((g) => g.rows);
-  const packed = { ticked: allRows.filter((r) => r.checkedAt !== null).length, total: allRows.length };
+  // Only gear the person has can be packed.
+  const ownedRows = groups.flatMap((g) => g.rows).filter((r) => !r.isNeeded);
+  const packed = { ticked: ownedRows.filter((r) => r.checkedAt !== null).length, total: ownedRows.length };
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -151,6 +154,7 @@ export default function TripDetailPage() {
           {panel === 'item' && (
             <AddItemPanel
               items={addableItems}
+              kitNames={kitNames}
               busy={busy}
               help="If the item is also in one of this trip's kits, this entry replaces the kit's on this trip only."
               onCancel={() => setPanel(null)}
@@ -180,8 +184,9 @@ export default function TripDetailPage() {
           ) : (
             <Card flush>
               {groups.map((group) => {
-                const unticked = group.rows.filter((r) => r.checkedAt === null).map((r) => r.itemId);
-                const ticked = group.rows.length - unticked.length;
+                const owned = group.rows.filter((r) => !r.isNeeded);
+                const unticked = owned.filter((r) => r.checkedAt === null).map((r) => r.itemId);
+                const ticked = owned.length - unticked.length;
                 return (
                   <Fragment key={group.viaId}>
                     <GroupHeader
@@ -197,10 +202,10 @@ export default function TripDetailPage() {
                           </span>
                         )
                       }
-                      count={`${ticked}/${group.rows.length}`}
+                      count={`${ticked}/${owned.length}`}
                       actions={
                         <>
-                          {group.rows.length > 0 && (
+                          {owned.length > 0 && (
                             <Button variant="ghost" disabled={busy || unticked.length === 0} onClick={() => void run(() => tickRows(detail.id, unticked))}>
                               Tick all
                             </Button>
@@ -219,17 +224,28 @@ export default function TripDetailPage() {
                         <Fragment key={row.itemId}>
                           <ListRow
                             checkbox={
-                              <Checkbox
-                                label=""
-                                aria-label={`Ticked: ${row.itemName}`}
-                                checked={row.checkedAt !== null}
-                                disabled={busy}
-                                onChange={(e) => void run(() => setTicked(detail.id, row.itemId, e.target.checked))}
-                              />
+                              row.isNeeded ? (
+                                <Button
+                                  variant="ghost"
+                                  aria-label={`Got it: ${row.itemName}`}
+                                  disabled={busy}
+                                  onClick={() => void run(() => setItemNeeded(row.itemId, false))}
+                                >
+                                  Got it
+                                </Button>
+                              ) : (
+                                <Checkbox
+                                  label=""
+                                  aria-label={`Ticked: ${row.itemName}`}
+                                  checked={row.checkedAt !== null}
+                                  disabled={busy}
+                                  onChange={(e) => void run(() => setTicked(detail.id, row.itemId, e.target.checked))}
+                                />
+                              )
                             }
                             name={row.itemName}
                             quantity={row.quantity}
-                            weight={formatWeight(row.lineWeightG, weightUnit)}
+                            weight={formatMaybeTypical(row.lineWeightG, weightUnit, row.isTypicalWeight)}
                             badges={<EntryBadges row={row} />}
                             action={
                               group.isOwn && (

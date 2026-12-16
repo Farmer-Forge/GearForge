@@ -33284,7 +33284,7 @@ The pages read what Task 24 added (spec 2026-12-15, sections 5 and 6). A weight 
 
 **Interfaces:** Consumes: from Task 24, through the generated types: `gear.item_source`, `gear.item_need`, `gear.library_item`, and the new columns of `gear.list_contents` and `gear.list_weight`. From Task 23: `GearListPage.tsx` with its phone Select. Produces: `allRows<T>(page: (from: number, to: number) => PromiseLike<PageResult<T>>): Promise<T[]>` (`paged.ts`), which reads past the API's 1,000-row limit; `GearItem` with `source: ItemSource | null` and `isNeeded: boolean`; `itemWeight(item)` (their own weight, else the typical one, else null), `hasTypicalWeight(item)`, `setItemNeeded(id, isNeeded)`; `ContentRow` with `isTypicalWeight` and `isNeeded`; `ListWeight` with `typicalCount`, `neededCount` and `neededG`; `loadKitNames(): Promise<Map<number, string[]>>`; `formatMaybeTypical(grams, unit, isTypical)`; `GearFilter` with `showNeeded` (`?need=1`).
 
-- [ ] **Step 1: Reading sources, needs and typical weights**
+- [x] **Step 1: Reading sources, needs and typical weights**
 
 `itemWeight` follows the same rule as `gear.list_contents`; the needs check compares the two. My gear and the kits each item is in are read in pages of 1,000, because one person's kits from templates can pass the API's limit.
 
@@ -34023,7 +34023,7 @@ export function pageOf(items: GearItem[], filter: GearFilter, id: number): GearP
 }
 ~~~
 
-- [ ] **Step 2: The pages**
+- [x] **Step 2: The pages**
 
 Packed, **Tick all** and every total count only gear the person has. History, care and photos stay hidden on a needed item's page until **Got it**.
 
@@ -36168,7 +36168,7 @@ The badge (`public/forge-outdoors-badge.svg`, the family's, from Campsites) is a
 - No second component that does an existing component's job.
 ~~~
 
-- [ ] **Step 3: Verify Task 25**
+- [x] **Step 3: Verify Task 25**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The needs check makes gear, kits and a trip for Sam through the API, uses them in the browser at 1440 and 390, and deletes them. The earlier browser checks are taken again from the plan where this task branched, with only the swaps D140 lists, and their counts are `main`'s. From here the gear, paging, sort and care checks read a name from its link, because the kits an item is in now show under it. Task 23's phone check runs with them.
 
@@ -36429,7 +36429,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 25**
+- [x] **Step 4: Commit Task 25**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
