@@ -1082,3 +1082,8 @@ Step 2 done: extracted the plan's 10 code blocks verbatim (AddItemPanel, EntryBa
 
 ## Task 25, call 3
 Step 3 done: ran the whole Verify block; every line matched expected (15 MATCH, app check, 35 files/920 tests, needs check, 14 earlier checks with the two known failures, greps clean).
+
+## Task 25, call 4
+Step 4 done: git commit had nothing to commit; all 14 files appear in git log main..HEAD --stat via checkpoint commits.
+
+TASK 25 COMPLETE
