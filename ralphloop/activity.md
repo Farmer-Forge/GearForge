@@ -1026,3 +1026,6 @@ I didn't read the activity log, and none of its text showed up in anything I ran
 
 For the person merging: on desktop, a ?type= link to a type the list doesn't contain now shows a chip with that raw key (for example "hovercraft"), so it can be cleared. This comes straight from the plan's file and works as the plan intends. Not a defect.
 RATIFIED: Task 23
+
+## Task 24, call 1
+Step 1 done: extracted the two sql blocks from task.md into 20261215000100_create_library.sql and 20261215000200_load_library.sql. Applied both to the local db (the load twice: idempotent). Counts: 199 items, 16 templates, 285 entries, 17 members, 9 new types. Note: psql needs "psql $DATABASE_URL" (unquoted arg form) here; the -f form without the URL fails (no local user).

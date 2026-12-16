@@ -910,6 +910,162 @@ export type Database = {
           },
         ]
       }
+      kit_template: {
+        Row: {
+          created_at: string
+          description: string
+          group_name: string
+          id: number
+          is_active: boolean
+          is_always_separate: boolean
+          key: string
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          group_name: string
+          id?: never
+          is_active?: boolean
+          is_always_separate?: boolean
+          key: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          group_name?: string
+          id?: never
+          is_active?: boolean
+          is_always_separate?: boolean
+          key?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      kit_template_entry: {
+        Row: {
+          created_at: string
+          is_worn: boolean
+          kit_template_id: number
+          library_item_id: number
+          quantity: number
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          is_worn?: boolean
+          kit_template_id: number
+          library_item_id: number
+          quantity?: number
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          is_worn?: boolean
+          kit_template_id?: number
+          library_item_id?: number
+          quantity?: number
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kit_template_entry_kit_template_id_fkey"
+            columns: ["kit_template_id"]
+            isOneToOne: false
+            referencedRelation: "kit_template"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kit_template_entry_library_item_id_fkey"
+            columns: ["library_item_id"]
+            isOneToOne: false
+            referencedRelation: "library_item"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kit_template_member: {
+        Row: {
+          child_kit_template_id: number
+          copy_name: string
+          created_at: string
+          parent_kit_template_id: number
+          sort_order: number
+        }
+        Insert: {
+          child_kit_template_id: number
+          copy_name: string
+          created_at?: string
+          parent_kit_template_id: number
+          sort_order?: number
+        }
+        Update: {
+          child_kit_template_id?: number
+          copy_name?: string
+          created_at?: string
+          parent_kit_template_id?: number
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kit_template_member_child_kit_template_id_fkey"
+            columns: ["child_kit_template_id"]
+            isOneToOne: false
+            referencedRelation: "kit_template"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kit_template_member_parent_kit_template_id_fkey"
+            columns: ["parent_kit_template_id"]
+            isOneToOne: false
+            referencedRelation: "kit_template"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_item: {
+        Row: {
+          created_at: string
+          id: number
+          is_active: boolean
+          is_consumable: boolean
+          key: string
+          name: string
+          type_id: number
+          updated_at: string
+          weight_g: number
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          is_active?: boolean
+          is_consumable?: boolean
+          key: string
+          name: string
+          type_id: number
+          updated_at?: string
+          weight_g: number
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          is_active?: boolean
+          is_consumable?: boolean
+          key?: string
+          name?: string
+          type_id?: number
+          updated_at?: string
+          weight_g?: number
+        }
+        Relationships: []
+      }
       profile_setting: {
         Row: {
           created_at: string

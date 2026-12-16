@@ -31201,7 +31201,7 @@ All of v1.9's SQL, with its tests (spec 2026-12-15, sections 4 to 6). The librar
 
 **Interfaces:** Consumes: `forge.item`, `forge.collection`, `forge.collection_member`, `forge.item_collection`, `forge.item_collection_trait`, `forge.collection_check` and `forge.profile_setting` (ForgeDB); `forge_private.can_read_item(int)`, `forge_private.is_household_member(int)`; `gear.is_caller_set_up()`, `gear.is_caller_suspended()`, `gear.save_item(text, text, jsonb, int)`, `gear.save_item_with_location` (Task 16), `gear.care_due` (Task 18). Produces: tables `gear.library_item`, `gear.kit_template`, `gear.kit_template_entry`, `gear.kit_template_member` (anyone signed in reads them; no API role writes them), `gear.item_source` (`item_id`, `library_item_id`, `is_separate`), `gear.item_need` (`item_id`; a row means still needed) and `gear.kit_request`; `gear.list_contents(int)` with two more columns, `is_typical_weight` and `is_needed`; `gear.list_weight(int)` with `typical_count`, `needed_count` and `needed_g`; `gear.create_kits_from_templates(p_request_id uuid, p_items jsonb, p_kits jsonb)` returning `kit_ref`, `collection_id`, `was_already_done`; and `gear.save_item_with_location` with a sixth argument, `p_library_item`, null by default. Tasks 25 and 26 read and call these through the types the gate generates.
 
-- [ ] **Step 1: The library and its content**
+- [x] **Step 1: The library and its content**
 
 Reference data that ships in a migration, because the hosted database gets no seed. Retiring an item or a template sets `is_active` to false; nothing is deleted under the gear that came from it.
 
