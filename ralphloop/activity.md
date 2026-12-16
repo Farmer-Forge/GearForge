@@ -1109,3 +1109,44 @@ For the person merging (not a defect in this task; this is the plan's own code):
 
 State: the database is as I found it (no item_need, item_source, CHECK rows or kit_request rows). The working tree is unchanged apart from the pre-existing activity.md mark and the gitignored dist/ and .env.local.
 RATIFIED: Task 25
+
+## Task 26, call 1
+Step 1 done: extracted the plan's 9 code blocks verbatim (library.ts, kitStart.ts, kitDraft.ts, startKits.ts, weight.ts, lists.ts, items.ts, errors.ts, WeightInput.tsx) with a node script. bash ralphloop/app-check.sh passed (62 page loads, no console errors).
+
+## Task 26, call 2
+Step 2 done: extracted the plan's 11 files verbatim (start components, StartKitsPage, App.tsx, RequireAuth, SetupPage) with a node script. app-check.sh passed (62 page loads, no console errors).
+
+## Task 26, call 3
+Step 3 done: extracted the plan's 8 files verbatim (LibrarySearch, RenameKitForm, ItemFormPage, GearListPage, KitDetailPage, KitListPage, NewKitPage, Design.md) with a node script. app-check.sh passed (64 page loads, no console errors).
+
+## Task 26, call 4
+Step 4 done: ran the whole Verify block as written (extracted to a script). 28 MATCH, app check 64 page loads, 35 files/920 tests PASS, utility proof 15/0, start check and all earlier checks matched (details and care show the same two known failures as main), needs-check 32/0, leftover counts 0,0,0,0,0,0,0, all greps and scope checks printed only their expected lines.
+
+## Task 26, call 5
+Step 5 done: git commit had nothing to commit; all 28 files appear in git log main..HEAD via checkpoint commits.
+
+TASK 26 COMPLETE
+
+## Task 26, ratify
+What I ran: every command in Step 4 (Verify Task 26) myself, apart from the final git add/commit.
+- plan-match: 28 MATCH. Every file this task gives is byte-identical to the plan at the merge base.
+- app-check.sh: exit 0, "CONSOLE CHECK PASSED: 64 page loads, no console errors." Utility proof: 15 checked, 0 missing.
+- pg_prove: Files=35, Tests=920, Result: PASS. Database, packages, src/auth, README and CONTEXT are unchanged against the merge base.
+- start-check.mjs (production build, 1440 and 390 wide, two fresh invitees): 52 PASS, 0 FAIL, exit 0. It left nothing behind.
+- The 15 earlier browser checks, re-run with the D140 swaps: all seventeen expected lines. That includes the two known failures in details-check and care-check, which also fail on main. The cleanup count was 0,0,0,0,0,0,0.
+- Every grep gave its expected result: private details, public schema, source URLs and keys, UI words, name check, service role, the eight style greps. Loop and config are unchanged, task.md has ticks only, and there are no unlisted files. database.types.ts and supabase/ are untouched, and no .env file was committed.
+
+What I tried to break, through REST with each user's token:
+- sam renaming pat's kit (PATCH forge.collection id=1): 0 rows changed, and the name is unchanged.
+- sam calling gear.create_kits_from_templates with pat's item_id 1: refused with 22023.
+- anon reading gear.library_item: 42501. sam updating the library: 42501.
+- sam reading gear.item_source and gear.item_need: none of pat's rows came back. sam inserting item_need for pat's item: refused by row level security.
+- sam calling save_item_with_location with p_library_item on pat's existing item: 22023 ("only a new item takes a library item").
+- A blank kit name is refused by forge.collection's check constraint, as well as by the form.
+
+Code review: RequireAuth still renders nothing until the session and account are known, and /kits/start sits inside it. Sign-out clears the kit drafts. All data access stays in src/lib. Rename uses a plain update under row level security, not an upsert.
+
+I made no repository changes. The database is as I found it: my attacks were all refused, and the checks cleaned up after themselves. I never saw the activity log's text.
+
+For the person merging: robin@gearforge.test does not exist yet (Task 27 adds it), so it played no part here.
+RATIFIED: Task 26

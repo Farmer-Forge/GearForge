@@ -16,8 +16,13 @@ export function failOn(error: SupabaseError): void {
   if (error) throw new DbError(error.message, error.code ?? null);
 }
 
+// What Chrome, Safari and Firefox say when no answer came back; a sentence
+// around it stays.
+const NO_ANSWER = /(?:TypeError: )?(?:Failed to fetch(?: \([^)]*\))?|Load failed(?: \([^)]*\))?|NetworkError when attempting to fetch resource\.?)/;
+
 export function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+  const message = err instanceof Error ? err.message : String(err);
+  return message.replace(NO_ANSWER, 'the connection was lost');
 }
 
 export function errorCode(err: unknown): string | null {

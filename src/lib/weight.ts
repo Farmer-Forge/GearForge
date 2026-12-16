@@ -37,12 +37,25 @@ export function gramsToInput(grams: number | null, unit: WeightUnit): string {
   return unit === 'metric' ? String(Math.round(grams)) : (grams / GRAMS_PER_OUNCE).toFixed(1);
 }
 
+// A ready-made kit's typical weight, rounded, because nobody weighed it:
+// "~27 lb" or "~12 kg"; under a pound or a kilogram, the exact form.
+export function formatRoughWeight(grams: number, unit: WeightUnit): string {
+  const whole = unit === 'metric' ? grams / 1000 : grams / (GRAMS_PER_OUNCE * 16);
+  return whole < 1 ? `~${formatWeight(grams, unit)}` : `~${Math.round(whole)} ${unit === 'metric' ? 'kg' : 'lb'}`;
+}
+
+// "3 lb 4 oz", "3 lb", "3lb 4": pounds, then maybe ounces.
+const POUNDS = /^(\d+(?:\.\d+)?|\.\d+)\s*lbs?\.?(?:\s*(\d+(?:\.\d+)?|\.\d+)\s*(?:oz)?\.?)?$/i;
+
 // Typed text to whole grams: null for empty, 'invalid' for anything that
-// isn't a number of zero or more.
+// isn't a number of zero or more. In ounces, "12 oz" and pounds work too ("3 lb 4 oz"),
+// because nobody knows what a kayak weighs in ounces.
 export function inputToGrams(text: string, unit: WeightUnit): number | null | 'invalid' {
   const trimmed = text.trim();
   if (trimmed === '') return null;
-  const value = Number(trimmed);
+  const pounds = unit === 'imperial' ? POUNDS.exec(trimmed) : null;
+  if (pounds) return Math.round((Number(pounds[1]) * 16 + Number(pounds[2] ?? 0)) * GRAMS_PER_OUNCE);
+  const value = Number(unit === 'imperial' ? trimmed.replace(/([\d.])\s*oz\.?$/i, '$1') : trimmed);
   if (!Number.isFinite(value) || value < 0) return 'invalid';
   return Math.round(unit === 'metric' ? value : value * GRAMS_PER_OUNCE);
 }

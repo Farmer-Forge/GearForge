@@ -145,7 +145,7 @@ The classes live in `fieldStyles.ts`. Each takes `label`, `error` and `help` pro
 
 ### WeightInput (`WeightInput.tsx`)
 
-A number field with the user's unit shown at its right edge (`g`, or `oz`, in `text-gray-500`; the field's `pr-8` keeps its text clear of it). The user types in their unit; the component reports **grams** (an integer) to its parent. Same field classes as Input. Empty means "no weight".
+A number field with the user's unit shown at its right edge (`g`, or `oz`, in `text-gray-500`; the field's `pr-8` keeps its text clear of it). The user types in their unit; the component reports **grams** (an integer) to its parent. Same field classes as Input. Empty means "no weight", or, for gear from the library, its typical weight; the help line says which. In ounces, pounds work too ("3 lb 4 oz", v1.9).
 
 ### MeasureInput (`MeasureInput.tsx`)
 
@@ -459,6 +459,26 @@ sign out: a button at the right end (ml-auto), the Primary button's classes with
 Links: Gear, Kits, Trips, Locations (v1.4), Maintenance (v1.5), Logbook (v1.6), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The signed-in layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own); the person's name isn't in the bar (it is on Profile). From `xl` the brand, the pills and Sign out share one row; below `xl` the pills take a row of their own that scrolls sideways, and the page never does. That row scrolls to the current page's pill by itself (v1.9), so a phone never shows a bar with no pill lit. The public layout renders `<Nav brandOnly />`: the brand alone, with no pills and no Sign out. A detail page also has a "← Back to …" ghost link above its title.
 
 The badge (`public/forge-outdoors-badge.svg`, the family's, from Campsites) is also the favicon, and the tab title is "Gear · Forge Outdoors".
+
+### Ready-made kits (the `/kits/start` page, v1.9)
+
+Three steps and a last page on one route, each step's heading from `StartHeading.tsx`:
+
+```
+"Step 2 of 3": text-xs font-extrabold uppercase tracking-wider text-gray-600
+title:         h2 font-display text-2xl text-gray-900
+one line:      mt-1 text-sm text-gray-500
+```
+
+- **Pick your kits:** a Card per use, two columns from `lg`, its title a section h3 in `font-display text-lg`; each kit a Checkbox with its rough weight at the right (`~27 lb`: `formatRoughWeight`, because nobody weighed it) and one line under it.
+- **What do you have?:** a Card per picked kit, its small kits inside the same Card, each after a `border-t-2 border-dashed border-gray-900`. A line (`StartLine.tsx`) is a Checkbox, the weight and a ghost **Leave out**; under the name, in `text-gray-500`, what it is shared with and the ghost Buttons that change that.
+- **Make it yours:** one line per new thing they have, with a ghost **Add details** that opens its Name, Brand and Weight in three columns from `sm`. Never all the fields at once: that is the long form this page exists to avoid.
+- **The buttons (`StartActions.tsx`)** stay at the bottom of the window, because a step can be many screens long: `sticky bottom-0 -mx-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t-2 border-gray-900 bg-gray-50 px-4 py-3`. This is the app's only sticky bar. A message about saving goes in the bar too, above the buttons, so the reason is in view wherever the list is.
+- Ghost Buttons that repeat down a list ("Leave out", "Got it") carry an `aria-label` that names the thing ("Leave out: Headlamp").
+
+### Library search (`LibrarySearch.tsx`, v1.9)
+
+At the top of Add item: an Input of type search, and up to eight matches as a `divide-y divide-dashed divide-gray-300` list of ghost Buttons, each with its typical weight at the right. Choosing one replaces the search with "From the library: **Headlamp**" and a ghost **Clear**.
 
 ## Layout
 

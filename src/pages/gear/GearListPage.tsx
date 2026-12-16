@@ -118,7 +118,15 @@ export default function GearListPage() {
       {state.status === 'loading' && <Spinner />}
       {state.status === 'error' && <Alert tone="danger">Your gear couldn't be loaded: {state.error}</Alert>}
       {state.status === 'ready' && items.length === 0 && (
-        <EmptyState title="No gear yet." description="Add your first item." action={addItem} />
+        <EmptyState
+          title="No gear yet."
+          description="Start from ready-made kits and tick off what you have, or add one item at a time."
+          action={
+            <ButtonLink to="/kits/start" variant="secondary">
+              Ready-made kits
+            </ButtonLink>
+          }
+        />
       )}
       {state.status === 'ready' && items.length > 0 && (
         <>

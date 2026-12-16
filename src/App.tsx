@@ -12,6 +12,7 @@ import HomePage from './pages/HomePage.tsx';
 import KitDetailPage from './pages/kits/KitDetailPage.tsx';
 import KitListPage from './pages/kits/KitListPage.tsx';
 import NewKitPage from './pages/kits/NewKitPage.tsx';
+import StartKitsPage from './pages/kits/StartKitsPage.tsx';
 import NotFoundPage from './pages/NotFoundPage.tsx';
 import ProfilePage from './pages/ProfilePage.tsx';
 import SetupPage from './pages/SetupPage.tsx';
@@ -40,6 +41,7 @@ export default function App() {
         <Route path="/gear/:itemId" element={<ItemFormPage />} />
         <Route path="/kits" element={<KitListPage />} />
         <Route path="/kits/new" element={<NewKitPage />} />
+        <Route path="/kits/start" element={<StartKitsPage />} />
         <Route path="/kits/:kitId" element={<KitDetailPage />} />
         <Route path="/trips" element={<TripListPage />} />
         <Route path="/trips/new" element={<NewTripPage />} />

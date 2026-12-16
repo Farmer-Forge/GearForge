@@ -32,6 +32,8 @@ export type ItemDraft = {
   type: TypeDef;
   values: Record<string, TraitValue | null>;
   locationId: number | null;
+  // The library item a new item comes from, if any; an existing one keeps its own.
+  libraryKey?: string | null;
 };
 
 const ITEM_COLUMNS =
@@ -156,6 +158,7 @@ export async function createItem(draft: ItemDraft): Promise<number> {
     p_type_key: draft.type.key,
     p_values: draftValues(draft),
     p_location_id: draft.locationId as number,
+    p_library_item: draft.libraryKey ?? undefined,
   });
   failOn(error);
   return data!;

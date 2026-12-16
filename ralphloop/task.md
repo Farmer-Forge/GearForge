@@ -36454,7 +36454,7 @@ Where the library reaches people (spec 2026-12-15, sections 7 and 8). **Ready-ma
 
 **Interfaces:** Consumes: `gear.create_kits_from_templates` and the library's tables (Task 24); `allRows`, `GearItem` with `source` and `isNeeded`, `itemWeight`, `formatMaybeTypical` (Task 25); `newUuid` (Task 23). Produces: `loadLibrary(): Promise<Library>`, `loadLibraryItems()`, `searchLibrary(items, text)`, `templateTotals(template)` (`library.ts`); the draft and its rules as plain functions, `newDraft`, `buildKits`, `changeKit`, `changeLine`, `changePiece`, `haveAll`, `usableItems`, `usedPieces`, `refreshDraft`, `kitRequest` (`kitStart.ts`); `saveKitDraft(userId, draft)`, `savedKitDraft(userId)`, `forgetKitDrafts()` (`kitDraft.ts`); `loadStartContext()`, `createKits(draft)`, `loadStartSummary()` (`startKits.ts`); `renameList(id, name)` (`lists.ts`); `ItemDraft` with `libraryKey?`; the route `/kits/start`. The last page links to `/trips/new?kit=12&kit=15`, which Task 27 reads.
 
-- [ ] **Step 1: The library, the draft and saving it**
+- [x] **Step 1: The library, the draft and saving it**
 
 `kitStart.ts` holds every rule of the three steps as functions without React, so the pages only draw. The draft carries its request id from the first step, so **Create my kits** can be pressed again after a lost connection and makes nothing twice; after one, `isSent` keeps the choices as they were sent until an answer comes (D143).
 
@@ -37684,7 +37684,7 @@ export default function WeightInput({ label, unit, initialGrams, onChange, help 
 }
 ~~~
 
-- [ ] **Step 2: The Ready-made kits pages, and where setup ends**
+- [x] **Step 2: The Ready-made kits pages, and where setup ends**
 
 The choices are kept in `sessionStorage` under the person's id and forgotten when they finish, skip or sign out (D139).
 
@@ -38665,7 +38665,7 @@ export default function SetupPage() {
 }
 ~~~
 
-- [ ] **Step 3: The library on Add item, Rename, and the ways in**
+- [x] **Step 3: The library on Add item, Rename, and the ways in**
 
 Choosing a library item fills the name and type and leaves the weight empty, so the typical one counts. Kits, New kit and an empty My gear link to Ready-made kits.
 
@@ -40490,7 +40490,7 @@ At the top of Add item: an Input of type search, and up to eight matches as a `d
 - No second component that does an existing component's job.
 ~~~
 
-- [ ] **Step 4: Verify Task 26**
+- [x] **Step 4: Verify Task 26**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The start check makes two people with fresh invites, takes them through setup and the three steps at 1440 and 390, drops an answer once, changes gear behind a kept draft's back, and deletes both accounts and their households. The earlier browser checks are taken again from the plan where this task branched, with only the swaps D140 lists, and their counts are `main`'s. The setup check now expects `/kits/start` after Continue. Task 23's and 25's checks run with them.
 
@@ -40834,7 +40834,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 5: Commit Task 26**
+- [x] **Step 5: Commit Task 26**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
