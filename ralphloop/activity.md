@@ -997,3 +997,32 @@ Step 2 (Verify) done: ran every command in the block; all matched expected outpu
 - Step 3 (Commit) done. ids.ts, photos.ts, Nav.tsx, AccountForm.tsx, GearListPage.tsx and Design.md are all in git log main..HEAD --stat from the checkpoint commits; nothing new to commit. No unchecked steps remain in Task 23.
 
 TASK 23 COMPLETE
+
+## Task 23, ratify
+What I ran: every command in Step 2 of task-section.md, exactly as written, including the psql cleanup before and after the reruns. Every result matched what the plan expects:
+- plan_match: "6 MATCH". All six files the plan gives in full match it byte for byte (ids.ts, photos.ts, Nav.tsx, AccountForm.tsx, GearListPage.tsx, Design.md).
+- app-check: exit 0, "CONSOLE CHECK PASSED: 62 page loads, no console errors."
+- pg_prove: Files=32, Tests=753, Result: PASS. Database, routes and packages are unchanged. Utility proof: 2 checked, 0 missing.
+- Phone check: 11 PASS, no FAIL, exit 0.
+- The 13 earlier browser checks give main's counts exactly, including the one known FAIL each in details-check and care-check. The leftover-rows query gives 0,0,0,0,0,0,0.
+- The private-details, public-schema, source URL/key, UI-words, name, service-role, style self-check, loop/config, task.md-ticks-only and unlisted-files checks all gave the expected output.
+
+The diff (read in full): it adds src/lib/ids.ts and switches photos.ts from crypto.randomUUID to newUuid. Nav gets a ref and an effect that scrolls only the pill row, by changing its scrollLeft, after render and again when document.fonts.ready resolves. A stale flag stops it acting after unmount. AccountForm gets the D130 help text "Optional. Gear's admins see it next to your email." and uses errorMessage from lib/errors.ts, which does the same thing as the code it replaces. GearListPage shows the types as one Select (sm:hidden) below sm and as chips (hidden sm:flex) from sm up. A chosen type with no matching items stays a choice. Design.md gets the Chip and Nav notes.
+Nothing else changed:
+- no migration, test, seed, config.toml or ralphloop/ file;
+- task.md has only the three step ticks;
+- database.types.ts is not touched, and no .env file is committed;
+- no catch is emptied and no console.error is silenced;
+- no arbitrary Tailwind values and no raw palette colours.
+No other crypto.randomUUID call is left in src/. The old help text was false: the spec says the name is no longer in the bar, and the admin pages do show display names.
+
+What I tried to break, in the production build (dist):
+- Admin at 320 px wide, going straight to /admin, /profile, /gear, /trips, /kits and /logbook: the current pill stays in view on each, including Admin, the last and widest-scrolled pill. The page never scrolls sideways (scrollWidth <= 320, scrollX 0).
+- The same admin clicking between pills in the app (Admin, Gear, Profile, Kits): the current pill stays in view.
+- A link with a type and a search (/gear?type=tent&q=zz) on a phone: the Select stays on Tent.
+- A plain-http browser with no crypto.randomUUID (an init script removed it, and I confirmed it was undefined in the page): as Pat I added a photo to one of Pat's items through the UI. It saved with a version 4 UUID path (2/1/<v4>.jpg) and no console errors. I then deleted the row and the file. Afterwards gear.item_photo and the item-photos bucket both count 0, as they did before.
+This task changes no database object, so there is no new surface for cross-household access. The unchanged suite of 753 pgTAP tests passes.
+I didn't read the activity log, and none of its text showed up in anything I ran. The working tree shows only the pre-existing " M ralphloop/activity.md" (the empty read-only stand-in). I changed nothing in the repository.
+
+For the person merging: on desktop, a ?type= link to a type the list doesn't contain now shows a chip with that raw key (for example "hovercraft"), so it can be cleared. This comes straight from the plan's file and works as the plan intends. Not a defect.
+RATIFIED: Task 23
