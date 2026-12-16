@@ -1164,3 +1164,30 @@ Step 3 done: ran the whole Verify block as written. 4 MATCH, app check 89 page l
 Step 4 done: git commit had nothing to commit; all files (lists.ts, NewTripPage.tsx, seed.sql, README.md, task.md) appear in git log main..HEAD via checkpoint commits.
 
 TASK 27 COMPLETE
+
+## Task 27, ratify
+What I ran: every command in Task 27's Step 3, exactly as written in task-section.md, including its cleanup. Every result matched what the plan expects:
+- "4 MATCH": lists.ts, NewTripPage.tsx, seed.sql and README.md each match the plan's full text.
+- app-check exit 0, with "CONSOLE CHECK PASSED: 89 page loads".
+- pg_prove: Files=35, Tests=920, Result: PASS.
+- Migrations, tests, routes, packages and docs are unchanged.
+- I ran the seed a second time in place. The counts were 4,165,25,255,13,16,17,75,133,8,14,6,1,2 both before and after, so the second run changed nothing.
+- utility proof: 2 checked, 0 missing.
+- Robin check: 18 PASS lines and exit 0. This covers the kits from the address being ticked, small kits listed under their kit, the half-saved retry going on with the same trip, the trip waiting for its kits to load, the weights agreeing, needs, maintenance, logbook, Pat having no typical weights, and the admin's empty state.
+- The regression of the 16 earlier browser checks: every count matches main's. The only failures are the two the plan expects, one in the details check and one in the care check.
+- The leftover check gave 6,14,0,0,0,0,0. The private-details, public-schema, source URL/key, UI-words, name, service-role and style greps all came back clean.
+- The loop files and config.toml are unchanged. ralphloop/task.md has only this task's step ticks. No files are changed outside the Files line.
+
+What I tried to break:
+- Isolation through REST with each user's token: Pat sees 27 items, Sam 5, Robin 133 and the admin 0. Anonymous calls are refused with "permission denied for schema forge".
+- Sam linking Robin's kit (id 13) into Sam's own list with a guessed id, as the authenticated role: refused with "collection_member must link rows of one household". I rolled that transaction back.
+- Sam reading gear.list_contents of Robin's kit: 0 rows.
+- In the production build, anonymous /trips/new?kit=13 redirects to /sign-in.
+- As Sam, /trips/new?kit=13&kit=16&kit=6 (two of Robin's kits and one of Sam's): only Sam's Day kit and Snack bag are listed, and only Day kit is ticked. The trip it created had only Day kit as a member, with no console errors. I deleted that trip afterwards; nothing was left behind, and the database counts are back to the values above.
+
+Diff review: only the five expected files changed. No migration, ForgeDB file, test or config.toml was touched. src/lib/database.types.ts wasn't hand-edited. No .env file is committed. No catch blocks are emptied and no console errors are silenced. The new code uses the Checkbox, Button, Alert and Spinner from components/ui and only standard Tailwind token classes (pl-6, pl-12, pl-16, gray and accent). The README's Robin row agrees with the seed: 133 items and eight needed.
+
+I didn't see the activity log's text; the working copy shows it modified only because that file is the empty read-only placeholder.
+
+For the person merging: Robin's kits ride on Task 24's gear.create_kits_from_templates. Robin's dates are relative to the day the seed runs, so the overdue and due-soon amounts move with time by design.
+RATIFIED: Task 27
