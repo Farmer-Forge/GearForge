@@ -34023,7 +34023,7 @@ export function pageOf(items: GearItem[], filter: GearFilter, id: number): GearP
 }
 ~~~
 
-- [ ] **Step 2: The pages**
+- [x] **Step 2: The pages**
 
 Packed, **Tick all** and every total count only gear the person has. History, care and photos stay hidden on a needed item's page until **Got it**.
 

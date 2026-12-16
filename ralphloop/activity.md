@@ -1076,3 +1076,6 @@ RATIFIED: Task 24
 
 ## Task 25, call 1
 Step 1 done: wrote src/lib/paged.ts, items.ts, weight.ts, lists.ts, gearFilter.ts by extracting the plan's code blocks verbatim. bash ralphloop/app-check.sh passed (lint, typecheck, build, 62 page loads, no console errors). Pages (Step 2) not yet using the new fields.
+
+## Task 25, call 2
+Step 2 done: extracted the plan's 10 code blocks verbatim (AddItemPanel, EntryBadges, WeightSummary, Kit/Trip detail and list pages, GearListPage, ItemFormPage, Design.md) with a node script (no python here). bash ralphloop/app-check.sh passed: lint, typecheck, build, 62 page loads, no console errors.

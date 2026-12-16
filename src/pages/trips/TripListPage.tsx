@@ -13,7 +13,7 @@ import { formatDateRange } from '../../lib/dates.ts';
 import { loadLists } from '../../lib/lists.ts';
 import { loadTripDates } from '../../lib/trips.ts';
 import { useLoad } from '../../lib/useLoad.ts';
-import { formatWeight } from '../../lib/weight.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
 
 export default function TripListPage() {
   const { weightUnit } = useAccount();
@@ -66,7 +66,7 @@ export default function TripListPage() {
                   </Td>
                   <Td>{formatDateRange(trip.dates.start, trip.dates.end)}</Td>
                   <Td numeric>{trip.weight?.itemCount ?? 0}</Td>
-                  <Td numeric>{formatWeight(trip.weight?.baseG ?? 0, weightUnit)}</Td>
+                  <Td numeric>{formatMaybeTypical(trip.weight?.baseG ?? 0, weightUnit, (trip.weight?.typicalCount ?? 0) > 0)}</Td>
                 </Tr>
               ))}
             </TBody>

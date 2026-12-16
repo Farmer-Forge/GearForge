@@ -25,6 +25,7 @@ import {
   countKitUses,
   deleteList,
   groupRows,
+  loadKitNames,
   loadList,
   loadListRefs,
   removeEntry,
@@ -33,7 +34,7 @@ import {
   updateEntry,
 } from '../../lib/lists.ts';
 import { useLoad } from '../../lib/useLoad.ts';
-import { formatWeight } from '../../lib/weight.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
 
 const BACK = (
   <ButtonLink to="/kits" variant="ghost">
@@ -51,8 +52,13 @@ export default function KitDetailPage() {
   const navigate = useNavigate();
   const load = useCallback(async () => {
     if (!Number.isInteger(id)) return null;
-    const [detail, items, kits] = await Promise.all([loadList(id, 'kit'), loadItems(), loadListRefs('kit')]);
-    return detail ? { detail, items, kits } : null;
+    const [detail, items, kits, kitNames] = await Promise.all([
+      loadList(id, 'kit'),
+      loadItems(),
+      loadListRefs('kit'),
+      loadKitNames(),
+    ]);
+    return detail ? { detail, items, kits, kitNames } : null;
   }, [id]);
   const { state, reload } = useLoad(load);
   const [panel, setPanel] = useState<'item' | 'kit' | null>(null);
@@ -72,7 +78,7 @@ export default function KitDetailPage() {
     );
   }
 
-  const { detail, items, kits } = state.data;
+  const { detail, items, kits, kitNames } = state.data;
   const ownIds = new Set(detail.rows.filter((r) => r.viaId === detail.id).map((r) => r.itemId));
   const childIds = new Set(detail.childKits.map((k) => k.id));
   const addableItems = items.filter((i) => i.isActive && !ownIds.has(i.id));
@@ -118,6 +124,7 @@ export default function KitDetailPage() {
           {panel === 'item' && (
             <AddItemPanel
               items={addableItems}
+              kitNames={kitNames}
               busy={busy}
               onCancel={() => setPanel(null)}
               onAdd={(itemId, quantity, isWorn) =>
@@ -175,7 +182,7 @@ export default function KitDetailPage() {
                         <ListRow
                           name={row.itemName}
                           quantity={row.quantity}
-                          weight={formatWeight(row.lineWeightG, weightUnit)}
+                          weight={formatMaybeTypical(row.lineWeightG, weightUnit, row.isTypicalWeight)}
                           badges={<EntryBadges row={row} />}
                           action={
                             group.isOwn && (

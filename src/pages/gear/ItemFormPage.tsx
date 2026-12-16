@@ -25,6 +25,7 @@ import {
   loadItem,
   loadItems,
   setItemArchived,
+  setItemNeeded,
   updateItem,
   type GearItem,
   type TraitValue,
@@ -33,6 +34,7 @@ import { loadLocations, locationOptions, type Locations } from '../../lib/locati
 import { amountToInput, cmToInput, inputToAmount, inputToCm, lengthInputUnit } from '../../lib/measure.ts';
 import { removeItemPhotoFiles } from '../../lib/photos.ts';
 import { useLoad } from '../../lib/useLoad.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
 import {
   CONSUMABLE_TYPE_KEYS,
   FIELD_GROUPS,
@@ -125,12 +127,14 @@ type FieldProps = {
   trait: TraitDef;
   value: TraitValue | null;
   unit: WeightUnit;
+  // The library item's weight in grams, for an item that has one.
+  typicalWeight: number | null;
   onChange: (value: TraitValue | null, isValid?: boolean) => void;
 };
 
 // One trait's field, chosen by its data type (spec: the type's fields appear
 // once it is chosen).
-function TraitField({ trait, value, unit, onChange }: FieldProps) {
+function TraitField({ trait, value, unit, typicalWeight, onChange }: FieldProps) {
   const hint = HINTS[trait.key];
   if (trait.dataType === 'number' && trait.key === 'weight') {
     return (
@@ -138,7 +142,7 @@ function TraitField({ trait, value, unit, onChange }: FieldProps) {
         label={trait.label}
         unit={unit}
         initialGrams={typeof value === 'number' ? value : null}
-        help={hint}
+        help={typicalWeight === null ? hint : `Typical: ${formatMaybeTypical(typicalWeight, unit, false)}. Leave it empty to use that.`}
         onChange={({ grams, isValid }) => onChange(grams, isValid)}
       />
     );
@@ -224,6 +228,7 @@ function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProp
   const navigate = useNavigate();
   const [typeId, setTypeId] = useState<number | null>(item?.typeId ?? null);
   const [name, setName] = useState(item?.name ?? '');
+  const [isNeeded, setIsNeeded] = useState(item?.isNeeded ?? false);
   const [values, setValues] = useState<Record<string, TraitValue | null>>(item?.values ?? {});
   // The item's one location (spec 2026-11-28); a new item starts with none.
   const [locationId, setLocationId] = useState<number | null>(item ? (locations.ofItem.get(item.id) ?? null) : null);
@@ -244,6 +249,7 @@ function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProp
       key={trait.key}
       trait={trait}
       unit={weightUnit}
+      typicalWeight={item?.source?.weightG ?? null}
       value={values[trait.key] ?? null}
       onChange={(value, isValid) => setValue(trait.key, value, isValid)}
     />
@@ -281,6 +287,17 @@ function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProp
     }
   }
 
+  // Got it, or Mark as still needed: the page stays, and what hangs on having
+  // it (care, photos and history) comes or goes. Nothing is loaded again, so
+  // what was typed and not saved stays.
+  function setNeeded(target: GearItem, next: boolean) {
+    void run(async () => {
+      await setItemNeeded(target.id, next);
+      setIsNeeded(next);
+      setBusy(false);
+    });
+  }
+
   function save() {
     if (!type) return;
     void run(async () => {
@@ -296,6 +313,16 @@ function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProp
       <PageHeader title={item ? item.name : 'Add item'} back={<Back listPath={listPath} />} />
       {pager}
       <div className="max-w-md space-y-4">
+        {item && isNeeded && (
+          <Alert tone="warning">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold">You still need this.</span>
+              <Button variant="secondary" disabled={busy} onClick={() => setNeeded(item, false)}>
+                Got it
+              </Button>
+            </div>
+          </Alert>
+        )}
         <Card>
           <form
             className="space-y-3"
@@ -353,6 +380,9 @@ function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProp
                   ? 'Archived gear is kept but hidden, and drops out of every kit and trip, past trips included.'
                   : 'This item is archived: it is hidden and is on no kit or trip.'}
               </p>
+              {item.isActive && !isNeeded && (
+                <p className="text-sm text-gray-500">Marking it as still needed takes its ticks off every trip, past trips included.</p>
+              )}
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant="secondary"
@@ -366,6 +396,11 @@ function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProp
                 >
                   {item.isActive ? 'Archive' : 'Unarchive'}
                 </Button>
+                {item.isActive && !isNeeded && (
+                  <Button variant="secondary" disabled={busy} onClick={() => setNeeded(item, true)}>
+                    Mark as still needed
+                  </Button>
+                )}
                 <Button
                   variant="danger"
                   disabled={busy}
@@ -379,7 +414,7 @@ function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProp
             </div>
           </Card>
         )}
-        {item && (
+        {item && !isNeeded && (
           <ItemCare
             itemId={item.id}
             typeId={item.typeId}
@@ -388,8 +423,8 @@ function ItemForm({ vocabulary, locations, item, listPath, pager }: ItemFormProp
             onLogged={() => setHistoryRefresh((k) => k + 1)}
           />
         )}
-        {item && <ItemPhotos itemId={item.id} />}
-        {item && <ItemHistory itemId={item.id} refresh={historyRefresh} onChange={() => setCareRefresh((k) => k + 1)} />}
+        {item && !isNeeded && <ItemPhotos itemId={item.id} />}
+        {item && !isNeeded && <ItemHistory itemId={item.id} refresh={historyRefresh} onChange={() => setCareRefresh((k) => k + 1)} />}
       </div>
       {item && (
         <ConfirmDialog

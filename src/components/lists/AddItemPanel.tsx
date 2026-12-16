@@ -8,14 +8,24 @@ import Select from '../ui/Select.tsx';
 
 type AddItemPanelProps = {
   items: GearItem[];
+  kitNames: Map<number, string[]>;
   help?: string;
   busy: boolean;
   onAdd: (itemId: number, quantity: number, isWorn: boolean) => void;
   onCancel: () => void;
 };
 
+// An item in the picker: its name and type, and what tells it apart: the kit a
+// separate item belongs to, and whether it is still needed.
+function optionLabel(item: GearItem, kitNames: Map<number, string[]>): string {
+  const kits = item.source?.isSeparate ? (kitNames.get(item.id) ?? []) : [];
+  const notes = [...(kits.length > 0 ? [`in ${kits.join(', ')}`] : []), ...(item.isNeeded ? ['still need'] : [])];
+  const label = item.typeName ? `${item.name} (${item.typeName})` : item.name;
+  return notes.length > 0 ? `${label}, ${notes.join(', ')}` : label;
+}
+
 // "+ Item": one of the person's active items, with its quantity and worn setting.
-export default function AddItemPanel({ items, help, busy, onAdd, onCancel }: AddItemPanelProps) {
+export default function AddItemPanel({ items, kitNames, help, busy, onAdd, onCancel }: AddItemPanelProps) {
   const [itemId, setItemId] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [isWorn, setIsWorn] = useState(false);
@@ -34,7 +44,7 @@ export default function AddItemPanel({ items, help, busy, onAdd, onCancel }: Add
         <Select
           label="Item"
           placeholder={items.length === 0 ? 'No gear left to add' : 'Choose an item'}
-          options={items.map((i) => ({ value: String(i.id), label: i.typeName ? `${i.name} (${i.typeName})` : i.name }))}
+          options={items.map((i) => ({ value: String(i.id), label: optionLabel(i, kitNames) }))}
           value={itemId}
           onChange={(e) => setItemId(e.target.value)}
           help={help}
