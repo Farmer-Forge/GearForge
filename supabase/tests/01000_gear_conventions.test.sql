@@ -6,8 +6,13 @@
 -- tests 16 to 19 hold those to their rules: the check comes first, before
 -- anything else runs (no default in a declare section, no block before it),
 -- and only authenticated may call them.
+-- v1.9 (spec 2026-12-15, section 4): one trigger function may be security
+-- definer too, gear.clear_item_ticks. It runs when an item goes, with nobody
+-- signed in when an account is deleted, so it can't refuse a signed-out
+-- caller and nobody may call it: tests 17 and 19 leave it out, and test 20
+-- holds it to its own rule instead.
 begin;
-select plan(19);
+select plan(20);
 
 create temporary view gear_table as
   select c.oid, c.relname, c.relrowsecurity
@@ -26,6 +31,9 @@ insert into definer_allowed values
   ('admin_add_type'), ('admin_create_invite'), ('admin_list_invites'), ('admin_list_types'),
   ('admin_rename_type'), ('admin_report'), ('admin_revoke_invite'), ('admin_set_admin'),
   ('admin_set_suspended'), ('admin_users'), ('redeem_invite');
+-- The only one of them that is a trigger function (v1.9).
+create temporary table definer_trigger (proname text primary key);
+insert into definer_trigger values ('clear_item_ticks');
 
 -- Nothing in public (ADR 0003): ForgeDB's profile table and its sign-up
 -- trigger function are the only objects there that any migration made.
@@ -71,8 +79,8 @@ select is(
 
 select is(
   (select array_agg(proname::text order by proname collate "C") from gear_function
-   where prosecdef and proname not in (select d.proname from definer_allowed d)),
-  null, 'no gear function is security definer except the admin functions and redeem_invite (v1.1)');
+   where prosecdef and proname not in (select d.proname from definer_allowed d union all select t.proname from definer_trigger t)),
+  null, 'no gear function is security definer except the admin functions, redeem_invite and the one trigger function');
 
 select is(
   (select array_agg(t.relname || '.' || c.conname order by t.relname collate "C", c.conname collate "C")
@@ -137,7 +145,7 @@ select is(
 
 select is(
   (select array_agg(proname::text order by proname collate "C") from gear_function
-   where prosecdef and proname not like 'admin\_%'
+   where prosecdef and proname not like 'admin\_%' and proname not in (select t.proname from definer_trigger t)
      and (lanname <> 'plpgsql'
           or pg_catalog.regexp_replace(prosrc, '\s+', ' ', 'g') !~
              '^ ?(declare( [a-z_][a-z0-9_]* [a-z0-9_.\[\]]+;)+ )?begin if auth\.uid\(\) is null then raise exception ''[^'']*'' using errcode = ''42501''; end if;')),
@@ -151,8 +159,17 @@ select is(
 
 select is(
   (select array_agg(proname::text order by proname collate "C") from gear_function
-   where prosecdef and not has_function_privilege('authenticated', oid, 'execute')),
+   where prosecdef and proname not in (select t.proname from definer_trigger t)
+     and not has_function_privilege('authenticated', oid, 'execute')),
   null, 'authenticated can execute every security definer gear function (anon can''t: test 8)');
+
+select is(
+  (select string_agg(p.proname || ' returns ' || pg_catalog.format_type(p.prorettype, null)
+                     || case when has_function_privilege('authenticated', p.oid, 'execute') then ', callable' else ', not callable' end, '; ')
+   from pg_catalog.pg_proc p
+   where p.pronamespace = 'gear'::regnamespace and p.prosecdef and p.proname in (select t.proname from definer_trigger t)),
+  'clear_item_ticks returns trigger, not callable',
+  'the one security definer trigger function is only a trigger, and no API role can call it');
 
 select * from finish();
 rollback;

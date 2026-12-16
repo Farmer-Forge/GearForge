@@ -872,6 +872,29 @@ export type Database = {
           },
         ]
       }
+      item_need: {
+        Row: {
+          created_at: string
+          item_id: number
+        }
+        Insert: {
+          created_at?: string
+          item_id: number
+        }
+        Update: {
+          created_at?: string
+          item_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "item_need_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: true
+            referencedRelation: "care_due"
+            referencedColumns: ["item_id"]
+          },
+        ]
+      }
       item_photo: {
         Row: {
           caption: string | null
@@ -909,6 +932,219 @@ export type Database = {
             referencedColumns: ["item_id"]
           },
         ]
+      }
+      item_source: {
+        Row: {
+          created_at: string
+          is_separate: boolean
+          item_id: number
+          library_item_id: number
+        }
+        Insert: {
+          created_at?: string
+          is_separate?: boolean
+          item_id: number
+          library_item_id: number
+        }
+        Update: {
+          created_at?: string
+          is_separate?: boolean
+          item_id?: number
+          library_item_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "item_source_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: true
+            referencedRelation: "care_due"
+            referencedColumns: ["item_id"]
+          },
+          {
+            foreignKeyName: "item_source_library_item_id_fkey"
+            columns: ["library_item_id"]
+            isOneToOne: false
+            referencedRelation: "library_item"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kit_request: {
+        Row: {
+          created_at: string
+          profile_id: string
+          request_id: string
+          result: Json
+        }
+        Insert: {
+          created_at?: string
+          profile_id?: string
+          request_id: string
+          result: Json
+        }
+        Update: {
+          created_at?: string
+          profile_id?: string
+          request_id?: string
+          result?: Json
+        }
+        Relationships: []
+      }
+      kit_template: {
+        Row: {
+          created_at: string
+          description: string
+          group_name: string
+          id: number
+          is_active: boolean
+          is_always_separate: boolean
+          key: string
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          group_name: string
+          id?: never
+          is_active?: boolean
+          is_always_separate?: boolean
+          key: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          group_name?: string
+          id?: never
+          is_active?: boolean
+          is_always_separate?: boolean
+          key?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      kit_template_entry: {
+        Row: {
+          created_at: string
+          is_worn: boolean
+          kit_template_id: number
+          library_item_id: number
+          quantity: number
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          is_worn?: boolean
+          kit_template_id: number
+          library_item_id: number
+          quantity?: number
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          is_worn?: boolean
+          kit_template_id?: number
+          library_item_id?: number
+          quantity?: number
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kit_template_entry_kit_template_id_fkey"
+            columns: ["kit_template_id"]
+            isOneToOne: false
+            referencedRelation: "kit_template"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kit_template_entry_library_item_id_fkey"
+            columns: ["library_item_id"]
+            isOneToOne: false
+            referencedRelation: "library_item"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kit_template_member: {
+        Row: {
+          child_kit_template_id: number
+          copy_name: string
+          created_at: string
+          parent_kit_template_id: number
+          sort_order: number
+        }
+        Insert: {
+          child_kit_template_id: number
+          copy_name: string
+          created_at?: string
+          parent_kit_template_id: number
+          sort_order?: number
+        }
+        Update: {
+          child_kit_template_id?: number
+          copy_name?: string
+          created_at?: string
+          parent_kit_template_id?: number
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kit_template_member_child_kit_template_id_fkey"
+            columns: ["child_kit_template_id"]
+            isOneToOne: false
+            referencedRelation: "kit_template"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kit_template_member_parent_kit_template_id_fkey"
+            columns: ["parent_kit_template_id"]
+            isOneToOne: false
+            referencedRelation: "kit_template"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_item: {
+        Row: {
+          created_at: string
+          id: number
+          is_active: boolean
+          is_consumable: boolean
+          key: string
+          name: string
+          type_id: number
+          updated_at: string
+          weight_g: number
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          is_active?: boolean
+          is_consumable?: boolean
+          key: string
+          name: string
+          type_id: number
+          updated_at?: string
+          weight_g: number
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          is_active?: boolean
+          is_consumable?: boolean
+          key?: string
+          name?: string
+          type_id?: number
+          updated_at?: string
+          weight_g?: number
+        }
+        Relationships: []
       }
       profile_setting: {
         Row: {
@@ -1061,6 +1297,14 @@ export type Database = {
           trip_count: number
         }[]
       }
+      create_kits_from_templates: {
+        Args: { p_items: Json; p_kits: Json; p_request_id: string }
+        Returns: {
+          collection_id: number
+          kit_ref: string
+          was_already_done: boolean
+        }[]
+      }
       delete_item_photo: { Args: { p_photo_id: number }; Returns: undefined }
       is_caller_set_up: { Args: never; Returns: boolean }
       is_caller_suspended: { Args: never; Returns: boolean }
@@ -1070,6 +1314,8 @@ export type Database = {
         Returns: {
           checked_at: string
           is_consumable: boolean
+          is_needed: boolean
+          is_typical_weight: boolean
           is_worn: boolean
           item_id: number
           item_name: string
@@ -1089,7 +1335,10 @@ export type Database = {
           checked_count: number
           consumable_g: number
           item_count: number
+          needed_count: number
+          needed_g: number
           total_g: number
+          typical_count: number
           unweighed_count: number
           worn_g: number
         }[]
@@ -1134,6 +1383,7 @@ export type Database = {
       save_item_with_location: {
         Args: {
           p_item_id?: number
+          p_library_item?: string
           p_location_id: number
           p_name: string
           p_type_key: string

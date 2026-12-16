@@ -1026,3 +1026,50 @@ I didn't read the activity log, and none of its text showed up in anything I ran
 
 For the person merging: on desktop, a ?type= link to a type the list doesn't contain now shows a chip with that raw key (for example "hovercraft"), so it can be cleared. This comes straight from the plan's file and works as the plan intends. Not a defect.
 RATIFIED: Task 23
+
+## Task 24, call 1
+Step 1 done: extracted the two sql blocks from task.md into 20261215000100_create_library.sql and 20261215000200_load_library.sql. Applied both to the local db (the load twice: idempotent). Counts: 199 items, 16 templates, 285 entries, 17 members, 9 new types. Note: psql needs "psql $DATABASE_URL" (unquoted arg form) here; the -f form without the URL fails (no local user).
+
+## Task 24, call 2
+Step 2 done: extracted the 2 migrations and 4 test files from task.md (all match the plan byte for byte), applied both migrations to the local db. pg_prove: Files=35, Tests=920, PASS. app-check passed (62 page loads, no console errors).
+
+## Task 24, call 3
+Step 3 (Verify) done: ran every command as written. 8 MATCH; app-check passed (62 page loads); pg_prove Files=35, Tests=920 PASS; existing migrations/tests untouched; app/seed/docs unchanged; library counts 199,16,285,17; two-session check gave SAME KIT, f,t, THE SECOND WAITED, 1,1; the 14 browser checks gave the expected counts (the known FAIL each in details and care); leftover rows 0,0,0,0,0,0,0; all greps empty; loop/config unchanged; task.md ticks only; no unlisted files.
+
+## Task 24, call 4
+Step 4 (Commit): checkpoint commits already hold all 8 migration/test files (confirmed in git log main..HEAD --stat); nothing to commit. Ticked.
+
+TASK 24 COMPLETE
+
+## Task 24, ratify
+What I ran: every command in Task 24's Step 3 Verify, as written in task-section.md, including its cleanup. Every one gave its expected line:
+- plan-match: "8 MATCH", for all four migrations, the replaced 01000 and the new tests 02500 to 02700.
+- app-check.sh: exit 0, "CONSOLE CHECK PASSED: 62 page loads, no console errors."
+- pg_prove: "Files=35, Tests=920", "Result: PASS".
+- Existing migrations and tests untouched (only 01000 changed, under the v1.9 exception). App, seed and docs unchanged.
+- Library counts: 199,16,285,17.
+- Two-session check: SAME KIT / done before: f,t / THE SECOND WAITED / kits and lamps: 1,1.
+- The 14 browser checks re-run from the merge-base plan, with D140's swaps: all counts as expected, including the one known failure each in details-check and care-check, which main has too.
+- Leftover-rows check: 0,0,0,0,0,0,0.
+- All the greps (private details, public schema, source, UI words, name, service role, style), the loop and config check, ticks only in task.md, and no unlisted files.
+
+The diff touches only the Files line's eight files, task.md's four Task 24 boxes and the generated database.types.ts, which looks generated (new gear tables and functions only). No ForgeDB file and no config file changed, nothing went into the public schema, and no existing test was weakened. I never saw the activity log's text.
+
+What I tried to break, through REST with real tokens and in rolled-back SQL:
+- Anonymous: reading the library or calling create_kits_from_templates is 401.
+- Sam writing the library (insert, patch, delete on library_item, kit_template and kit_template_entry): 403.
+- Sam inserting item_need or item_source on Pat's item 1: refused by row level security.
+- Calling gear.clear_item_ticks through RPC, as Pat or Sam: not exposed.
+- Sam's list_contents and list_weight on Pat's list: return empty.
+- Sam's create_kits_from_templates naming Pat's item_id: 22023, nothing made.
+- Inserting a kit_request directly, with a forged profile_id: no grant.
+- As Pat, in a transaction rolled back:
+  - Marking a ticked item as needed cleared its tick. A tick added again through set_item_checked isn't shown by list_contents.
+  - list_weight leaves the needed item out of total, base, item_count and checked_count, and counts it in needed_count and needed_g (1, 1640).
+  - Deleting the need cleared the API tick.
+  - An item_source on an item with no weight gives the typical weight, with is_typical_weight true.
+  - Sam sees none of Pat's item_source or kit_request rows.
+Nothing got through. The database is back as I found it: no rows left in item_source, item_need or kit_request, and no CHECK or RATIFY kits.
+
+For the person merging: the SQL is exactly the plan's. One design point, not a defect of this task: authenticated has a direct insert grant on gear.item_source, so through the API a person can set a source on their own item. The policy limits this to their own household. Global Constraints 17 says only the two functions write sources from the app; nothing in src/ does this yet.
+RATIFIED: Task 24

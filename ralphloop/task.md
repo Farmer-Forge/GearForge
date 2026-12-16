@@ -31201,7 +31201,7 @@ All of v1.9's SQL, with its tests (spec 2026-12-15, sections 4 to 6). The librar
 
 **Interfaces:** Consumes: `forge.item`, `forge.collection`, `forge.collection_member`, `forge.item_collection`, `forge.item_collection_trait`, `forge.collection_check` and `forge.profile_setting` (ForgeDB); `forge_private.can_read_item(int)`, `forge_private.is_household_member(int)`; `gear.is_caller_set_up()`, `gear.is_caller_suspended()`, `gear.save_item(text, text, jsonb, int)`, `gear.save_item_with_location` (Task 16), `gear.care_due` (Task 18). Produces: tables `gear.library_item`, `gear.kit_template`, `gear.kit_template_entry`, `gear.kit_template_member` (anyone signed in reads them; no API role writes them), `gear.item_source` (`item_id`, `library_item_id`, `is_separate`), `gear.item_need` (`item_id`; a row means still needed) and `gear.kit_request`; `gear.list_contents(int)` with two more columns, `is_typical_weight` and `is_needed`; `gear.list_weight(int)` with `typical_count`, `needed_count` and `needed_g`; `gear.create_kits_from_templates(p_request_id uuid, p_items jsonb, p_kits jsonb)` returning `kit_ref`, `collection_id`, `was_already_done`; and `gear.save_item_with_location` with a sixth argument, `p_library_item`, null by default. Tasks 25 and 26 read and call these through the types the gate generates.
 
-- [ ] **Step 1: The library and its content**
+- [x] **Step 1: The library and its content**
 
 Reference data that ships in a migration, because the hosted database gets no seed. Retiring an item or a template sets `is_active` to false; nothing is deleted under the gear that came from it.
 
@@ -31888,7 +31888,7 @@ join gear.kit_template c on c.key = v.child_key
 on conflict (parent_kit_template_id, child_kit_template_id) do nothing;
 ~~~
 
-- [ ] **Step 2: Where gear came from, what is still needed, copying kits, and the tests**
+- [x] **Step 2: Where gear came from, what is still needed, copying kits, and the tests**
 
 The typical weight is never copied onto an item: until the person enters a weight, the library's counts (ADR 0004). Needed gear is listed but never ticked and never in a total, so `gear.clear_item_ticks`, the one trigger function in `gear` that is `security definer`, removes its ticks (D126). `gear.create_kits_from_templates` takes a lock on the request id first, so two overlapping calls make one set of kits.
 
@@ -33175,7 +33175,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 3: Verify Task 24**
+- [x] **Step 3: Verify Task 24**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The two-session check opens two database sessions with one request id, the first holding its transaction open, and deletes what it made. The earlier browser checks are taken again from the plan where this task branched, with only the swaps D140 lists, and their counts are `main`'s. Task 24 swaps only what Task 22 did.
 
@@ -33261,7 +33261,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 24**
+- [x] **Step 4: Commit Task 24**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
