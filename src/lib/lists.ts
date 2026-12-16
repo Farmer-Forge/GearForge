@@ -230,6 +230,11 @@ export async function createList(kind: ListKind, name: string): Promise<number> 
   return data!.id;
 }
 
+export async function renameList(id: number, name: string): Promise<void> {
+  const { error } = await supabase.schema('forge').from('collection').update({ name: name.trim() }).eq('id', id);
+  failOn(error);
+}
+
 export async function setListArchived(id: number, isArchived: boolean): Promise<void> {
   const { error } = await supabase.schema('forge').from('collection').update({ is_active: !isArchived }).eq('id', id);
   failOn(error);

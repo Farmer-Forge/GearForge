@@ -11,13 +11,14 @@ type WeightInputProps = {
   help?: string;
 };
 
-// The person types in their own unit (g, or oz); the parent always gets whole
+// The person types in their own unit (g; or oz, or pounds and ounces); the parent always gets whole
 // grams, or null for "no weight" (Design.md: WeightInput).
 export default function WeightInput({ label, unit, initialGrams, onChange, help }: WeightInputProps) {
   const id = useId();
   const [text, setText] = useState(() => gramsToInput(initialGrams, unit));
   const parsed = inputToGrams(text, unit);
-  const error = parsed === 'invalid' ? 'Enter a number, such as 12.5, or leave it empty.' : null;
+  const example = unit === 'metric' ? '12.5' : '12.5, or 3 lb 4 oz';
+  const error = parsed === 'invalid' ? `Enter a number, such as ${example}, or leave it empty.` : null;
 
   return (
     <div>
@@ -27,7 +28,8 @@ export default function WeightInput({ label, unit, initialGrams, onChange, help 
       <div className="relative">
         <input
           id={id}
-          inputMode="decimal"
+          // A phone's number pad has no letters, and pounds need them.
+          inputMode={unit === 'metric' ? 'decimal' : 'text'}
           className={`${fieldClasses(Boolean(error))} pr-8 text-right tabular-nums`}
           value={text}
           onChange={(e) => {

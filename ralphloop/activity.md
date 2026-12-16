@@ -1109,3 +1109,6 @@ For the person merging (not a defect in this task; this is the plan's own code):
 
 State: the database is as I found it (no item_need, item_source, CHECK rows or kit_request rows). The working tree is unchanged apart from the pre-existing activity.md mark and the gitignored dist/ and .env.local.
 RATIFIED: Task 25
+
+## Task 26, call 1
+Step 1 done: extracted the plan's 9 code blocks verbatim (library.ts, kitStart.ts, kitDraft.ts, startKits.ts, weight.ts, lists.ts, items.ts, errors.ts, WeightInput.tsx) with a node script. bash ralphloop/app-check.sh passed (62 page loads, no console errors).
