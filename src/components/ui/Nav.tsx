@@ -1,4 +1,5 @@
-import { Link, NavLink } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { Link, NavLink, useLocation } from 'react-router';
 
 const LINKS = [
   { to: '/gear', label: 'Gear' },
@@ -29,9 +30,30 @@ type NavProps = {
 // it once for every signed-in page, with the pill links (app admins also get
 // Admin) and Sign out; the public layout renders it brandOnly. From xl the
 // brand, pills and Sign out share one row; below xl the pills take a row of
-// their own that scrolls sideways.
+// their own that scrolls sideways, and moves by itself to show the current
+// page's pill, so on a phone the mustard pill is never out of sight.
 export default function Nav({ isAdmin = false, onSignOut, brandOnly = false }: NavProps) {
   const links = isAdmin ? [...LINKS, { to: '/admin', label: 'Admin' }] : LINKS;
+  const pills = useRef<HTMLDivElement>(null);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    let isStale = false;
+    function showCurrent() {
+      const row = pills.current;
+      const current = row?.querySelector('[aria-current="page"]');
+      if (isStale || !row || !current) return;
+      const r = row.getBoundingClientRect();
+      const c = current.getBoundingClientRect();
+      // Only the row scrolls (scrollIntoView could move the page as well).
+      row.scrollLeft += c.left + c.width / 2 - (r.left + r.width / 2);
+    }
+    showCurrent();
+    // The app's font can arrive after that, and makes the pills wider.
+    void document.fonts.ready.then(showCurrent);
+    return () => {
+      isStale = true;
+    };
+  }, [pathname, isAdmin]);
   return (
     <nav className="bg-accent-600 border-b-4 border-gray-900">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
@@ -42,7 +64,7 @@ export default function Nav({ isAdmin = false, onSignOut, brandOnly = false }: N
         </Link>
         {!brandOnly && (
           <>
-            <div className="order-last w-full -m-1 p-1 flex flex-nowrap gap-2 overflow-x-auto xl:order-none xl:w-auto xl:flex-1">
+            <div ref={pills} className="order-last w-full -m-1 p-1 flex flex-nowrap gap-2 overflow-x-auto xl:order-none xl:w-auto xl:flex-1">
               {links.map((l) => (
                 <NavLink key={l.to} to={l.to} className={pillClass}>
                   {l.label}

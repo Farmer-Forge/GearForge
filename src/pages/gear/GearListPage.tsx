@@ -9,6 +9,7 @@ import Chip from '../../components/ui/Chip.tsx';
 import EmptyState from '../../components/ui/EmptyState.tsx';
 import Input from '../../components/ui/Input.tsx';
 import PageHeader from '../../components/ui/PageHeader.tsx';
+import Select from '../../components/ui/Select.tsx';
 import Spinner from '../../components/ui/Spinner.tsx';
 import { SortTh, TBody, THead, Table, Td, Th, Tr, type SortDirection } from '../../components/ui/Table.tsx';
 import {
@@ -67,9 +68,13 @@ export default function GearListPage() {
   const items = state.status === 'ready' ? state.data.items : [];
   const locations = state.status === 'ready' ? state.data.locations : null;
   const overdue = state.status === 'ready' ? state.data.overdue : new Set<number>();
-  // One chip per type the shown gear uses, by name.
+  // One choice per type the shown gear uses, by name: chips, or on a phone,
+  // where the chips would fill the first screen, one select.
   const byKey = new Map<string, string>();
   for (const i of shownItems(items, filter)) if (i.typeKey && i.typeName) byKey.set(i.typeKey, i.typeName);
+  // The type chosen stays a choice when its last item leaves the list, so the
+  // select never says All types while a type still filters.
+  if (typeKey && !byKey.has(typeKey)) byKey.set(typeKey, items.find((i) => i.typeKey === typeKey)?.typeName ?? typeKey);
   const types = [...byKey].sort((a, b) => a[1].localeCompare(b[1]));
   const rows = filterItems(items, filter);
   const itemQuery = filterQuery(filter);
@@ -96,7 +101,16 @@ export default function GearListPage() {
             </div>
             <Checkbox label="Show archived" checked={showArchived} onChange={(e) => setFilter({ showArchived: e.target.checked })} />
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="sm:hidden">
+            <Select
+              label="Type"
+              placeholder="All types"
+              options={types.map(([key, label]) => ({ value: key, label }))}
+              value={typeKey ?? ''}
+              onChange={(e) => setFilter({ typeKey: e.target.value === '' ? null : e.target.value })}
+            />
+          </div>
+          <div className="hidden flex-wrap gap-2 sm:flex">
             <Chip selected={typeKey === null} onClick={() => setFilter({ typeKey: null })}>
               All
             </Chip>

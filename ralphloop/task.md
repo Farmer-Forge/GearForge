@@ -30034,7 +30034,7 @@ Four things v1.8 left behind, and nothing new (spec 2026-12-15, section 8). On a
 
 **Interfaces:** Consumes: `Select` (`label`, `placeholder`, `options`, `value`, `onChange`), `Chip`, `filterQuery` and `readFilter` (gearFilter.ts), all unchanged. Produces: `newUuid(): string` (`src/lib/ids.ts`), a version 4 UUID from `crypto.randomUUID` where there is one and from `crypto.getRandomValues` otherwise; Task 26 uses it for a request id. My gear's types are `Chip`s from `sm` up and a Select labelled Type below it.
 
-- [ ] **Step 1: The four fixes**
+- [x] **Step 1: The four fixes**
 
 The Select and the chips write the same address (`?type=tent`), so a link to a filtered list works on both. The pill row scrolls itself, never the page.
 
@@ -31034,7 +31034,7 @@ The badge (`public/forge-outdoors-badge.svg`, the family's, from Campsites) is a
 - No second component that does an existing component's job.
 ~~~
 
-- [ ] **Step 2: Verify Task 23**
+- [x] **Step 2: Verify Task 23**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The phone check signs in as Pat and changes nothing. The earlier browser checks are taken again from the plan where this task branched, with only the swaps D140 lists, and their counts are `main`'s. Task 23 swaps only what Task 22 did.
 
@@ -31176,7 +31176,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 3: Commit Task 23**
+- [x] **Step 3: Commit Task 23**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
