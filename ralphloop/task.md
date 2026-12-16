@@ -41874,7 +41874,7 @@ These passwords are for a local stack only. They are not secrets, and must never
 Sharing lists with other people, account deletion, trip snapshots (editing a kit changes past trips too), importing data, storage locations, and the hosted deploy (v1 spec, section 12). From v1.1 (its spec, section 8): anything that needs the service role (deleting accounts, banning at the login level, emailed invites), choosing fields for a new gear type, and page-view analytics.
 ~~~
 
-- [ ] **Step 3: Verify Task 27**
+- [x] **Step 3: Verify Task 27**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The Robin check makes a trip from Robin's kits and deletes it, then reads Robin's, Pat's and the admin's pages. The seed runs a second time in place. The earlier browser checks are taken again from the plan where this task branched, with only the swaps D140 lists, and their counts are `main`'s. The checks of Tasks 23, 25 and 26 run with them. The leftover check now counts Robin's six care tasks and fourteen events.
 
