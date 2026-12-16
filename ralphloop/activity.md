@@ -1121,3 +1121,8 @@ Step 3 done: extracted the plan's 8 files verbatim (LibrarySearch, RenameKitForm
 
 ## Task 26, call 4
 Step 4 done: ran the whole Verify block as written (extracted to a script). 28 MATCH, app check 64 page loads, 35 files/920 tests PASS, utility proof 15/0, start check and all earlier checks matched (details and care show the same two known failures as main), needs-check 32/0, leftover counts 0,0,0,0,0,0,0, all greps and scope checks printed only their expected lines.
+
+## Task 26, call 5
+Step 5 done: git commit had nothing to commit; all 28 files appear in git log main..HEAD via checkpoint commits.
+
+TASK 26 COMPLETE
