@@ -1035,3 +1035,8 @@ Step 2 done: extracted the 2 migrations and 4 test files from task.md (all match
 
 ## Task 24, call 3
 Step 3 (Verify) done: ran every command as written. 8 MATCH; app-check passed (62 page loads); pg_prove Files=35, Tests=920 PASS; existing migrations/tests untouched; app/seed/docs unchanged; library counts 199,16,285,17; two-session check gave SAME KIT, f,t, THE SECOND WAITED, 1,1; the 14 browser checks gave the expected counts (the known FAIL each in details and care); leftover rows 0,0,0,0,0,0,0; all greps empty; loop/config unchanged; task.md ticks only; no unlisted files.
+
+## Task 24, call 4
+Step 4 (Commit): checkpoint commits already hold all 8 migration/test files (confirmed in git log main..HEAD --stat); nothing to commit. Ticked.
+
+TASK 24 COMPLETE
