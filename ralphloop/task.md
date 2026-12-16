@@ -36168,7 +36168,7 @@ The badge (`public/forge-outdoors-badge.svg`, the family's, from Campsites) is a
 - No second component that does an existing component's job.
 ~~~
 
-- [ ] **Step 3: Verify Task 25**
+- [x] **Step 3: Verify Task 25**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The needs check makes gear, kits and a trip for Sam through the API, uses them in the browser at 1440 and 390, and deletes them. The earlier browser checks are taken again from the plan where this task branched, with only the swaps D140 lists, and their counts are `main`'s. From here the gear, paging, sort and care checks read a name from its link, because the kits an item is in now show under it. Task 23's phone check runs with them.
 

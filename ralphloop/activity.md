@@ -1079,3 +1079,6 @@ Step 1 done: wrote src/lib/paged.ts, items.ts, weight.ts, lists.ts, gearFilter.t
 
 ## Task 25, call 2
 Step 2 done: extracted the plan's 10 code blocks verbatim (AddItemPanel, EntryBadges, WeightSummary, Kit/Trip detail and list pages, GearListPage, ItemFormPage, Design.md) with a node script (no python here). bash ralphloop/app-check.sh passed: lint, typecheck, build, 62 page loads, no console errors.
+
+## Task 25, call 3
+Step 3 done: ran the whole Verify block; every line matched expected (15 MATCH, app check, 35 files/920 tests, needs check, 14 earlier checks with the two known failures, greps clean).
