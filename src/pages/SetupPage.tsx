@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { setUpAccount, useAccount } from '../auth/account.ts';
 import { forgetInvite, inviteCode, rememberedInvite } from '../auth/invite.ts';
 import AccountForm from '../components/account/AccountForm.tsx';
@@ -16,7 +16,6 @@ import { errorCode } from '../lib/errors.ts';
 // server.
 export default function SetupPage() {
   const account = useAccount();
-  const navigate = useNavigate();
   const [params] = useSearchParams();
   const [remembered] = useState(rememberedInvite);
   const invite = inviteCode(params) ?? remembered;
@@ -57,8 +56,8 @@ export default function SetupPage() {
               throw err;
             }
             forgetInvite();
+            // RequireAuth moves them on, to the ready-made kits.
             await account.refresh();
-            navigate('/', { replace: true });
           }}
         />
       </Card>

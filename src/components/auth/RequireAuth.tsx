@@ -2,13 +2,16 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { AccountContext, loadAccount, type Account, type AccountContextValue } from '../../auth/account.ts';
 import { signOut, useSession } from '../../auth/session.tsx';
+import { errorMessage } from '../../lib/errors.ts';
+import { forgetKitDrafts } from '../../lib/kitDraft.ts';
 import Alert from '../ui/Alert.tsx';
 import Button from '../ui/Button.tsx';
 import Nav from '../ui/Nav.tsx';
 import PageHeader from '../ui/PageHeader.tsx';
 import Spinner from '../ui/Spinner.tsx';
 
-type Loaded = { userId: string; account: Account | null; error: string | null };
+// isRefreshed: loaded by a page's refresh(), not by a move to another page.
+type Loaded = { userId: string; account: Account | null; error: string | null; isRefreshed?: boolean };
 
 function Page({ children }: { children: ReactNode }) {
   return <main className="max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-8">{children}</main>;
@@ -16,7 +19,8 @@ function Page({ children }: { children: ReactNode }) {
 
 // The signed-in layout. Nothing below it renders until the session and the
 // account are known. It owns Nav for every signed-in page (a MyGear lesson),
-// and sends anyone who hasn't finished first-time setup to /setup. A
+// and sends anyone who hasn't finished first-time setup to /setup, and from
+// there, once they have, to the ready-made kits (spec 2026-12-15). A
 // suspended person sees only the paused message, on every page. The account
 // is loaded again on every move to another page (keeping the page shown
 // meanwhile), so a suspension takes effect without a reload.
@@ -37,7 +41,7 @@ export default function RequireAuth() {
         if (active) setLoaded({ userId, account, error: null });
       },
       (err: unknown) => {
-        if (active) setLoaded({ userId, account: null, error: err instanceof Error ? err.message : String(err) });
+        if (active) setLoaded({ userId, account: null, error: errorMessage(err) });
       },
     );
     return () => {
@@ -48,7 +52,7 @@ export default function RequireAuth() {
   const refresh = useCallback(async () => {
     if (!userId) return;
     const account = await loadAccount(userId, email);
-    setLoaded({ userId, account, error: null });
+    setLoaded({ userId, account, error: null, isRefreshed: true });
   }, [userId, email]);
 
   const value = useMemo<AccountContextValue | null>(
@@ -57,6 +61,7 @@ export default function RequireAuth() {
   );
 
   async function handleSignOut() {
+    forgetKitDrafts();
     await signOut();
     navigate('/sign-in', { replace: true });
   }
@@ -100,7 +105,8 @@ export default function RequireAuth() {
 
   const onSetup = location.pathname === '/setup';
   if (!value.isSetUp && !onSetup) return <Navigate to="/setup" replace />;
-  if (value.isSetUp && onSetup) return <Navigate to="/" replace />;
+  // Setup is the only page at /setup, and it refreshes only when it is done.
+  if (value.isSetUp && onSetup) return <Navigate to={loaded.isRefreshed ? '/kits/start' : '/'} replace />;
 
   return (
     <AccountContext.Provider value={value}>

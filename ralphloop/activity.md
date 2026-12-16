@@ -1112,3 +1112,6 @@ RATIFIED: Task 25
 
 ## Task 26, call 1
 Step 1 done: extracted the plan's 9 code blocks verbatim (library.ts, kitStart.ts, kitDraft.ts, startKits.ts, weight.ts, lists.ts, items.ts, errors.ts, WeightInput.tsx) with a node script. bash ralphloop/app-check.sh passed (62 page loads, no console errors).
+
+## Task 26, call 2
+Step 2 done: extracted the plan's 11 files verbatim (start components, StartKitsPage, App.tsx, RequireAuth, SetupPage) with a node script. app-check.sh passed (62 page loads, no console errors).

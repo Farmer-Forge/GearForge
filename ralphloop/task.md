@@ -37684,7 +37684,7 @@ export default function WeightInput({ label, unit, initialGrams, onChange, help 
 }
 ~~~
 
-- [ ] **Step 2: The Ready-made kits pages, and where setup ends**
+- [x] **Step 2: The Ready-made kits pages, and where setup ends**
 
 The choices are kept in `sessionStorage` under the person's id and forgotten when they finish, skip or sign out (D139).
 
