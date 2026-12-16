@@ -1087,3 +1087,25 @@ Step 3 done: ran the whole Verify block; every line matched expected (15 MATCH, 
 Step 4 done: git commit had nothing to commit; all 14 files appear in git log main..HEAD --stat via checkpoint commits.
 
 TASK 25 COMPLETE
+
+## Task 25, ratify
+What I ran: every command in Step 3 of task-section.md, exactly as written, from the worktree root. All results were as expected:
+- plan_match: "15 MATCH". All 15 files the plan gives in full match it byte for byte.
+- app-check.sh: exit 0. "CONSOLE CHECK PASSED: 62 page loads, no console errors."
+- pg_prove: Files=35, Tests=920, Result: PASS. "DATABASE ROUTES AND PACKAGES UNCHANGED".
+- needs-check.mjs, as Sam at 1440 and 390 on the production build: 32 PASS, 0 FAIL, exit 0, and "it left nothing behind (0,0,0,0)".
+- The 14 earlier browser checks, rebuilt from the merge base with the swaps D140 lists: the counts match the plan exactly. That includes the two known failures, in the details check and the care check, which are the same as on main.
+- Leftover counts: 0,0,0,0,0,0,0. These greps printed only their expected line: private details, public schema, source URLs and keys, UI words, name, service role, the style self-check. Also as expected: "LOOP AND CONFIG UNCHANGED", "task.md ticks only exit 1" and "unlisted files exit 1".
+
+What I tried to break:
+- Cross-household needs, in rolled-back transactions as Sam. Sam inserting gear.item_need for Pat's item 1 is refused by row-level security. A need on Pat's item is invisible to Sam, and Sam's DELETE of it removes nothing. Anonymous users get "permission denied for schema gear".
+- Weight rule. itemWeight / hasTypicalWeight use the same rule as gear.list_contents: coalesce(own weight, library weight), and typical means no own weight but a library weight. library_item.weight_g is NOT NULL, so `source !== null` means a typical weight is there. The needs check also compares My gear's cells with list_contents on the same gear.
+- Needed gear in Packed, Tick all and the totals: the trip page leaves needed rows out of Packed, the group counts and Tick all. A tick put on through the API is not counted (needs check).
+- Paging: allRows reads in pages of 1,000 with a fixed order (name then id, item_id, item_id then collection_id). It stops on a short page.
+
+Scope: the diff touches only the files on the task's Files line, the task.md step ticks and the generated types. There are no migrations, tests, config, ralphloop or package changes, and no silenced errors, arbitrary Tailwind values or hand-rolled buttons. I did not see the activity log's text.
+
+For the person merging (not a defect in this task; this is the plan's own code): suppose a needed item from another household shows on a list someone can see through sharing, and they press "Got it" on it. RLS makes the DELETE match no rows and return no error. So the item form would briefly show the item as got until the page loads again, while the trip page simply reloads and still shows it as needed. The database stays correct.
+
+State: the database is as I found it (no item_need, item_source, CHECK rows or kit_request rows). The working tree is unchanged apart from the pre-existing activity.md mark and the gitignored dist/ and .env.local.
+RATIFIED: Task 25
