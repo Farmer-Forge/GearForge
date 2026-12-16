@@ -9,7 +9,7 @@
 > **v1.6, the seventh iteration (Task 19):** Tasks 1 to 18 are done and merged; `doloop.sh` runs Task 19 on its own, and its `RATIFIED` PR is merged by the planner after their check and a Codex gate `APPROVE` (Shawn, 2026-12-12), so `chain.sh` isn't used. Task 19 is the logbook: a `security_invoker` view `gear.logbook` and a `security invoker` search function `gear.logbook_entries` over the event log, a Logbook page, and a CSV export. No table changes; ForgeDB doesn't change. Decisions: `docs/superpowers/reviews/2026-12-12-architect-decisions.md`.
 > **v1.7, the eighth iteration (Task 20):** Tasks 1 to 19 are done and merged; `doloop.sh` runs Task 20 on its own, merged the same way as Task 19 (the planner's check and a Codex gate `APPROVE`). Task 20 is photos of gear: a table `gear.item_photo`, a private Storage bucket `item-photos` with its storage policies, a Photos card on a gear item's page, and the item's files removed before the item is deleted. It is the first task to use Storage; the loop server's stack runs the Storage service, and Step 1 checks it first. ForgeDB doesn't change. Decisions: `docs/superpowers/reviews/2026-12-12-architect-decisions.md` (D92 on). **v1.7.1:** after the Codex gate on Task 20's first PR, `removeItemPhotoFiles` checks each of the item's files again with one signing call instead of listing the item's folder (D110); Task 20 runs again.
 > **v1.8, the ninth iteration (Tasks 21 and 22):** Tasks 1 to 20 are done and merged; `doloop.sh` runs Task 21, then Task 22, one at a time, each merged by the planner after their check and a Codex gate `APPROVE`, so `chain.sh` isn't used. v1.8 restyles the app into the Forge Outdoors family (Shawn chose direction B, "Campsites frame, compact data") and calls it **Gear** on screen. Task 21 is the tokens, the fonts, the favicon, `Design.md`, `style-task.md` and every shared component but two; Task 22 is the header bar, the weight panel, the two layouts, the kit and trip pages, the section titles, the row editor, the tab title and the name. Front end only: no migration, test, seed, query or route changes; the three font packages land on `main` with this plan (Task 1 Step 7), so no task installs a package. Decisions: `docs/superpowers/reviews/2026-12-13-architect-decisions.md` (D111 on).
-> **v1.9, the tenth iteration (Tasks 23 to 27):** Tasks 1 to 22 are done and merged, and every step box in them is ticked. When this plan merges, the only open boxes are the 20 in Tasks 23 to 27, so the loop starts at Task 23 Step 1. `doloop.sh` runs Tasks 23 to 27 in order, one at a time, each merged by the planner after their check and a Codex gate `APPROVE`, so `chain.sh` isn't used. v1.9 is the gear library, ready-made kits and the first run. Task 23 is four small fixes and the type filter on a phone; Task 24 is all the SQL and its tests; Task 25 shows typical weights and what's still needed on the pages; Task 26 is the Ready-made kits pages, setup ending there, the library on Add item and Rename; Task 27 is New trip's kits, a fourth dev user, the README and a full regression pass. Suggesting new library gear and the admin's review of it are a later iteration. ForgeDB doesn't change. Decisions: `docs/superpowers/reviews/2026-12-15-architect-decisions.md` (D126 on).
+> **v1.9, the tenth iteration (Tasks 23 to 27):** Tasks 1 to 22 are done and merged, and every step box in them is ticked. When this plan merges, the only open boxes are the 20 in Tasks 23 to 27, so the loop starts at Task 23 Step 1. `doloop.sh` runs Tasks 23 to 27 in order, one at a time, each merged by the planner after their check and a Codex gate `APPROVE`, so `chain.sh` isn't used. v1.9 is the gear library, ready-made kits and the first run. Task 23 is four small fixes and the type filter on a phone; Task 24 is all the SQL and its tests; Task 25 shows typical weights and what's still needed on the pages; Task 26 is the Ready-made kits pages, setup ending there, the library on Add item and Rename; Task 27 is New trip's kits, a fourth dev user, the README and a full regression pass. Suggesting new library gear and the admin's review of it are a later iteration. ForgeDB doesn't change. Decisions: `docs/superpowers/reviews/2026-12-15-architect-decisions.md` (D126 on). **v1.9.1:** Task 26's messages about saving sit in the button bar (see the v1.9 notes).
 > Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding), and for v1.1 `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (binding), and for v1.2 `docs/superpowers/specs/2026-11-26-gearforge-gear-sort-design.md` (binding), and for v1.3 `docs/superpowers/specs/2026-11-27-gearforge-gear-details-design.md` (binding), and for v1.4 `docs/superpowers/specs/2026-11-28-gearforge-storage-locations-design.md` (binding), and for v1.5 `docs/superpowers/specs/2026-11-30-gearforge-maintenance-design.md` (binding), and for v1.6 `docs/superpowers/specs/2026-12-12-gearforge-logbook-design.md` (binding), and for v1.7 `docs/superpowers/specs/2026-12-12-gearforge-photos-design.md` (binding), and for v1.8 `docs/superpowers/specs/2026-12-13-gearforge-look-and-feel-design.md` (binding), and for v1.9 `docs/superpowers/specs/2026-12-15-gearforge-library-and-kits-design.md` (binding), with its content in `docs/superpowers/specs/2026-12-15-gearforge-library-data.txt`. Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
 
 **Goal:** Build GearForge v1 on ForgeDB v0.2.0: sign-in and first-time setup, a gear list, kits, and trips with check-off and weights, in a dense React and TypeScript app over Supabase. Everything app-specific lives in the `gear` schema and the app; ForgeDB's files stay byte for byte, and nothing goes in `public`.
@@ -38127,14 +38127,21 @@ export default function StartDetailStep({ draft, context, busy, error, onChange,
           </fieldset>
         </Card>
       )}
-      {draft.isSent && !busy && (
-        <Alert tone="warning">
-          We can't tell whether your kits were saved{error ? `: ${error}` : ''}. Try again to find out: the same kits are never made twice. Your choices
-          stay as they are until then, and you can change the kits on their own pages.
-        </Alert>
-      )}
-      {error && !draft.isSent && <Alert tone="danger">Your kits couldn't be saved: {error}. Your choices are kept, so you can try again.</Alert>}
       <StartActions>
+        {/* In the bar, so it's in view wherever the list is. */}
+        {draft.isSent && !busy && (
+          <div className="w-full">
+            <Alert tone="warning">
+              We can't tell whether your kits were saved{error ? `: ${error}` : ''}. Try again to find out: the same kits are never made twice. Your choices
+              stay as they are until then, and you can change the kits on their own pages.
+            </Alert>
+          </div>
+        )}
+        {error && !draft.isSent && (
+          <div className="w-full">
+            <Alert tone="danger">Your kits couldn't be saved: {error}. Your choices are kept, so you can try again.</Alert>
+          </div>
+        )}
         <Button variant="secondary" disabled={busy || draft.isSent} onClick={onBack}>
           Back
         </Button>
@@ -40455,7 +40462,7 @@ one line:      mt-1 text-sm text-gray-500
 - **Pick your kits:** a Card per use, two columns from `lg`, its title a section h3 in `font-display text-lg`; each kit a Checkbox with its rough weight at the right (`~27 lb`: `formatRoughWeight`, because nobody weighed it) and one line under it.
 - **What do you have?:** a Card per picked kit, its small kits inside the same Card, each after a `border-t-2 border-dashed border-gray-900`. A line (`StartLine.tsx`) is a Checkbox, the weight and a ghost **Leave out**; under the name, in `text-gray-500`, what it is shared with and the ghost Buttons that change that.
 - **Make it yours:** one line per new thing they have, with a ghost **Add details** that opens its Name, Brand and Weight in three columns from `sm`. Never all the fields at once: that is the long form this page exists to avoid.
-- **The buttons (`StartActions.tsx`)** stay at the bottom of the window, because a step can be many screens long: `sticky bottom-0 -mx-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t-2 border-gray-900 bg-gray-50 px-4 py-3`. This is the app's only sticky bar.
+- **The buttons (`StartActions.tsx`)** stay at the bottom of the window, because a step can be many screens long: `sticky bottom-0 -mx-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t-2 border-gray-900 bg-gray-50 px-4 py-3`. This is the app's only sticky bar. A message about saving goes in the bar too, above the buttons, so the reason is in view wherever the list is.
 - Ghost Buttons that repeat down a list ("Leave out", "Got it") carry an `aria-label` that names the thing ("Leave out: Headlamp").
 
 ### Library search (`LibrarySearch.tsx`, v1.9)
@@ -40560,6 +40567,13 @@ const inView = async (page, name) => {
   const box = await page.getByRole('button', { name, exact: true }).boundingBox();
   return box !== null && box.y >= 0 && box.y + box.height <= page.viewportSize().height;
 };
+// A message about saving, read from the top of a long list: all of it in the
+// window, and not under the buttons.
+const readable = async (page, message) => {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const [box, button] = [await message.boundingBox(), await page.getByRole('button', { name: 'Try again' }).boundingBox()];
+  return box !== null && button !== null && box.y >= 0 && box.y + box.height <= button.y && button.y + button.height <= page.viewportSize().height;
+};
 async function join(viewport, email, code) {
   const page = await (await browser.newContext({ viewport })).newPage();
   await page.goto(`${url}/sign-up?invite=${code}`);
@@ -40637,6 +40651,7 @@ try {
   const warning = page.getByRole('status').filter({ hasText: 'We can\'t tell whether your kits were saved' });
   const locked = async () => (await warning.count()) === 1 && (await boat.getByLabel('Name').isDisabled()) && (await page.getByRole('button', { name: 'Back', exact: true }).isDisabled()) && (await boat.getByLabel('Name').inputValue()) === 'CHECK Blue boat';
   ok('an answer that never came keeps the choices as sent, and offers Try again', (await text(warning)).includes('saved: the connection was lost. Try again to find out') && (await locked()) && (await drafts(page)) === 1, await text(warning));
+  ok('the reason is in view, also at the top of the list', await readable(page, warning), JSON.stringify(await warning.boundingBox()));
   await page.reload();
   await heading(page, 'Make it yours');
   ok('also after a reload', await locked());
@@ -40756,6 +40771,9 @@ try {
   await phone.getByText('1 thing was left out').waitFor({ timeout: 10000 });
   await phone.locator('button:enabled', { hasText: 'Try again' }).waitFor({ timeout: 10000 });
   ok('a save that is refused says why, and leaves out what is gone', (await text(phone.getByRole('alert'))).includes('some of your gear changed while you were choosing') && (await phone.getByText('1 thing was left out, because it changed since you chose it.').count()) === 1 && (await phone.getByRole('button', { name: 'Back', exact: true }).isEnabled()) && !kitNames(PHONE).includes('Day hike kit 2'), await text(phone.getByRole('alert')));
+  await phone.setViewportSize({ width: 390, height: 500 });
+  ok('and the reason is in view in a short window', await readable(phone, phone.getByRole('alert')), JSON.stringify(await phone.getByRole('alert').boundingBox()));
+  await phone.setViewportSize({ width: 390, height: 844 });
   await phone.getByRole('button', { name: 'Try again' }).click();
   await heading(phone, 'Your kits are ready');
   ok('and the next try saves the rest', kitNames(PHONE).includes('Day hike kit 2') && !inKit(PHONE, 'Day hike kit 2').includes('pocket_knife') && inKit(PHONE, 'Day hike kit 2').includes('fleecex1 ') && inKit(PHONE, 'Day hike kit 2').includes('headlampx1?'), inKit(PHONE, 'Day hike kit 2'));
@@ -40782,7 +40800,7 @@ console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 400 node /tmp/gf-checks/start-check.mjs; echo "start check exit $?"
-# expect: 50 PASS lines and no FAIL line, then "start check exit 0"   (as two new people, whom it makes and deletes)
+# expect: 52 PASS lines and no FAIL line, then "start check exit 0"   (as two new people, whom it makes and deletes)
 timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" -e "s/\(one\|again\|three\)\.waitForURL('\*\*\/gear'/\1.waitForURL('**\/kits\/start'/" -e "s/path(\(one\|again\|three\)) === '\/gear'/path(\1) === '\/kits\/start'/" > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
 # expect: seventeen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 11 0", "needs-check exit 0 32 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
@@ -42033,7 +42051,7 @@ EOF
 timeout 400 node /tmp/gf-checks/robin-check.mjs; echo "robin check exit $?"
 # expect: 18 PASS lines and no FAIL line, then "robin check exit 0"   (as Robin, Pat and the admin)
 timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" -e "s/\(one\|again\|three\)\.waitForURL('\*\*\/gear'/\1.waitForURL('**\/kits\/start'/" -e "s/path(\(one\|again\|three\)) === '\/gear'/path(\1) === '\/kits\/start'/" > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
-# expect: eighteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 11 0", "needs-check exit 0 32 0", "start-check exit 0 50 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
+# expect: eighteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 11 0", "needs-check exit 0 32 0", "start-check exit 0 52 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
 # expect: 6,14,0,0,0,0,0   (Robin's care tasks and events from the seed; nothing left by any check, so this block can run twice on one database)
 grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
@@ -42095,7 +42113,7 @@ git commit -m "Task 27: Kits on a new trip, the review person, and a full regres
   | 23 | 1 | 18 of 18 | 753 database tests, 62 page loads |
   | 24 | 2 | 19 of 19 | 920 database tests; Step 1 alone passes the old 753 |
   | 25 | 2 | 17 of 17 | the needs check's 32 |
-  | 26 | 3 | 18 of 18 | the start check's 50, 64 page loads |
+  | 26 | 3 | 18 of 18 | the start check's 50 (52 since v1.9.1), 64 page loads |
   | 27 | 2 | 19 of 19 | the Robin check's 18, 89 page loads, and all eighteen earlier and new checks on the finished app |
 
   The two runs of a Verify differ only in the ids of the rows the checks make.
@@ -42143,6 +42161,11 @@ git commit -m "Task 27: Kits on a new trip, the review person, and a full regres
 - **New trip:** two kits with one name no longer share a React key.
 
 The number on **Still need** and the React key have no break-test of their own.
+
+**v1.9.1 (2026-12-16, before Task 26 ran).** The planner's screenshots of step 3 after a lost answer showed dimmed fields and **Try again**, and no reason. The message was under the list while the buttons stay at the bottom of the window, so it was 515px below a phone's window. The start check only asked whether the text was on the page.
+- **The fix:** both messages about saving, the lost answer's and the refusal's, are in the button bar above the buttons (`StartDetailStep.tsx`; `Design.md`).
+- **The check:** two new cases read each message from the top of the list and want all of it in the window, above the buttons. Both failed on the old code and pass on the new; the start check has 52.
+- **Nothing else in Tasks 23 to 27 changed,** except the start check's count where Tasks 26 and 27 expect it.
 
 **What the checks cover.**
 - **Who may do what:** `02600` and `02700`, as household members, other households, people who only see a shared list, suspended and never-set-up people, and `anon`.
