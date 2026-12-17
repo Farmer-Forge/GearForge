@@ -124,6 +124,36 @@ export async function loadListRefs(kind: ListKind): Promise<ListRef[]> {
   return (data ?? []).map((c) => ({ id: c.id, name: c.name, isActive: c.is_active }));
 }
 
+// The person's active kits as a picker shows them: each one, then the kits
+// inside it. A kit inside another isn't also listed at the top, but one inside
+// two kits is listed under both.
+export type KitChoice = { id: number; name: string; depth: number; parentId: number | null };
+
+export async function loadKitChoices(): Promise<KitChoice[]> {
+  const kits = (await loadListRefs('kit')).filter((k) => k.isActive);
+  const links = await allRows((from, to) =>
+    supabase
+      .schema('forge')
+      .from('collection_member')
+      .select('parent_collection_id, child_collection_id')
+      .order('parent_collection_id')
+      .order('child_collection_id')
+      .range(from, to),
+  );
+  const ids = new Set(kits.map((k) => k.id));
+  const inside = links.filter((l) => ids.has(l.parent_collection_id) && ids.has(l.child_collection_id));
+  const nested = new Set(inside.map((l) => l.child_collection_id));
+  const choices: KitChoice[] = [];
+  function add(kit: ListRef, depth: number, parentId: number | null) {
+    choices.push({ id: kit.id, name: kit.name, depth, parentId });
+    const children = new Set(inside.filter((l) => l.parent_collection_id === kit.id).map((l) => l.child_collection_id));
+    for (const child of kits) if (children.has(child.id)) add(child, depth + 1, kit.id);
+  }
+  // ForgeDB refuses a kit inside itself, so this always ends.
+  for (const kit of kits) if (!nested.has(kit.id)) add(kit, 0, null);
+  return choices;
+}
+
 // The active kits each item is in directly, by name: for gear that is told
 // apart by its kit, such as three sets of bandages.
 export async function loadKitNames(): Promise<Map<number, string[]>> {
@@ -302,6 +332,25 @@ export async function removeEntry(listId: number, itemId: number): Promise<void>
 export async function addKit(listId: number, kitId: number): Promise<void> {
   const { error } = await supabase.schema('forge').from('collection_member').insert({ parent_collection_id: listId, child_collection_id: kitId });
   failOn(error);
+}
+
+// Makes a new trip's kits exactly these. It looks at what is there first, so
+// a try whose answer was lost can be made again.
+export async function saveKits(listId: number, kitIds: number[]): Promise<void> {
+  const members = () => supabase.schema('forge').from('collection_member');
+  const current = await members().select('child_collection_id').eq('parent_collection_id', listId);
+  failOn(current.error);
+  const there = (current.data ?? []).map((r) => r.child_collection_id);
+  const missing = kitIds.filter((id) => !there.includes(id));
+  if (missing.length > 0) {
+    const { error } = await members().insert(missing.map((kitId) => ({ parent_collection_id: listId, child_collection_id: kitId })));
+    failOn(error);
+  }
+  const extra = there.filter((id) => !kitIds.includes(id));
+  if (extra.length > 0) {
+    const { error } = await members().delete().eq('parent_collection_id', listId).in('child_collection_id', extra);
+    failOn(error);
+  }
 }
 
 export async function removeKit(listId: number, kitId: number): Promise<void> {

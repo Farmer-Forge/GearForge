@@ -40860,7 +40860,7 @@ The last piece (spec 2026-12-15, sections 8 and 9). New trip lists the person's 
 
 **Interfaces:** Consumes: `ListRef`, `renameList` (`lists.ts`, Task 26); `/trips/new?kit=…` links (Task 26); `gear.create_kits_from_templates` (Task 24). The console check, the review app and the ratify prompt know Robin's login already: they came with this plan, and skip a user the database doesn't have. Produces: `KitChoice = { id: number; name: string; depth: number; parentId: number | null }`, `loadKitChoices(): Promise<KitChoice[]>`, `saveKits(listId: number, kitIds: number[]): Promise<void>` (the trip's kits become exactly these); the seed's `robin@gearforge.test`.
 
-- [ ] **Step 1: New trip's kits**
+- [x] **Step 1: New trip's kits**
 
 A ticked kit brings the small kits inside it, and a line under the list says so; their own boxes stay as they are, so a small kit can also be taken alone (spec, section 8). If a save stops half way, **Create trip** goes on with the trip it made and writes only what is missing (D137).
 
@@ -41372,7 +41372,7 @@ export default function NewTripPage() {
 }
 ~~~
 
-- [ ] **Step 2: Robin, and the README**
+- [x] **Step 2: Robin, and the README**
 
 Robin's kits are made by `gear.create_kits_from_templates`, as the app makes them, with fixed request ids. Every date is relative to the day the seed runs. The seed can run twice: the second run changes nothing.
 
@@ -41874,7 +41874,7 @@ These passwords are for a local stack only. They are not secrets, and must never
 Sharing lists with other people, account deletion, trip snapshots (editing a kit changes past trips too), importing data, storage locations, and the hosted deploy (v1 spec, section 12). From v1.1 (its spec, section 8): anything that needs the service role (deleting accounts, banning at the login level, emailed invites), choosing fields for a new gear type, and page-view analytics.
 ~~~
 
-- [ ] **Step 3: Verify Task 27**
+- [x] **Step 3: Verify Task 27**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The Robin check makes a trip from Robin's kits and deletes it, then reads Robin's, Pat's and the admin's pages. The seed runs a second time in place. The earlier browser checks are taken again from the plan where this task branched, with only the swaps D140 lists, and their counts are `main`'s. The checks of Tasks 23, 25 and 26 run with them. The leftover check now counts Robin's six care tasks and fourteen events.
 
@@ -42083,7 +42083,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 27**
+- [x] **Step 4: Commit Task 27**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
