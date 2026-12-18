@@ -28,10 +28,12 @@ type NavProps = {
 
 // The Forge Outdoors header bar (Design.md: Nav). The signed-in layout renders
 // it once for every signed-in page, with the pill links (app admins also get
-// Admin) and Sign out; the public layout renders it brandOnly. From xl the
-// brand, pills and Sign out share one row; below xl the pills take a row of
-// their own that scrolls sideways, and moves by itself to show the current
-// page's pill, so on a phone the mustard pill is never out of sight.
+// Admin) and Sign out; the public layout renders it brandOnly. From md the
+// brand, pills and Sign out share the top row, as on Campsites: the pills fill
+// the space between and wrap inside it, so only those that don't fit go to a
+// second line. Below md the pills take a row of their own that scrolls
+// sideways, and moves by itself to show the current page's pill, so on a phone
+// the mustard pill is never out of sight.
 export default function Nav({ isAdmin = false, onSignOut, brandOnly = false }: NavProps) {
   const links = isAdmin ? [...LINKS, { to: '/admin', label: 'Admin' }] : LINKS;
   const pills = useRef<HTMLDivElement>(null);
@@ -56,15 +58,14 @@ export default function Nav({ isAdmin = false, onSignOut, brandOnly = false }: N
   }, [pathname, isAdmin]);
   return (
     <nav className="bg-accent-600 border-b-4 border-gray-900">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
-        <Link to="/" aria-label="Forge Outdoors · Gear home" className={`inline-flex items-center gap-3 rounded-full ${CREAM_RING}`}>
+      <div className="flex flex-wrap md:flex-nowrap items-center gap-x-4 gap-y-3 px-4 py-3">
+        <Link to="/" aria-label="Forge Outdoors · Gear home" className={`inline-flex shrink-0 items-center gap-3 rounded-full ${CREAM_RING}`}>
           <img src="/forge-outdoors-badge.svg" alt="" className="h-12 w-12 sm:h-14 sm:w-14" />
           <span className="font-script text-3xl sm:text-4xl text-cream text-shadow-block">Forge Outdoors</span>
-          <span className="hidden sm:inline xl:hidden 2xl:inline text-xs font-extrabold uppercase tracking-widest text-cream">Gear</span>
         </Link>
         {!brandOnly && (
           <>
-            <div ref={pills} className="order-last w-full -m-1 p-1 flex flex-nowrap gap-2 overflow-x-auto xl:order-none xl:w-auto xl:flex-1">
+            <div ref={pills} className="order-last w-full -m-1 p-1 flex flex-nowrap gap-2 overflow-x-auto md:order-none md:w-auto md:min-w-0 md:flex-1 md:flex-wrap md:overflow-visible">
               {links.map((l) => (
                 <NavLink key={l.to} to={l.to} className={pillClass}>
                   {l.label}
@@ -75,7 +76,7 @@ export default function Nav({ isAdmin = false, onSignOut, brandOnly = false }: N
               <button
                 type="button"
                 onClick={onSignOut}
-                className={`ml-auto inline-flex items-center rounded-full border-2 border-gray-900 bg-mustard px-4 py-2 text-sm font-bold text-gray-900 shadow-block-sm hover:bg-mustard-dark active:translate-x-px active:translate-y-px active:shadow-none ${CREAM_RING}`}
+                className={`ml-auto inline-flex shrink-0 items-center rounded-full border-2 border-gray-900 bg-mustard px-4 py-2 text-sm font-bold text-gray-900 shadow-block-sm hover:bg-mustard-dark active:translate-x-px active:translate-y-px active:shadow-none ${CREAM_RING}`}
               >
                 Sign out
               </button>
