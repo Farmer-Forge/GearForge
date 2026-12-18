@@ -37,24 +37,38 @@ insert into definer_trigger values ('clear_item_ticks');
 
 -- Nothing in public (ADR 0003): ForgeDB's profile table and its sign-up
 -- trigger function are the only objects there that any migration made.
-select is(
+-- These four checks (tests 1 to 3 here, test 15 below) hold in GearForge's own
+-- database, where GearForge's migrations are the only ones. In the shared
+-- project's copy (the outdoor-db repo: Campsites' migrations too), public is
+-- Campsites', so they skip, saying so. GearForge's own gate still runs them
+-- on every PR, on the same migration files (2026-12-17, Stage A).
+create temporary view shared_project as
+  select to_regclass('public.campgrounds') is not null as is_shared;
+
+select case when (select is_shared from shared_project)
+  then skip('shared project: public is Campsites''; GearForge''s own gate checks this', 1)
+  else is(
   (select array_agg(c.relname::text order by c.relname collate "C") from pg_catalog.pg_class c
    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm', 'f', 'S')
      and c.relname <> 'profile'),
-  null, 'public holds no table, view or sequence except ForgeDB''s profile');
+  null, 'public holds no table, view or sequence except ForgeDB''s profile') end;
 
-select is(
+select case when (select is_shared from shared_project)
+  then skip('shared project: public is Campsites''; GearForge''s own gate checks this', 1)
+  else is(
   (select array_agg(p.proname::text order by p.proname collate "C") from pg_catalog.pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.proname <> 'create_profile_for_auth_user'
      and not exists (select 1 from pg_catalog.pg_depend d
                      where d.classid = 'pg_catalog.pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')),
-  null, 'public holds no function except ForgeDB''s sign-up trigger function (extensions aside)');
+  null, 'public holds no function except ForgeDB''s sign-up trigger function (extensions aside)') end;
 
-select is(
+select case when (select is_shared from shared_project)
+  then skip('shared project: public is Campsites''; GearForge''s own gate checks this', 1)
+  else is(
   (select array_agg(t.typname::text order by t.typname collate "C") from pg_catalog.pg_type t
    where t.typnamespace = 'public'::regnamespace and t.typtype in ('e', 'd', 'c')
      and t.typrelid = 0),
-  null, 'public holds no enum, domain or composite type');
+  null, 'public holds no enum, domain or composite type') end;
 
 select is(
   (select array_agg(relname::text order by relname collate "C") from gear_table where not relrowsecurity),
@@ -125,12 +139,14 @@ select is(
   null, 'no gear table name is plural, and every boolean column starts with is_ or has_');
 
 -- Nothing in public, policies too: the only ones are ForgeDB's three on profile.
-select is(
+select case when (select is_shared from shared_project)
+  then skip('shared project: public is Campsites''; GearForge''s own gate checks this', 1)
+  else is(
   (select array_agg(tablename || ': ' || policyname order by tablename collate "C", policyname collate "C")
    from pg_catalog.pg_policies where schemaname = 'public'),
   array['profile: people read the profiles they are connected to', 'profile: users read their own profile',
         'profile: users update their own profile'],
-  'public has no policy except ForgeDB''s three on profile');
+  'public has no policy except ForgeDB''s three on profile') end;
 
 -- v1.1: the rules for the security definer functions. The declare section
 -- may hold only plain declarations (a name and a type: no default and no
