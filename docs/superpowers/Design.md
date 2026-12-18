@@ -444,19 +444,19 @@ Props: `title`, `back` and `actions`. The page's one Primary action goes in `act
 ### Nav (`Nav.tsx`): the Forge Outdoors header bar
 
 ```
-bar:     nav bg-accent-600 border-b-4 border-gray-900; inside, flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3
-brand:   a link to /, aria-label "Forge Outdoors · Gear home", the cream ring:
+bar:     nav bg-accent-600 border-b-4 border-gray-900; inside, flex flex-wrap md:flex-nowrap items-center gap-x-4 gap-y-3 px-4 py-3
+brand:   a link to /, aria-label "Forge Outdoors · Gear home", shrink-0, the cream ring:
          [badge: img /forge-outdoors-badge.svg, alt "", h-12 w-12 sm:h-14 sm:w-14]
          [wordmark "Forge Outdoors": font-script text-3xl sm:text-4xl text-cream text-shadow-block]
-         [app label "Gear": text-xs font-extrabold uppercase tracking-widest text-cream, hidden sm:inline xl:hidden 2xl:inline]
-pills:   a row: order-last w-full -m-1 p-1 flex flex-nowrap gap-2 overflow-x-auto, from xl xl:order-none xl:w-auto xl:flex-1
+pills:   a row: order-last w-full -m-1 p-1 flex flex-nowrap gap-2 overflow-x-auto; from md
+         md:order-none md:w-auto md:min-w-0 md:flex-1 md:flex-wrap md:overflow-visible
          each: inline-flex items-center h-10 px-3 rounded-full border-2 border-gray-900 text-xs font-extrabold
          uppercase tracking-wider shrink-0, the cream ring; off: bg-accent-700 text-cream hover:bg-gray-900;
          active: bg-mustard text-gray-900
-sign out: a button at the right end (ml-auto), the Primary button's classes with the cream ring
+sign out: a button at the right end (ml-auto shrink-0), the Primary button's classes with the cream ring
 ```
 
-Links: Gear, Kits, Trips, Locations (v1.4), Maintenance (v1.5), Logbook (v1.6), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The signed-in layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own); the person's name isn't in the bar (it is on Profile). From `xl` the brand, the pills and Sign out share one row; below `xl` the pills take a row of their own that scrolls sideways, and the page never does. That row scrolls to the current page's pill by itself (v1.9), so a phone never shows a bar with no pill lit. The public layout renders `<Nav brandOnly />`: the brand alone, with no pills and no Sign out. A detail page also has a "← Back to …" ghost link above its title.
+Links: Gear, Kits, Trips, Locations (v1.4), Maintenance (v1.5), Logbook (v1.6), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The signed-in layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own); the person's name isn't in the bar (it is on Profile). There is no app label beside the wordmark: Campsites has none either, and the tab title says Gear (2026-12-17). From `md` the brand, the pills and Sign out share the top row, as on Campsites: the pills fill the space between and wrap inside it, so only the pills that don't fit go to a second line, under the first ones. Below `md` the pills take a row of their own that scrolls sideways, and the page never does. That row scrolls to the current page's pill by itself (v1.9), so a phone never shows a bar with no pill lit. The public layout renders `<Nav brandOnly />`: the brand alone, with no pills and no Sign out. A detail page also has a "← Back to …" ghost link above its title.
 
 The badge (`public/forge-outdoors-badge.svg`, the family's, from Campsites) is also the favicon, and the tab title is "Gear · Forge Outdoors".
 
