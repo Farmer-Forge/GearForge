@@ -1,4 +1,4 @@
-# GearForge Implementation Plan (v1, v1.1, v1.2, v1.3, v1.4, v1.5, v1.6, v1.7, v1.8, then v1.9)
+# GearForge Implementation Plan (v1, v1.1, v1.2, v1.3, v1.4, v1.5, v1.6, v1.7, v1.8, v1.9, then v1.10)
 
 > For the loop: `doloop.sh` makes one worker call per unchecked step, in order, inside Task N's own worktree, and opens one PR per task after the gate has passed after every ticked step and ratify has written `RATIFIED: Task N`. The gate is `supabase db reset` and `supabase test db`, the dev seed, `supabase gen types` into `src/lib/database.types.ts`, then `ralphloop/app-check.sh` (lint, typecheck, `vite build`, and a headless Chromium crawl of the build that fails on any console error). Task 1 is manual infrastructure, checked off by hand; `doloop.sh` refuses it. **Tasks 2 and 3 run with `doloop.sh` only, one at a time, and Task 3 by hand with `ralphloop/ratify-proof.md` (ratify's proof run); `chain.sh` starts at Task 4,** because it has no way to stop before Task 3. **ForgeDB v0.2.0's files land on `main` after Task 3 merges and before Task 4 starts, never while a task is open** (decisions file, D1). Task 4 Step 1 blocks if the proof isn't recorded (and says how to recover), or if ForgeDB v0.2.0's files aren't on `main` byte for byte.
 > **v1.1, the second iteration (Tasks 9 to 13):** Tasks 1 to 8 are done and merged; `doloop.sh` and `chain.sh` start at Task 9, the first task with an unticked step. `chain.sh` may run Tasks 9 to 13 unattended. Task 9 is the database (invites, the beta gate on first-time setup, suspend, the admin functions); Task 10 the invite-only setup and the paused page; Task 11 the admin area; Task 12 paging through gear; Task 13 the README and a full regression pass. Between Task 9 and Task 10 merging, first-time setup on `main` doesn't work (the client insert is gone and the app doesn't call `gear.redeem_invite` yet); nobody sets up during the chain. Decisions: `docs/superpowers/reviews/2026-11-21-architect-decisions.md`.
@@ -10,7 +10,8 @@
 > **v1.7, the eighth iteration (Task 20):** Tasks 1 to 19 are done and merged; `doloop.sh` runs Task 20 on its own, merged the same way as Task 19 (the planner's check and a Codex gate `APPROVE`). Task 20 is photos of gear: a table `gear.item_photo`, a private Storage bucket `item-photos` with its storage policies, a Photos card on a gear item's page, and the item's files removed before the item is deleted. It is the first task to use Storage; the loop server's stack runs the Storage service, and Step 1 checks it first. ForgeDB doesn't change. Decisions: `docs/superpowers/reviews/2026-12-12-architect-decisions.md` (D92 on). **v1.7.1:** after the Codex gate on Task 20's first PR, `removeItemPhotoFiles` checks each of the item's files again with one signing call instead of listing the item's folder (D110); Task 20 runs again.
 > **v1.8, the ninth iteration (Tasks 21 and 22):** Tasks 1 to 20 are done and merged; `doloop.sh` runs Task 21, then Task 22, one at a time, each merged by the planner after their check and a Codex gate `APPROVE`, so `chain.sh` isn't used. v1.8 restyles the app into the Forge Outdoors family (Shawn chose direction B, "Campsites frame, compact data") and calls it **Gear** on screen. Task 21 is the tokens, the fonts, the favicon, `Design.md`, `style-task.md` and every shared component but two; Task 22 is the header bar, the weight panel, the two layouts, the kit and trip pages, the section titles, the row editor, the tab title and the name. Front end only: no migration, test, seed, query or route changes; the three font packages land on `main` with this plan (Task 1 Step 7), so no task installs a package. Decisions: `docs/superpowers/reviews/2026-12-13-architect-decisions.md` (D111 on).
 > **v1.9, the tenth iteration (Tasks 23 to 27):** Tasks 1 to 22 are done and merged, and every step box in them is ticked. When this plan merges, the only open boxes are the 20 in Tasks 23 to 27, so the loop starts at Task 23 Step 1. `doloop.sh` runs Tasks 23 to 27 in order, one at a time, each merged by the planner after their check and a Codex gate `APPROVE`, so `chain.sh` isn't used. v1.9 is the gear library, ready-made kits and the first run. Task 23 is four small fixes and the type filter on a phone; Task 24 is all the SQL and its tests; Task 25 shows typical weights and what's still needed on the pages; Task 26 is the Ready-made kits pages, setup ending there, the library on Add item and Rename; Task 27 is New trip's kits, a fourth dev user, the README and a full regression pass. Suggesting new library gear and the admin's review of it are a later iteration. ForgeDB doesn't change. Decisions: `docs/superpowers/reviews/2026-12-15-architect-decisions.md` (D126 on). **v1.9.1:** Task 26's messages about saving sit in the button bar (see the v1.9 notes).
-> Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding), and for v1.1 `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (binding), and for v1.2 `docs/superpowers/specs/2026-11-26-gearforge-gear-sort-design.md` (binding), and for v1.3 `docs/superpowers/specs/2026-11-27-gearforge-gear-details-design.md` (binding), and for v1.4 `docs/superpowers/specs/2026-11-28-gearforge-storage-locations-design.md` (binding), and for v1.5 `docs/superpowers/specs/2026-11-30-gearforge-maintenance-design.md` (binding), and for v1.6 `docs/superpowers/specs/2026-12-12-gearforge-logbook-design.md` (binding), and for v1.7 `docs/superpowers/specs/2026-12-12-gearforge-photos-design.md` (binding), and for v1.8 `docs/superpowers/specs/2026-12-13-gearforge-look-and-feel-design.md` (binding), and for v1.9 `docs/superpowers/specs/2026-12-15-gearforge-library-and-kits-design.md` (binding), with its content in `docs/superpowers/specs/2026-12-15-gearforge-library-data.txt`. Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
+> **v1.10, the eleventh iteration (Tasks 28 to 30):** Tasks 1 to 27 are done and merged, and every step box in them is ticked. When this plan merges, the only open boxes are the 11 in Tasks 28 to 30, so the loop starts at Task 28 Step 1. `doloop.sh` runs Tasks 28 to 30 in order, one at a time, each merged by the planner after their check and a Codex gate `APPROVE`, so `chain.sh` isn't used. v1.10 lets admins grow the library and anyone run setup again. Task 28 is all the SQL and its tests; Task 29 the admin pages for library items and ready-made kits; Task 30 Run setup again and Start over on Profile, the docs, and a full regression pass. Small kits inside kits stay migration-only, and keeping what admins add across a local reset is a later iteration. ForgeDB doesn't change. Decisions: `docs/superpowers/reviews/2026-12-20-architect-decisions.md` (D145 on).
+> Spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (binding), and for v1.1 `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (binding), and for v1.2 `docs/superpowers/specs/2026-11-26-gearforge-gear-sort-design.md` (binding), and for v1.3 `docs/superpowers/specs/2026-11-27-gearforge-gear-details-design.md` (binding), and for v1.4 `docs/superpowers/specs/2026-11-28-gearforge-storage-locations-design.md` (binding), and for v1.5 `docs/superpowers/specs/2026-11-30-gearforge-maintenance-design.md` (binding), and for v1.6 `docs/superpowers/specs/2026-12-12-gearforge-logbook-design.md` (binding), and for v1.7 `docs/superpowers/specs/2026-12-12-gearforge-photos-design.md` (binding), and for v1.8 `docs/superpowers/specs/2026-12-13-gearforge-look-and-feel-design.md` (binding), and for v1.9 `docs/superpowers/specs/2026-12-15-gearforge-library-and-kits-design.md` (binding), with its content in `docs/superpowers/specs/2026-12-15-gearforge-library-data.txt`, and for v1.10 `docs/superpowers/specs/2026-12-20-gearforge-library-admin-and-start-over-design.md` (binding). Conventions: `forge/db-conventions.md` with its GearForge additions (binding for SQL). Look: `docs/superpowers/Design.md` and `docs/superpowers/style-task.md` (binding for UI). Glossary: `CONTEXT.md`. Decisions: `docs/superpowers/reviews/2026-11-15-architect-decisions.md`.
 
 **Goal:** Build GearForge v1 on ForgeDB v0.2.0: sign-in and first-time setup, a gear list, kits, and trips with check-off and weights, in a dense React and TypeScript app over Supabase. Everything app-specific lives in the `gear` schema and the app; ForgeDB's files stay byte for byte, and nothing goes in `public`.
 
@@ -32,6 +33,10 @@
 
 **Goal (v1.9):** Nobody starts from an empty app: a library of generic gear with typical weights, ready-made kits built from small nested kits, and a first run that goes from picking kits to a trip, saying what the person has and what they still need.
 
+**Goal (v1.10):** Let admins grow the shared library and its ready-made kits in the app, and let anyone go through setup again: on top of their gear, or, for an admin, from an empty account.
+
+Tier: M — three tasks: two migrations with their tests, two admin pages, and a card and a page for setting up again.
+
 ## Global Constraints
 
 1. **Read first.** Every SQL step: `forge/db-conventions.md` (with its GearForge additions) and the spec (v1.1 tasks: both specs). Every UI step: `docs/superpowers/style-task.md` and `docs/superpowers/Design.md`. All UI copy uses `CONTEXT.md`'s words: gear, item, type, kit, trip, list entry, quantity, worn, consumable, archived, ticked, tick all, base weight. The UI never says "household" or "collection" (the UI-words grep, rule 11).
@@ -40,12 +45,12 @@
    plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; };
    ```
 3. **No latitude, on any file.** If the gate or a Verify command fails: re-read the step and rewrite its files with exactly the plan's content (a transcription slip is the usual cause). If every file already prints `MATCH` and it still fails, append a line starting `BLOCKED:` to `ralphloop/activity.md` saying which step, which command and the error, and stop. Never fix a migration, the seed, a test, TypeScript, CSS or a config file differently from the plan, and never edit a file the plan doesn't give. A quiet fix ships unread in chain mode.
-4. **Tests are never weakened.** Never edit, rename or delete an existing file in `supabase/tests/`, never lower a `plan(n)`, never change an expected value. A task's own new test files are written exactly as given, once. **The one exception (v1.1, decisions file D1 and D26):** Task 9 replaces four of GearForge's own tests with the full versions it gives: `01000_gear_conventions.test.sql` (test 9 names the only gear functions that may be `security definer`, and new tests 16 to 19 hold those to their checks and grants; 15 tests become 19), `01100_profile_setting.test.sql` (test 4 becomes "a person cannot insert their own setting", because setup now goes through `gear.redeem_invite`; the owner makes the fixture rows; still 19 tests, and tests 12 and 13 unchanged), and `01300_list_contents.test.sql` and `01400_save_item.test.sql` (one fixture statement each, which sets their two users up, because the gear functions now refuse anyone not set up; no assertion changes). Writing them is not a broken rule: don't log `BLOCKED:` for it, and ratify must not reject it, as long as plan-match prints `MATCH` for all four. No other existing test file may change, and these four never change again. **The v1.3 exception (decisions file, D46):** Task 15 replaces two more of GearForge's own tests with the full versions it gives, because each asserted that a type offers exactly the four standard fields: `01200_gear_vocabulary.test.sql` (test 4 now looks only at sort orders 1 to 4) and `01700_admin_types.test.sql` (test 3 expects the 11 fields a new type now gets). Each changes in that one assertion and its header comment, and keeps its `plan()` count (6 and 17). The same rules apply: plan-match must print `MATCH` for both, don't log `BLOCKED:` for writing them, ratify must not reject them, and no other existing test may change. **The v1.9 exception (decisions file, D126):** Task 24 replaces `01000_gear_conventions.test.sql` again, with the full version it gives, because it asserted that only the admin functions and `gear.redeem_invite` are `security definer`. Tests 9, 17 and 19 now leave out the one trigger function `gear.clear_item_ticks`, a new test 20 holds it to its own rule (it returns `trigger`, and no API role can call it), and the `plan()` count goes from 19 to 20. The sentence above that those four never change again stands for the other three. The same rules apply: plan-match must print `MATCH`, don't log `BLOCKED:` for writing it, ratify must not reject it, and no other existing test may change.
+4. **Tests are never weakened.** Never edit, rename or delete an existing file in `supabase/tests/`, never lower a `plan(n)`, never change an expected value. A task's own new test files are written exactly as given, once. **The one exception (v1.1, decisions file D1 and D26):** Task 9 replaces four of GearForge's own tests with the full versions it gives: `01000_gear_conventions.test.sql` (test 9 names the only gear functions that may be `security definer`, and new tests 16 to 19 hold those to their checks and grants; 15 tests become 19), `01100_profile_setting.test.sql` (test 4 becomes "a person cannot insert their own setting", because setup now goes through `gear.redeem_invite`; the owner makes the fixture rows; still 19 tests, and tests 12 and 13 unchanged), and `01300_list_contents.test.sql` and `01400_save_item.test.sql` (one fixture statement each, which sets their two users up, because the gear functions now refuse anyone not set up; no assertion changes). Writing them is not a broken rule: don't log `BLOCKED:` for it, and ratify must not reject it, as long as plan-match prints `MATCH` for all four. No other existing test file may change, and these four never change again. **The v1.3 exception (decisions file, D46):** Task 15 replaces two more of GearForge's own tests with the full versions it gives, because each asserted that a type offers exactly the four standard fields: `01200_gear_vocabulary.test.sql` (test 4 now looks only at sort orders 1 to 4) and `01700_admin_types.test.sql` (test 3 expects the 11 fields a new type now gets). Each changes in that one assertion and its header comment, and keeps its `plan()` count (6 and 17). The same rules apply: plan-match must print `MATCH` for both, don't log `BLOCKED:` for writing them, ratify must not reject them, and no other existing test may change. **The v1.9 exception (decisions file, D126):** Task 24 replaces `01000_gear_conventions.test.sql` again, with the full version it gives, because it asserted that only the admin functions and `gear.redeem_invite` are `security definer`. Tests 9, 17 and 19 now leave out the one trigger function `gear.clear_item_ticks`, a new test 20 holds it to its own rule (it returns `trigger`, and no API role can call it), and the `plan()` count goes from 19 to 20. The sentence above that those four never change again stands for the other three. The same rules apply: plan-match must print `MATCH`, don't log `BLOCKED:` for writing it, ratify must not reject it, and no other existing test may change. **The v1.10 exception (decisions file, D145):** Task 28 replaces `01000_gear_conventions.test.sql` and `01800_admin_privacy.test.sql` again, with the full versions it gives, because both name every admin function. `01000` test 9's list gains the eleven library admin functions, `gear.admin_check_start_over` and `gear.admin_start_over`, which tests 16 to 19 then hold to the admin rules; `01800` tests 1 and 22 list all twenty-three admin functions and their result types (the library list returns library rows, which name nobody's gear). Each keeps its `plan()` count (20 and 26) and changes only those lists, their messages and a header note. The same rules apply: plan-match must print `MATCH` for both, don't log `BLOCKED:` for writing them, ratify must not reject them, and no other existing test may change.
 5. **Migrations are applied by the gate, not by hand.** Workers have `psql` and `pg_prove` but no Supabase CLI and no Docker. To check a migration a step has just written, apply only that file inside a transaction that rolls back (`{ echo 'begin;'; cat <file>; echo 'rollback;'; } | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q`). After the gate, `$DATABASE_URL` holds this branch's migrations plus the seed; Verify steps read it and undo what they change.
 6. **Order, and the generated types.** Inside a task: migrations first, then the tests that need them, because the gate runs `supabase test db` after every step. `src/lib/database.types.ts` is written by the gate (`supabase gen types typescript --local --schema public,forge,gear`) after every ticked step, and committed with the checkpoint: **never create or edit it.** Its types for a new table or function appear only after the gate has run on the step that creates it, so app code that uses them comes in a later step (this plan is ordered that way).
-7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open. **v1.1:** `main` now has ForgeDB **v0.2.1** (tag `v0.2.1`, commit `e5b9203`: v0.2.0 plus `20261116000400_make_is_current_user_admin_use_is_app_admin.sql` and test `00800`), 32 files; Tasks 9 and 13 check their sha256 values (counts 15 and 17). v1.1 migrations start at `20261121000100`, its tests at `01500`. **v1.3:** its migration is `20261127000100`, its test `01900`. **v1.4:** its migration is `20261128000100`, its test `02000`. **v1.5:** Task 17's migration is `20261130000100` and test `02100`; Task 18's are `20261130000200` and `02200`. **v1.6:** Task 19's migration is `20261212000100` and its test `02300`. **v1.7:** Task 20's migration is `20261212000200` and its test `02400`. **v1.8:** no migration and no test (Tasks 21 and 22 are front end only). **v1.9:** Task 24's migrations are `20261215000100` to `20261215000400` and its tests `02500` to `02700`; Tasks 23 and 25 to 27 have none.
+7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open. **v1.1:** `main` now has ForgeDB **v0.2.1** (tag `v0.2.1`, commit `e5b9203`: v0.2.0 plus `20261116000400_make_is_current_user_admin_use_is_app_admin.sql` and test `00800`), 32 files; Tasks 9 and 13 check their sha256 values (counts 15 and 17). v1.1 migrations start at `20261121000100`, its tests at `01500`. **v1.3:** its migration is `20261127000100`, its test `01900`. **v1.4:** its migration is `20261128000100`, its test `02000`. **v1.5:** Task 17's migration is `20261130000100` and test `02100`; Task 18's are `20261130000200` and `02200`. **v1.6:** Task 19's migration is `20261212000100` and its test `02300`. **v1.7:** Task 20's migration is `20261212000200` and its test `02400`. **v1.8:** no migration and no test (Tasks 21 and 22 are front end only). **v1.9:** Task 24's migrations are `20261215000100` to `20261215000400` and its tests `02500` to `02700`; Tasks 23 and 25 to 27 have none. **v1.10:** Task 28's migrations are `20261220000100` and `20261220000200` and its tests `02800` and `02900`; Tasks 29 and 30 have none.
 8. **Never touch** `supabase/config.toml` (the gate refuses a changed one), anything under `ralphloop/` except ticking boxes in `ralphloop/task.md` and appending to `ralphloop/activity.md`, `src/lib/database.types.ts`, any `.env` file, or any hosted Supabase project. Never call `mcp__claude_ai_Supabase__*` tools, `supabase link`, `db push` or `functions deploy`. **`npm install` runs exactly once, in Task 2 Step 1**, where it writes `package-lock.json`; after that, `package.json` changes only where a step gives it, and nobody adds a package. **v1.8:** the planner added the three Fontsource packages (`@fontsource-variable/archivo`, `@fontsource/alfa-slab-one`, `@fontsource/yellowtail`, 5.3.1, exact) to `package.json` and `package-lock.json` on `main`, with this plan (Task 1 Step 7, D111); the loop installs them with `npm ci` like every other package. Tasks 21 and 22 never touch either file, and Task 21 Step 1 blocks if they are missing.
-9. **Errors the model raises:** access refused is `42501`; an integrity rule broken (a kit inside itself, a bad `weight_unit`, a quantity under 1) is `23514`; vocabulary in use is `23503`; a bad argument to a check-off function is `22023`. Tests assert these codes. The app shows a plain sentence for the cycle case (`23514` from "+ Kit") and the database's message otherwise. **v1.1:** an admin function called by anyone but an app admin, a suspended caller of a gear function, a caller who never finished setup, an invite that is missing, used or revoked, and an admin changing their own admin or suspended flag are all `42501`; removing the last admin, suspending an admin and making a suspended person an admin are `23514`; a bad argument to an admin function (an unknown person or type, a blank name) is `22023`; a type key already taken is `23505`. Setup shows the invite-only message for `42501`. **v1.6:** `gear.logbook_entries` only reads, and refuses no one `gear.item_event`'s read rule lets in: a suspended or never-set-up member reads their household's entries there as they can through `gear.item_event` (D91). **v1.7:** a 21st photo, and unsetting the main photo, are `23514`; adding a photo row or uploading a file outside the caller's household, at a path of the wrong shape, or as a suspended or never-set-up member is `42501` (from row level security, or a 4xx from the Storage API); their updates and deletes raise nothing and change no row (row level security hides the rows from them); such a member still reads the household's photos (D91). **v1.9:** anything wrong with what `gear.create_kits_from_templates` is given is `22023` (an unknown or retired library item, an `item_id` that isn't active gear of the caller's own household, an entry or a kit that names nothing, a quantity under 1), and an unknown library item given to `gear.save_item_with_location` is too; a suspended or never-set-up caller is `42501`, from the functions and from row level security on `gear.item_source` and `gear.item_need`.
+9. **Errors the model raises:** access refused is `42501`; an integrity rule broken (a kit inside itself, a bad `weight_unit`, a quantity under 1) is `23514`; vocabulary in use is `23503`; a bad argument to a check-off function is `22023`. Tests assert these codes. The app shows a plain sentence for the cycle case (`23514` from "+ Kit") and the database's message otherwise. **v1.1:** an admin function called by anyone but an app admin, a suspended caller of a gear function, a caller who never finished setup, an invite that is missing, used or revoked, and an admin changing their own admin or suspended flag are all `42501`; removing the last admin, suspending an admin and making a suspended person an admin are `23514`; a bad argument to an admin function (an unknown person or type, a blank name) is `22023`; a type key already taken is `23505`. Setup shows the invite-only message for `42501`. **v1.6:** `gear.logbook_entries` only reads, and refuses no one `gear.item_event`'s read rule lets in: a suspended or never-set-up member reads their household's entries there as they can through `gear.item_event` (D91). **v1.7:** a 21st photo, and unsetting the main photo, are `23514`; adding a photo row or uploading a file outside the caller's household, at a path of the wrong shape, or as a suspended or never-set-up member is `42501` (from row level security, or a 4xx from the Storage API); their updates and deletes raise nothing and change no row (row level security hides the rows from them); such a member still reads the household's photos (D91). **v1.9:** anything wrong with what `gear.create_kits_from_templates` is given is `22023` (an unknown or retired library item, an `item_id` that isn't active gear of the caller's own household, an entry or a kit that names nothing, a quantity under 1), and an unknown library item given to `gear.save_item_with_location` is too; a suspended or never-set-up caller is `42501`, from the functions and from row level security on `gear.item_source` and `gear.item_need`. **v1.10:** a bad argument to a library admin function is `22023` (a blank or too long name, description or group, a name that doesn't start with a letter, a weight not above 0 g or above 1,000,000 g, a quantity outside 1 to 99, a true-or-false left empty, an unknown type, item or kit, a retired item put into a kit, an item taken out of a kit it isn't in), and a name or key already taken, or an item put into a kit that already holds it, is `23505`; `gear.admin_start_over` refuses with `22023` and a sentence when the caller has no household, isn't its owner, shares it, belongs to another household, or still has photo files in it that they could remove, and `gear.admin_check_start_over` refuses the same way for every reason but the files.
 10. **Verification hygiene.** pgTAP files create their own users with `tests.create_user()` inside a transaction that rolls back, name their rows `TEST …`, look vocabulary up by key, and sort text with `collate "C"`; nothing a test creates survives it, and no test depends on seed rows. The browser checks in Verify are written to `/tmp/gf-checks/` (never into the repository), sign in as the seed's dev users, start and stop their own server (`ralphloop/serve-spa.mjs`), and undo every change they make; each ends with one `PASS`/`FAIL` line per case and exits 0 only if every case passes.
 11. **Verify compares with the merge base, and every command line stands alone.** Every Verify compares the worktree with `git merge-base main HEAD` (where the task branched), never with `main`'s current tip, so a change landing on `main` mid-task breaks nothing. Each command line in a Verify block runs on its own (anything it needs, like `plan_match` or a token, is defined on that line); files written to `/tmp` by an earlier line are reused. Every Verify also checks that the task changed only the files its **Files** line lists, plus its own boxes in `ralphloop/task.md` (and nothing else in that file), `ralphloop/activity.md` and the generated types. **The greps:** each Verify repeats the ones that apply, word for word, and each must give exactly its `# expect:` line:
     ```bash
@@ -69,12 +74,12 @@
     ```
     **v1.8:** the style self-check is the eight greps above, from Task 21's `style-task.md` (the shadow grep now allows only the two block shadows, ConfirmDialog included, and two greps are new: fonts from Google, and an inline style outside the weight panel). Tasks 1 to 20's Verify blocks keep the six greps they ran with; Tasks 21 and 22 run the eight.
 12. **Worker-only steps.** A step whose title starts "Worker only:" checks the repository before the task's files exist (Task 4 Step 1). **Ratify skips those steps**: afterwards `ralphloop/activity.md` is hidden from ratify, so they can't be re-run. The checks that still hold afterwards are repeated in the task's Verify.
-13. **The allowed dev-only passwords.** `forge/db-conventions.md` and spec section 2 forbid passwords in `supabase/`, `docs/` and the README. The one exception (Shawn, spec section 10): the local seed's three `.test` users and their dev-only passwords `gearforge-admin`, `gearforge-pat` and `gearforge-sam`, bcrypt-hashed with `extensions.crypt` in `supabase/seed.sql` (Task 3), listed in the README (Task 8) and used by the loop's console check and this plan's browser checks. They are written so the private-details grep stays clean (never `password =` or `password:`). Writing them is not a broken rule: don't log `BLOCKED:` for it, and ratify must not reject it. Any other password, key or secret is still forbidden. **v1.9:** Task 27 adds a fourth `.test` user to the seed and the README, `robin@gearforge.test`, with the dev-only password `gearforge-robin`, under the same exception.
+13. **The allowed dev-only passwords.** `forge/db-conventions.md` and spec section 2 forbid passwords in `supabase/`, `docs/` and the README. The one exception (Shawn, spec section 10): the local seed's three `.test` users and their dev-only passwords `gearforge-admin`, `gearforge-pat` and `gearforge-sam`, bcrypt-hashed with `extensions.crypt` in `supabase/seed.sql` (Task 3), listed in the README (Task 8) and used by the loop's console check and this plan's browser checks. They are written so the private-details grep stays clean (never `password =` or `password:`). Writing them is not a broken rule: don't log `BLOCKED:` for it, and ratify must not reject it. Any other password, key or secret is still forbidden. **v1.9:** Task 27 adds a fourth `.test` user to the seed and the README, `robin@gearforge.test`, with the dev-only password `gearforge-robin`, under the same exception. **v1.10:** Task 30's browser check makes a throwaway admin, `check-over@gearforge.test`, with the throwaway password `check-over-only`, written in this plan and `/tmp/gf-checks/` only, and deletes it before and after (D153). Nothing in `supabase/`, `docs/` or the README gains a password.
 14. **Every command finishes on its own.** Wrap anything that could hang in `timeout`. Run nothing that listens or waits for input: no `vite` dev server, no `npm run dev`, no `tail -f`.
 15. **Tick only your own step.** When you check off a step, change only that step's own line in `ralphloop/task.md`, in the current task's section. Every step line in this file is unique, so never use a replace-all edit or a `sed` that could match another line.
-16. **The app's contract with the loop.** `package.json` has the scripts `lint`, `typecheck` and `build`. Vite reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from `.env.local`, which `app-check.sh` and `review.sh` write and git ignores. The sign-in page is `/sign-in`, and supabase-js keeps its session in its default storage. The console check crawls `<a href>` links from `/`, signed out and as each dev user, and fails on any console error, so: navigation is always a link (`ButtonLink` or react-router's `Link`, never a button that calls `navigate()` to reach a page); sign-out is a Button labelled "Sign out" (v1.8: a `<button>` in `Nav.tsx` with the Primary recipe written out, for the cream focus ring on the rust bar, D123); reads by id use `.maybeSingle()` (`.single()` on no rows is an HTTP 406, which the browser logs as an error); and nothing selects `*` from `public.profile` (`is_admin` is hidden, so it is refused). **v1.1:** the admin pages are reached by links only (Nav's Admin link, for admins, then three ButtonLinks on `/admin`), so the admin's crawl reaches all four; Pat's and Sam's crawls never see `/admin`.
-17. **Where data access lives.** Every Supabase call is in `src/lib/*.ts` or `src/auth/*.ts`; pages and components call those functions. List entries, worn settings and trip dates are written with insert, update or delete, **never an upsert**: ForgeDB grants no update on key columns, and an API upsert updates every column it sends. Ticks go through `forge.set_item_checked`, one row at a time; nothing calls `forge.set_collection_checked` (spec section 7). An item is saved with one call to `gear.save_item` (Task 4), which writes its name, type and trait values in one transaction under the caller's row level security. **v1.1:** first-time setup is one call to `gear.redeem_invite` (never an insert into `gear.profile_setting`), and the admin pages call only the `gear.admin_*` functions, all from `src/lib/admin.ts`. **v1.4:** the gear form saves an item with one call to `gear.save_item_with_location` (Task 16), which calls `gear.save_item` and sets the item's one location in the same transaction; locations are added, renamed and moved with `gear.save_location`, and deleted directly, like kits; all from `src/lib/locations.ts` and `src/lib/items.ts`. **v1.5:** events and care tasks are written with plain inserts, updates and deletes on `gear.item_event` and `gear.care_task` (row level security decides), and what's due is read from `gear.care_due`; all from `src/lib/events.ts` and `src/lib/care.ts`. **v1.6:** the logbook is read only through `gear.logbook_entries`, with the kind filter, the order and the range applied to its result by one helper (`entriesQuery`) in `src/lib/logbook.ts`; nothing writes through it. **v1.7:** photos are added with plain inserts and captioned with plain updates on `gear.item_photo`, and made main or deleted through `gear.make_item_photo_main` and `gear.delete_item_photo`, which take the item's lock before any row (row level security and the triggers decide), and their files through `supabase.storage` (the bucket's policies decide); all from `src/lib/photos.ts`. A file is always uploaded before its row is added and removed before its row or its item is deleted. **v1.9:** kits from templates are made with one call to `gear.create_kits_from_templates`, from `src/lib/startKits.ts`; the library is read in `src/lib/library.ts`; an item's source is written only by that function and `gear.save_item_with_location`, never by the app itself; a need is a plain insert or delete on `gear.item_need`, from `src/lib/items.ts`.
-18. **v1.1: definer functions, and no service role.** A `gear` function may be `security definer` only if `01000` test 9 names it; each admin one starts with `forge_private.is_app_admin()` and then the suspended check, before anything else (`01000` tests 16 and 17), and `execute` goes to `authenticated` only. Nothing uses Supabase's service role: no `service_role` key and no `auth.admin` call anywhere in `src/` (the service-role grep in each v1.1 Verify). The admin sees counts, dates, flags, emails and display names, never an item, kit or trip name (`01800`). **v1.9:** one more function may be `security definer`, the trigger function `gear.clear_item_ticks` (D126): it takes no arguments, no API role may execute it, and `01000` names it apart from the others (test 20).
+16. **The app's contract with the loop.** `package.json` has the scripts `lint`, `typecheck` and `build`. Vite reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from `.env.local`, which `app-check.sh` and `review.sh` write and git ignores. The sign-in page is `/sign-in`, and supabase-js keeps its session in its default storage. The console check crawls `<a href>` links from `/`, signed out and as each dev user, and fails on any console error, so: navigation is always a link (`ButtonLink` or react-router's `Link`, never a button that calls `navigate()` to reach a page); sign-out is a Button labelled "Sign out" (v1.8: a `<button>` in `Nav.tsx` with the Primary recipe written out, for the cream focus ring on the rust bar, D123); reads by id use `.maybeSingle()` (`.single()` on no rows is an HTTP 406, which the browser logs as an error); and nothing selects `*` from `public.profile` (`is_admin` is hidden, so it is refused). **v1.1:** the admin pages are reached by links only (Nav's Admin link, for admins, then three ButtonLinks on `/admin`), so the admin's crawl reaches all four; Pat's and Sam's crawls never see `/admin`. **v1.10:** `/admin` has two more ButtonLinks, Library items and Ready-made kits, and Ready-made kits links to each kit's page, so the admin's crawl reaches them; Profile links to `/setup/again` for everyone.
+17. **Where data access lives.** Every Supabase call is in `src/lib/*.ts` or `src/auth/*.ts`; pages and components call those functions. List entries, worn settings and trip dates are written with insert, update or delete, **never an upsert**: ForgeDB grants no update on key columns, and an API upsert updates every column it sends. Ticks go through `forge.set_item_checked`, one row at a time; nothing calls `forge.set_collection_checked` (spec section 7). An item is saved with one call to `gear.save_item` (Task 4), which writes its name, type and trait values in one transaction under the caller's row level security. **v1.1:** first-time setup is one call to `gear.redeem_invite` (never an insert into `gear.profile_setting`), and the admin pages call only the `gear.admin_*` functions, all from `src/lib/admin.ts`. **v1.4:** the gear form saves an item with one call to `gear.save_item_with_location` (Task 16), which calls `gear.save_item` and sets the item's one location in the same transaction; locations are added, renamed and moved with `gear.save_location`, and deleted directly, like kits; all from `src/lib/locations.ts` and `src/lib/items.ts`. **v1.5:** events and care tasks are written with plain inserts, updates and deletes on `gear.item_event` and `gear.care_task` (row level security decides), and what's due is read from `gear.care_due`; all from `src/lib/events.ts` and `src/lib/care.ts`. **v1.6:** the logbook is read only through `gear.logbook_entries`, with the kind filter, the order and the range applied to its result by one helper (`entriesQuery`) in `src/lib/logbook.ts`; nothing writes through it. **v1.7:** photos are added with plain inserts and captioned with plain updates on `gear.item_photo`, and made main or deleted through `gear.make_item_photo_main` and `gear.delete_item_photo`, which take the item's lock before any row (row level security and the triggers decide), and their files through `supabase.storage` (the bucket's policies decide); all from `src/lib/photos.ts`. A file is always uploaded before its row is added and removed before its row or its item is deleted. **v1.9:** kits from templates are made with one call to `gear.create_kits_from_templates`, from `src/lib/startKits.ts`; the library is read in `src/lib/library.ts`; an item's source is written only by that function and `gear.save_item_with_location`, never by the app itself; a need is a plain insert or delete on `gear.item_need`, from `src/lib/items.ts`. **v1.10:** the library admin pages write only through the `gear.admin_*` library functions, from `src/lib/libraryAdmin.ts`, which reads the items through `gear.admin_list_library_items` and the kits from the library's tables; the kit page's search uses `loadLibraryItems` (`library.ts`), as Add item does; Start over counts the household's gear, asks `gear.admin_check_start_over`, lists and removes the household's photo files through `supabase.storage`, then calls `gear.admin_start_over`, from `src/lib/startOver.ts`; Run setup again saves through `saveAccount`, as Profile does.
+18. **v1.1: definer functions, and no service role.** A `gear` function may be `security definer` only if `01000` test 9 names it; each admin one starts with `forge_private.is_app_admin()` and then the suspended check, before anything else (`01000` tests 16 and 17), and `execute` goes to `authenticated` only. Nothing uses Supabase's service role: no `service_role` key and no `auth.admin` call anywhere in `src/` (the service-role grep in each v1.1 Verify). The admin sees counts, dates, flags, emails and display names, never an item, kit or trip name (`01800`). **v1.9:** one more function may be `security definer`, the trigger function `gear.clear_item_ticks` (D126): it takes no arguments, no API role may execute it, and `01000` names it apart from the others (test 20). **v1.10:** thirteen more admin functions, the eleven for the library, `gear.admin_check_start_over` and `gear.admin_start_over`, follow the same rules as the others and are listed in `01000` test 9 and `01800` tests 1 and 22. The library functions return library rows: product data an admin curates, which names nobody's gear, so the rule above (never an item, kit or trip name) still holds for people's gear. Start over and its check take no argument: the household comes only from the caller's own default.
 
 ## Review Focus
 
@@ -114,6 +119,8 @@
 28. **A restyle that changes what the app does, a recipe Tailwind drops without a word, text that can't be read, or a font from somewhere else (Tasks 21 and 22):** the earlier browser checks (gear, kit, trip, setup, paging, sort, locations, details, events, care, logbook, photos) run again after each task, from the plan on `main`, with only the selector and sentences v1.8 changes on purpose swapped, plus a wait in the events check's empty-history cases (D118), and must give `main`'s results, and can run twice (the setup check's invites and accounts are deleted before and after, and counted): the kit and trip checks tick, add, edit and remove through the restyled Checkbox (an `appearance-none` input, D112), Button and List row, and read the weight panel's figures in the same text as before (D117). Task 21 Step 1 builds the 112 new utilities from an `@source inline(…)` list before any component uses them, and Task 22's Verify proves all 112 again from the app's own files; a utility that isn't in the CSS stops the task. The style self-check gains two greps (Google fonts, inline styles outside the weight panel), its shadow grep allows only the block shadows, and Task 21's Verify plants one violation of each of the eight and expects each caught on its own line. The look check (Task 22) asserts the colours, the three fonts loaded from the app's own files (no request to Google), the header on one row at 1440 and its scrolling pill row at 390, the admin's Admin pill and Sign out, section titles in the display font, the panel beside the list at 1440 and above it at 390, rows at least 44px on a phone with each name whole, Packed equal to the group counts and `list_weight`, and no inline style outside the panel. Contrast: every text pairing the components use is in the spec's table (section 4); ratify reads the diff for others. Break-tested: see the v1.8 notes.
 
 29. **A kit made twice or half made, gear that isn't theirs in it, needed gear counted as packed, a typical weight that means two things, or a trigger function that does too much (Task 24, Task 25, Task 26, Task 27):** `gear.create_kits_from_templates` is `security invoker` and takes an advisory lock on the request id before it looks for a finished one, so two overlapping calls make one set (Task 24's two-session check, `02700`), and any error leaves nothing. An `item_id` must be active and in the caller's own default household: another household's item, or one they only see through a shared list, is `22023` (`02700`). `gear.item_source` and `gear.item_need` follow their item: whoever can read the item reads them, and only a set-up, unsuspended member of its household writes them (`02600`). Needed gear is in no total, not in Packed, not ticked by **Tick all**, and a tick put on it through the API is never shown (`02600`, the needs check). The app's `itemWeight` and `gear.list_contents` use one rule, and the needs check compares the two on the same gear. `gear.clear_item_ticks` is the only definer function that isn't an admin one or `redeem_invite`: it returns `trigger`, no API role can call it, and it deletes only its row's item's ticks (`01000` tests 9 and 20, `02600`; D126). The library is read-only to every API role (`02500`). In the browser, choices survive a reload, are forgotten on skip and sign-out, and follow gear that changed meanwhile; once sent without an answer they can't change until one comes (the start check, D139, D143). Break-tested: see the v1.9 notes.
+
+30. **The library written around the admin check, Start over reaching someone else's gear or leaving half of it, or a wizard that offers an empty kit (Task 28, Task 29, Task 30):** every library write is a `gear.admin_*` function that starts with the admin check and then the paused check (`01000` tests 9 and 16 to 19); each refuses a non-admin, a paused admin and `anon`, and an admin's own direct insert into the library is still refused (`02800` tests 1 to 25). Names that differ only in case or spaces at the ends are refused by the functions and by both unique indexes, for a direct insert too (`02800` tests 107 and 108). A kit moved to another group goes last there whatever its id, and Up and Down work across the gap a removed line leaves (`02800`). Start over takes no argument and reads the household only from the caller's default; it refuses another member, a caller who isn't the owner, a caller with another membership and photo files still in Storage that the caller could remove, and a refused call changes nothing; `gear.admin_check_start_over()`, which the app asks before it removes any file, refuses the same way, so a refused start over never costs a photo (`02900`, and the setup-again check with a shared household's file); files no member can reach don't block it (`02900`). It deletes the household row, never the membership first, and another household's rows and files are untouched, row for row (`02900`). It queues on `forge.ensure_profile()`'s lock in both orders (Task 28's two-session check). The wizard offers a kit only when it, or an active small kit in it, holds an active library item: a new empty kit, one whose only gear is retired, and one whose only small kit is retired or holds only retired gear aren't offered, while one whose only content is an active small kit with gear is (the library admin check). Start over is on Profile for admins only, waits for START OVER typed exactly, and removes a file that has no row too (the setup-again check). Break-tested: see the v1.10 notes.
 
 ## Task 1: Manual infrastructure (done by hand, before the loop)
 
@@ -42186,3 +42193,4545 @@ The number on **Still need** and the React key have no break-test of their own.
 - `paged.ts` (Task 25 Step 1) comes before `library.ts` and `startKits.ts`; `ids.ts` (Task 23) before `kitStart.ts`.
 - In Task 26, the components come in the same step as the page that uses them, after the functions they call.
 - The console check knows Robin's login from this plan's pull request, and skips users the database doesn't have until Task 27.
+
+---
+
+## Task 28: Library admin and Start over, in the database
+
+All of v1.10's SQL, with its tests (spec 2026-12-20, sections 5 to 8). Eleven admin functions add, change, retire and restore library items and ready-made kits, and say which library items a kit holds, how many, worn or not, and in what order. `gear.admin_start_over()` deletes the caller's own household, so an admin can go through first-time setup again from nothing, and `gear.admin_check_start_over()` makes every one of its refusals but the photo files' and deletes nothing, for the app to ask before it removes a file. All thirteen are `security definer` and start with the admin check and then the paused check, like every `gear.admin_*` function; the library's tables still have no write grant or policy for any API role. Two unique indexes refuse names that differ only in case or in spaces at the ends. Small kits inside kits stay migration-only. ForgeDB doesn't change, and the app looks the same after this task.
+
+**Files:** Create `supabase/migrations/20261220000100_create_library_admin.sql`, `supabase/migrations/20261220000200_create_admin_start_over.sql`, `supabase/tests/02800_library_admin.test.sql` and `supabase/tests/02900_admin_start_over.test.sql`. Replace `supabase/tests/01000_gear_conventions.test.sql` and `supabase/tests/01800_admin_privacy.test.sql` (Global Constraints 4, the v1.10 exception: both keep their `plan()` counts).
+
+**Interfaces:** Consumes: `gear.library_item`, `gear.kit_template`, `gear.kit_template_entry`, `gear.kit_template_member`, `gear.item_source` and `gear.kit_request` (Task 24); `forge.type`, `forge.household`, `forge.household_member`, `forge.profile_setting`, and ForgeDB's `forge_private.keep_household_owner()` and `forge_private.repoint_default_household()` triggers and `forge.ensure_profile()` lock; `forge_private.is_app_admin()`, `gear.is_caller_suspended()` (Task 9); the `item-photos` bucket's `storage.objects` rows (Task 20). Produces: `gear.admin_list_library_items()` returning `key text, name text, type_key text, weight_g numeric, is_consumable boolean, is_active boolean, kit_count int, gear_count int`; `gear.admin_add_library_item(p_name text, p_type_key text, p_weight_g numeric, p_is_consumable boolean) returns text` (the new key); `gear.admin_update_library_item(p_key text, p_name text, p_type_key text, p_weight_g numeric, p_is_consumable boolean)`; `gear.admin_set_library_item_active(p_key text, p_is_active boolean)`; `gear.admin_add_kit_template(p_name text, p_description text, p_group_name text, p_is_always_separate boolean) returns text`; `gear.admin_update_kit_template(p_key text, p_name text, p_description text, p_group_name text, p_is_always_separate boolean)`; `gear.admin_set_kit_template_active(p_key text, p_is_active boolean)`; `gear.admin_add_kit_entry(p_kit_key text, p_item_key text, p_quantity int, p_is_worn boolean)`, `gear.admin_update_kit_entry` (the same arguments), `gear.admin_remove_kit_entry(p_kit_key text, p_item_key text)`, `gear.admin_move_kit_entry(p_kit_key text, p_item_key text, p_is_up boolean)`; `gear.admin_check_start_over()` returning `int` (the household it would delete), and `gear.admin_start_over()`, both with no arguments. All but the first and the two for Start over return nothing unless shown. Tasks 29 and 30 call them through the types the gate generates.
+
+- [ ] **Step 1: The library admin functions, Start over, and their tests**
+
+One step, because the conventions test names every `security definer` function: a new one fails it until `01000` lists it, and `01800` lists every admin function by name. A key is made from the name once, as `gear.admin_add_type` makes one, and never changes. Start over takes `forge.ensure_profile()`'s lock for the caller, then makes the same checks as `gear.admin_check_start_over()` (which locks the household row), and deletes the household row itself, which ForgeDB cascades; it refuses while the household still has photo files in Storage that the admin could remove, because the app removes them first (D146), after asking the check, so a refused start over never removes a file (D157).
+
+Create `supabase/migrations/20261220000100_create_library_admin.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.10 (spec 2026-12-20, sections 5 and 6): an admin adds, changes, retires
+-- and restores library items and ready-made kits (kit templates), and says
+-- which library items a kit holds, how many, worn or not, and in what order.
+-- Small kits inside kits (gear.kit_template_member) stay migration-only: no
+-- function here touches them. Nothing is ever deleted from the library
+-- itself; removing an item from a kit deletes only that kit's entry.
+--
+-- Every write is one of these admin functions. They are security definer,
+-- because no API role may write the library tables (v1.9, 02500), and each
+-- starts with the admin check, then the suspended check (01000 test 16).
+-- A key is made from the name once, the way gear.admin_add_type makes one,
+-- and never changes: renaming changes only the name.
+
+-- Names are unique whatever their case or spaces at the ends, so two admins
+-- racing can't both win. v1.9's rows have no such clash (checked first).
+create unique index library_item_name_lower_key on gear.library_item (pg_catalog.lower(pg_catalog.btrim(name)));
+create unique index kit_template_name_lower_key on gear.kit_template (pg_catalog.lower(pg_catalog.btrim(name)));
+
+-- Every library item, active and retired, by name, with how many ready-made
+-- kits hold it and how much gear (everyone's) came from it. Counts only:
+-- never whose gear.
+create function gear.admin_list_library_items()
+returns table (
+  key text,
+  name text,
+  type_key text,
+  weight_g numeric,
+  is_consumable boolean,
+  is_active boolean,
+  kit_count int,
+  gear_count int
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not forge_private.is_app_admin() then
+    raise exception 'only an app admin can do this' using errcode = '42501';
+  end if;
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  return query
+  select li.key,
+         li.name,
+         t.key,
+         li.weight_g,
+         li.is_consumable,
+         li.is_active,
+         (select count(*)::int from gear.kit_template_entry e where e.library_item_id = li.id),
+         (select count(*)::int from gear.item_source s where s.library_item_id = li.id)
+  from gear.library_item li
+  join forge.type t on t.id = li.type_id
+  order by li.name collate "C", li.key collate "C";
+end;
+$$;
+revoke execute on function gear.admin_list_library_items() from public, anon;
+grant execute on function gear.admin_list_library_items() to authenticated;
+
+-- Adds a library item and returns its key. Refused (22023) for a name that is
+-- blank, over 60 characters or gives no key starting with a letter, an
+-- unknown type, a weight not over 0 and up to 1,000,000 g, or a null
+-- consumable; (23505) when the name, in any case, or the key is taken.
+create function gear.admin_add_library_item(p_name text, p_type_key text, p_weight_g numeric, p_is_consumable boolean)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_name text;
+  v_key text;
+  v_type_id int;
+begin
+  if not forge_private.is_app_admin() then
+    raise exception 'only an app admin can do this' using errcode = '42501';
+  end if;
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  v_name := pg_catalog.btrim(coalesce(p_name, ''));
+  if v_name = '' or char_length(v_name) > 60 then
+    raise exception 'a library item name has 1 to 60 characters' using errcode = '22023';
+  end if;
+  v_key := pg_catalog.btrim(pg_catalog.regexp_replace(pg_catalog.lower(v_name), '[^a-z0-9]+', '_', 'g'), '_');
+  if v_key !~ '^[a-z][a-z0-9_]*$' then
+    raise exception 'a library item name must start with a letter (a to z)' using errcode = '22023';
+  end if;
+  select t.id into v_type_id from forge.type t where t.key = p_type_key;
+  if v_type_id is null then
+    raise exception 'there is no gear type %', coalesce(p_type_key, '(none)') using errcode = '22023';
+  end if;
+  if p_weight_g is null or p_weight_g <= 0 or p_weight_g > 1000000 then
+    raise exception 'a typical weight is more than 0 and at most 1,000,000 g' using errcode = '22023';
+  end if;
+  if p_is_consumable is null then
+    raise exception 'consumable is true or false' using errcode = '22023';
+  end if;
+  if exists (select 1 from gear.library_item li where pg_catalog.lower(pg_catalog.btrim(li.name)) = pg_catalog.lower(v_name)) then
+    raise exception 'there is already a library item named %', v_name using errcode = '23505';
+  end if;
+  if exists (select 1 from gear.library_item li where li.key = v_key and not li.is_active) then
+    raise exception 'there is already a retired library item with the key %: % (restore it instead)', v_key, (select li.name from gear.library_item li where li.key = v_key) using errcode = '23505';
+  end if;
+  if exists (select 1 from gear.library_item li where li.key = v_key) then
+    raise exception 'there is already a library item with the key %: %', v_key, (select li.name from gear.library_item li where li.key = v_key) using errcode = '23505';
+  end if;
+  begin
+    insert into gear.library_item (key, name, type_id, weight_g, is_consumable)
+    values (v_key, v_name, v_type_id, p_weight_g, p_is_consumable);
+  exception when unique_violation then
+    raise exception 'there is already a library item named % or with the key %', v_name, v_key using errcode = '23505';
+  end;
+  return v_key;
+end;
+$$;
+revoke execute on function gear.admin_add_library_item(text, text, numeric, boolean) from public, anon;
+grant execute on function gear.admin_add_library_item(text, text, numeric, boolean) to authenticated;
+
+-- Changes a library item's name, type, typical weight and consumable. The key
+-- stays. Gear that came from it shows the new typical weight (v1.9: the
+-- weight is never copied), and keeps its own name and type. Refused as
+-- admin_add_library_item refuses, and (22023) for an unknown key.
+create function gear.admin_update_library_item(p_key text, p_name text, p_type_key text, p_weight_g numeric, p_is_consumable boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id int;
+  v_name text;
+  v_type_id int;
+begin
+  if not forge_private.is_app_admin() then
+    raise exception 'only an app admin can do this' using errcode = '42501';
+  end if;
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  select li.id into v_id from gear.library_item li where li.key = p_key for update;
+  if v_id is null then
+    raise exception 'there is no library item %', coalesce(p_key, '(none)') using errcode = '22023';
+  end if;
+  v_name := pg_catalog.btrim(coalesce(p_name, ''));
+  if v_name = '' or char_length(v_name) > 60 then
+    raise exception 'a library item name has 1 to 60 characters' using errcode = '22023';
+  end if;
+  select t.id into v_type_id from forge.type t where t.key = p_type_key;
+  if v_type_id is null then
+    raise exception 'there is no gear type %', coalesce(p_type_key, '(none)') using errcode = '22023';
+  end if;
+  if p_weight_g is null or p_weight_g <= 0 or p_weight_g > 1000000 then
+    raise exception 'a typical weight is more than 0 and at most 1,000,000 g' using errcode = '22023';
+  end if;
+  if p_is_consumable is null then
+    raise exception 'consumable is true or false' using errcode = '22023';
+  end if;
+  if exists (select 1 from gear.library_item li
+             where pg_catalog.lower(pg_catalog.btrim(li.name)) = pg_catalog.lower(v_name) and li.id <> v_id) then
+    raise exception 'there is already a library item named %', v_name using errcode = '23505';
+  end if;
+  begin
+    update gear.library_item
+    set name = v_name, type_id = v_type_id, weight_g = p_weight_g, is_consumable = p_is_consumable
+    where id = v_id;
+  exception when unique_violation then
+    raise exception 'there is already a library item named %', v_name using errcode = '23505';
+  end;
+end;
+$$;
+revoke execute on function gear.admin_update_library_item(text, text, text, numeric, boolean) from public, anon;
+grant execute on function gear.admin_update_library_item(text, text, text, numeric, boolean) to authenticated;
+
+-- Retires (false) or restores (true) a library item. A retired item leaves
+-- Add item's search and every ready-made kit's copy; gear that came from it
+-- keeps its typical weight. Refused (22023) for an unknown key or a null.
+create function gear.admin_set_library_item_active(p_key text, p_is_active boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not forge_private.is_app_admin() then
+    raise exception 'only an app admin can do this' using errcode = '42501';
+  end if;
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  if p_is_active is null then
+    raise exception 'active is true or false' using errcode = '22023';
+  end if;
+  update gear.library_item li set is_active = p_is_active where li.key = p_key;
+  if not found then
+    raise exception 'there is no library item %', coalesce(p_key, '(none)') using errcode = '22023';
+  end if;
+end;
+$$;
+revoke execute on function gear.admin_set_library_item_active(text, boolean) from public, anon;
+grant execute on function gear.admin_set_library_item_active(text, boolean) to authenticated;
+
+-- Adds a ready-made kit, with no entries, and returns its key. It goes last
+-- in its group (an existing group's highest sort order, so its id puts it
+-- after the others), or last of all in a new group. Refused (22023) for a
+-- name blank or over 60 characters or giving no key, a description blank or
+-- over 300, a group blank or over 40, or a null always-separate; (23505)
+-- when the name, in any case, or the key is taken.
+create function gear.admin_add_kit_template(p_name text, p_description text, p_group_name text, p_is_always_separate boolean)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_name text;
+  v_description text;
+  v_group text;
+  v_key text;
+  v_sort int;
+begin
+  if not forge_private.is_app_admin() then
+    raise exception 'only an app admin can do this' using errcode = '42501';
+  end if;
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  v_name := pg_catalog.btrim(coalesce(p_name, ''));
+  v_description := pg_catalog.btrim(coalesce(p_description, ''));
+  v_group := pg_catalog.btrim(coalesce(p_group_name, ''));
+  if v_name = '' or char_length(v_name) > 60 then
+    raise exception 'a kit name has 1 to 60 characters' using errcode = '22023';
+  end if;
+  v_key := pg_catalog.btrim(pg_catalog.regexp_replace(pg_catalog.lower(v_name), '[^a-z0-9]+', '_', 'g'), '_');
+  if v_key !~ '^[a-z][a-z0-9_]*$' then
+    raise exception 'a kit name must start with a letter (a to z)' using errcode = '22023';
+  end if;
+  if v_description = '' or char_length(v_description) > 300 then
+    raise exception 'a kit description has 1 to 300 characters' using errcode = '22023';
+  end if;
+  if v_group = '' or char_length(v_group) > 40 then
+    raise exception 'a group name has 1 to 40 characters' using errcode = '22023';
+  end if;
+  if p_is_always_separate is null then
+    raise exception 'always separate is true or false' using errcode = '22023';
+  end if;
+  if exists (select 1 from gear.kit_template k where pg_catalog.lower(pg_catalog.btrim(k.name)) = pg_catalog.lower(v_name)) then
+    raise exception 'there is already a ready-made kit named %', v_name using errcode = '23505';
+  end if;
+  if exists (select 1 from gear.kit_template k where k.key = v_key and not k.is_active) then
+    raise exception 'there is already a retired ready-made kit with the key %: % (restore it instead)', v_key, (select k.name from gear.kit_template k where k.key = v_key) using errcode = '23505';
+  end if;
+  if exists (select 1 from gear.kit_template k where k.key = v_key) then
+    raise exception 'there is already a ready-made kit with the key %: %', v_key, (select k.name from gear.kit_template k where k.key = v_key) using errcode = '23505';
+  end if;
+  select coalesce((select max(k.sort_order) from gear.kit_template k where k.group_name = v_group),
+                  (select max(k.sort_order) + 1 from gear.kit_template k), 1)
+  into v_sort;
+  begin
+    insert into gear.kit_template (key, name, description, group_name, sort_order, is_always_separate)
+    values (v_key, v_name, v_description, v_group, v_sort, p_is_always_separate);
+  exception when unique_violation then
+    raise exception 'there is already a ready-made kit named % or with the key %', v_name, v_key using errcode = '23505';
+  end;
+  return v_key;
+end;
+$$;
+revoke execute on function gear.admin_add_kit_template(text, text, text, boolean) from public, anon;
+grant execute on function gear.admin_add_kit_template(text, text, text, boolean) to authenticated;
+
+-- Changes a ready-made kit's name, description, group and always-separate.
+-- The key stays. Moved to another group, it goes last there, as a new kit
+-- would. Refused as admin_add_kit_template refuses, and (22023) for an
+-- unknown key.
+create function gear.admin_update_kit_template(p_key text, p_name text, p_description text, p_group_name text, p_is_always_separate boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id int;
+  v_old_group text;
+  v_name text;
+  v_description text;
+  v_group text;
+  v_sort int;
+begin
+  if not forge_private.is_app_admin() then
+    raise exception 'only an app admin can do this' using errcode = '42501';
+  end if;
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  select k.id, k.group_name, k.sort_order into v_id, v_old_group, v_sort from gear.kit_template k where k.key = p_key for update;
+  if v_id is null then
+    raise exception 'there is no ready-made kit %', coalesce(p_key, '(none)') using errcode = '22023';
+  end if;
+  v_name := pg_catalog.btrim(coalesce(p_name, ''));
+  v_description := pg_catalog.btrim(coalesce(p_description, ''));
+  v_group := pg_catalog.btrim(coalesce(p_group_name, ''));
+  if v_name = '' or char_length(v_name) > 60 then
+    raise exception 'a kit name has 1 to 60 characters' using errcode = '22023';
+  end if;
+  if v_description = '' or char_length(v_description) > 300 then
+    raise exception 'a kit description has 1 to 300 characters' using errcode = '22023';
+  end if;
+  if v_group = '' or char_length(v_group) > 40 then
+    raise exception 'a group name has 1 to 40 characters' using errcode = '22023';
+  end if;
+  if p_is_always_separate is null then
+    raise exception 'always separate is true or false' using errcode = '22023';
+  end if;
+  if exists (select 1 from gear.kit_template k
+             where pg_catalog.lower(pg_catalog.btrim(k.name)) = pg_catalog.lower(v_name) and k.id <> v_id) then
+    raise exception 'there is already a ready-made kit named %', v_name using errcode = '23505';
+  end if;
+  -- Moved to another group, it goes after every other kit, so it is last
+  -- in its new group whatever its id (the order is sort_order, then id).
+  if v_group <> v_old_group then
+    select coalesce(max(k.sort_order), 0) + 1 into v_sort from gear.kit_template k where k.id <> v_id;
+  end if;
+  begin
+    update gear.kit_template
+    set name = v_name, description = v_description, group_name = v_group, sort_order = v_sort,
+        is_always_separate = p_is_always_separate
+    where id = v_id;
+  exception when unique_violation then
+    raise exception 'there is already a ready-made kit named %', v_name using errcode = '23505';
+  end;
+end;
+$$;
+revoke execute on function gear.admin_update_kit_template(text, text, text, text, boolean) from public, anon;
+grant execute on function gear.admin_update_kit_template(text, text, text, text, boolean) to authenticated;
+
+-- Retires (false) or restores (true) a ready-made kit. A retired kit isn't
+-- offered, and is left out of any kit it is inside when that is copied.
+-- Refused (22023) for an unknown key or a null.
+create function gear.admin_set_kit_template_active(p_key text, p_is_active boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not forge_private.is_app_admin() then
+    raise exception 'only an app admin can do this' using errcode = '42501';
+  end if;
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  if p_is_active is null then
+    raise exception 'active is true or false' using errcode = '22023';
+  end if;
+  update gear.kit_template k set is_active = p_is_active where k.key = p_key;
+  if not found then
+    raise exception 'there is no ready-made kit %', coalesce(p_key, '(none)') using errcode = '22023';
+  end if;
+end;
+$$;
+revoke execute on function gear.admin_set_kit_template_active(text, boolean) from public, anon;
+grant execute on function gear.admin_set_kit_template_active(text, boolean) to authenticated;
+
+-- What a kit holds. Each of these locks the kit's row first, so two admins
+-- changing one kit's entries queue, and the order stays whole.
+
+-- Adds an active library item to a kit, last. Refused (22023) for an unknown
+-- kit or item, a retired item, a quantity not 1 to 99, or a null worn;
+-- (23505) when the item is already in the kit.
+create function gear.admin_add_kit_entry(p_kit_key text, p_item_key text, p_quantity int, p_is_worn boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_kit_id int;
+  v_item_id int;
+  v_item_active boolean;
+  v_item_name text;
+begin
+  if not forge_private.is_app_admin() then
+    raise exception 'only an app admin can do this' using errcode = '42501';
+  end if;
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  select k.id into v_kit_id from gear.kit_template k where k.key = p_kit_key for update;
+  if v_kit_id is null then
+    raise exception 'there is no ready-made kit %', coalesce(p_kit_key, '(none)') using errcode = '22023';
+  end if;
+  select li.id, li.is_active, li.name into v_item_id, v_item_active, v_item_name from gear.library_item li where li.key = p_item_key;
+  if v_item_id is null then
+    raise exception 'there is no library item %', coalesce(p_item_key, '(none)') using errcode = '22023';
+  end if;
+  if not v_item_active then
+    raise exception '% is retired, so it can''t go into a kit', v_item_name using errcode = '22023';
+  end if;
+  if p_quantity is null or p_quantity not between 1 and 99 then
+    raise exception 'a quantity is a whole number from 1 to 99' using errcode = '22023';
+  end if;
+  if p_is_worn is null then
+    raise exception 'worn is true or false' using errcode = '22023';
+  end if;
+  if exists (select 1 from gear.kit_template_entry e where e.kit_template_id = v_kit_id and e.library_item_id = v_item_id) then
+    raise exception '% is already in this kit', v_item_name using errcode = '23505';
+  end if;
+  insert into gear.kit_template_entry (kit_template_id, library_item_id, quantity, is_worn, sort_order)
+  values (v_kit_id, v_item_id, p_quantity, p_is_worn,
+          coalesce((select max(e.sort_order) + 1 from gear.kit_template_entry e where e.kit_template_id = v_kit_id), 1));
+end;
+$$;
+revoke execute on function gear.admin_add_kit_entry(text, text, int, boolean) from public, anon;
+grant execute on function gear.admin_add_kit_entry(text, text, int, boolean) to authenticated;
+
+-- Changes an entry's quantity and worn. A retired item's entry may still be
+-- changed. Refused (22023) for an unknown kit, an item not in it, a quantity
+-- not 1 to 99, or a null worn.
+create function gear.admin_update_kit_entry(p_kit_key text, p_item_key text, p_quantity int, p_is_worn boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_kit_id int;
+begin
+  if not forge_private.is_app_admin() then
+    raise exception 'only an app admin can do this' using errcode = '42501';
+  end if;
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  select k.id into v_kit_id from gear.kit_template k where k.key = p_kit_key for update;
+  if v_kit_id is null then
+    raise exception 'there is no ready-made kit %', coalesce(p_kit_key, '(none)') using errcode = '22023';
+  end if;
+  if p_quantity is null or p_quantity not between 1 and 99 then
+    raise exception 'a quantity is a whole number from 1 to 99' using errcode = '22023';
+  end if;
+  if p_is_worn is null then
+    raise exception 'worn is true or false' using errcode = '22023';
+  end if;
+  update gear.kit_template_entry e
+  set quantity = p_quantity, is_worn = p_is_worn
+  where e.kit_template_id = v_kit_id
+    and e.library_item_id = (select li.id from gear.library_item li where li.key = p_item_key);
+  if not found then
+    raise exception 'that library item is not in this kit' using errcode = '22023';
+  end if;
+end;
+$$;
+revoke execute on function gear.admin_update_kit_entry(text, text, int, boolean) from public, anon;
+grant execute on function gear.admin_update_kit_entry(text, text, int, boolean) to authenticated;
+
+-- Takes a library item out of a kit (the entry only; the item stays in the
+-- library). Refused (22023) for an unknown kit or an item not in it.
+create function gear.admin_remove_kit_entry(p_kit_key text, p_item_key text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_kit_id int;
+begin
+  if not forge_private.is_app_admin() then
+    raise exception 'only an app admin can do this' using errcode = '42501';
+  end if;
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  select k.id into v_kit_id from gear.kit_template k where k.key = p_kit_key for update;
+  if v_kit_id is null then
+    raise exception 'there is no ready-made kit %', coalesce(p_kit_key, '(none)') using errcode = '22023';
+  end if;
+  delete from gear.kit_template_entry e
+  where e.kit_template_id = v_kit_id
+    and e.library_item_id = (select li.id from gear.library_item li where li.key = p_item_key);
+  if not found then
+    raise exception 'that library item is not in this kit' using errcode = '22023';
+  end if;
+end;
+$$;
+revoke execute on function gear.admin_remove_kit_entry(text, text) from public, anon;
+grant execute on function gear.admin_remove_kit_entry(text, text) to authenticated;
+
+-- Moves an entry one place up (p_is_up true) or down in its kit. The kit's
+-- entries are first numbered 1, 2, 3 in their current order (sort order,
+-- then the library item's id, as the wizard reads them), then the entry and
+-- its neighbour swap. Moving the first up or the last down changes nothing.
+-- Refused (22023) for an unknown kit, an item not in it, or a null.
+create function gear.admin_move_kit_entry(p_kit_key text, p_item_key text, p_is_up boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_kit_id int;
+  v_item_id int;
+  v_place int;
+  v_count int;
+begin
+  if not forge_private.is_app_admin() then
+    raise exception 'only an app admin can do this' using errcode = '42501';
+  end if;
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  select k.id into v_kit_id from gear.kit_template k where k.key = p_kit_key for update;
+  if v_kit_id is null then
+    raise exception 'there is no ready-made kit %', coalesce(p_kit_key, '(none)') using errcode = '22023';
+  end if;
+  if p_is_up is null then
+    raise exception 'up is true or false' using errcode = '22023';
+  end if;
+  select li.id into v_item_id from gear.library_item li where li.key = p_item_key;
+  if v_item_id is null or not exists (select 1 from gear.kit_template_entry e
+                                      where e.kit_template_id = v_kit_id and e.library_item_id = v_item_id) then
+    raise exception 'that library item is not in this kit' using errcode = '22023';
+  end if;
+  update gear.kit_template_entry e
+  set sort_order = n.place
+  from (select x.library_item_id, (row_number() over (order by x.sort_order, x.library_item_id))::int as place
+        from gear.kit_template_entry x where x.kit_template_id = v_kit_id) n
+  where e.kit_template_id = v_kit_id and e.library_item_id = n.library_item_id;
+  select e.sort_order into v_place from gear.kit_template_entry e
+  where e.kit_template_id = v_kit_id and e.library_item_id = v_item_id;
+  select count(*)::int into v_count from gear.kit_template_entry e where e.kit_template_id = v_kit_id;
+  if (p_is_up and v_place = 1) or (not p_is_up and v_place = v_count) then
+    return;
+  end if;
+  update gear.kit_template_entry e
+  set sort_order = case when e.library_item_id = v_item_id then v_place + (case when p_is_up then -1 else 1 end) else v_place end
+  where e.kit_template_id = v_kit_id
+    and (e.library_item_id = v_item_id or e.sort_order = v_place + (case when p_is_up then -1 else 1 end));
+end;
+$$;
+revoke execute on function gear.admin_move_kit_entry(text, text, boolean) from public, anon;
+grant execute on function gear.admin_move_kit_entry(text, text, boolean) to authenticated;
+~~~
+
+Create `supabase/migrations/20261220000200_create_admin_start_over.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.10 (spec 2026-12-20, section 7): an admin starts over. Their household,
+-- and everything in it, is deleted, and they go through first-time setup
+-- again from an empty account, as a new person would.
+--
+-- The household comes only from the caller's own default
+-- (forge.profile_setting.default_household_id): the function takes no
+-- argument, so nothing can point it at another household. It refuses while
+-- anyone else shares the household, when the caller isn't its owner, when
+-- the caller belongs to any other household, and while the household still
+-- has photo files in Storage that the caller could remove (the app removes
+-- them first, while the caller is still a member, because the bucket's
+-- delete policy needs that). A file the bucket's policies already hide from
+-- every member (its item is gone, or its path isn't a photo path) can't be
+-- removed by anyone in the app, so it doesn't stop a start over. Every
+-- refusal but the files' is also gear.admin_check_start_over(), which the
+-- app asks before it removes any file.
+--
+-- It deletes the forge.household row itself, which ForgeDB cascades to its
+-- gear, lists, care tasks, events, photo rows, sources and needs. It never
+-- deletes the membership first: forge_private.keep_household_owner()
+-- refuses removing a household's last owner while the household exists,
+-- and lets the cascade through once the household row is gone. Then
+-- forge_private.repoint_default_household() leaves the caller's default
+-- null, and forge.ensure_profile() makes a fresh household on the next
+-- load. Deleting the caller's gear.profile_setting row means they aren't
+-- set up; their kit requests name kits that are gone, so they go too. Their
+-- profile, admin flag, invites and sign-in stay.
+-- Every refusal but the photo files', with nothing deleted: the app asks
+-- this before it removes a single file, so a start over that would be
+-- refused (a shared household, above all) never costs anyone a photo.
+-- Returns the household that would be deleted, for the app to take the
+-- files from.
+create function gear.admin_check_start_over()
+returns int
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid;
+  v_household_id int;
+  v_role text;
+begin
+  if not forge_private.is_app_admin() then
+    raise exception 'only an app admin can do this' using errcode = '42501';
+  end if;
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  v_uid := auth.uid();
+  select s.default_household_id into v_household_id from forge.profile_setting s where s.profile_id = v_uid;
+  if v_household_id is null then
+    raise exception 'you have no household to start over from' using errcode = '22023';
+  end if;
+  perform 1 from forge.household h where h.id = v_household_id for update;
+  if not found then
+    raise exception 'you have no household to start over from' using errcode = '22023';
+  end if;
+  select m.role into v_role from forge.household_member m where m.household_id = v_household_id and m.profile_id = v_uid;
+  if v_role is distinct from 'owner' then
+    raise exception 'only the owner can start over' using errcode = '22023';
+  end if;
+  if exists (select 1 from forge.household_member m where m.household_id = v_household_id and m.profile_id <> v_uid) then
+    raise exception 'someone else shares this gear, so it can''t be deleted' using errcode = '22023';
+  end if;
+  if exists (select 1 from forge.household_member m where m.profile_id = v_uid and m.household_id <> v_household_id) then
+    raise exception 'you are also a member of someone else''s gear, so starting over isn''t possible' using errcode = '22023';
+  end if;
+  return v_household_id;
+end;
+$$;
+revoke execute on function gear.admin_check_start_over() from public, anon;
+grant execute on function gear.admin_check_start_over() to authenticated;
+
+create function gear.admin_start_over()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid;
+  v_household_id int;
+begin
+  if not forge_private.is_app_admin() then
+    raise exception 'only an app admin can do this' using errcode = '42501';
+  end if;
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  v_uid := auth.uid();
+  -- The lock forge.ensure_profile() takes, so it can't run in between.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('forge.ensure_profile:' || v_uid::text, 0));
+  -- The same refusals the app asked about first, again now that the lock is held.
+  v_household_id := gear.admin_check_start_over();
+  if exists (select 1 from storage.objects o
+             where o.bucket_id = 'item-photos' and o.name like v_household_id::text || '/%'
+               and gear.is_photo_path_mine(o.name)) then
+    raise exception 'remove the photo files first' using errcode = '22023';
+  end if;
+  delete from forge.household h where h.id = v_household_id;
+  delete from gear.kit_request r where r.profile_id = v_uid;
+  delete from gear.profile_setting s where s.profile_id = v_uid;
+end;
+$$;
+revoke execute on function gear.admin_start_over() from public, anon;
+grant execute on function gear.admin_start_over() to authenticated;
+~~~
+
+Create `supabase/tests/01000_gear_conventions.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- GearForge's own rules, checked from the catalog like ForgeDB's 00100, so
+-- they hold for every gear table and function later migrations add. Each
+-- test lists the offenders, so a failure names exactly what to fix.
+-- v1.1 (spec 2026-11-21, section 4): test 9 names the only gear functions
+-- that may be security definer (the admin functions and redeem_invite), and
+-- tests 16 to 19 hold those to their rules: the check comes first, before
+-- anything else runs (no default in a declare section, no block before it),
+-- and only authenticated may call them.
+-- v1.9 (spec 2026-12-15, section 4): one trigger function may be security
+-- definer too, gear.clear_item_ticks. It runs when an item goes, with nobody
+-- signed in when an account is deleted, so it can't refuse a signed-out
+-- caller and nobody may call it: tests 17 and 19 leave it out, and test 20
+-- holds it to its own rule instead.
+-- v1.10 (spec 2026-12-20, sections 5 to 7): the eleven library admin
+-- functions, gear.admin_check_start_over and gear.admin_start_over join the
+-- list in test 9. They are
+-- admin functions, so tests 16 to 19 hold them to the same rules.
+begin;
+select plan(20);
+
+create temporary view gear_table as
+  select c.oid, c.relname, c.relrowsecurity
+  from pg_catalog.pg_class c
+  where c.relnamespace = 'gear'::regnamespace and c.relkind in ('r', 'p');
+
+create temporary view gear_function as
+  select p.oid, p.proname, p.proconfig, p.prosecdef, p.proacl, p.prosrc, l.lanname
+  from pg_catalog.pg_proc p
+  join pg_catalog.pg_language l on l.oid = p.prolang
+  where p.pronamespace = 'gear'::regnamespace;
+
+-- The only gear functions that may run as their owner (spec section 4).
+create temporary table definer_allowed (proname text primary key);
+insert into definer_allowed values
+  ('admin_add_type'), ('admin_create_invite'), ('admin_list_invites'), ('admin_list_types'),
+  ('admin_rename_type'), ('admin_report'), ('admin_revoke_invite'), ('admin_set_admin'),
+  ('admin_set_suspended'), ('admin_users'), ('redeem_invite'),
+  -- v1.10: the library admin functions and Start over.
+  ('admin_add_kit_entry'), ('admin_add_kit_template'), ('admin_add_library_item'), ('admin_check_start_over'), ('admin_list_library_items'),
+  ('admin_move_kit_entry'), ('admin_remove_kit_entry'), ('admin_set_kit_template_active'),
+  ('admin_set_library_item_active'), ('admin_start_over'), ('admin_update_kit_entry'),
+  ('admin_update_kit_template'), ('admin_update_library_item');
+-- The only one of them that is a trigger function (v1.9).
+create temporary table definer_trigger (proname text primary key);
+insert into definer_trigger values ('clear_item_ticks');
+
+-- Nothing in public (ADR 0003): ForgeDB's profile table and its sign-up
+-- trigger function are the only objects there that any migration made.
+-- These four checks (tests 1 to 3 here, test 15 below) hold in GearForge's own
+-- database, where GearForge's migrations are the only ones. In the shared
+-- project's copy (the outdoor-db repo: Campsites' migrations too), public is
+-- Campsites', so they skip, saying so. GearForge's own gate still runs them
+-- on every PR, on the same migration files (2026-12-17, Stage A).
+create temporary view shared_project as
+  select to_regclass('public.campgrounds') is not null as is_shared;
+
+select case when (select is_shared from shared_project)
+  then skip('shared project: public is Campsites''; GearForge''s own gate checks this', 1)
+  else is(
+  (select array_agg(c.relname::text order by c.relname collate "C") from pg_catalog.pg_class c
+   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm', 'f', 'S')
+     and c.relname <> 'profile'),
+  null, 'public holds no table, view or sequence except ForgeDB''s profile') end;
+
+select case when (select is_shared from shared_project)
+  then skip('shared project: public is Campsites''; GearForge''s own gate checks this', 1)
+  else is(
+  (select array_agg(p.proname::text order by p.proname collate "C") from pg_catalog.pg_proc p
+   where p.pronamespace = 'public'::regnamespace and p.proname <> 'create_profile_for_auth_user'
+     and not exists (select 1 from pg_catalog.pg_depend d
+                     where d.classid = 'pg_catalog.pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')),
+  null, 'public holds no function except ForgeDB''s sign-up trigger function (extensions aside)') end;
+
+select case when (select is_shared from shared_project)
+  then skip('shared project: public is Campsites''; GearForge''s own gate checks this', 1)
+  else is(
+  (select array_agg(t.typname::text order by t.typname collate "C") from pg_catalog.pg_type t
+   where t.typnamespace = 'public'::regnamespace and t.typtype in ('e', 'd', 'c')
+     and t.typrelid = 0),
+  null, 'public holds no enum, domain or composite type') end;
+
+select is(
+  (select array_agg(relname::text order by relname collate "C") from gear_table where not relrowsecurity),
+  null, 'every gear table has row level security enabled');
+
+select is(
+  (select array_agg(relname::text order by relname collate "C") from gear_table
+   where has_table_privilege('anon', oid, 'select, insert, update, delete, truncate, references, trigger')),
+  null, 'anon has no privilege on any gear table');
+
+select ok(not has_schema_privilege('anon', 'gear', 'usage'), 'anon has no usage on gear');
+
+select is(
+  (select array_agg(proname::text order by proname collate "C") from gear_function
+   where proconfig is null or not ('search_path=""' = any (proconfig))),
+  null, 'every gear function sets search_path to an empty string');
+
+select is(
+  (select array_agg(proname::text order by proname collate "C") from gear_function
+   where has_function_privilege('anon', oid, 'execute')),
+  null, 'anon can execute no gear function');
+
+select is(
+  (select array_agg(proname::text order by proname collate "C") from gear_function
+   where prosecdef and proname not in (select d.proname from definer_allowed d union all select t.proname from definer_trigger t)),
+  null, 'no gear function is security definer except the admin functions, redeem_invite and the one trigger function');
+
+select is(
+  (select array_agg(t.relname || '.' || c.conname order by t.relname collate "C", c.conname collate "C")
+   from pg_catalog.pg_constraint c join gear_table t on t.oid = c.conrelid
+   where c.contype = 'f' and obj_description(c.oid, 'pg_constraint') is null),
+  null, 'every gear foreign key has a comment saying why it cascades, blocks or unlinks');
+
+select is(
+  (select array_agg(t.relname || '.' || c.conname order by t.relname collate "C", c.conname collate "C")
+   from pg_catalog.pg_constraint c join gear_table t on t.oid = c.conrelid
+   where c.contype = 'f'
+     and not exists (select 1 from pg_catalog.pg_index i
+                     where i.indrelid = c.conrelid and i.indkey[0] = c.conkey[1])),
+  null, 'every gear foreign key column leads some index');
+
+select is(
+  (select array_agg(t.relname::text order by t.relname collate "C") from gear_table t
+   where not exists (
+     select 1 from pg_catalog.pg_attribute a
+     join pg_catalog.pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum
+     where a.attrelid = t.oid and not a.attisdropped and a.attnotnull and a.attname = 'created_at'
+       and a.atttypid = 'timestamptz'::regtype and pg_get_expr(d.adbin, d.adrelid) = 'now()')
+     or (exists (select 1 from pg_catalog.pg_attribute a
+                 where a.attrelid = t.oid and a.attname = 'updated_at' and not a.attisdropped)
+         and not exists (select 1 from pg_catalog.pg_trigger g
+                         where g.tgrelid = t.oid and g.tgname = t.relname || '_touch_updated_at'))),
+  null, 'every gear table has created_at, and a touch trigger when it has updated_at');
+
+select is(
+  (select array_agg(t.relname || '.' || a.attname order by t.relname collate "C", a.attname collate "C")
+   from gear_table t join pg_catalog.pg_attribute a on a.attrelid = t.oid
+   where not a.attisdropped and a.attnum > 0 and a.attname in ('created_at', 'updated_at')
+     and (has_column_privilege('authenticated', t.oid, a.attnum, 'insert')
+          or has_column_privilege('authenticated', t.oid, a.attnum, 'update'))),
+  null, 'authenticated can neither insert nor update a gear creation or update time');
+
+select is(
+  (select array_agg(t.relname || '.' || a.attname order by t.relname collate "C", a.attname collate "C")
+   from gear_table t join pg_catalog.pg_attribute a on a.attrelid = t.oid
+   where t.relname ~ 's$'
+      or (a.atttypid = 'boolean'::regtype and not a.attisdropped and a.attnum > 0 and a.attname !~ '^(is|has)_')),
+  null, 'no gear table name is plural, and every boolean column starts with is_ or has_');
+
+-- Nothing in public, policies too: the only ones are ForgeDB's three on profile.
+select case when (select is_shared from shared_project)
+  then skip('shared project: public is Campsites''; GearForge''s own gate checks this', 1)
+  else is(
+  (select array_agg(tablename || ': ' || policyname order by tablename collate "C", policyname collate "C")
+   from pg_catalog.pg_policies where schemaname = 'public'),
+  array['profile: people read the profiles they are connected to', 'profile: users read their own profile',
+        'profile: users update their own profile'],
+  'public has no policy except ForgeDB''s three on profile') end;
+
+-- v1.1: the rules for the security definer functions. The declare section
+-- may hold only plain declarations (a name and a type: no default and no
+-- block), so nothing can run before the checks.
+select is(
+  (select array_agg(proname::text order by proname collate "C") from gear_function
+   where prosecdef and proname like 'admin\_%'
+     and (lanname <> 'plpgsql'
+          or pg_catalog.regexp_replace(prosrc, '\s+', ' ', 'g') !~
+             '^ ?(declare( [a-z_][a-z0-9_]* [a-z0-9_.\[\]]+;)+ )?begin if not forge_private\.is_app_admin\(\) then raise exception ''[^'']*'' using errcode = ''42501''; end if; if gear\.is_caller_suspended\(\) then raise exception ''[^'']*'' using errcode = ''42501''; end if;')),
+  null, 'every security definer admin function starts with the admin check, then the suspended check, before anything else runs');
+
+select is(
+  (select array_agg(proname::text order by proname collate "C") from gear_function
+   where prosecdef and proname not like 'admin\_%' and proname not in (select t.proname from definer_trigger t)
+     and (lanname <> 'plpgsql'
+          or pg_catalog.regexp_replace(prosrc, '\s+', ' ', 'g') !~
+             '^ ?(declare( [a-z_][a-z0-9_]* [a-z0-9_.\[\]]+;)+ )?begin if auth\.uid\(\) is null then raise exception ''[^'']*'' using errcode = ''42501''; end if;')),
+  null, 'every other security definer gear function starts by refusing a caller who isn''t signed in');
+
+select is(
+  (select array_agg(proname::text order by proname collate "C") from gear_function
+   where proacl is null
+      or exists (select 1 from pg_catalog.aclexplode(proacl) a where a.grantee = 0 and a.privilege_type = 'EXECUTE')),
+  null, 'no gear function can be executed by PUBLIC (execute is revoked, then granted by name)');
+
+select is(
+  (select array_agg(proname::text order by proname collate "C") from gear_function
+   where prosecdef and proname not in (select t.proname from definer_trigger t)
+     and not has_function_privilege('authenticated', oid, 'execute')),
+  null, 'authenticated can execute every security definer gear function (anon can''t: test 8)');
+
+select is(
+  (select string_agg(p.proname || ' returns ' || pg_catalog.format_type(p.prorettype, null)
+                     || case when has_function_privilege('authenticated', p.oid, 'execute') then ', callable' else ', not callable' end, '; ')
+   from pg_catalog.pg_proc p
+   where p.pronamespace = 'gear'::regnamespace and p.prosecdef and p.proname in (select t.proname from definer_trigger t)),
+  'clear_item_ticks returns trigger, not callable',
+  'the one security definer trigger function is only a trigger, and no API role can call it');
+
+select * from finish();
+rollback;
+~~~
+
+Create `supabase/tests/01800_admin_privacy.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.1 (spec 2026-11-21, sections 2, 3 and 7): every admin function refuses
+-- non-admins and anon, and no admin function returns any item, kit or trip
+-- name. The privacy check is made twice: on the result columns each function
+-- declares (an added column fails it), and on the rows themselves, with
+-- names planted in Pat's gear, kit and trip.
+-- v1.10 (spec 2026-12-20): thirteen more admin functions, for the library and
+-- Start over. Tests 1 and 22 list them too; 02800 and 02900 test their
+-- refusals. They return library rows (product data that names nobody's
+-- gear), counts, keys, the caller's own household id and nothing.
+begin;
+select plan(26);
+
+select tests.create_user('ap-ada@example.test') as ada \gset
+select tests.create_user('ap-pat@example.test') as pat \gset
+update public.profile set is_admin = true where id = :'ada'::uuid;
+insert into gear.profile_setting (profile_id) values (:'ada'::uuid), (:'pat'::uuid);
+
+-- The admin functions this file covers are exactly the ones that exist.
+select is(
+  (select array_agg(p.proname::text order by p.proname collate "C") from pg_catalog.pg_proc p
+   where p.pronamespace = 'gear'::regnamespace and p.proname like 'admin\_%'),
+  array['admin_add_kit_entry', 'admin_add_kit_template', 'admin_add_library_item', 'admin_add_type',
+        'admin_check_start_over', 'admin_create_invite', 'admin_list_invites', 'admin_list_library_items', 'admin_list_types',
+        'admin_move_kit_entry', 'admin_remove_kit_entry', 'admin_rename_type', 'admin_report', 'admin_revoke_invite',
+        'admin_set_admin', 'admin_set_kit_template_active', 'admin_set_library_item_active', 'admin_set_suspended',
+        'admin_start_over', 'admin_update_kit_entry', 'admin_update_kit_template', 'admin_update_library_item',
+        'admin_users'],
+  'the admin functions are the ten this file tests and the thirteen 02800 and 02900 test');
+
+-- Each refuses a signed-in non-admin.
+select tests.authenticate_as(:'pat'::uuid);
+select throws_ok($$select gear.admin_add_type('Test refused')$$, '42501', null, 'non-admin: admin_add_type');
+select throws_ok($$select gear.admin_create_invite('TEST refused')$$, '42501', null, 'non-admin: admin_create_invite');
+select throws_ok($$select * from gear.admin_list_invites()$$, '42501', null, 'non-admin: admin_list_invites');
+select throws_ok($$select * from gear.admin_list_types()$$, '42501', null, 'non-admin: admin_list_types');
+select throws_ok($$select gear.admin_rename_type('tent', 'Test refused')$$, '42501', null, 'non-admin: admin_rename_type');
+select throws_ok($$select * from gear.admin_report()$$, '42501', null, 'non-admin: admin_report');
+select throws_ok($$select gear.admin_revoke_invite(1)$$, '42501', null, 'non-admin: admin_revoke_invite');
+select throws_ok(format($$select gear.admin_set_admin(%L, true)$$, :'pat'), '42501', null, 'non-admin: admin_set_admin');
+select throws_ok(format($$select gear.admin_set_suspended(%L, true)$$, :'ada'), '42501', null, 'non-admin: admin_set_suspended');
+select throws_ok($$select * from gear.admin_users()$$, '42501', null, 'non-admin: admin_users');
+select tests.clear_authentication();
+
+-- And anon.
+select tests.authenticate_as_anon();
+select throws_ok($$select gear.admin_add_type('Test refused')$$, '42501', null, 'anon: admin_add_type');
+select throws_ok($$select gear.admin_create_invite('TEST refused')$$, '42501', null, 'anon: admin_create_invite');
+select throws_ok($$select * from gear.admin_list_invites()$$, '42501', null, 'anon: admin_list_invites');
+select throws_ok($$select * from gear.admin_list_types()$$, '42501', null, 'anon: admin_list_types');
+select throws_ok($$select gear.admin_rename_type('tent', 'Test refused')$$, '42501', null, 'anon: admin_rename_type');
+select throws_ok($$select * from gear.admin_report()$$, '42501', null, 'anon: admin_report');
+select throws_ok($$select gear.admin_revoke_invite(1)$$, '42501', null, 'anon: admin_revoke_invite');
+select throws_ok(format($$select gear.admin_set_admin(%L, true)$$, :'pat'), '42501', null, 'anon: admin_set_admin');
+select throws_ok(format($$select gear.admin_set_suspended(%L, true)$$, :'pat'), '42501', null, 'anon: admin_set_suspended');
+select throws_ok($$select * from gear.admin_users()$$, '42501', null, 'anon: admin_users');
+select tests.clear_authentication();
+
+-- Privacy, on the declared result columns: only these, for every admin function.
+select is(
+  (select array_agg(p.proname || ': ' || pg_catalog.pg_get_function_result(p.oid) order by p.proname collate "C")
+   from pg_catalog.pg_proc p where p.pronamespace = 'gear'::regnamespace and p.proname like 'admin\_%'),
+  array[
+    'admin_add_kit_entry: void',
+    'admin_add_kit_template: text',
+    'admin_add_library_item: text',
+    'admin_add_type: text',
+    'admin_check_start_over: integer',
+    'admin_create_invite: text',
+    'admin_list_invites: TABLE(invite_id integer, code text, note text, status text, created_at timestamp with time zone, created_by_name text, used_at timestamp with time zone, used_by_email text, revoked_at timestamp with time zone)',
+    'admin_list_library_items: TABLE(key text, name text, type_key text, weight_g numeric, is_consumable boolean, is_active boolean, kit_count integer, gear_count integer)',
+    'admin_list_types: TABLE(key text, name text, item_count integer)',
+    'admin_move_kit_entry: void',
+    'admin_remove_kit_entry: void',
+    'admin_rename_type: void',
+    'admin_report: TABLE(gear_user_count integer, active_7_day_count integer, active_30_day_count integer, suspended_count integer, admin_count integer, invite_pending_count integer, invite_used_count integer, item_count integer, kit_count integer, trip_count integer)',
+    'admin_revoke_invite: void',
+    'admin_set_admin: void',
+    'admin_set_kit_template_active: void',
+    'admin_set_library_item_active: void',
+    'admin_set_suspended: void',
+    'admin_start_over: void',
+    'admin_update_kit_entry: void',
+    'admin_update_kit_template: void',
+    'admin_update_library_item: void',
+    'admin_users: TABLE(profile_id uuid, email text, display_name text, is_admin boolean, is_suspended boolean, created_at timestamp with time zone, last_sign_in_at timestamp with time zone, item_count integer, kit_count integer, trip_count integer, last_change_at timestamp with time zone)'
+  ],
+  'admin functions return only counts, dates, flags, emails, display names, invites, type names and library rows: no item, kit or trip name');
+
+-- Privacy, on the rows: Pat's names never come back.
+select tests.authenticate_as(:'pat'::uuid);
+select forge.ensure_profile();
+insert into forge.item (name) values ('TEST secret-item-name');
+insert into forge.collection (collection_type_id, name)
+select t.id, 'TEST secret-' || t.key || '-name' from forge.collection_type t where t.key in ('kit', 'trip');
+select tests.clear_authentication();
+select tests.authenticate_as(:'ada'::uuid);
+select gear.admin_create_invite('TEST note');
+select is((select count(*) from gear.admin_users() a where pg_catalog.row_to_json(a)::text like '%secret-%'), 0::bigint,
+  'the user list holds no item, kit or trip name');
+select is((select count(*) from gear.admin_report() a where pg_catalog.row_to_json(a)::text like '%secret-%'), 0::bigint,
+  'nor does the report');
+select is(
+  (select count(*) from gear.admin_list_invites() a where pg_catalog.row_to_json(a)::text like '%secret-%')
+  + (select count(*) from gear.admin_list_types() a where pg_catalog.row_to_json(a)::text like '%secret-%'),
+  0::bigint, 'nor do the invite and type lists');
+select is((select item_count || ',' || kit_count || ',' || trip_count from gear.admin_users() where profile_id = :'pat'::uuid),
+  '1,1,1', 'while the counts do see Pat''s rows');
+select tests.clear_authentication();
+
+select * from finish();
+rollback;
+~~~
+
+Create `supabase/tests/02800_library_admin.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.10 (spec 2026-12-20, sections 5, 6 and 8): an admin changes the
+-- library and the ready-made kits, only through the admin functions. Ada is
+-- the admin; Pat is signed in but not an admin; Sue is an admin whose access
+-- is paused (set directly: an admin can't be suspended through the app). Pat
+-- has gear that came from the item Ada adds, so a change to its typical
+-- weight shows on Pat's kit.
+begin;
+select plan(108);
+
+select tests.create_user('la-ada@example.test') as ada \gset
+select tests.create_user('la-pat@example.test') as pat \gset
+select tests.create_user('la-sue@example.test') as sue \gset
+update public.profile set is_admin = true where id in (:'ada'::uuid, :'sue'::uuid);
+insert into gear.profile_setting (profile_id) values (:'ada'::uuid), (:'pat'::uuid), (:'sue'::uuid);
+update gear.profile_setting set is_suspended = true where profile_id = :'sue'::uuid;
+
+-- The small kits inside kits, which no admin call may change.
+create function pg_temp.small_kits() returns text language sql as $$
+  select string_agg(p.key || '>' || c.key || ':' || m.copy_name || ':' || m.sort_order, ',' order by p.key collate "C", c.key collate "C")
+  from gear.kit_template_member m
+  join gear.kit_template p on p.id = m.parent_kit_template_id
+  join gear.kit_template c on c.id = m.child_kit_template_id
+$$;
+select pg_temp.small_kits() as small_before \gset
+-- A kit's entries in the wizard's order: sort order, then the item's id.
+create function pg_temp.entries(p_kit text) returns text language sql as $$
+  select string_agg(li.key || 'x' || e.quantity || case when e.is_worn then 'w' else '' end, ',' order by e.sort_order, e.library_item_id)
+  from gear.kit_template_entry e
+  join gear.kit_template k on k.id = e.kit_template_id
+  join gear.library_item li on li.id = e.library_item_id
+  where k.key = p_kit
+$$;
+-- The ready-made kits in the wizard's order.
+create function pg_temp.kit_order() returns text[] language sql as $$
+  select array_agg(k.key order by k.sort_order, k.id) from gear.kit_template k
+$$;
+
+-- 1 to 11: each refuses a signed-in person who isn't an admin.
+select tests.authenticate_as(:'pat'::uuid);
+select throws_ok($$select * from gear.admin_list_library_items()$$, '42501', null, 'non-admin: admin_list_library_items');
+select throws_ok($$select gear.admin_add_library_item('TEST refused', 'tent', 100, false)$$, '42501', null, 'non-admin: admin_add_library_item');
+select throws_ok($$select gear.admin_update_library_item('headlamp', 'TEST refused', 'lantern', 100, false)$$, '42501', null, 'non-admin: admin_update_library_item');
+select throws_ok($$select gear.admin_set_library_item_active('headlamp', false)$$, '42501', null, 'non-admin: admin_set_library_item_active');
+select throws_ok($$select gear.admin_add_kit_template('TEST refused', 'TEST', 'Hiking', false)$$, '42501', null, 'non-admin: admin_add_kit_template');
+select throws_ok($$select gear.admin_update_kit_template('day_hike', 'TEST refused', 'TEST', 'Hiking', false)$$, '42501', null, 'non-admin: admin_update_kit_template');
+select throws_ok($$select gear.admin_set_kit_template_active('day_hike', false)$$, '42501', null, 'non-admin: admin_set_kit_template_active');
+select throws_ok($$select gear.admin_add_kit_entry('day_hike', 'whistle', 1, false)$$, '42501', null, 'non-admin: admin_add_kit_entry');
+select throws_ok($$select gear.admin_update_kit_entry('day_hike', 'headlamp', 2, false)$$, '42501', null, 'non-admin: admin_update_kit_entry');
+select throws_ok($$select gear.admin_remove_kit_entry('day_hike', 'headlamp')$$, '42501', null, 'non-admin: admin_remove_kit_entry');
+select throws_ok($$select gear.admin_move_kit_entry('day_hike', 'headlamp', true)$$, '42501', null, 'non-admin: admin_move_kit_entry');
+select tests.clear_authentication();
+
+-- 12 to 22: and anon, which can't execute them at all.
+select tests.authenticate_as_anon();
+select throws_ok($$select * from gear.admin_list_library_items()$$, '42501', null, 'anon: admin_list_library_items');
+select throws_ok($$select gear.admin_add_library_item('TEST refused', 'tent', 100, false)$$, '42501', null, 'anon: admin_add_library_item');
+select throws_ok($$select gear.admin_update_library_item('headlamp', 'TEST refused', 'lantern', 100, false)$$, '42501', null, 'anon: admin_update_library_item');
+select throws_ok($$select gear.admin_set_library_item_active('headlamp', false)$$, '42501', null, 'anon: admin_set_library_item_active');
+select throws_ok($$select gear.admin_add_kit_template('TEST refused', 'TEST', 'Hiking', false)$$, '42501', null, 'anon: admin_add_kit_template');
+select throws_ok($$select gear.admin_update_kit_template('day_hike', 'TEST refused', 'TEST', 'Hiking', false)$$, '42501', null, 'anon: admin_update_kit_template');
+select throws_ok($$select gear.admin_set_kit_template_active('day_hike', false)$$, '42501', null, 'anon: admin_set_kit_template_active');
+select throws_ok($$select gear.admin_add_kit_entry('day_hike', 'whistle', 1, false)$$, '42501', null, 'anon: admin_add_kit_entry');
+select throws_ok($$select gear.admin_update_kit_entry('day_hike', 'headlamp', 2, false)$$, '42501', null, 'anon: admin_update_kit_entry');
+select throws_ok($$select gear.admin_remove_kit_entry('day_hike', 'headlamp')$$, '42501', null, 'anon: admin_remove_kit_entry');
+select throws_ok($$select gear.admin_move_kit_entry('day_hike', 'headlamp', true)$$, '42501', null, 'anon: admin_move_kit_entry');
+select tests.clear_authentication();
+
+-- 23 and 24: an admin whose access is paused is refused too.
+select tests.authenticate_as(:'sue'::uuid);
+select throws_ok($$select * from gear.admin_list_library_items()$$, '42501', null, 'a paused admin can''t list the library');
+select throws_ok($$select gear.admin_add_kit_entry('day_hike', 'whistle', 1, false)$$, '42501', null, 'a paused admin can''t change a kit');
+select tests.clear_authentication();
+
+-- 25: an admin still can't write the library tables directly.
+select tests.authenticate_as(:'ada'::uuid);
+select throws_ok($$insert into gear.library_item (key, name, type_id, weight_g) select 'test_direct', 'TEST direct', id, 1 from forge.type where key = 'tent'$$,
+  '42501', null, 'an admin writes the library only through the functions');
+
+-- 26 to 30: adding a library item.
+select is(gear.admin_add_library_item('  TEST Lantern  ', 'lantern', 310, false), 'test_lantern', 'adding an item returns the key made from its name');
+select is((select li.name || '|' || t.key || '|' || li.weight_g || '|' || li.is_consumable || '|' || li.is_active
+           from gear.library_item li join forge.type t on t.id = li.type_id where li.key = 'test_lantern'),
+  'TEST Lantern|lantern|310|false|true', 'it is saved trimmed, with its type, weight and consumable, and active');
+select is(gear.admin_add_library_item('TEST fuel', 'stove', 230.5, true), 'test_fuel', 'a consumable with a weight that isn''t whole');
+select tests.clear_authentication();
+select tests.authenticate_as(:'pat'::uuid);
+select is((select name from gear.library_item where key = 'test_lantern'), 'TEST Lantern', 'anyone signed in reads the new item');
+select tests.clear_authentication();
+select tests.authenticate_as(:'ada'::uuid);
+select is((select array_agg(key order by key collate "C") from gear.admin_list_library_items() where key like 'test\_%'),
+  array['test_fuel', 'test_lantern'], 'the admin list has the new items');
+
+-- 31 to 41: what adding refuses.
+select throws_ok($$select gear.admin_add_library_item('test LANTERN', 'lantern', 300, false)$$, '23505', 'there is already a library item named test LANTERN',
+  'a name taken in another case');
+select throws_ok($$select gear.admin_add_library_item('TEST lantern!', 'lantern', 300, false)$$, '23505', 'there is already a library item with the key test_lantern: TEST Lantern',
+  'a key taken by another name');
+select throws_ok($$select gear.admin_add_library_item('   ', 'lantern', 300, false)$$, '22023', null, 'a blank name');
+select throws_ok(format($$select gear.admin_add_library_item(%L, 'lantern', 300, false)$$, 'TEST ' || repeat('x', 56)), '22023', null,
+  'a name of 61 characters');
+select throws_ok($$select gear.admin_add_library_item('2 person tent', 'tent', 300, false)$$, '22023', null, 'a name that doesn''t start with a letter');
+select throws_ok($$select gear.admin_add_library_item('TEST thing', 'no_such_type', 300, false)$$, '22023', null, 'an unknown type');
+select throws_ok($$select gear.admin_add_library_item('TEST thing', 'tent', 0, false)$$, '22023', null, 'a weight of 0');
+select throws_ok($$select gear.admin_add_library_item('TEST thing', 'tent', 1000000.1, false)$$, '22023', null, 'a weight over 1,000,000 g');
+select throws_ok($$select gear.admin_add_library_item('TEST thing', 'tent', null, false)$$, '22023', null, 'no weight');
+select throws_ok($$select gear.admin_add_library_item('TEST thing', 'tent', 300, null)$$, '22023', null, 'no consumable');
+select is((select count(*)::int from gear.library_item where name like 'TEST thing%' or key like '%person_tent'), 0, 'and nothing refused was saved');
+
+-- 42 to 44: Pat's gear from the new item, in a kit, shows its typical weight.
+select tests.clear_authentication();
+select tests.authenticate_as(:'pat'::uuid);
+select forge.ensure_profile();
+select gear.save_item_with_location('TEST Pat lantern', 'lantern', '{}', null, null, 'test_lantern') as pat_lantern \gset
+insert into forge.collection (collection_type_id, name) select id, 'TEST Pat kit' from forge.collection_type where key = 'kit' returning id as pat_kit \gset
+insert into forge.item_collection (item_id, collection_id, quantity) values (:pat_lantern, :pat_kit, 1);
+select is((select weight_g || '|' || is_typical_weight from gear.list_contents(:pat_kit)), '310|true', 'Pat''s lantern counts the typical weight');
+select tests.clear_authentication();
+select tests.authenticate_as(:'ada'::uuid);
+select is((select gear_count || ',' || kit_count from gear.admin_list_library_items() where key = 'test_lantern'), '1,0',
+  'the admin list counts Pat''s gear, without saying whose');
+select is((select count(*)::int from gear.admin_list_library_items()), (select count(*)::int from gear.library_item), 'the admin list has every item');
+
+-- 45 to 52: changing an item.
+select lives_ok($$select gear.admin_update_library_item('test_lantern', 'TEST Camp lantern', 'lantern', 280, false)$$, 'an admin changes the name and weight');
+select is((select key || '|' || name || '|' || weight_g from gear.library_item where name = 'TEST Camp lantern'), 'test_lantern|TEST Camp lantern|280',
+  'the key stays when the name changes');
+select tests.clear_authentication();
+select tests.authenticate_as(:'pat'::uuid);
+select is((select weight_g::text || '|' || item_name from gear.list_contents(:pat_kit)), '280|TEST Pat lantern',
+  'Pat''s gear shows the new typical weight, and keeps its own name');
+select tests.clear_authentication();
+select tests.authenticate_as(:'ada'::uuid);
+select lives_ok($$select gear.admin_update_library_item('test_lantern', 'TEST camp lantern', 'lantern', 1000000, false)$$,
+  'the same name in another case is no clash with itself, and 1,000,000 g is allowed');
+select throws_ok($$select gear.admin_update_library_item('test_lantern', 'headlamp', 'lantern', 280, false)$$, '23505', null, 'a name another item has');
+select throws_ok($$select gear.admin_update_library_item('no_such_item', 'TEST x', 'lantern', 280, false)$$, '22023', null, 'an unknown item');
+select throws_ok($$select gear.admin_update_library_item('test_lantern', 'TEST x', 'lantern', -1, false)$$, '22023', null, 'a weight under 0');
+select lives_ok($$select gear.admin_update_library_item('test_lantern', 'TEST Lantern', 'lantern', 310, false)$$, 'and back');
+
+-- 53 to 59: retiring and restoring an item.
+select lives_ok($$select gear.admin_set_library_item_active('test_lantern', false)$$, 'an admin retires an item');
+select is((select is_active from gear.library_item where key = 'test_lantern'), false, 'it is retired');
+select tests.clear_authentication();
+select tests.authenticate_as(:'pat'::uuid);
+select is((select weight_g::text from gear.list_contents(:pat_kit)), '310', 'gear that came from it keeps its typical weight');
+select tests.clear_authentication();
+select tests.authenticate_as(:'ada'::uuid);
+select throws_ok($$select gear.admin_add_library_item('TEST lantern?', 'lantern', 300, false)$$, '23505',
+  'there is already a retired library item with the key test_lantern: TEST Lantern (restore it instead)', 'a key a retired item has says to restore it');
+select throws_ok($$select gear.admin_set_library_item_active('no_such_item', false)$$, '22023', null, 'an unknown item can''t be retired');
+select throws_ok($$select gear.admin_set_library_item_active('test_lantern', null)$$, '22023', null, 'nor set to null');
+select lives_ok($$select gear.admin_set_library_item_active('test_lantern', true)$$, 'and restored');
+
+-- 60 to 65: adding a ready-made kit.
+select is(gear.admin_add_kit_template(' TEST Lake kit ', ' For the lake. ', 'Camping', false), 'test_lake_kit', 'adding a kit returns its key');
+select is((select name || '|' || description || '|' || group_name || '|' || is_always_separate || '|' || is_active from gear.kit_template where key = 'test_lake_kit'),
+  'TEST Lake kit|For the lake.|Camping|false|true', 'it is saved trimmed and active');
+select is((pg_temp.kit_order())[1:6], array['backpacking', 'day_hike', 'car_camping', 'rv', 'test_lake_kit', 'kayak_float'],
+  'it goes last in its group, before the next group');
+select is(gear.admin_add_kit_template('TEST Ice kit', 'For the ice.', 'TEST Winter', true), 'test_ice_kit', 'a kit in a new group');
+select is((pg_temp.kit_order())[array_length(pg_temp.kit_order(), 1)], 'test_ice_kit', 'a new group goes last of all');
+select is(pg_temp.entries('test_lake_kit'), null, 'a new kit holds nothing');
+
+-- 66 to 73: what adding a kit refuses.
+select throws_ok($$select gear.admin_add_kit_template('test LAKE KIT', 'x', 'Camping', false)$$, '23505', null, 'a kit name taken in another case');
+select throws_ok($$select gear.admin_add_kit_template('TEST lake-kit', 'x', 'Camping', false)$$, '23505', 'there is already a ready-made kit with the key test_lake_kit: TEST Lake kit',
+  'a kit key taken by another name');
+select throws_ok($$select gear.admin_add_kit_template('TEST kit', ' ', 'Camping', false)$$, '22023', null, 'a blank description');
+select throws_ok(format($$select gear.admin_add_kit_template('TEST kit', %L, 'Camping', false)$$, repeat('x', 301)), '22023', null,
+  'a description of 301 characters');
+select throws_ok($$select gear.admin_add_kit_template('TEST kit', 'x', '', false)$$, '22023', null, 'a blank group');
+select throws_ok(format($$select gear.admin_add_kit_template('TEST kit', 'x', %L, false)$$, repeat('g', 41)), '22023', null, 'a group of 41 characters');
+select throws_ok($$select gear.admin_add_kit_template('TEST kit', 'x', 'Camping', null)$$, '22023', null, 'no always-separate');
+select is((select count(*)::int from gear.kit_template where key = 'test_kit'), 0, 'and nothing refused was saved');
+
+-- 74 to 83: changing, moving and retiring a kit.
+select lives_ok($$select gear.admin_update_kit_template('test_lake_kit', 'TEST Pond kit', 'For the pond.', 'Hiking', true)$$, 'an admin changes a kit');
+select is((select key || '|' || name || '|' || description || '|' || is_always_separate from gear.kit_template where name = 'TEST Pond kit'),
+  'test_lake_kit|TEST Pond kit|For the pond.|true', 'the key stays');
+select is((select (array_agg(k.key order by k.sort_order, k.id))[count(*)::int] from gear.kit_template k where k.group_name = 'Hiking'), 'test_lake_kit',
+  'moved to another group, it goes last there');
+select throws_ok($$select gear.admin_update_kit_template('test_lake_kit', 'day HIKE kit', 'x', 'Hiking', false)$$, '23505', null, 'a name another kit has');
+select lives_ok($$select gear.admin_update_kit_template(k.key, k.name, k.description, 'Camping', k.is_always_separate) from gear.kit_template k where k.key = 'backpacking'$$,
+  'an admin moves an older kit to another group');
+select is((select (array_agg(k.key order by k.sort_order, k.id))[count(*)::int] from gear.kit_template k where k.group_name = 'Camping'), 'backpacking',
+  'it goes last there too, whatever its id');
+select sort_order as car_sort from gear.kit_template where key = 'car_camping' \gset
+select lives_ok($$select gear.admin_update_kit_template(k.key, k.name, 'TEST changed.', k.group_name, k.is_always_separate) from gear.kit_template k where k.key = 'car_camping'$$,
+  'an admin changes a kit that isn''t last in its group, and keeps the group');
+select is((select sort_order from gear.kit_template where key = 'car_camping'), :car_sort, 'it keeps its place');
+select lives_ok($$select gear.admin_set_kit_template_active('test_ice_kit', false)$$, 'an admin retires a kit');
+select throws_ok($$select gear.admin_add_kit_template('TEST ice-kit', 'x', 'Hiking', false)$$, '23505',
+  'there is already a retired ready-made kit with the key test_ice_kit: TEST Ice kit (restore it instead)', 'a key a retired kit has says to restore it');
+
+-- 84 to 95: what a kit holds.
+select lives_ok($$select gear.admin_add_kit_entry('test_lake_kit', 'test_lantern', 1, false)$$, 'an admin adds an item to a kit');
+select lives_ok($$select gear.admin_add_kit_entry('test_lake_kit', 'headlamp', 2, true)$$, 'and another, worn');
+select lives_ok($$select gear.admin_add_kit_entry('test_lake_kit', 'test_fuel', 3, false)$$, 'and a third');
+select is(pg_temp.entries('test_lake_kit'), 'test_lanternx1,headlampx2w,test_fuelx3', 'they go in in order, with their quantity and worn');
+select throws_ok($$select gear.admin_add_kit_entry('test_lake_kit', 'headlamp', 1, false)$$, '23505', null, 'an item already in the kit');
+select throws_ok($$select gear.admin_add_kit_entry('test_lake_kit', 'whistle', 0, false)$$, '22023', null, 'a quantity of 0');
+select throws_ok($$select gear.admin_add_kit_entry('test_lake_kit', 'whistle', 100, false)$$, '22023', null, 'a quantity of 100');
+select throws_ok($$select gear.admin_add_kit_entry('test_lake_kit', 'whistle', 1, null)$$, '22023', null, 'no worn');
+select throws_ok($$select gear.admin_add_kit_entry('no_such_kit', 'whistle', 1, false)$$, '22023', null, 'an unknown kit');
+select lives_ok($$select gear.admin_set_library_item_active('test_fuel', false)$$, '(the fuel is retired)');
+select throws_ok($$select gear.admin_add_kit_entry('day_hike', 'test_fuel', 1, false)$$, '22023', 'TEST fuel is retired, so it can''t go into a kit',
+  'a retired item');
+select lives_ok($$select gear.admin_update_kit_entry('test_lake_kit', 'test_fuel', 4, true)$$, 'a retired item''s entry can still be changed');
+
+-- 96 to 105: changing, moving and removing entries.
+select lives_ok($$select gear.admin_move_kit_entry('test_lake_kit', 'test_fuel', true)$$, 'an admin moves an entry up');
+select is(pg_temp.entries('test_lake_kit'), 'test_lanternx1,test_fuelx4w,headlampx2w', 'it swaps with the one above');
+select lives_ok($$select gear.admin_move_kit_entry('test_lake_kit', 'test_lantern', true); select gear.admin_move_kit_entry('test_lake_kit', 'headlamp', false)$$,
+  'moving the first up or the last down');
+select is(pg_temp.entries('test_lake_kit'), 'test_lanternx1,test_fuelx4w,headlampx2w', 'changes nothing');
+select lives_ok($$select gear.admin_remove_kit_entry('test_lake_kit', 'test_fuel')$$, 'an admin removes an entry');
+select is(pg_temp.entries('test_lake_kit') || '|' || (select count(*) from gear.library_item where key = 'test_fuel'), 'test_lanternx1,headlampx2w|1',
+  'the entry goes, and the item stays in the library');
+select throws_ok($$select gear.admin_remove_kit_entry('test_lake_kit', 'test_fuel')$$, '22023', null, 'an item not in the kit');
+select throws_ok($$select gear.admin_update_kit_entry('test_lake_kit', 'test_fuel', 1, false)$$, '22023', 'that library item is not in this kit',
+  'nor changed');
+select lives_ok($$select gear.admin_move_kit_entry('test_lake_kit', 'headlamp', true)$$, 'an admin moves an entry up after one was removed');
+select is(pg_temp.entries('test_lake_kit'), 'headlampx2w,test_lanternx1', 'it swaps with the one above, across the gap');
+
+-- 106: no admin call changed the small kits inside kits.
+select is(pg_temp.small_kits(), :'small_before', 'the small kits inside kits are as they were');
+select tests.clear_authentication();
+
+-- 107 and 108: two admins racing for one name: the indexes refuse the second, whatever its case.
+select throws_ok($$insert into gear.library_item (key, name, type_id, weight_g) select 'test_other_key', '  test lantern ', id, 1 from forge.type where key = 'tent'$$,
+  '23505', null, 'the unique index refuses a name another item has in any case');
+select throws_ok($$insert into gear.kit_template (key, name, description, group_name) values ('test_other_kit', '  DAY hike KIT ', 'x', 'Hiking')$$,
+  '23505', null, 'and one another ready-made kit has');
+
+select * from finish();
+rollback;
+~~~
+
+Create `supabase/tests/02900_admin_start_over.test.sql` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~sql
+-- v1.10 (spec 2026-12-20, sections 7 and 8): an admin starts over. Ada is the
+-- admin, with gear, a kit, a trip, a location, an event, a care task, a
+-- photo row, a source, a need and a kit request. Pat is another household,
+-- with the same kinds of rows, and shares a kit with Ada. Sue is a paused
+-- admin. Nothing of Pat's may change.
+begin;
+select plan(40);
+
+select tests.create_user('so-ada@example.test') as ada \gset
+select tests.create_user('so-pat@example.test') as pat \gset
+select tests.create_user('so-sue@example.test') as sue \gset
+update public.profile set is_admin = true where id in (:'ada'::uuid, :'sue'::uuid);
+insert into gear.profile_setting (profile_id) values (:'ada'::uuid), (:'pat'::uuid), (:'sue'::uuid);
+update gear.profile_setting set is_suspended = true where profile_id = :'sue'::uuid;
+
+-- The same rows for each person: their gear, lists, events, care tasks,
+-- photo rows, sources, needs and kit requests.
+create function pg_temp.fill(p_who text) returns void language plpgsql as $$
+declare
+  v_item int;
+  v_kit int;
+  v_hh int;
+begin
+  perform forge.ensure_profile();
+  v_hh := forge_private.get_default_household_id();
+  v_item := gear.save_item_with_location('TEST ' || p_who || ' lamp', 'lantern', '{}', null, null, 'headlamp');
+  perform gear.save_item('TEST ' || p_who || ' tent', 'tent');
+  insert into forge.collection (collection_type_id, name) select id, 'TEST ' || p_who || ' kit' from forge.collection_type where key = 'kit'
+    returning id into v_kit;
+  insert into forge.collection (collection_type_id, name) select id, 'TEST ' || p_who || ' trip' from forge.collection_type where key = 'trip';
+  insert into forge.collection (collection_type_id, name) select id, 'TEST ' || p_who || ' shed' from forge.collection_type where key = 'location';
+  insert into forge.item_collection (item_id, collection_id, quantity) values (v_item, v_kit, 1);
+  insert into gear.item_event (item_id, title) values (v_item, 'TEST ' || p_who || ' event');
+  insert into gear.care_task (item_id, title) values (v_item, 'TEST ' || p_who || ' care');
+  insert into gear.item_photo (item_id, storage_path) values (v_item, pg_catalog.format('%s/%s/%s.jpg', v_hh, v_item, gen_random_uuid()));
+  insert into gear.item_need (item_id) values (v_item);
+  insert into gear.kit_request (request_id, result) values (gen_random_uuid(), '[]');
+end;
+$$;
+-- Everything of one household, and the person's kit requests, as one line.
+create function pg_temp.has(p_hh int, p_who uuid) returns text language sql as $$
+  select concat_ws(',',
+    (select count(*) from forge.item where household_id = p_hh),
+    (select count(*) from forge.collection where household_id = p_hh),
+    (select count(*) from forge.item_collection ic join forge.item i on i.id = ic.item_id where i.household_id = p_hh),
+    (select count(*) from gear.item_event e join forge.item i on i.id = e.item_id where i.household_id = p_hh),
+    (select count(*) from gear.care_task where household_id = p_hh),
+    (select count(*) from gear.item_photo p join forge.item i on i.id = p.item_id where i.household_id = p_hh),
+    (select count(*) from gear.item_source s join forge.item i on i.id = s.item_id where i.household_id = p_hh),
+    (select count(*) from gear.item_need n join forge.item i on i.id = n.item_id where i.household_id = p_hh),
+    (select count(*) from forge.household_member where household_id = p_hh),
+    (select count(*) from gear.kit_request where profile_id = p_who))
+$$;
+-- Pat's rows themselves, so a change to any of them shows.
+create function pg_temp.pat_rows(p_hh int) returns text language sql as $$
+  select md5(concat_ws('|',
+    (select string_agg(id || name, ',' order by id) from forge.item where household_id = p_hh),
+    (select string_agg(id || name, ',' order by id) from forge.collection where household_id = p_hh),
+    (select string_agg(e.id || e.title, ',' order by e.id) from gear.item_event e join forge.item i on i.id = e.item_id where i.household_id = p_hh),
+    (select string_agg(p.id || p.storage_path, ',' order by p.id) from gear.item_photo p join forge.item i on i.id = p.item_id where i.household_id = p_hh),
+    (select string_agg(c.collection_id || ':' || c.profile_id, ',' order by c.collection_id) from forge.collection_share c
+     join forge.collection k on k.id = c.collection_id where k.household_id = p_hh)))
+$$;
+
+select tests.authenticate_as(:'ada'::uuid);
+select pg_temp.fill('Ada');
+select default_household_id as ada_hh from forge.profile_setting where profile_id = :'ada'::uuid \gset
+select tests.clear_authentication();
+select tests.authenticate_as(:'pat'::uuid);
+select pg_temp.fill('Pat');
+select default_household_id as pat_hh from forge.profile_setting where profile_id = :'pat'::uuid \gset
+select tests.clear_authentication();
+insert into forge.collection_share (collection_id, profile_id, role)
+select id, :'ada'::uuid, 'viewer' from forge.collection where name = 'TEST Pat kit';
+select pg_temp.pat_rows(:pat_hh) as pat_before \gset
+
+-- 1 and 2: what each has before.
+select is(pg_temp.has(:ada_hh, :'ada'::uuid), '2,3,1,1,1,1,1,1,1,1', 'Ada has gear, lists, an event, a care task, a photo, a source, a need and a kit request');
+select is(pg_temp.has(:pat_hh, :'pat'::uuid), '2,3,1,1,1,1,1,1,1,1', 'and so does Pat');
+
+-- 3 to 8: who may not start over, nor ask whether they may.
+select tests.authenticate_as(:'pat'::uuid);
+select throws_ok($$select gear.admin_start_over()$$, '42501', null, 'a person who isn''t an admin can''t start over');
+select throws_ok($$select gear.admin_check_start_over()$$, '42501', null, 'nor ask');
+select tests.clear_authentication();
+select tests.authenticate_as_anon();
+select throws_ok($$select gear.admin_start_over()$$, '42501', null, 'nor can anon');
+select throws_ok($$select gear.admin_check_start_over()$$, '42501', null, 'nor ask');
+select tests.clear_authentication();
+select tests.authenticate_as(:'sue'::uuid);
+select throws_ok($$select gear.admin_start_over()$$, '42501', null, 'nor a paused admin');
+select throws_ok($$select gear.admin_check_start_over()$$, '42501', null, 'nor ask');
+select tests.clear_authentication();
+
+-- 9 and 10: neither function takes an argument, so nothing can point it at another household.
+select is((select pronargs::int from pg_catalog.pg_proc where oid = 'gear.admin_start_over'::regproc), 0, 'admin_start_over takes no argument');
+select is((select pronargs::int from pg_catalog.pg_proc where oid = 'gear.admin_check_start_over'::regproc), 0, 'nor does admin_check_start_over');
+
+-- 11 to 20: when Ada may not start over. The check the app asks first,
+-- before it removes any photo file, refuses the same way.
+insert into forge.household_member (household_id, profile_id, role) values (:ada_hh, :'pat'::uuid, 'member');
+select tests.authenticate_as(:'ada'::uuid);
+select throws_ok($$select gear.admin_start_over()$$, '22023', 'someone else shares this gear, so it can''t be deleted', 'not while someone else shares her household');
+select throws_ok($$select gear.admin_check_start_over()$$, '22023', 'someone else shares this gear, so it can''t be deleted', 'and the check says so first');
+select tests.clear_authentication();
+delete from forge.household_member where household_id = :ada_hh and profile_id = :'pat'::uuid;
+insert into forge.household_member (household_id, profile_id, role) values (:pat_hh, :'ada'::uuid, 'member');
+select tests.authenticate_as(:'ada'::uuid);
+select throws_ok($$select gear.admin_start_over()$$, '22023', 'you are also a member of someone else''s gear, so starting over isn''t possible',
+  'not while she belongs to another household too');
+select throws_ok($$select gear.admin_check_start_over()$$, '22023', 'you are also a member of someone else''s gear, so starting over isn''t possible',
+  'and the check says so first');
+select tests.clear_authentication();
+update forge.profile_setting set default_household_id = :pat_hh where profile_id = :'ada'::uuid;
+select tests.authenticate_as(:'ada'::uuid);
+select throws_ok($$select gear.admin_start_over()$$, '22023', 'only the owner can start over', 'not from a household she doesn''t own');
+select throws_ok($$select gear.admin_check_start_over()$$, '22023', 'only the owner can start over', 'and the check says so first');
+select tests.clear_authentication();
+update forge.profile_setting set default_household_id = :ada_hh where profile_id = :'ada'::uuid;
+delete from forge.household_member where household_id = :pat_hh and profile_id = :'ada'::uuid;
+insert into storage.objects (bucket_id, name)
+select 'item-photos', i.household_id || '/' || i.id || '/00000000-0000-4000-8000-000000000001.jpg' from forge.item i where i.household_id = :ada_hh order by i.id limit 1;
+select tests.authenticate_as(:'ada'::uuid);
+select throws_ok($$select gear.admin_start_over()$$, '22023', 'remove the photo files first', 'not while her photo files are still in Storage');
+select is(gear.admin_check_start_over(), :ada_hh, 'but the check passes then, and names the household whose files the app removes');
+select tests.clear_authentication();
+set local storage.allow_delete_query = 'true';
+delete from storage.objects where bucket_id = 'item-photos' and name like :ada_hh || '/%/00000000-0000-4000-8000-000000000001.jpg';
+-- Two files no member can reach: one whose item is gone, one not at a photo path.
+insert into storage.objects (bucket_id, name) values
+  ('item-photos', :ada_hh || '/2147483000/00000000-0000-4000-8000-000000000002.jpg'), ('item-photos', :ada_hh || '/1/left-behind.jpg');
+insert into storage.objects (bucket_id, name) values ('item-photos', :pat_hh || '/1/pat-file.jpg');
+select is(pg_temp.has(:ada_hh, :'ada'::uuid) || ' ' || pg_temp.pat_rows(:pat_hh), '2,3,1,1,1,1,1,1,1,1 ' || :'pat_before',
+  'a refused start over changes nothing');
+-- Why the function deletes the household and not the membership: ForgeDB
+-- refuses removing a household's last owner while the household exists.
+select throws_ok(format($$delete from forge.household_member where household_id = %s and profile_id = %L$$, :ada_hh, :'ada'),
+  '23514', null, 'removing the last owner first is refused');
+
+-- 21 to 32: Ada starts over. Pat's file in Storage doesn't stop her, nor
+-- files of hers that no member could reach.
+select tests.authenticate_as(:'ada'::uuid);
+select lives_ok($$select gear.admin_start_over()$$, 'an admin owning her household alone starts over');
+select tests.clear_authentication();
+select is(pg_temp.has(:ada_hh, :'ada'::uuid), '0,0,0,0,0,0,0,0,0,0', 'everything in her old household is gone, and her kit requests');
+select is((select count(*)::int from forge.household where id = :ada_hh), 0, 'and the household itself');
+select is(pg_temp.has(:pat_hh, :'pat'::uuid), '2,3,1,1,1,1,1,1,1,1', 'Pat still has everything');
+select is(pg_temp.pat_rows(:pat_hh), :'pat_before', 'row for row, his kit still shared with Ada');
+select is((select count(*)::int from storage.objects where bucket_id = 'item-photos' and name = :pat_hh || '/1/pat-file.jpg'), 1, 'and his file');
+select is((select count(*)::int from storage.objects where bucket_id = 'item-photos' and name like :ada_hh || '/%'), 2,
+  'files no member could reach didn''t stop her, and stay where they were');
+select is((select default_household_id from forge.profile_setting where profile_id = :'ada'::uuid), null, 'Ada has no default household now');
+select is((select count(*)::int from gear.profile_setting where profile_id = :'ada'::uuid), 0, 'and no settings, so she isn''t set up');
+select is((select is_admin from public.profile where id = :'ada'::uuid), true, 'she keeps her profile and is still an admin');
+select tests.authenticate_as(:'ada'::uuid);
+select is(gear.is_caller_set_up(), false, 'Gear treats her as not set up');
+select throws_ok($$select gear.admin_start_over()$$, '22023', 'you have no household to start over from', 'nor start over again with nothing to delete');
+select tests.clear_authentication();
+
+-- 33 to 40: back in, as a new person.
+select tests.authenticate_as(:'ada'::uuid);
+select forge.ensure_profile() as new_hh \gset
+select isnt(:new_hh, :ada_hh, 'the next load makes her a fresh household');
+select is((select role from forge.household_member where household_id = :new_hh and profile_id = :'ada'::uuid), 'owner', 'which she owns');
+select is(pg_temp.has(:new_hh, :'ada'::uuid), '0,0,0,0,0,0,0,0,1,0', 'and which is empty');
+select lives_ok($$select gear.redeem_invite('')$$, 'an admin sets up again without an invite');
+select is(gear.is_caller_set_up(), true, 'and is set up');
+select is(gear.save_item('TEST Ada new lamp', 'lantern') > 0, true, 'and can add gear');
+select is((select count(*)::int from forge.item where household_id = :new_hh), 1, 'into the new household');
+select is((select count(*)::int from forge.collection c join forge.collection_share s on s.collection_id = c.id
+           where s.profile_id = :'ada'::uuid and c.household_id = :pat_hh), 1, 'and still sees Pat''s shared kit');
+select tests.clear_authentication();
+
+select * from finish();
+rollback;
+~~~
+
+- [ ] **Step 2: Verify Task 28**
+
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The two-session check makes a throwaway admin, starts over while `forge.ensure_profile()` holds its transaction open and the other way round, and deletes the admin and their households. The earlier browser checks are taken again from the plan where this task branched, with only the swaps Task 27 used, and their counts are `main`'s. Task 28 swaps nothing new.
+
+```bash
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in supabase/migrations/20261220000100_create_library_admin.sql supabase/migrations/20261220000200_create_admin_start_over.sql supabase/tests/01000_gear_conventions.test.sql supabase/tests/01800_admin_privacy.test.sql supabase/tests/02800_library_admin.test.sql supabase/tests/02900_admin_start_over.test.sql; do plan_match 28 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "6 MATCH"
+timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
+# expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+|^Result: [A-Z]+'
+# expect: two lines: "Files=37, Tests=1068", then "Result: PASS"   (920 before, and 108 and 40 in 02800 and 02900; 01000 and 01800 keep their counts)
+git diff --name-status "$(git merge-base main HEAD)" -- supabase/migrations/ supabase/tests/ | grep -v '^A' | grep -vxF -e "$(printf 'M\tsupabase/tests/01000_gear_conventions.test.sql')" -e "$(printf 'M\tsupabase/tests/01800_admin_privacy.test.sql')"; echo "existing migrations and tests untouched exit $?"
+# expect: only the line "existing migrations and tests untouched exit 1"   (the task only adds files, and replaces 01000 and 01800 as Global Constraints 4 allows)
+git diff --quiet "$(git merge-base main HEAD)" -- forge/ supabase/seed.sql src/ package.json package-lock.json CONTEXT.md README.md docs/ ':!src/lib/database.types.ts' && echo APP SEED AND DOCS UNCHANGED
+# expect: APP SEED AND DOCS UNCHANGED   (only migrations, tests and the generated types change)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.library_item) || ',' || (select count(*) from gear.kit_template) || ',' || (select count(*) from gear.kit_template_entry) || ',' || (select count(*) from gear.kit_template_member) || ',' || (select md5(string_agg(l.key || l.name || y.key || l.weight_g || l.is_consumable || l.is_active, '|' order by l.key collate \"C\")) from gear.library_item l join forge.type y on y.id = l.type_id) || ',' || (select md5(string_agg(t.key || ':' || e.sort_order || ':' || i.key || ':' || e.quantity || ':' || e.is_worn, '|' order by t.key collate \"C\", e.sort_order)) from gear.kit_template_entry e join gear.kit_template t on t.id = e.kit_template_id join gear.library_item i on i.id = e.library_item_id)"
+# expect: 199,16,285,17,4b53e22bb616ade977292cd1ec6b8cd3,8916c00624ba57ff9b48970792eb20ee   (the library as v1.9 loaded it: the migrations add functions and indexes and change no row)
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/start-over-race.sh <<'EOF'
+#!/bin/bash
+# Task 28 check: Start over and forge.ensure_profile() for the same person
+# queue on one lock (spec 2026-12-20, section 7). First, ensure_profile()
+# holds its transaction open for two seconds, and Start over, started once
+# that session is asleep, must wait for it. Then Start over holds its transaction open, and ensure_profile() must
+# wait, then make a fresh household. The person is a throwaway admin,
+# deleted before and after.
+U=9ea70000-0000-4000-8000-0000000000c2
+q() { psql "$DATABASE_URL" -X -q -t -A -v ON_ERROR_STOP=1 -c "$1"; }
+as_u() { # $1: statements to run as the throwaway admin, in one transaction
+  psql "$DATABASE_URL" -X -q -t -A -v ON_ERROR_STOP=1 <<SQL
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"$U","role":"authenticated"}', true) is not null;
+$1
+commit;
+SQL
+}
+ms() { echo $(( ($(date +%s%N) - $1) / 1000000 )); }
+held() { # waits until the first session is asleep, past every lock it takes (at most 10 s)
+  for _ in $(seq 100); do
+    [ "$(q "select count(*) from pg_stat_activity where state = 'active' and query like '%pg_sleep(2)%' and pid <> pg_backend_pid()")" = 1 ] && return 0
+    sleep 0.1
+  done
+  echo "THE FIRST SESSION NEVER HELD ITS LOCK"
+}
+clean() {
+  q "delete from forge.household h using forge.household_member m where m.household_id = h.id and m.profile_id = '$U'; delete from auth.users where id = '$U'" > /dev/null
+}
+clean
+q "insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at) values ('$U', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'check-race@gearforge.test', '{\"display_name\":\"Rae Race\"}', now(), now())"
+as_u "select forge.ensure_profile();" > /dev/null
+q "update public.profile set is_admin = true where id = '$U'; insert into gear.profile_setting (profile_id) values ('$U')"
+# 1. ensure_profile() first: Start over waits for it.
+as_u "select forge.ensure_profile(); select pg_sleep(2);" > /dev/null &
+FIRST=$!
+held
+START=$(date +%s%N)
+as_u "select gear.admin_start_over();" > /dev/null; echo "start over exit $?"
+WAITED=$(ms "$START"); wait $FIRST
+[ "$WAITED" -ge 800 ] && echo "START OVER WAITED" || echo "START OVER DID NOT WAIT ($WAITED ms)"
+echo "memberships after start over: $(q "select count(*) from forge.household_member where profile_id = '$U'")"
+# 2. Start over first: ensure_profile() waits for it, then makes a fresh household.
+OLD=$(as_u "select forge.ensure_profile();" | tail -n 1)
+q "insert into gear.profile_setting (profile_id) values ('$U')"
+as_u "select gear.admin_start_over(); select pg_sleep(2);" > /dev/null &
+FIRST=$!
+held
+START=$(date +%s%N)
+NEW=$(as_u "select forge.ensure_profile();" | tail -n 1)
+WAITED=$(ms "$START"); wait $FIRST; echo "second start over exit $?"
+[ "$WAITED" -ge 800 ] && echo "ENSURE_PROFILE WAITED" || echo "ENSURE_PROFILE DID NOT WAIT ($WAITED ms)"
+[ -n "$NEW" ] && [ "$NEW" != "$OLD" ] && echo "ensure_profile answered with a fresh household" || echo "ensure_profile answered with household '$NEW' (the old one was $OLD)"
+echo "memberships after: $(q "select count(*) || ',' || coalesce(bool_or(household_id = $OLD)::text, 'none') || ',' || coalesce(bool_or(household_id = ${NEW:-0})::text, 'none') from forge.household_member where profile_id = '$U'")"
+clean
+EOF
+timeout 60 bash /tmp/gf-checks/start-over-race.sh
+# expect: seven lines: "start over exit 0", "START OVER WAITED", "memberships after start over: 0", "second start over exit 0", "ENSURE_PROFILE WAITED", "ensure_profile answered with a fresh household", "memberships after: 1,false,true"   (Start over waits for an ensure_profile() in progress, and ensure_profile() waits for a Start over in progress, then makes a fresh household)
+timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check robin-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" -e "s/\(one\|again\|three\)\.waitForURL('\*\*\/gear'/\1.waitForURL('**\/kits\/start'/" -e "s/path(\(one\|again\|three\)) === '\/gear'/path(\1) === '\/kits\/start'/" > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check robin-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
+# expect: nineteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 11 0", "needs-check exit 0 32 0", "start-check exit 0 52 0", "robin-check exit 0 18 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
+# expect: 6,14,0,0,0,0,0   (Robin's care tasks and events from the seed; nothing left by any check, files included, so this block can run twice on one database)
+grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
+# expect: only the line "private-details grep exit 1"
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
+grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
+# expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
+grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
+# expect: only the line "UI words grep exit 1"   (pages use CONTEXT.md's words; data access lives in src/lib/ and src/auth/)
+grep -rn 'GearForge' src/ index.html | grep -vE '^[^:]+:[0-9]+:\s*(//|/?\*|\{/\*)'; echo "name check exit $?"
+# expect: only the line "name check exit 1"   (no "GearForge" a person can read; comments keep it)
+grep -rnE 'service_role|auth\.admin' src/ --exclude=database.types.ts; echo "service-role grep exit $?"
+# expect: only the line "service-role grep exit 1"   (Global Constraints 18)
+{ grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\bshadow(?:-(?:sm|md|lg|xl|2xl|inner))?(?![-\w])' src/ --include='*.ts' --include='*.tsx'
+  grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'window\.confirm' src/
+  grep -rnE 'fonts\.(googleapis|gstatic)\.com' src/ index.html
+  grep -rnF 'style={{' src/ --include='*.tsx' | grep -v '^src/components/ui/WeightSummary.tsx:'; } ; echo "style self-check done"
+# expect: only the line "style self-check done"   (the eight greps from docs/superpowers/style-task.md print nothing)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+# expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e supabase/migrations/20261220000100_create_library_admin.sql -e supabase/migrations/20261220000200_create_admin_start_over.sql -e supabase/tests/01000_gear_conventions.test.sql -e supabase/tests/01800_admin_privacy.test.sql -e supabase/tests/02800_library_admin.test.sql -e supabase/tests/02900_admin_start_over.test.sql; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
+```
+
+- [ ] **Step 3: Commit Task 28**
+
+Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
+
+```bash
+git add supabase/migrations/20261220000100_create_library_admin.sql supabase/migrations/20261220000200_create_admin_start_over.sql supabase/tests/01000_gear_conventions.test.sql supabase/tests/01800_admin_privacy.test.sql supabase/tests/02800_library_admin.test.sql supabase/tests/02900_admin_start_over.test.sql ralphloop/task.md
+git commit -m "Task 28: Library admin and Start over, in the database"
+```
+
+**QC (for Shawn, in the browser):**
+- Nothing looks different yet: gear, kits, trips, the admin pages and Ready-made kits are as before.
+- Robin's kits and weights are the ones you knew.
+
+---
+
+## Task 29: Library items and ready-made kits, on the admin pages
+
+The admin pages for the library (spec 2026-12-20, sections 5 and 6). **Library items** (`/admin/library`) lists every item with its type, typical weight, how many ready-made kits hold it and how much gear came from it (counts only), and adds, changes, retires and restores one. **Ready-made kits** (`/admin/kits`) lists the kits by group in the wizard's order and adds one; a kit's own page (`/admin/kits/<key>`) changes its details, retires or restores it, and adds, changes, moves and takes out its gear. The wizard now offers a kit only when it, or one of its active small kits, holds an active library item, so a new kit with nothing in it doesn't show (D148).
+
+**Files:** Create `src/lib/libraryAdmin.ts`, `src/components/admin/KitForm.tsx`, `src/pages/admin/AdminLibraryPage.tsx`, `src/pages/admin/AdminKitsPage.tsx` and `src/pages/admin/AdminKitPage.tsx`. Replace `src/lib/library.ts`, `src/App.tsx` (three routes) and `src/pages/admin/AdminPage.tsx` (two links).
+
+**Interfaces:** Consumes: the eleven library functions and their argument names from Task 28, through the generated types; `gear.library_item`, `gear.kit_template`, `gear.kit_template_entry`, `gear.kit_template_member` (read directly, as `library.ts` does); `allRows` (`paged.ts`), `loadLibraryItems` and `KitTemplate` (`library.ts`, which this task changes only as its Step 1 shows), `LibrarySearch`, `formatMaybeTypical`, `WeightInput`, `RequireAdmin`, `loadAdminTypes` (`admin.ts`), `useLoad`, `useAccount`, `errorMessage`, `failOn` and the `ui/` components, all unchanged. Produces: `AdminLibraryItem`, `LibraryItemInput`, `loadAdminLibraryItems()`, `addLibraryItem(input): Promise<string>`, `updateLibraryItem(key, input)`, `setLibraryItemActive(key, isActive)`, `AdminKit`, `AdminKitEntry`, `KitInput`, `loadAdminKits(): Promise<AdminKit[]>`, `isKitOffered(kit, all)`, `addKit(input): Promise<string>`, `updateKit(key, input)`, `setKitActive(key, isActive)`, `addKitEntry(kitKey, itemKey, quantity, isWorn)`, `updateKitEntry(…)`, `removeKitEntry(kitKey, itemKey)`, `moveKitEntry(kitKey, itemKey, isUp)` (`libraryAdmin.ts`); `isOffered(template: KitTemplate): boolean` (`library.ts`), and `loadLibrary()` returns only offered templates; the routes `/admin/library`, `/admin/kits` and `/admin/kits/:kitKey`, reached by links from `/admin`.
+
+- [ ] **Step 1: Reading and writing the library**
+
+Every write is one call to a `gear.admin_*` function; Library items come from `gear.admin_list_library_items`, which adds the counts; the kits, their lines and their small kits are read from the library's tables directly, as the wizard does (D149). `isKitOffered` and `isOffered` are one rule, in the admin's terms and the wizard's.
+
+Create `src/lib/libraryAdmin.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { failOn } from './errors.ts';
+import { allRows } from './paged.ts';
+import { supabase } from './supabase.ts';
+
+// The library and the ready-made kits, as an admin changes them (spec
+// 2026-12-20, sections 5 and 6). Every change is one gear.admin_* call; the
+// kits themselves are read from the library tables, which anyone signed in
+// may read, retired rows included. Small kits inside kits are shown, never
+// changed: they come from migrations.
+
+const gear = () => supabase.schema('gear');
+
+export type AdminLibraryItem = {
+  key: string;
+  name: string;
+  typeKey: string;
+  weightG: number;
+  isConsumable: boolean;
+  isActive: boolean;
+  // How many ready-made kits hold it, and how much gear (everyone's) came from it.
+  kitCount: number;
+  gearCount: number;
+};
+
+export type LibraryItemInput = { name: string; typeKey: string; weightG: number; isConsumable: boolean };
+
+export async function loadAdminLibraryItems(): Promise<AdminLibraryItem[]> {
+  const { data, error } = await gear().rpc('admin_list_library_items');
+  failOn(error);
+  return (data ?? []).map((r) => ({
+    key: r.key,
+    name: r.name,
+    typeKey: r.type_key,
+    weightG: Number(r.weight_g),
+    isConsumable: r.is_consumable,
+    isActive: r.is_active,
+    kitCount: r.kit_count,
+    gearCount: r.gear_count,
+  }));
+}
+
+// Returns the new item's key.
+export async function addLibraryItem(input: LibraryItemInput): Promise<string> {
+  const { data, error } = await gear().rpc('admin_add_library_item', {
+    p_name: input.name.trim(),
+    p_type_key: input.typeKey,
+    p_weight_g: input.weightG,
+    p_is_consumable: input.isConsumable,
+  });
+  failOn(error);
+  return data!;
+}
+
+export async function updateLibraryItem(key: string, input: LibraryItemInput): Promise<void> {
+  const { error } = await gear().rpc('admin_update_library_item', {
+    p_key: key,
+    p_name: input.name.trim(),
+    p_type_key: input.typeKey,
+    p_weight_g: input.weightG,
+    p_is_consumable: input.isConsumable,
+  });
+  failOn(error);
+}
+
+export async function setLibraryItemActive(key: string, isActive: boolean): Promise<void> {
+  const { error } = await gear().rpc('admin_set_library_item_active', { p_key: key, p_is_active: isActive });
+  failOn(error);
+}
+
+export type AdminKitEntry = { itemKey: string; itemName: string; weightG: number; quantity: number; isWorn: boolean; isItemActive: boolean };
+
+// A ready-made kit with everything an admin sees: its entries in the
+// wizard's order, the small kits inside it, and the kits it is inside.
+export type AdminKit = {
+  key: string;
+  name: string;
+  description: string;
+  groupName: string;
+  isAlwaysSeparate: boolean;
+  isActive: boolean;
+  entries: AdminKitEntry[];
+  small: { key: string; name: string; copyName: string; isActive: boolean }[];
+  insideOf: { key: string; name: string }[];
+};
+
+export type KitInput = { name: string; description: string; groupName: string; isAlwaysSeparate: boolean };
+
+// Whether the wizard offers a kit: it, or one of its active small kits,
+// holds an active library item (the same rule as isOffered in library.ts).
+export function isKitOffered(kit: AdminKit, all: AdminKit[]): boolean {
+  if (!kit.isActive) return false;
+  const holds = (k: AdminKit) => k.entries.some((e) => e.isItemActive);
+  return holds(kit) || kit.small.some((s) => s.isActive && holds(all.find((k) => k.key === s.key)!));
+}
+
+// Every ready-made kit, active and retired, in the wizard's order.
+export async function loadAdminKits(): Promise<AdminKit[]> {
+  const [kits, entries, members, items] = await Promise.all([
+    gear().from('kit_template').select('id, key, name, description, group_name, is_always_separate, is_active').order('sort_order').order('id'),
+    allRows((from, to) =>
+      gear()
+        .from('kit_template_entry')
+        .select('kit_template_id, library_item_id, quantity, is_worn')
+        .order('kit_template_id')
+        .order('sort_order')
+        .order('library_item_id')
+        .range(from, to),
+    ),
+    gear()
+      .from('kit_template_member')
+      .select('parent_kit_template_id, child_kit_template_id, copy_name')
+      .order('parent_kit_template_id')
+      .order('sort_order')
+      .order('child_kit_template_id'),
+    allRows((from, to) => gear().from('library_item').select('id, key, name, weight_g, is_active').order('id').range(from, to)),
+  ]);
+  failOn(kits.error);
+  failOn(members.error);
+  const itemById = new Map(items.map((i) => [i.id, i]));
+  const byId = new Map<number, AdminKit>();
+  for (const k of kits.data ?? []) {
+    byId.set(k.id, {
+      key: k.key,
+      name: k.name,
+      description: k.description,
+      groupName: k.group_name,
+      isAlwaysSeparate: k.is_always_separate,
+      isActive: k.is_active,
+      entries: [],
+      small: [],
+      insideOf: [],
+    });
+  }
+  for (const e of entries) {
+    const item = itemById.get(e.library_item_id);
+    if (item)
+      byId.get(e.kit_template_id)?.entries.push({
+        itemKey: item.key,
+        itemName: item.name,
+        weightG: Number(item.weight_g),
+        quantity: e.quantity,
+        isWorn: e.is_worn,
+        isItemActive: item.is_active,
+      });
+  }
+  for (const m of members.data ?? []) {
+    const parent = byId.get(m.parent_kit_template_id);
+    const child = byId.get(m.child_kit_template_id);
+    if (!parent || !child) continue;
+    parent.small.push({ key: child.key, name: child.name, copyName: m.copy_name, isActive: child.isActive });
+    child.insideOf.push({ key: parent.key, name: parent.name });
+  }
+  return [...byId.values()];
+}
+
+// Returns the new kit's key.
+export async function addKit(input: KitInput): Promise<string> {
+  const { data, error } = await gear().rpc('admin_add_kit_template', {
+    p_name: input.name.trim(),
+    p_description: input.description.trim(),
+    p_group_name: input.groupName.trim(),
+    p_is_always_separate: input.isAlwaysSeparate,
+  });
+  failOn(error);
+  return data!;
+}
+
+export async function updateKit(key: string, input: KitInput): Promise<void> {
+  const { error } = await gear().rpc('admin_update_kit_template', {
+    p_key: key,
+    p_name: input.name.trim(),
+    p_description: input.description.trim(),
+    p_group_name: input.groupName.trim(),
+    p_is_always_separate: input.isAlwaysSeparate,
+  });
+  failOn(error);
+}
+
+export async function setKitActive(key: string, isActive: boolean): Promise<void> {
+  const { error } = await gear().rpc('admin_set_kit_template_active', { p_key: key, p_is_active: isActive });
+  failOn(error);
+}
+
+export async function addKitEntry(kitKey: string, itemKey: string, quantity: number, isWorn: boolean): Promise<void> {
+  const { error } = await gear().rpc('admin_add_kit_entry', { p_kit_key: kitKey, p_item_key: itemKey, p_quantity: quantity, p_is_worn: isWorn });
+  failOn(error);
+}
+
+export async function updateKitEntry(kitKey: string, itemKey: string, quantity: number, isWorn: boolean): Promise<void> {
+  const { error } = await gear().rpc('admin_update_kit_entry', { p_kit_key: kitKey, p_item_key: itemKey, p_quantity: quantity, p_is_worn: isWorn });
+  failOn(error);
+}
+
+export async function removeKitEntry(kitKey: string, itemKey: string): Promise<void> {
+  const { error } = await gear().rpc('admin_remove_kit_entry', { p_kit_key: kitKey, p_item_key: itemKey });
+  failOn(error);
+}
+
+export async function moveKitEntry(kitKey: string, itemKey: string, isUp: boolean): Promise<void> {
+  const { error } = await gear().rpc('admin_move_kit_entry', { p_kit_key: kitKey, p_item_key: itemKey, p_is_up: isUp });
+  failOn(error);
+}
+~~~
+
+Create `src/lib/library.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { failOn } from './errors.ts';
+import { allRows } from './paged.ts';
+import { supabase } from './supabase.ts';
+
+// The gear library (spec 2026-12-15): generic gear with typical weights, and
+// the ready-made kits people copy. The same for everyone; only active rows are
+// read, because a retired one is never offered again.
+export type LibraryItem = {
+  id: number;
+  key: string;
+  name: string;
+  typeId: number;
+  weightG: number;
+  isConsumable: boolean;
+};
+
+export type TemplateEntry = { item: LibraryItem; quantity: number; isWorn: boolean };
+
+// A ready-made kit. small: the small kits inside it, each with the name its
+// copy gets. isAlwaysSeparate: its copy never shares gear with another kit.
+export type KitTemplate = {
+  key: string;
+  name: string;
+  description: string;
+  groupName: string;
+  isAlwaysSeparate: boolean;
+  entries: TemplateEntry[];
+  small: { template: KitTemplate; copyName: string }[];
+};
+
+export type Library = { items: LibraryItem[]; byKey: Map<string, LibraryItem>; templates: KitTemplate[] };
+
+export async function loadLibraryItems(): Promise<LibraryItem[]> {
+  const rows = await allRows((from, to) =>
+    supabase
+      .schema('gear')
+      .from('library_item')
+      .select('id, key, name, type_id, weight_g, is_consumable')
+      .eq('is_active', true)
+      .order('name')
+      .order('id')
+      .range(from, to),
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    key: r.key,
+    name: r.name,
+    typeId: r.type_id,
+    weightG: Number(r.weight_g),
+    isConsumable: r.is_consumable,
+  }));
+}
+
+export async function loadLibrary(): Promise<Library> {
+  const gear = supabase.schema('gear');
+  const [items, kits, entries, members] = await Promise.all([
+    loadLibraryItems(),
+    gear.from('kit_template').select('id, key, name, description, group_name, is_always_separate').eq('is_active', true).order('sort_order').order('id'),
+    allRows((from, to) =>
+      gear
+        .from('kit_template_entry')
+        .select('kit_template_id, library_item_id, quantity, is_worn')
+        .order('kit_template_id')
+        .order('sort_order')
+        .order('library_item_id')
+        .range(from, to),
+    ),
+    gear
+      .from('kit_template_member')
+      .select('parent_kit_template_id, child_kit_template_id, copy_name')
+      .order('parent_kit_template_id')
+      .order('sort_order')
+      .order('child_kit_template_id'),
+  ]);
+  failOn(kits.error);
+  failOn(members.error);
+
+  const itemById = new Map(items.map((i) => [i.id, i]));
+  const templateById = new Map<number, KitTemplate>();
+  for (const k of kits.data ?? []) {
+    templateById.set(k.id, {
+      key: k.key,
+      name: k.name,
+      description: k.description,
+      groupName: k.group_name,
+      isAlwaysSeparate: k.is_always_separate,
+      entries: [],
+      small: [],
+    });
+  }
+  for (const e of entries) {
+    const item = itemById.get(e.library_item_id);
+    if (item) templateById.get(e.kit_template_id)?.entries.push({ item, quantity: e.quantity, isWorn: e.is_worn });
+  }
+  for (const m of members.data ?? []) {
+    const template = templateById.get(m.child_kit_template_id);
+    // A small kit with nothing active left isn't copied as an empty kit.
+    if (template && template.entries.length > 0) templateById.get(m.parent_kit_template_id)?.small.push({ template, copyName: m.copy_name });
+  }
+  return { items, byKey: new Map(items.map((i) => [i.key, i])), templates: [...templateById.values()].filter(isOffered) };
+}
+
+// The wizard offers a kit only when it, or one of its active small kits,
+// holds an active library item (spec 2026-12-20, section 6): an admin's new
+// kit with nothing in it yet, or one whose only small kit was retired or
+// emptied, isn't offered. Retired items and kits were never read, so an
+// empty entries list here means nothing active.
+export function isOffered(template: KitTemplate): boolean {
+  return template.entries.length > 0 || template.small.some((s) => s.template.entries.length > 0);
+}
+
+// What a ready-made kit adds up to, its small kits included.
+export function templateTotals(template: KitTemplate): { weightG: number; things: number } {
+  const parts = [template, ...template.small.map((s) => s.template)];
+  const entries = parts.flatMap((t) => t.entries);
+  return { weightG: entries.reduce((sum, e) => sum + e.item.weightG * e.quantity, 0), things: entries.length };
+}
+
+// The library items whose name holds every word typed, for Add item.
+export function searchLibrary(items: LibraryItem[], text: string): LibraryItem[] {
+  const words = text.toLowerCase().split(/\s+/).filter((w) => w !== '');
+  if (words.length === 0) return [];
+  return items.filter((i) => words.every((w) => i.name.toLowerCase().includes(w)));
+}
+~~~
+
+- [ ] **Step 2: The admin pages**
+
+A kit's small kits are shown and linked, never changed ("Small kits inside kits are set up by migration for now."). Ghost Buttons that repeat down a list name their line ("Move Headlamp up").
+
+Create `src/components/admin/KitForm.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useState } from 'react';
+import type { KitInput } from '../../lib/libraryAdmin.ts';
+import Button from '../ui/Button.tsx';
+import Checkbox from '../ui/Checkbox.tsx';
+import Input from '../ui/Input.tsx';
+import Textarea from '../ui/Textarea.tsx';
+
+type KitFormProps = {
+  groups: string[];
+  initial: KitInput | null;
+  submitLabel: string;
+  busy: boolean;
+  onSave: (input: KitInput) => void;
+};
+
+// A ready-made kit's details: name, description, group (an existing one or a
+// new one), and whether its copy always gets gear of its own. Used by
+// Ready-made kits (New kit) and a kit's own page (Details).
+export default function KitForm({ groups, initial, submitLabel, busy, onSave }: KitFormProps) {
+  const [name, setName] = useState(initial?.name ?? '');
+  const [description, setDescription] = useState(initial?.description ?? '');
+  const [groupName, setGroupName] = useState(initial?.groupName ?? '');
+  const [isAlwaysSeparate, setIsAlwaysSeparate] = useState(initial?.isAlwaysSeparate ?? false);
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave({ name, description, groupName, isAlwaysSeparate });
+      }}
+    >
+      <Input label="Name" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+      <Textarea label="Description" required maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} />
+      <Input
+        label="Group"
+        required
+        maxLength={40}
+        list="kit-groups"
+        value={groupName}
+        onChange={(e) => setGroupName(e.target.value)}
+        help={`An existing group (${groups.join(', ')}) or a new one, which goes last.`}
+      />
+      <datalist id="kit-groups">
+        {groups.map((g) => (
+          <option key={g} value={g} />
+        ))}
+      </datalist>
+      <Checkbox
+        label="Always gets its own gear"
+        checked={isAlwaysSeparate}
+        onChange={(e) => setIsAlwaysSeparate(e.target.checked)}
+      />
+      <div>
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={busy || name.trim() === '' || description.trim() === '' || groupName.trim() === ''}
+        >
+          {submitLabel}
+        </Button>
+      </div>
+    </form>
+  );
+}
+~~~
+
+Create `src/pages/admin/AdminLibraryPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useState } from 'react';
+import { useAccount } from '../../auth/account.ts';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import Input from '../../components/ui/Input.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Select from '../../components/ui/Select.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
+import WeightInput from '../../components/ui/WeightInput.tsx';
+import { loadAdminTypes, type AdminType } from '../../lib/admin.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import {
+  addLibraryItem,
+  loadAdminLibraryItems,
+  setLibraryItemActive,
+  updateLibraryItem,
+  type AdminLibraryItem,
+  type LibraryItemInput,
+} from '../../lib/libraryAdmin.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
+
+const BACK = (
+  <ButtonLink to="/admin" variant="ghost">
+    ← Back to admin
+  </ButtonLink>
+);
+
+type FormProps = {
+  types: AdminType[];
+  item: AdminLibraryItem | null;
+  busy: boolean;
+  onSave: (input: LibraryItemInput) => void;
+  onCancel?: () => void;
+};
+
+// Add item, or change one: name, type, typical weight in the admin's unit,
+// and consumable. Changing a weight changes what the gear from it shows.
+function LibraryItemForm({ types, item, busy, onSave, onCancel }: FormProps) {
+  const { weightUnit } = useAccount();
+  const [name, setName] = useState(item?.name ?? '');
+  const [typeKey, setTypeKey] = useState(item?.typeKey ?? '');
+  const [weight, setWeight] = useState<{ grams: number | null; isValid: boolean }>({ grams: item?.weightG ?? null, isValid: true });
+  const [isConsumable, setIsConsumable] = useState(item?.isConsumable ?? false);
+  const isWeightOk = weight.isValid && weight.grams !== null && weight.grams > 0;
+  const gearHelp =
+    item === null
+      ? 'Typical: nobody weighed it. Gear from it shows this weight until its owner enters their own.'
+      : item.gearCount === 0
+        ? 'No gear came from this item yet.'
+        : `${item.gearCount === 1 ? '1 piece of gear uses' : `${item.gearCount} pieces of gear use`} this typical weight: changing it changes what they show.`;
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (isWeightOk) onSave({ name, typeKey, weightG: weight.grams!, isConsumable });
+      }}
+    >
+      <Input label="Name" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+      <Select
+        label="Type"
+        placeholder="Choose a type"
+        required
+        options={types.map((t) => ({ value: t.key, label: t.name }))}
+        value={typeKey}
+        onChange={(e) => setTypeKey(e.target.value)}
+      />
+      <WeightInput label="Typical weight" unit={weightUnit} initialGrams={item?.weightG ?? null} onChange={setWeight} help={gearHelp} />
+      <Checkbox label="Consumable" checked={isConsumable} onChange={(e) => setIsConsumable(e.target.checked)} />
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" disabled={busy || name.trim() === '' || typeKey === '' || !isWeightOk}>
+          {item === null ? 'Add item' : 'Save'}
+        </Button>
+        {onCancel && (
+          <Button variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+// Library items (spec 2026-12-20, section 5): every item, active and retired,
+// with how many ready-made kits hold it and how much gear came from it. An
+// admin adds one, changes one (the key never changes), or retires and
+// restores one. There is no delete.
+export default function AdminLibraryPage() {
+  const { weightUnit } = useAccount();
+  const load = useCallback(async () => {
+    const [items, types] = await Promise.all([loadAdminLibraryItems(), loadAdminTypes()]);
+    return { items, types };
+  }, []);
+  const { state, reload } = useLoad(load);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [added, setAdded] = useState(0);
+  const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [showRetired, setShowRetired] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function run(action: () => Promise<string>) {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      setMessage(await action());
+      await reload();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const words = search.toLowerCase().split(/\s+/).filter((w) => w !== '');
+  const typeName = (key: string) => (state.status === 'ready' ? (state.data.types.find((t) => t.key === key)?.name ?? key) : key);
+  const shown =
+    state.status === 'ready'
+      ? state.data.items.filter(
+          (i) =>
+            (showRetired || i.isActive) &&
+            (typeFilter === '' || i.typeKey === typeFilter) &&
+            words.every((w) => i.name.toLowerCase().includes(w)),
+        )
+      : [];
+  const editingItem = state.status === 'ready' ? (state.data.items.find((i) => i.key === editing) ?? null) : null;
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Library items" back={BACK} />
+      {state.status === 'loading' && <Spinner />}
+      {state.status === 'error' && <Alert tone="danger">The library couldn't be loaded: {state.error}</Alert>}
+      {state.status === 'ready' && (
+        <>
+          <div className="max-w-md">
+            <Card>
+              {editingItem ? (
+                <div className="space-y-3">
+                  <h2 className="font-display text-xl text-gray-900">Change {editingItem.name}</h2>
+                  <LibraryItemForm
+                    key={`edit-${editingItem.key}`}
+                    types={state.data.types}
+                    item={editingItem}
+                    busy={busy}
+                    onCancel={() => setEditing(null)}
+                    onSave={(input) =>
+                      void run(async () => {
+                        await updateLibraryItem(editingItem.key, input);
+                        setEditing(null);
+                        return 'Saved. The key stays the same.';
+                      })
+                    }
+                  />
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <h2 className="font-display text-xl text-gray-900">Add item</h2>
+                  <LibraryItemForm
+                    key={`add-${added}`}
+                    types={state.data.types}
+                    item={null}
+                    busy={busy}
+                    onSave={(input) =>
+                      void run(async () => {
+                        const key = await addLibraryItem(input);
+                        setAdded((n) => n + 1);
+                        return `Added, with the key ${key}. Put it in a ready-made kit for the wizard to offer it.`;
+                      })
+                    }
+                  />
+                </div>
+              )}
+            </Card>
+          </div>
+          {message && <Alert tone="success">{message}</Alert>}
+          {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="w-full sm:w-64">
+              <Input label="Search by name" type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </div>
+            <div className="w-full sm:w-56">
+              <Select
+                label="Type"
+                placeholder="All types"
+                options={state.data.types.map((t) => ({ value: t.key, label: t.name }))}
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+              />
+            </div>
+            <Checkbox label="Show retired" checked={showRetired} onChange={(e) => setShowRetired(e.target.checked)} />
+          </div>
+          {shown.length === 0 ? (
+            <p className="text-sm text-gray-500">No library item matches.</p>
+          ) : (
+            <Table>
+              <THead>
+                <Th>Name</Th>
+                <Th>Type</Th>
+                <Th numeric>Typical weight</Th>
+                <Th>Consumable</Th>
+                <Th numeric>Kits</Th>
+                <Th numeric>Gear</Th>
+                <Th />
+              </THead>
+              <TBody>
+                {shown.map((i) => (
+                  <Tr key={i.key}>
+                    <Td>
+                      <span className="flex flex-wrap items-center gap-2">
+                        {i.name}
+                        {!i.isActive && <Badge>Retired</Badge>}
+                      </span>
+                    </Td>
+                    <Td>{typeName(i.typeKey)}</Td>
+                    <Td numeric>{formatMaybeTypical(i.weightG, weightUnit, true)}</Td>
+                    <Td>{i.isConsumable ? 'Yes' : ''}</Td>
+                    <Td numeric>{i.kitCount}</Td>
+                    <Td numeric>{i.gearCount}</Td>
+                    <Td>
+                      <span className="flex flex-wrap justify-end gap-2">
+                        <Button
+                          disabled={busy}
+                          aria-label={`Change ${i.name}`}
+                          onClick={() => {
+                            setEditing(i.key);
+                            setMessage(null);
+                            setError(null);
+                            window.scrollTo(0, 0);
+                          }}
+                        >
+                          Change
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          disabled={busy}
+                          aria-label={`${i.isActive ? 'Retire' : 'Restore'} ${i.name}`}
+                          onClick={() =>
+                            void run(async () => {
+                              await setLibraryItemActive(i.key, !i.isActive);
+                              return i.isActive ? `${i.name} is retired: no longer offered.` : `${i.name} is back in the library.`;
+                            })
+                          }
+                        >
+                          {i.isActive ? 'Retire' : 'Restore'}
+                        </Button>
+                      </span>
+                    </Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/admin/AdminKitsPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useState } from 'react';
+import { Link } from 'react-router';
+import KitForm from '../../components/admin/KitForm.tsx';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
+import { errorMessage } from '../../lib/errors.ts';
+import { addKit, isKitOffered, loadAdminKits } from '../../lib/libraryAdmin.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+
+const BACK = (
+  <ButtonLink to="/admin" variant="ghost">
+    ← Back to admin
+  </ButtonLink>
+);
+
+// Ready-made kits (spec 2026-12-20, section 6): every kit, by group in the
+// wizard's order, active and retired. An admin adds one here and changes it
+// on its own page. Small kits inside kits are shown, and come from migrations.
+export default function AdminKitsPage() {
+  const { state, reload } = useLoad(loadAdminKits);
+  const [added, setAdded] = useState<{ key: string; name: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [formKey, setFormKey] = useState(0);
+
+  const kits = state.status === 'ready' ? state.data : [];
+  const groups = [...new Set(kits.map((k) => k.groupName))];
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Ready-made kits" back={BACK} />
+      {state.status === 'loading' && <Spinner />}
+      {state.status === 'error' && <Alert tone="danger">The ready-made kits couldn't be loaded: {state.error}</Alert>}
+      {state.status === 'ready' && (
+        <>
+          <div className="max-w-md">
+            <Card>
+              <div className="space-y-3">
+                <h2 className="font-display text-xl text-gray-900">New kit</h2>
+                <KitForm
+                  key={formKey}
+                  groups={groups}
+                  initial={null}
+                  submitLabel="Add kit"
+                  busy={busy}
+                  onSave={(input) => {
+                    setBusy(true);
+                    setError(null);
+                    setAdded(null);
+                    addKit(input)
+                      .then(async (key) => {
+                        setAdded({ key, name: input.name.trim() });
+                        setFormKey((n) => n + 1);
+                        await reload();
+                      })
+                      .catch((err: unknown) => setError(errorMessage(err)))
+                      .finally(() => setBusy(false));
+                  }}
+                />
+              </div>
+            </Card>
+          </div>
+          {added && (
+            <Alert tone="success">
+              Added {added.name}. It isn't offered until it holds something:{' '}
+              <Link to={`/admin/kits/${added.key}`} className="font-semibold underline">
+                add its gear
+              </Link>
+              .
+            </Alert>
+          )}
+          {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+          {groups.map((group) => (
+            <section key={group} aria-label={group} className="space-y-2">
+              <h2 className="font-display text-xl text-gray-900">{group}</h2>
+              <Table>
+                <THead>
+                  <Th>Kit</Th>
+                  <Th numeric>Items</Th>
+                  <Th>Small kits inside</Th>
+                </THead>
+                <TBody>
+                  {kits
+                    .filter((k) => k.groupName === group)
+                    .map((k) => (
+                      <Tr key={k.key}>
+                        <Td>
+                          <span className="flex flex-wrap items-center gap-2">
+                            <Link to={`/admin/kits/${k.key}`} className="text-accent-600 hover:text-accent-700 hover:underline">
+                              {k.name}
+                            </Link>
+                            {!k.isActive && <Badge>Retired</Badge>}
+                            {k.isActive && !isKitOffered(k, kits) && <Badge tone="warning">Not offered: holds nothing</Badge>}
+                          </span>
+                        </Td>
+                        <Td numeric>{k.entries.length}</Td>
+                        <Td>{k.small.map((s) => s.name).join(', ')}</Td>
+                      </Tr>
+                    ))}
+                </TBody>
+              </Table>
+            </section>
+          ))}
+          {groups.length > 0 && <p className="text-sm text-gray-500">Small kits inside kits are set up by migration for now.</p>}
+        </>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/admin/AdminKitPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { useAccount } from '../../auth/account.ts';
+import KitForm from '../../components/admin/KitForm.tsx';
+import LibrarySearch from '../../components/gear/LibrarySearch.tsx';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import Input from '../../components/ui/Input.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
+import { errorMessage } from '../../lib/errors.ts';
+import { loadLibraryItems, type LibraryItem } from '../../lib/library.ts';
+import {
+  addKitEntry,
+  isKitOffered,
+  loadAdminKits,
+  moveKitEntry,
+  removeKitEntry,
+  setKitActive,
+  updateKit,
+  updateKitEntry,
+  type AdminKitEntry,
+} from '../../lib/libraryAdmin.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
+
+const BACK = (
+  <ButtonLink to="/admin/kits" variant="ghost">
+    ← Back to ready-made kits
+  </ButtonLink>
+);
+
+// A quantity as typed: a whole number from 1 to 99, else null.
+function quantityOf(text: string): number | null {
+  const n = Number(text.trim());
+  return /^\d+$/.test(text.trim()) && n >= 1 && n <= 99 ? n : null;
+}
+
+type EntryRowProps = {
+  entry: AdminKitEntry;
+  isFirst: boolean;
+  isLast: boolean;
+  busy: boolean;
+  onSave: (quantity: number, isWorn: boolean) => void;
+  onMove: (isUp: boolean) => void;
+  onRemove: () => void;
+};
+
+// One line of the kit: change how many and worn, then Save; move it up or
+// down; or take it out of the kit (the item stays in the library).
+function EntryRow({ entry, isFirst, isLast, busy, onSave, onMove, onRemove }: EntryRowProps) {
+  const { weightUnit } = useAccount();
+  const [quantity, setQuantity] = useState(String(entry.quantity));
+  const [isWorn, setIsWorn] = useState(entry.isWorn);
+  const parsed = quantityOf(quantity);
+  const isChanged = parsed !== entry.quantity || isWorn !== entry.isWorn;
+  return (
+    <Tr>
+      <Td>
+        <span className="flex flex-wrap items-center gap-2">
+          {entry.itemName}
+          {!entry.isItemActive && <Badge tone="warning">Retired: left out of copies</Badge>}
+        </span>
+      </Td>
+      <Td numeric>{formatMaybeTypical(entry.weightG, weightUnit, true)}</Td>
+      <Td>
+        <div className="w-20">
+          <Input
+            label=""
+            aria-label={`How many ${entry.itemName}`}
+            inputMode="numeric"
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
+            error={parsed === null ? '1 to 99' : null}
+          />
+        </div>
+      </Td>
+      <Td>
+        <Checkbox label="Worn" checked={isWorn} onChange={(e) => setIsWorn(e.target.checked)} />
+      </Td>
+      <Td>
+        <span className="flex flex-wrap justify-end gap-2">
+          <Button variant="primary" disabled={busy || !isChanged || parsed === null} aria-label={`Save ${entry.itemName}`} onClick={() => onSave(parsed!, isWorn)}>
+            Save
+          </Button>
+          <Button variant="ghost" disabled={busy || isFirst} aria-label={`Move ${entry.itemName} up`} onClick={() => onMove(true)}>
+            Up
+          </Button>
+          <Button variant="ghost" disabled={busy || isLast} aria-label={`Move ${entry.itemName} down`} onClick={() => onMove(false)}>
+            Down
+          </Button>
+          <Button variant="ghost" disabled={busy} aria-label={`Remove ${entry.itemName}`} onClick={onRemove}>
+            Remove
+          </Button>
+        </span>
+      </Td>
+    </Tr>
+  );
+}
+
+// One ready-made kit (spec 2026-12-20, section 6): its details, retire or
+// restore, and what it holds, in the order the wizard shows it.
+export default function AdminKitPage() {
+  const { kitKey } = useParams();
+  const { weightUnit } = useAccount();
+  const load = useCallback(async () => {
+    const [kits, items] = await Promise.all([loadAdminKits(), loadLibraryItems()]);
+    return { kits, items };
+  }, []);
+  const { state, reload } = useLoad(load);
+  const [chosen, setChosen] = useState<LibraryItem | null>(null);
+  const [quantity, setQuantity] = useState('1');
+  const [isWorn, setIsWorn] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [version, setVersion] = useState(0);
+
+  async function run(action: () => Promise<string>) {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const done = await action();
+      await reload();
+      setVersion((n) => n + 1);
+      setMessage(done);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status === 'error') return <Alert tone="danger">The ready-made kit couldn't be loaded: {state.error}</Alert>;
+  const kit = state.data.kits.find((k) => k.key === kitKey);
+  if (!kit) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Kit not found" back={BACK} />
+        <p className="text-sm text-gray-500">No ready-made kit has that key.</p>
+      </div>
+    );
+  }
+  const groups = [...new Set(state.data.kits.map((k) => k.groupName))];
+  const inKit = new Set(kit.entries.map((e) => e.itemKey));
+  const addable = state.data.items.filter((i) => !inKit.has(i.key));
+  const addQuantity = quantityOf(quantity);
+  const offered = isKitOffered(kit, state.data.kits);
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title={kit.name}
+        back={BACK}
+        actions={
+          <Button
+            variant={kit.isActive ? 'ghost' : 'primary'}
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                await setKitActive(kit.key, !kit.isActive);
+                return kit.isActive ? 'Retired: no longer offered.' : 'Restored.';
+              })
+            }
+          >
+            {kit.isActive ? 'Retire kit' : 'Restore kit'}
+          </Button>
+        }
+      />
+      {!kit.isActive && (
+        <Alert tone="warning">
+          Retired: the wizard doesn't offer it{kit.insideOf.length > 0 ? ', and leaves it out of the kits it is inside' : ''}.
+        </Alert>
+      )}
+      {kit.isActive && !offered && <Alert tone="warning">Not offered yet: it holds nothing active. Add its gear below.</Alert>}
+      {message && <Alert tone="success">{message}</Alert>}
+      {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+      {(kit.insideOf.length > 0 || kit.small.length > 0) && (
+        <div className="space-y-1 text-sm text-gray-700">
+          {kit.insideOf.length > 0 && (
+            <p>
+              Inside:{' '}
+              {kit.insideOf.map((p, n) => (
+                <span key={p.key}>
+                  {n > 0 && ', '}
+                  <Link to={`/admin/kits/${p.key}`} className="text-accent-600 hover:text-accent-700 hover:underline">
+                    {p.name}
+                  </Link>
+                </span>
+              ))}
+              {kit.isActive ? '' : ' (left out while retired)'}
+            </p>
+          )}
+          {kit.small.length > 0 && (
+            <p>
+              Small kits inside:{' '}
+              {kit.small.map((s, n) => (
+                <span key={s.key}>
+                  {n > 0 && ', '}
+                  <Link to={`/admin/kits/${s.key}`} className="text-accent-600 hover:text-accent-700 hover:underline">
+                    {s.name}
+                  </Link>
+                  {s.copyName !== s.name ? ` (copied as ${s.copyName})` : ''}
+                  {s.isActive ? '' : ' (retired)'}
+                </span>
+              ))}
+            </p>
+          )}
+          <p className="text-gray-500">Small kits inside kits are set up by migration for now.</p>
+        </div>
+      )}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <div className="space-y-3">
+            <h2 className="font-display text-xl text-gray-900">Details</h2>
+            <KitForm
+              key={`details-${version}`}
+              groups={groups}
+              initial={kit}
+              submitLabel="Save details"
+              busy={busy}
+              onSave={(input) =>
+                void run(async () => {
+                  await updateKit(kit.key, input);
+                  return 'Saved. The key stays the same.';
+                })
+              }
+            />
+          </div>
+        </Card>
+        <Card>
+          <div className="space-y-3">
+            <h2 className="font-display text-xl text-gray-900">Add gear</h2>
+            <LibrarySearch key={`search-${version}`} items={addable} chosen={chosen} unit={weightUnit} onChoose={setChosen} />
+            {chosen && (
+              <form
+                className="flex flex-wrap items-end gap-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (addQuantity === null) return;
+                  void run(async () => {
+                    await addKitEntry(kit.key, chosen.key, addQuantity, isWorn);
+                    const name = chosen.name;
+                    setChosen(null);
+                    setQuantity('1');
+                    setIsWorn(false);
+                    return `Added ${name}.`;
+                  });
+                }}
+              >
+                <div className="w-24">
+                  <Input
+                    label="How many"
+                    inputMode="numeric"
+                    value={quantity}
+                    onChange={(e) => setQuantity(e.target.value)}
+                    error={addQuantity === null ? '1 to 99' : null}
+                  />
+                </div>
+                <Checkbox label="Worn" checked={isWorn} onChange={(e) => setIsWorn(e.target.checked)} />
+                <Button type="submit" variant="primary" disabled={busy || addQuantity === null}>
+                  Add to kit
+                </Button>
+              </form>
+            )}
+          </div>
+        </Card>
+      </div>
+      <h2 className="font-display text-xl text-gray-900">What it holds</h2>
+      {kit.entries.length === 0 ? (
+        <p className="text-sm text-gray-500">Nothing yet.</p>
+      ) : (
+        <Table>
+          <THead>
+            <Th>Item</Th>
+            <Th numeric>Typical weight</Th>
+            <Th>Quantity</Th>
+            <Th>Worn</Th>
+            <Th />
+          </THead>
+          <TBody>
+            {kit.entries.map((e, n) => (
+              <EntryRow
+                key={`${e.itemKey}-${version}`}
+                entry={e}
+                isFirst={n === 0}
+                isLast={n === kit.entries.length - 1}
+                busy={busy}
+                onSave={(q, worn) =>
+                  void run(async () => {
+                    await updateKitEntry(kit.key, e.itemKey, q, worn);
+                    return `Saved ${e.itemName}.`;
+                  })
+                }
+                onMove={(isUp) =>
+                  void run(async () => {
+                    await moveKitEntry(kit.key, e.itemKey, isUp);
+                    return `Moved ${e.itemName} ${isUp ? 'up' : 'down'}.`;
+                  })
+                }
+                onRemove={() =>
+                  void run(async () => {
+                    await removeKitEntry(kit.key, e.itemKey);
+                    return `Took ${e.itemName} out of the kit. It stays in the library.`;
+                  })
+                }
+              />
+            ))}
+          </TBody>
+        </Table>
+      )}
+    </div>
+  );
+}
+~~~
+
+Create `src/App.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { Route, Routes } from 'react-router';
+import RequireAdmin from './components/auth/RequireAdmin.tsx';
+import RequireAuth from './components/auth/RequireAuth.tsx';
+import PublicLayout from './components/PublicLayout.tsx';
+import AdminInvitesPage from './pages/admin/AdminInvitesPage.tsx';
+import AdminKitPage from './pages/admin/AdminKitPage.tsx';
+import AdminKitsPage from './pages/admin/AdminKitsPage.tsx';
+import AdminLibraryPage from './pages/admin/AdminLibraryPage.tsx';
+import AdminPage from './pages/admin/AdminPage.tsx';
+import AdminTypesPage from './pages/admin/AdminTypesPage.tsx';
+import AdminUsersPage from './pages/admin/AdminUsersPage.tsx';
+import GearListPage from './pages/gear/GearListPage.tsx';
+import ItemFormPage from './pages/gear/ItemFormPage.tsx';
+import HomePage from './pages/HomePage.tsx';
+import KitDetailPage from './pages/kits/KitDetailPage.tsx';
+import KitListPage from './pages/kits/KitListPage.tsx';
+import NewKitPage from './pages/kits/NewKitPage.tsx';
+import StartKitsPage from './pages/kits/StartKitsPage.tsx';
+import NotFoundPage from './pages/NotFoundPage.tsx';
+import ProfilePage from './pages/ProfilePage.tsx';
+import SetupPage from './pages/SetupPage.tsx';
+import SignInPage from './pages/SignInPage.tsx';
+import SignUpPage from './pages/SignUpPage.tsx';
+import NewTripPage from './pages/trips/NewTripPage.tsx';
+import TripDetailPage from './pages/trips/TripDetailPage.tsx';
+import TripListPage from './pages/trips/TripListPage.tsx';
+import LocationsPage from './pages/locations/LocationsPage.tsx';
+import MaintenancePage from './pages/maintenance/MaintenancePage.tsx';
+import LogbookPage from './pages/logbook/LogbookPage.tsx';
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<PublicLayout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/sign-in" element={<SignInPage />} />
+        <Route path="/sign-up" element={<SignUpPage />} />
+      </Route>
+      <Route element={<RequireAuth />}>
+        <Route path="/setup" element={<SetupPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/gear" element={<GearListPage />} />
+        <Route path="/gear/new" element={<ItemFormPage />} />
+        <Route path="/gear/:itemId" element={<ItemFormPage />} />
+        <Route path="/kits" element={<KitListPage />} />
+        <Route path="/kits/new" element={<NewKitPage />} />
+        <Route path="/kits/start" element={<StartKitsPage />} />
+        <Route path="/kits/:kitId" element={<KitDetailPage />} />
+        <Route path="/trips" element={<TripListPage />} />
+        <Route path="/trips/new" element={<NewTripPage />} />
+        <Route path="/trips/:tripId" element={<TripDetailPage />} />
+        <Route path="/locations" element={<LocationsPage />} />
+        <Route path="/maintenance" element={<MaintenancePage />} />
+        <Route path="/logbook" element={<LogbookPage />} />
+        <Route element={<RequireAdmin />}>
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/invites" element={<AdminInvitesPage />} />
+          <Route path="/admin/types" element={<AdminTypesPage />} />
+          <Route path="/admin/library" element={<AdminLibraryPage />} />
+          <Route path="/admin/kits" element={<AdminKitsPage />} />
+          <Route path="/admin/kits/:kitKey" element={<AdminKitPage />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}
+~~~
+
+Create `src/pages/admin/AdminPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback } from 'react';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import Figures from '../../components/ui/Figures.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
+import { byLastActivity, loadAdminReport, loadAdminUsers } from '../../lib/admin.ts';
+import { formatDay } from '../../lib/dates.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+
+// The admin report (spec 2026-11-21, section 6): totals at the top, then one
+// row per GearForge user, most recently active first. Counts and dates only.
+// (Which other apps people use is left out of v1.1: decisions file, D2.)
+export default function AdminPage() {
+  const load = useCallback(async () => {
+    const [report, users] = await Promise.all([loadAdminReport(), loadAdminUsers()]);
+    return { report, people: byLastActivity(users) };
+  }, []);
+  const { state } = useLoad(load);
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Admin" />
+      <div className="flex flex-wrap gap-2">
+        <ButtonLink to="/admin/users">Users</ButtonLink>
+        <ButtonLink to="/admin/invites">Invites</ButtonLink>
+        <ButtonLink to="/admin/types">Gear types</ButtonLink>
+        <ButtonLink to="/admin/library">Library items</ButtonLink>
+        <ButtonLink to="/admin/kits">Ready-made kits</ButtonLink>
+      </div>
+      {state.status === 'loading' && <Spinner />}
+      {state.status === 'error' && <Alert tone="danger">The report couldn't be loaded: {state.error}</Alert>}
+      {state.status === 'ready' && (
+        <>
+          <Card>
+            <div className="space-y-2">
+              <Figures
+                figures={[
+                  { label: 'People', value: state.data.report.gearUserCount },
+                  { label: 'Active in 7 days', value: state.data.report.active7DayCount },
+                  { label: 'Active in 30 days', value: state.data.report.active30DayCount },
+                  { label: 'Suspended', value: state.data.report.suspendedCount },
+                  { label: 'Admins', value: state.data.report.adminCount },
+                ]}
+              />
+              <Figures
+                figures={[
+                  { label: 'Invites pending', value: state.data.report.invitePendingCount },
+                  { label: 'Invites used', value: state.data.report.inviteUsedCount },
+                  { label: 'Items', value: state.data.report.itemCount },
+                  { label: 'Kits', value: state.data.report.kitCount },
+                  { label: 'Trips', value: state.data.report.tripCount },
+                ]}
+              />
+              <p className="text-sm text-gray-500">Active means signed in. Gear keeps no page-view logs.</p>
+            </div>
+          </Card>
+          <h2 className="font-display text-xl text-gray-900">People, by last activity</h2>
+          {state.data.people.length === 0 ? (
+            <EmptyState title="Nobody uses Gear yet." description="Create an invite and send someone the link." />
+          ) : (
+            <Table>
+              <THead>
+                <Th>Person</Th>
+                <Th>Joined</Th>
+                <Th>Last sign-in</Th>
+                <Th numeric>Items</Th>
+                <Th numeric>Kits</Th>
+                <Th numeric>Trips</Th>
+                <Th>Last change</Th>
+                <Th />
+              </THead>
+              <TBody>
+                {state.data.people.map((u) => (
+                  <Tr key={u.profileId}>
+                    <Td>
+                      <div className="text-gray-900">{u.displayName ?? u.email}</div>
+                      {u.displayName && <div className="text-gray-500">{u.email}</div>}
+                    </Td>
+                    <Td>{formatDay(u.createdAt)}</Td>
+                    <Td>{formatDay(u.lastSignInAt)}</Td>
+                    <Td numeric>{u.itemCount}</Td>
+                    <Td numeric>{u.kitCount}</Td>
+                    <Td numeric>{u.tripCount}</Td>
+                    <Td>{formatDay(u.lastChangeAt)}</Td>
+                    <Td>
+                      <div className="flex flex-wrap gap-2">
+                        {u.isAdmin && <Badge tone="accent">admin</Badge>}
+                        {u.isSuspended && <Badge tone="warning">suspended</Badge>}
+                      </div>
+                    </Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+~~~
+
+- [ ] **Step 3: Verify Task 29**
+
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The library admin check signs in as the admin, adds an item and a kit, puts gear in the kit, takes Pat's gear from the item to see its typical weight follow, goes through the wizard to see the kit offered, puts it inside an empty kit as a small kit (by SQL, as a migration would) to see the offered rule follow it, retires and restores both, and deletes everything it added. The earlier browser checks are taken again from the plan where this task branched, with only the swaps Task 27 used, and their counts are `main`'s.
+
+```bash
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/lib/libraryAdmin.ts src/lib/library.ts src/components/admin/KitForm.tsx src/pages/admin/AdminLibraryPage.tsx src/pages/admin/AdminKitsPage.tsx src/pages/admin/AdminKitPage.tsx src/App.tsx src/pages/admin/AdminPage.tsx; do plan_match 29 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "8 MATCH"
+timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
+# expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+|^Result: [A-Z]+'
+# expect: two lines: "Files=37, Tests=1068", then "Result: PASS"   (the same suite as after Task 28: this task changes no database file)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/ forge/ src/auth/ package.json package-lock.json CONTEXT.md README.md docs/ && echo DATABASE PACKAGES AND DOCS UNCHANGED
+# expect: DATABASE PACKAGES AND DOCS UNCHANGED   (no migration, test, seed, package or doc changes)
+C=/tmp/gf-proof.css && cat dist/assets/*.css > "$C" && n=0 && m=0 && for t in sm:w-56 underline; do n=$((n+1)); e=$(printf '%s' "$t" | sed -E 's/([:./%])/\\\1/g'); case "$e" in [0-9]*) e="\\3${e:0:1} ${e:1}";; esac; grep -qP "\Q.$e\E(?![\w\\\\-])" "$C" || { echo "MISSING $t"; m=$((m+1)); }; done; echo "utility proof: $n checked, $m missing"
+# expect: only the line "utility proof: 2 checked, 0 missing"   (every Tailwind class this task adds is in the CSS the build wrote)
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/library-admin-check.mjs <<'EOF'
+// Task 29 check: the admin's Library items and Ready-made kits pages (spec 2026-12-20, sections 5 and 6), in the production build, as the
+// seed's admin, with Pat for the redirect and for gear that came from a library item, and the wizard to see what it offers. It deletes
+// every row it adds (CHECK names, check_ keys) before and after, so it can run twice on one database.
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
+const sql = (q) => execFileSync('psql', [process.env.DATABASE_URL, '-X', '-q', '-t', '-A', '-v', 'ON_ERROR_STOP=1', '-c', q], { encoding: 'utf8' }).trim();
+const results = [];
+const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+const PAT = '9ea70000-0000-4000-8000-000000000002';
+function clean() {
+  sql("delete from forge.item where name like 'CHECK lib%'");
+  sql("delete from gear.kit_template where key like 'check\\_%'");
+  sql("delete from gear.library_item where key like 'check\\_%'");
+  sql("update gear.library_item set is_active = true where key = 'headlamp'");
+}
+const everything = () => sql("select concat_ws(',', (select count(*) from gear.library_item), (select count(*) from gear.kit_template), (select count(*) from gear.kit_template_entry), (select count(*) from gear.kit_template_member), (select count(*) from forge.item), (select count(*) from gear.item_source), (select count(*) from gear.library_item where not is_active), (select count(*) from gear.kit_template where not is_active))");
+const smallKits = () => sql("select md5(string_agg(parent_kit_template_id || '>' || child_kit_template_id || ':' || copy_name || ':' || sort_order, ',' order by parent_kit_template_id, child_kit_template_id)) from gear.kit_template_member");
+const entries = (kit) => sql(`select coalesce(string_agg(li.key || 'x' || e.quantity || case when e.is_worn then 'w' else '' end, ',' order by e.sort_order, e.library_item_id), '') from gear.kit_template_entry e join gear.kit_template k on k.id = e.kit_template_id join gear.library_item li on li.id = e.library_item_id where k.key = '${kit}'`);
+clean();
+const before = everything();
+const smallBefore = smallKits();
+const { server, url } = await serveSpa('dist');
+const browser = await chromium.launch();
+const path = (page) => new URL(page.url()).pathname;
+const text = async (locator) => ((await locator.textContent()) ?? '').replace(/\s+/g, ' ').trim();
+const success = (page) => page.getByRole('alert').or(page.locator('[role="status"]'));
+async function signIn(email, secret) {
+  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  await page.goto(`${url}/sign-in`);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(secret);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).waitFor({ timeout: 10000 });
+  return page;
+}
+// The kits the wizard's first step offers, by name.
+async function offered(page) {
+  await page.goto(`${url}/kits/start`);
+  await page.getByRole('heading', { level: 2, name: 'Pick your kits' }).waitFor({ timeout: 10000 });
+  return page.locator('main label').allTextContents();
+}
+const row = (page, name) => page.getByRole('row').filter({ has: page.getByRole('cell', { name, exact: true }) });
+async function waitText(page, wanted) {
+  await page.getByText(wanted, { exact: false }).first().waitFor({ timeout: 10000 }).catch(() => {});
+}
+try {
+  const page = await signIn('admin@gearforge.test', 'gearforge-admin');
+  page.on('dialog', (d) => void d.dismiss());
+
+  // The way in.
+  await page.goto(`${url}/admin`);
+  await page.getByRole('link', { name: 'Ready-made kits', exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+  ok('the admin page links to Library items and Ready-made kits', (await page.getByRole('link', { name: 'Library items', exact: true }).count()) === 1 && (await page.getByRole('link', { name: 'Ready-made kits', exact: true }).count()) === 1);
+  await page.getByRole('link', { name: 'Library items', exact: true }).click();
+  await page.getByRole('heading', { level: 2, name: 'Add item' }).waitFor({ timeout: 10000 });
+  ok('Library items opens', path(page) === '/admin/library', path(page));
+  const active = Number(sql('select count(*) from gear.library_item where is_active'));
+  ok('the list shows every active item', (await page.locator('tbody tr').count()) === active, `${await page.locator('tbody tr').count()} of ${active}`);
+
+  // Add an item, in ounces.
+  await page.getByLabel('Name', { exact: true }).fill('CHECK Camp lantern');
+  await page.getByLabel('Type', { exact: true }).first().selectOption('lantern');
+  await page.getByLabel('Typical weight').fill('11 oz');
+  await page.getByRole('button', { name: 'Add item' }).click();
+  await waitText(page, 'Added, with the key check_camp_lantern.');
+  ok('adding an item says its key', (await page.getByText('Added, with the key check_camp_lantern.').count()) === 1);
+  ok('it is saved in grams, with its type, not consumable', sql("select li.name || '|' || t.key || '|' || li.weight_g || '|' || li.is_consumable from gear.library_item li join forge.type t on t.id = li.type_id where li.key = 'check_camp_lantern'") === 'CHECK Camp lantern|lantern|312|false');
+  ok('the form is empty again', (await page.getByLabel('Name', { exact: true }).inputValue()) === '');
+  await page.getByLabel('Name', { exact: true }).fill('check CAMP lantern ');
+  await page.getByLabel('Type', { exact: true }).first().selectOption('lantern');
+  await page.getByLabel('Typical weight').fill('5');
+  await page.getByRole('button', { name: 'Add item' }).click();
+  await waitText(page, "Couldn't save:");
+  ok('a name taken in another case is refused, in words', (await text(page.getByText("Couldn't save:"))).includes('there is already a library item named check CAMP lantern'), await text(page.getByText("Couldn't save:")));
+  await page.getByLabel('Name', { exact: true }).fill('');
+
+  // Find it.
+  await page.getByLabel('Search by name').fill('camp lant');
+  ok('the search finds it', (await page.locator('tbody tr').count()) === 1 && (await row(page, 'CHECK Camp lantern').count()) === 1);
+  await page.getByLabel('Search by name').fill('');
+  await page.getByLabel('Type', { exact: true }).last().selectOption('lantern');
+  const lanterns = Number(sql("select count(*) from gear.library_item li join forge.type t on t.id = li.type_id where t.key = 'lantern' and li.is_active"));
+  ok('the type filter shows that type only', (await page.locator('tbody tr').count()) === lanterns && (await row(page, 'CHECK Camp lantern').count()) === 1, `${await page.locator('tbody tr').count()} of ${lanterns}`);
+  await page.getByLabel('Type', { exact: true }).last().selectOption('');
+
+  // Pat has gear from it; then the admin changes its weight.
+  sql(`with i as (insert into forge.item (household_id, name) select default_household_id, 'CHECK lib lantern' from forge.profile_setting where profile_id = '${PAT}' returning id)
+    , t as (insert into forge.item_type (item_id, type_id, is_primary) select i.id, ty.id, true from i, forge.type ty where ty.key = 'lantern')
+    insert into gear.item_source (item_id, library_item_id) select i.id, li.id from i, gear.library_item li where li.key = 'check_camp_lantern'`);
+  await page.reload();
+  await page.getByRole('heading', { level: 2, name: 'Add item' }).waitFor({ timeout: 10000 });
+  ok('the list counts the gear that came from it', (await text(row(page, 'CHECK Camp lantern'))).includes('~11.0 oz') && (await row(page, 'CHECK Camp lantern').locator('td').nth(5).textContent()) === '1', await text(row(page, 'CHECK Camp lantern')));
+  await row(page, 'CHECK Camp lantern').getByRole('button', { name: 'Change CHECK Camp lantern', exact: true }).click();
+  await page.getByRole('heading', { level: 2, name: 'Change CHECK Camp lantern' }).waitFor({ timeout: 10000 });
+  ok('changing it says how much gear uses its weight', (await page.getByText('1 piece of gear uses this typical weight: changing it changes what they show.').count()) === 1);
+  await page.getByLabel('Typical weight').fill('12');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await waitText(page, 'Saved. The key stays the same.');
+  ok('a change keeps the key and saves the weight', sql("select key || '|' || weight_g from gear.library_item where name = 'CHECK Camp lantern'") === 'check_camp_lantern|340');
+  const pat = await signIn('pat@gearforge.test', 'gearforge-pat');
+  await pat.goto(`${url}/gear`);
+  await pat.getByRole('link', { name: 'CHECK lib lantern' }).waitFor({ timeout: 10000 });
+  ok('Pat\'s gear shows the new typical weight', (await text(pat.getByRole('row').filter({ has: pat.getByRole('link', { name: 'CHECK lib lantern' }) }))).includes('~12.0 oz'));
+  await pat.goto(`${url}/admin/library`);
+  await pat.waitForURL((u) => !u.pathname.startsWith('/admin'), { timeout: 10000 }).catch(() => {});
+  ok('someone who isn\'t an admin is sent away from Library items', !path(pat).startsWith('/admin'), path(pat));
+  await pat.goto(`${url}/admin/kits`);
+  await pat.waitForURL((u) => !u.pathname.startsWith('/admin'), { timeout: 10000 }).catch(() => {});
+  ok('and from Ready-made kits', !path(pat).startsWith('/admin'), path(pat));
+
+  // Retire and restore.
+  await row(page, 'CHECK Camp lantern').getByRole('button', { name: 'Retire CHECK Camp lantern', exact: true }).click();
+  await waitText(page, 'CHECK Camp lantern is retired: no longer offered.');
+  // By its text: a retired row's name cell also holds the badge, so row() wouldn't find it.
+  ok('retiring hides it, and Show retired brings it back with its badge', !(await page.getByLabel('Show retired').isChecked()) && (await page.getByRole('row').filter({ hasText: 'CHECK Camp lantern' }).count()) === 0 && sql("select is_active from gear.library_item where key = 'check_camp_lantern'") === 'f');
+  await page.getByLabel('Show retired').check();
+  ok('a retired item says so', (await page.getByRole('row').filter({ hasText: 'CHECK Camp lantern' }).getByText('Retired', { exact: true }).count()) === 1);
+  await page.getByRole('row').filter({ hasText: 'CHECK Camp lantern' }).getByRole('button', { name: 'Restore CHECK Camp lantern', exact: true }).click();
+  await waitText(page, 'CHECK Camp lantern is back in the library.');
+  ok('restoring makes it active again', sql("select is_active from gear.library_item where key = 'check_camp_lantern'") === 't');
+
+  // A new kit, not offered until it holds something.
+  await page.goto(`${url}/admin/kits`);
+  await page.getByRole('heading', { level: 2, name: 'New kit' }).waitFor({ timeout: 10000 });
+  const groups = await page.locator('main section h2').allTextContents();
+  ok('the kits are grouped in the wizard\'s order', groups.join('|') === 'Hiking|Camping|Paddling|Vehicle|Small kits', groups.join('|'));
+  await page.getByLabel('Name', { exact: true }).fill('CHECK Lake kit');
+  await page.getByLabel('Description').fill('A day at the lake.');
+  await page.getByLabel('Group').fill('Camping');
+  await page.getByRole('button', { name: 'Add kit' }).click();
+  await waitText(page, 'Added CHECK Lake kit.');
+  const camping = page.getByRole('region', { name: 'Camping', exact: true });
+  ok('a new kit goes last in its group, not offered yet', (await camping.locator('tbody tr').last().textContent())?.includes('CHECK Lake kitNot offered: holds nothing'), await text(camping.locator('tbody tr').last()));
+  ok('it is saved with a key from its name', sql("select key || '|' || group_name || '|' || description from gear.kit_template where name = 'CHECK Lake kit'") === 'check_lake_kit|Camping|A day at the lake.');
+  ok('the wizard doesn\'t offer a kit that holds nothing', !(await offered(page)).includes('CHECK Lake kit'));
+
+  // Its gear.
+  await page.goto(`${url}/admin/kits/check_lake_kit`);
+  await page.getByRole('heading', { level: 2, name: 'Add gear' }).waitFor({ timeout: 10000 });
+  ok('the kit page says it isn\'t offered yet', (await page.getByText('Not offered yet: it holds nothing active.').count()) === 1);
+  await page.getByLabel('Find it in the library').fill('camp lantern');
+  await page.getByRole('list', { name: 'Library matches' }).getByRole('button', { name: 'CHECK Camp lantern' }).click();
+  await page.getByLabel('How many', { exact: true }).fill('2');
+  await page.getByLabel('Worn', { exact: true }).check();
+  await page.getByRole('button', { name: 'Add to kit' }).click();
+  await waitText(page, 'Added CHECK Camp lantern.');
+  await page.getByLabel('Find it in the library').fill('headlamp');
+  await page.getByRole('list', { name: 'Library matches' }).getByRole('button', { name: 'Headlamp', exact: true }).click();
+  await page.getByRole('button', { name: 'Add to kit' }).click();
+  await waitText(page, 'Added Headlamp.');
+  ok('gear goes in last, with how many and worn', entries('check_lake_kit') === 'check_camp_lanternx2w,headlampx1', entries('check_lake_kit'));
+  await page.getByLabel('Find it in the library').fill('headlamp');
+  ok('gear already in the kit isn\'t offered again', (await page.getByRole('list', { name: 'Library matches' }).getByRole('button', { name: 'Headlamp', exact: true }).count()) === 0);
+  await page.getByLabel('Find it in the library').fill('');
+  await page.getByLabel('How many Headlamp').fill('100');
+  ok('a quantity over 99 can\'t be saved', await row(page, 'Headlamp').getByRole('button', { name: 'Save Headlamp', exact: true }).isDisabled());
+  await page.getByLabel('How many Headlamp').fill('3');
+  await row(page, 'Headlamp').getByRole('button', { name: 'Save Headlamp', exact: true }).click();
+  await waitText(page, 'Saved Headlamp.');
+  await row(page, 'Headlamp').getByRole('button', { name: 'Move Headlamp up', exact: true }).click();
+  await waitText(page, 'Moved Headlamp up.');
+  ok('a line\'s quantity changes, and it moves up', entries('check_lake_kit') === 'headlampx3,check_camp_lanternx2w', entries('check_lake_kit'));
+  ok('the first line can\'t move up, nor the last down', (await row(page, 'Headlamp').getByRole('button', { name: 'Move Headlamp up', exact: true }).isDisabled()) && (await row(page, 'CHECK Camp lantern').getByRole('button', { name: 'Move CHECK Camp lantern down', exact: true }).isDisabled()));
+  const wizard = await offered(page);
+  ok('the wizard offers it now, in its group', wizard.includes('CHECK Lake kit') && (await text(page.getByRole('region', { name: 'Camping', exact: true }))).includes('CHECK Lake kit'));
+  await page.getByLabel('CHECK Lake kit', { exact: true }).check();
+  await page.getByRole('button', { name: 'Next: check off your gear' }).click();
+  await page.getByRole('heading', { level: 2, name: 'What do you have?' }).waitFor({ timeout: 10000 });
+  const lake = page.getByRole('region', { name: 'CHECK Lake kit', exact: true });
+  const lines = await lake.getByRole('checkbox').evaluateAll((all) => all.map((c) => c.closest('label')?.textContent?.trim()));
+  ok('its copy holds its gear in the kit\'s order', lines.join('|') === 'Headlamp × 3|CHECK Camp lantern × 2', lines.join('|'));
+  await page.evaluate(() => { for (const k of Object.keys(window.sessionStorage)) if (k.startsWith('gearforge.kit-start.')) window.sessionStorage.removeItem(k); });
+
+  // Retired gear, a retired kit, and taking gear out.
+  await page.goto(`${url}/admin/kits/check_lake_kit`);
+  await page.getByRole('heading', { level: 2, name: 'Add gear' }).waitFor({ timeout: 10000 });
+  await row(page, 'Headlamp').getByRole('button', { name: 'Remove Headlamp', exact: true }).click();
+  await waitText(page, 'Took Headlamp out of the kit. It stays in the library.');
+  ok('taking gear out leaves it in the library', entries('check_lake_kit') === 'check_camp_lanternx2w' && sql("select count(*) from gear.library_item where key = 'headlamp' and is_active") === '1');
+  sql("update gear.library_item set is_active = false where key = 'check_camp_lantern'");
+  await page.reload();
+  await page.getByRole('heading', { level: 2, name: 'Add gear' }).waitFor({ timeout: 10000 });
+  ok('retired gear in a kit says it is left out of copies', (await page.getByText('Retired: left out of copies').count()) === 1);
+  ok('a kit whose only gear is retired isn\'t offered', !(await offered(page)).includes('CHECK Lake kit'));
+  sql("update gear.library_item set is_active = true where key = 'check_camp_lantern'");
+  await page.goto(`${url}/admin/kits/check_lake_kit`);
+  await page.getByRole('button', { name: 'Retire kit' }).click();
+  await waitText(page, 'Retired: no longer offered.');
+  ok('a retired kit says so, and isn\'t offered', (await page.getByText('Retired: the wizard doesn\'t offer it.').count()) === 1 && !(await offered(page)).includes('CHECK Lake kit'));
+  await page.goto(`${url}/admin/kits/check_lake_kit`);
+  await page.getByRole('button', { name: 'Restore kit' }).click();
+  await waitText(page, 'Restored.');
+
+  // A kit whose only content is a small kit (set up by SQL, as a migration would).
+  sql("insert into gear.kit_template (key, name, description, group_name, sort_order) values ('check_shell_kit', 'CHECK Shell kit', 'Only a small kit.', 'Camping', 99)");
+  sql("insert into gear.kit_template_member (parent_kit_template_id, child_kit_template_id, copy_name) select p.id, c.id, 'CHECK Lake kit' from gear.kit_template p, gear.kit_template c where p.key = 'check_shell_kit' and c.key = 'check_lake_kit'");
+  // And one with gear of its own as well as that small kit.
+  sql("insert into gear.kit_template (key, name, description, group_name, sort_order) values ('check_parent_kit', 'CHECK Parent kit', 'A headlamp and more.', 'Camping', 100)");
+  sql("insert into gear.kit_template_entry (kit_template_id, library_item_id, quantity, is_worn, sort_order) select p.id, li.id, 1, false, 1 from gear.kit_template p, gear.library_item li where p.key = 'check_parent_kit' and li.key = 'headlamp'");
+  sql("insert into gear.kit_template_member (parent_kit_template_id, child_kit_template_id, copy_name) select p.id, c.id, 'CHECK Lake kit' from gear.kit_template p, gear.kit_template c where p.key = 'check_parent_kit' and c.key = 'check_lake_kit'");
+  // Its line in the wizard, under its name: "A headlamp and more. N things, 1 small kit inside."
+  const parentLabel = async () => {
+    if (!(await offered(page)).includes('CHECK Parent kit')) return '';
+    return (await page.locator('main p').filter({ hasText: 'A headlamp and more.' }).first().textContent()) ?? '';
+  };
+  await page.goto(`${url}/admin/kits`);
+  await page.getByRole('heading', { level: 2, name: 'New kit' }).waitFor({ timeout: 10000 });
+  const shellRow = async () => {
+    const link = page.getByRole('link', { name: 'CHECK Shell kit', exact: true });
+    await link.waitFor({ timeout: 10000 });
+    return text(page.getByRole('row').filter({ has: link }));
+  };
+  // Read the row first: offered() leaves the page on the wizard.
+  let shell = await shellRow();
+  ok('a kit whose only content is a small kit with gear is offered', !shell.includes('Not offered') && (await offered(page)).includes('CHECK Shell kit'), shell);
+  let parent = await parentLabel();
+  ok('a kit lists the small kit inside it while that has gear', parent.includes('1 small kit inside'), parent);
+  sql("update gear.kit_template set is_active = false where key = 'check_lake_kit'");
+  await page.goto(`${url}/admin/kits`);
+  await page.getByRole('heading', { level: 2, name: 'New kit' }).waitFor({ timeout: 10000 });
+  shell = await shellRow();
+  ok('but not once that small kit is retired', shell.includes('Not offered: holds nothing') && !(await offered(page)).includes('CHECK Shell kit'), shell);
+  sql("update gear.kit_template set is_active = true where key = 'check_lake_kit'; update gear.library_item set is_active = false where key = 'check_camp_lantern'");
+  await page.goto(`${url}/admin/kits`);
+  await page.getByRole('heading', { level: 2, name: 'New kit' }).waitFor({ timeout: 10000 });
+  shell = await shellRow();
+  ok('nor once every item in that small kit is retired', shell.includes('Not offered: holds nothing') && !(await offered(page)).includes('CHECK Shell kit'), shell);
+  parent = await parentLabel();
+  ok('and the kit around it no longer lists it, so it isn\'t copied empty', parent.includes('1 things') && !parent.includes('small kit'), parent);
+  sql("update gear.library_item set is_active = true where key = 'check_camp_lantern'; delete from gear.kit_template where key in ('check_shell_kit', 'check_parent_kit')");
+  await page.goto(`${url}/admin/kits/check_lake_kit`);
+  await page.getByRole('heading', { level: 2, name: 'Add gear' }).waitFor({ timeout: 10000 });
+
+  // Its details.
+  await page.getByLabel('Name', { exact: true }).fill('CHECK Pond kit');
+  await page.getByLabel('Group').fill('Hiking');
+  await page.getByLabel('Always gets its own gear').check();
+  await page.getByRole('button', { name: 'Save details' }).click();
+  await waitText(page, 'Saved. The key stays the same.');
+  ok('the details change, the key stays, and it goes last in its new group', sql("select key || '|' || name || '|' || group_name || '|' || is_always_separate || '|' || is_active from gear.kit_template where name = 'CHECK Pond kit'") === 'check_lake_kit|CHECK Pond kit|Hiking|true|true' && sql("select (array_agg(key order by sort_order, id))[count(*)::int] from gear.kit_template where group_name = 'Hiking'") === 'check_lake_kit');
+
+  // Small kits are shown, never changed.
+  await page.goto(`${url}/admin/kits/backpacking`);
+  await page.getByRole('heading', { level: 2, name: 'Add gear' }).waitFor({ timeout: 10000 });
+  ok('a kit lists its small kits, set up by migration', (await text(page.getByRole('main'))).includes('Small kits inside: Backpacking first aid kit, Backpacking cook kit, Backpacking repair kit') && (await page.getByText('Small kits inside kits are set up by migration for now.').count()) === 1, (await text(page.getByRole('main'))).slice(0, 300));
+  ok('no admin page changed the small kits', smallKits() === smallBefore);
+} catch (err) {
+  ok('the check ran to the end', false, String(err).split('\n')[0]);
+} finally {
+  await browser.close();
+  server.close();
+  clean();
+}
+ok('everything the check added is gone', everything() === before, `${everything()} vs ${before}`);
+for (const line of results) console.log(line);
+process.exit(results.every((l) => l.startsWith('PASS')) ? 0 : 1);
+EOF
+timeout 400 node /tmp/gf-checks/library-admin-check.mjs; echo "library admin check exit $?"
+# expect: 43 PASS lines and no FAIL line, then "library admin check exit 0"   (as the admin and Pat)
+timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check robin-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" -e "s/\(one\|again\|three\)\.waitForURL('\*\*\/gear'/\1.waitForURL('**\/kits\/start'/" -e "s/path(\(one\|again\|three\)) === '\/gear'/path(\1) === '\/kits\/start'/" > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check robin-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
+# expect: nineteen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 11 0", "needs-check exit 0 32 0", "start-check exit 0 52 0", "robin-check exit 0 18 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
+# expect: 6,14,0,0,0,0,0   (Robin's care tasks and events from the seed; nothing left by any check, files included, so this block can run twice on one database)
+grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
+# expect: only the line "private-details grep exit 1"
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
+grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
+# expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
+grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
+# expect: only the line "UI words grep exit 1"   (pages use CONTEXT.md's words; data access lives in src/lib/ and src/auth/)
+grep -rn 'GearForge' src/ index.html | grep -vE '^[^:]+:[0-9]+:\s*(//|/?\*|\{/\*)'; echo "name check exit $?"
+# expect: only the line "name check exit 1"   (no "GearForge" a person can read; comments keep it)
+grep -rnE 'service_role|auth\.admin' src/ --exclude=database.types.ts; echo "service-role grep exit $?"
+# expect: only the line "service-role grep exit 1"   (Global Constraints 18)
+{ grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\bshadow(?:-(?:sm|md|lg|xl|2xl|inner))?(?![-\w])' src/ --include='*.ts' --include='*.tsx'
+  grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'window\.confirm' src/
+  grep -rnE 'fonts\.(googleapis|gstatic)\.com' src/ index.html
+  grep -rnF 'style={{' src/ --include='*.tsx' | grep -v '^src/components/ui/WeightSummary.tsx:'; } ; echo "style self-check done"
+# expect: only the line "style self-check done"   (the eight greps from docs/superpowers/style-task.md print nothing)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+# expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/lib/libraryAdmin.ts -e src/lib/library.ts -e src/components/admin/KitForm.tsx -e src/pages/admin/AdminLibraryPage.tsx -e src/pages/admin/AdminKitsPage.tsx -e src/pages/admin/AdminKitPage.tsx -e src/App.tsx -e src/pages/admin/AdminPage.tsx; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
+```
+
+- [ ] **Step 4: Commit Task 29**
+
+Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
+
+```bash
+git add src/lib/libraryAdmin.ts src/lib/library.ts src/components/admin/KitForm.tsx src/pages/admin/AdminLibraryPage.tsx src/pages/admin/AdminKitsPage.tsx src/pages/admin/AdminKitPage.tsx src/App.tsx src/pages/admin/AdminPage.tsx ralphloop/task.md
+git commit -m "Task 29: Library items and ready-made kits, on the admin pages"
+```
+
+**QC (for Shawn, in the browser):**
+- Admin has two more links, Library items and Ready-made kits.
+- Library items: add "Camp lantern" as a Lantern, 300 g. Search finds it, and Add item's library search finds it too.
+- Ready-made kits: add a kit in a new group. It says it isn't offered yet. Open it, add Camp lantern and a Headlamp, move one up, and change a quantity.
+- Run the wizard (Kits → Ready-made kits): the new kit is there, in its group, with its gear in that order.
+- Retire Camp lantern: it leaves Add item's search, the kit's page marks it "Retired: left out of copies", and Restore brings it back.
+
+---
+
+## Task 30: Run setup again and Start over, and a full regression
+
+Running setup again (spec 2026-12-20, section 7). Everyone gets **Run setup again** on Profile: the welcome form with their name and unit filled in, then Ready-made kits, on top of what they have; nothing is deleted. An admin also gets **Start over**, in a danger card that counts what goes and says what stays, behind typing START OVER: the app asks `gear.admin_check_start_over()` first, so a refused start over removes nothing, then removes the household's photo files from Storage, calls `gear.admin_start_over()`, forgets the kit drafts and loads the account again, and first-time setup follows. The README, the glossary and Design.md get their v1.10 lines. Then every check of v1.10 and before runs on the finished app.
+
+**Files:** Create `src/lib/startOver.ts`, `src/components/account/StartOverCard.tsx` and `src/pages/SetupAgainPage.tsx`. Replace `src/pages/ProfilePage.tsx`, `src/App.tsx` (one route), `README.md` (the v1.10 paragraph), `CONTEXT.md` (Retired) and `docs/superpowers/Design.md` (the library admin pages and Start over).
+
+**Interfaces:** Consumes: `gear.admin_check_start_over()` and `gear.admin_start_over()` (Task 28); `src/App.tsx` as Task 29 left it; `AccountForm`, `saveAccount`, `useAccount` (with `isAdmin` and `refresh`), `forgetKitDrafts` (`kitDraft.ts`), `useLoad`, `errorMessage`, `failOn`, the `item-photos` bucket through `supabase.storage`, and the `ui/` components, all unchanged. Produces: `StartOverCounts`, `loadStartOverCounts(): Promise<StartOverCounts>` and `startOver(): Promise<void>` (`startOver.ts`); the route `/setup/again`; Profile's "Run setup again" card for everyone and the Start over card for admins.
+
+- [ ] **Step 1: Run setup again and Start over**
+
+Start over asks `gear.admin_check_start_over()` first, and removes nothing if it refuses (someone else shares the gear, above all). Then it removes the files, while the admin is still a member, because the bucket's delete policy needs that; if that fails, nothing in the database has changed and trying again removes the rest. If `gear.admin_start_over()` then fails, the card says the photos are gone already and to start over again to finish. `/setup` still sends a set-up person away, so running setup again is its own route.
+
+Create `src/lib/startOver.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { failOn } from './errors.ts';
+import { forgetKitDrafts } from './kitDraft.ts';
+import { supabase } from './supabase.ts';
+
+// Start over, for admins (spec 2026-12-20, section 7): the person's gear,
+// kits, trips, locations, history, care tasks and photos are deleted, and
+// they go through first-time setup again. gear.admin_check_start_over()
+// is asked first, so a start over the server would refuse (someone else
+// shares the household, above all) never removes a file. Then the photo
+// files go, while the person is still a member (the bucket's delete policy
+// needs that), and gear.admin_start_over() deletes the rest in one
+// transaction, refusing while any file of theirs is still in Storage.
+
+const BUCKET = 'item-photos';
+const LIST_ROWS = 1000;
+
+export type StartOverCounts = { items: number; kits: number; trips: number; locations: number; photos: number };
+
+async function defaultHouseholdId(): Promise<number> {
+  const { data, error } = await supabase.schema('forge').from('profile_setting').select('default_household_id').maybeSingle();
+  failOn(error);
+  if (data?.default_household_id == null) throw new Error('There is nothing to start over from.');
+  return data.default_household_id;
+}
+
+// What starting over deletes, so the page can say it.
+export async function loadStartOverCounts(): Promise<StartOverCounts> {
+  const householdId = await defaultHouseholdId();
+  const forge = supabase.schema('forge');
+  const [types, items, photos] = await Promise.all([
+    forge.from('collection_type').select('id, key').in('key', ['kit', 'trip', 'location']),
+    forge.from('item').select('id', { count: 'exact', head: true }).eq('household_id', householdId),
+    supabase.schema('gear').from('item_photo').select('id', { count: 'exact', head: true }).like('storage_path', `${householdId}/%`),
+  ]);
+  failOn(types.error);
+  failOn(items.error);
+  failOn(photos.error);
+  const typeId = (key: string) => (types.data ?? []).find((t) => t.key === key)?.id ?? -1;
+  const lists = await Promise.all(
+    ['kit', 'trip', 'location'].map((key) =>
+      forge.from('collection').select('id', { count: 'exact', head: true }).eq('household_id', householdId).eq('collection_type_id', typeId(key)),
+    ),
+  );
+  for (const l of lists) failOn(l.error);
+  return {
+    items: items.count ?? 0,
+    kits: lists[0].count ?? 0,
+    trips: lists[1].count ?? 0,
+    locations: lists[2].count ?? 0,
+    photos: photos.count ?? 0,
+  };
+}
+
+// Every name in one Storage folder, a page at a time.
+async function listFolder(path: string): Promise<{ name: string; isFolder: boolean }[]> {
+  const found: { name: string; isFolder: boolean }[] = [];
+  for (;;) {
+    const { data, error } = await supabase.storage.from(BUCKET).list(path, { limit: LIST_ROWS, offset: found.length, sortBy: { column: 'name', order: 'asc' } });
+    failOn(error);
+    const page = data ?? [];
+    found.push(...page.map((entry) => ({ name: entry.name, isFolder: entry.id === null })));
+    if (page.length < LIST_ROWS) return found;
+  }
+}
+
+// The household's files: <household>/<item>/<file>.jpg, every one, a file
+// left without its row included.
+async function householdFiles(householdId: number): Promise<string[]> {
+  const files: string[] = [];
+  for (const folder of await listFolder(String(householdId))) {
+    if (!folder.isFolder) {
+      files.push(`${householdId}/${folder.name}`);
+      continue;
+    }
+    for (const file of await listFolder(`${householdId}/${folder.name}`)) files.push(`${householdId}/${folder.name}/${file.name}`);
+  }
+  return files;
+}
+
+export async function startOver(): Promise<void> {
+  const check = await supabase.schema('gear').rpc('admin_check_start_over');
+  failOn(check.error);
+  const householdId = check.data as number;
+  const files = await householdFiles(householdId);
+  for (let n = 0; n < files.length; n += 100) {
+    const removed = await supabase.storage.from(BUCKET).remove(files.slice(n, n + 100));
+    if (removed.error) throw new Error(`The photos couldn't be removed, so nothing was deleted: ${removed.error.message}`);
+  }
+  const { error } = await supabase.schema('gear').rpc('admin_start_over');
+  // The files are gone by now, and the gear is still there: trying again finishes (spec section 7).
+  if (error) throw new Error(`${error.message}. The photos are gone already: start over again to finish.`);
+  forgetKitDrafts();
+}
+~~~
+
+Create `src/components/account/StartOverCard.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useState } from 'react';
+import { useAccount } from '../../auth/account.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { loadStartOverCounts, startOver } from '../../lib/startOver.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import Alert from '../ui/Alert.tsx';
+import Button from '../ui/Button.tsx';
+import Card from '../ui/Card.tsx';
+import Input from '../ui/Input.tsx';
+import Spinner from '../ui/Spinner.tsx';
+
+const CONFIRM = 'START OVER';
+
+function counted(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+// Start over, for admins only (spec 2026-12-20, section 7): says what goes
+// and what stays, and does nothing until START OVER is typed. Afterwards the
+// account reloads, and first-time setup starts, as for a new person.
+export default function StartOverCard() {
+  const account = useAccount();
+  const { state } = useLoad(loadStartOverCounts);
+  const [typed, setTyped] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function go() {
+    setBusy(true);
+    setError(null);
+    try {
+      await startOver();
+      await account.refresh();
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card>
+      <section aria-label="Start over" className="space-y-3">
+        <h2 className="font-display text-xl text-danger-700">Start over</h2>
+        <p className="text-sm text-gray-700">
+          For trying Gear the way a new person would. It deletes everything you have here, then takes you through first-time setup again.
+          There is no undo.
+        </p>
+        {state.status === 'loading' && <Spinner />}
+        {state.status === 'error' && <Alert tone="danger">What would be deleted couldn't be counted: {state.error}</Alert>}
+        {state.status === 'ready' && (
+          <p className="text-sm text-gray-700">
+            Deleted: {counted(state.data.items, 'piece of gear', 'pieces of gear')}, {counted(state.data.kits, 'kit', 'kits')},{' '}
+            {counted(state.data.trips, 'trip', 'trips')}, {counted(state.data.locations, 'location', 'locations')} and{' '}
+            {counted(state.data.photos, 'photo', 'photos')}, with all their history and care tasks. Kept: your account, your admin rights
+            and your name.
+          </p>
+        )}
+        <Input label={`Type ${CONFIRM} to confirm`} autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
+        {error && <Alert tone="danger">Couldn't start over: {error}</Alert>}
+        <Button variant="danger" disabled={busy || typed !== CONFIRM || state.status !== 'ready'} onClick={() => void go()}>
+          {busy ? 'Starting over…' : 'Start over'}
+        </Button>
+      </section>
+    </Card>
+  );
+}
+~~~
+
+Create `src/pages/SetupAgainPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useNavigate } from 'react-router';
+import { saveAccount, useAccount } from '../auth/account.ts';
+import AccountForm from '../components/account/AccountForm.tsx';
+import ButtonLink from '../components/ui/ButtonLink.tsx';
+import Card from '../components/ui/Card.tsx';
+import PageHeader from '../components/ui/PageHeader.tsx';
+
+// First-time setup again, for someone already set up (spec 2026-12-20,
+// section 7): the same Welcome screen with their answers filled in, then
+// the ready-made kits, which add to what they have. Nothing is deleted, and
+// no invite is needed. /setup itself sends a set-up person away.
+export default function SetupAgainPage() {
+  const account = useAccount();
+  const navigate = useNavigate();
+
+  return (
+    <div className="max-w-md space-y-4">
+      <PageHeader
+        title="Welcome to Gear"
+        back={
+          <ButtonLink to="/profile" variant="ghost">
+            ← Back to profile
+          </ButtonLink>
+        }
+      />
+      <p className="text-sm text-gray-500">Setting up again. Everything you have stays, and the ready-made kits you pick next are added to it.</p>
+      <Card>
+        <AccountForm
+          initialName={account.displayName ?? ''}
+          initialUnit={account.weightUnit}
+          submitLabel="Continue"
+          onSave={async (name, unit) => {
+            await saveAccount(account, name, unit);
+            await account.refresh();
+            navigate('/kits/start');
+          }}
+        />
+      </Card>
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/ProfilePage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { saveAccount, useAccount } from '../auth/account.ts';
+import AccountForm from '../components/account/AccountForm.tsx';
+import StartOverCard from '../components/account/StartOverCard.tsx';
+import ButtonLink from '../components/ui/ButtonLink.tsx';
+import Card from '../components/ui/Card.tsx';
+import PageHeader from '../components/ui/PageHeader.tsx';
+
+export default function ProfilePage() {
+  const account = useAccount();
+
+  return (
+    <div className="max-w-md space-y-4">
+      <PageHeader title="Profile" />
+      <p className="text-sm text-gray-500">Signed in as {account.email}.</p>
+      <Card>
+        <AccountForm
+          initialName={account.displayName ?? ''}
+          initialUnit={account.weightUnit}
+          submitLabel="Save"
+          savedMessage="Saved."
+          onSave={async (name, unit) => {
+            await saveAccount(account, name, unit);
+            await account.refresh();
+          }}
+        />
+      </Card>
+      {/* Setup again, on top of what they have (spec 2026-12-20, section 7). */}
+      <Card>
+        <section aria-label="Run setup again" className="space-y-3">
+          <h2 className="font-display text-xl text-gray-900">Run setup again</h2>
+          <p className="text-sm text-gray-700">
+            Go through first-time setup again: your name and unit, then the ready-made kits. Everything you have stays, and the kits you pick
+            are added to it.
+          </p>
+          <ButtonLink to="/setup/again">Run setup again</ButtonLink>
+        </section>
+      </Card>
+      {account.isAdmin && <StartOverCard />}
+    </div>
+  );
+}
+~~~
+
+Create `src/App.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { Route, Routes } from 'react-router';
+import RequireAdmin from './components/auth/RequireAdmin.tsx';
+import RequireAuth from './components/auth/RequireAuth.tsx';
+import PublicLayout from './components/PublicLayout.tsx';
+import AdminInvitesPage from './pages/admin/AdminInvitesPage.tsx';
+import AdminKitPage from './pages/admin/AdminKitPage.tsx';
+import AdminKitsPage from './pages/admin/AdminKitsPage.tsx';
+import AdminLibraryPage from './pages/admin/AdminLibraryPage.tsx';
+import AdminPage from './pages/admin/AdminPage.tsx';
+import AdminTypesPage from './pages/admin/AdminTypesPage.tsx';
+import AdminUsersPage from './pages/admin/AdminUsersPage.tsx';
+import GearListPage from './pages/gear/GearListPage.tsx';
+import ItemFormPage from './pages/gear/ItemFormPage.tsx';
+import HomePage from './pages/HomePage.tsx';
+import KitDetailPage from './pages/kits/KitDetailPage.tsx';
+import KitListPage from './pages/kits/KitListPage.tsx';
+import NewKitPage from './pages/kits/NewKitPage.tsx';
+import StartKitsPage from './pages/kits/StartKitsPage.tsx';
+import NotFoundPage from './pages/NotFoundPage.tsx';
+import ProfilePage from './pages/ProfilePage.tsx';
+import SetupAgainPage from './pages/SetupAgainPage.tsx';
+import SetupPage from './pages/SetupPage.tsx';
+import SignInPage from './pages/SignInPage.tsx';
+import SignUpPage from './pages/SignUpPage.tsx';
+import NewTripPage from './pages/trips/NewTripPage.tsx';
+import TripDetailPage from './pages/trips/TripDetailPage.tsx';
+import TripListPage from './pages/trips/TripListPage.tsx';
+import LocationsPage from './pages/locations/LocationsPage.tsx';
+import MaintenancePage from './pages/maintenance/MaintenancePage.tsx';
+import LogbookPage from './pages/logbook/LogbookPage.tsx';
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<PublicLayout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/sign-in" element={<SignInPage />} />
+        <Route path="/sign-up" element={<SignUpPage />} />
+      </Route>
+      <Route element={<RequireAuth />}>
+        <Route path="/setup" element={<SetupPage />} />
+        <Route path="/setup/again" element={<SetupAgainPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/gear" element={<GearListPage />} />
+        <Route path="/gear/new" element={<ItemFormPage />} />
+        <Route path="/gear/:itemId" element={<ItemFormPage />} />
+        <Route path="/kits" element={<KitListPage />} />
+        <Route path="/kits/new" element={<NewKitPage />} />
+        <Route path="/kits/start" element={<StartKitsPage />} />
+        <Route path="/kits/:kitId" element={<KitDetailPage />} />
+        <Route path="/trips" element={<TripListPage />} />
+        <Route path="/trips/new" element={<NewTripPage />} />
+        <Route path="/trips/:tripId" element={<TripDetailPage />} />
+        <Route path="/locations" element={<LocationsPage />} />
+        <Route path="/maintenance" element={<MaintenancePage />} />
+        <Route path="/logbook" element={<LogbookPage />} />
+        <Route element={<RequireAdmin />}>
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/invites" element={<AdminInvitesPage />} />
+          <Route path="/admin/types" element={<AdminTypesPage />} />
+          <Route path="/admin/library" element={<AdminLibraryPage />} />
+          <Route path="/admin/kits" element={<AdminKitsPage />} />
+          <Route path="/admin/kits/:kitKey" element={<AdminKitPage />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}
+~~~
+
+- [ ] **Step 2: The README, the glossary and Design.md**
+
+"Retired" is the library's word, and "archived" stays a person's own gear's.
+
+Create `README.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~markdown
+# GearForge
+
+A private, text-first gear list and trip packing planner for long-distance paddlers and backpackers. You keep your gear, group it into kits, and plan trips from those kits, with check-off and weights (total, base, worn and consumable).
+
+GearForge is the first app built on [ForgeDB](https://github.com/Farmer-Forge/ForgeDB), the Farmer-Forge item model. It is built by a Ralph loop: one reviewed pull request per task, with a database gate, an app gate and a ratify step.
+
+- Design spec: `docs/superpowers/specs/2026-11-15-gearforge-design.md` (v1), and `docs/superpowers/specs/2026-11-21-gearforge-v1.1-admin-design.md` (v1.1: the admin area, invites, and paging through gear)
+- Glossary: `CONTEXT.md`
+- Decisions: `docs/adr/`
+- Look: `docs/superpowers/Design.md` (a dense prototyping look, for v1)
+
+## ForgeDB version
+
+**ForgeDB v0.2.1** (tag `v0.2.1`, commit `e5b9203`): v0.1.0 plus a quantity and trait values on every list entry (v0.2.0), and one admin rule (v0.2.1: `forge.is_current_user_admin()` asks `forge_private.is_app_admin()`). Its migrations and tests are copied byte for byte into `supabase/migrations/` and `supabase/tests/`, and are never edited here. To upgrade, copy the new files from a later tag. Every GearForge migration sorts after every ForgeDB one (GearForge's start at `20261117000000`).
+
+## Schemas
+
+| Schema | Owner | Holds |
+|---|---|---|
+| `public` | ForgeDB | `profile` only: the shared identity. GearForge creates nothing here. |
+| `forge`, `forge_private` | ForgeDB | The item model: households, vocabulary, items, lists (collections), list entries, check-off. |
+| `gear` | GearForge | `profile_setting` (the weight unit, and the suspend flag), `invite`, `list_contents()`, `list_weight()`, `save_item()`, `redeem_invite()`, and the `admin_*` functions. |
+
+**The admin area (v1.1).** An app admin (ForgeDB's `public.profile.is_admin`) gets an Admin link: a report, the user list (make or remove admin, suspend or unsuspend), invites, and gear types. Every `gear.admin_*` function is `security definer`, checks `forge_private.is_app_admin()` before anything else, and returns counts and dates only, never anyone's items, kits or trips. During the beta, first-time setup needs a one-time invite link (`/sign-up?invite=<code>`), which the admin copies and sends; GearForge sends no email. Nothing uses Supabase's service role. The admin flag and the gear types are ForgeDB's, so they are shared by every app on the project built on ForgeDB.
+
+**The library and starting again (v1.10).** Admins add, change, retire and restore library items (`/admin/library`) and ready-made kits and what they hold (`/admin/kits`), through the `gear.admin_*` functions; small kits inside kits are still set up by migration. The wizard offers a kit only when it, or one of its active small kits, holds an active library item. Anyone can **Run setup again** from Profile: the welcome form, then the ready-made kits on top of the gear they already have. An admin also gets **Start over** on Profile, which deletes their own gear (items, kits, trips, locations, photos and their history) and keeps their account, admin rights and name; it is refused while anyone else shares that gear. Design spec: `docs/superpowers/specs/2026-12-20-gearforge-library-admin-and-start-over-design.md`.
+
+GearForge's vocabulary (gear types, traits, the `kit` and `trip` list kinds) is loaded by a migration, `20261117000200_create_gear_vocabulary.sql`, not by the seed. Weights are always stored in grams; the app shows them in the person's weight unit.
+
+**A hosted project needs `forge` and `gear` in its exposed schemas** (Project Settings, Data API), as `supabase/config.toml` has them in `[api] schemas` locally. Never expose `forge_private`.
+
+## Running it locally
+
+You need Docker, the Supabase CLI and Node 22 or later.
+
+```bash
+supabase start                 # first time: starts the local stack
+supabase db reset              # applies the migrations, then supabase/seed.sql
+supabase test db               # the pgTAP suite: ForgeDB's tests, then GearForge's
+npm ci
+cp .env.example .env.local     # then fill in the API URL and anon key from `supabase status`
+npm run dev                    # the app, on http://localhost:5173
+```
+
+`npm run lint`, `npm run typecheck` and `npm run build` are what the loop's app check runs, plus a headless browser check of the production build. `src/lib/database.types.ts` is generated from the local database (`supabase gen types typescript --local --schema public,forge,gear`); never edit it by hand.
+
+## Dev logins
+
+The seed (`supabase/seed.sql`, local only) makes four users, each with a dev-only password, and gives them sample data:
+
+| Email | Dev password | What they have |
+|---|---|---|
+| `admin@gearforge.test` | `gearforge-admin` | An app admin with no gear, so the empty states show. The Admin pages show everyone. |
+| `pat@gearforge.test` | `gearforge-pat` | 27 items, three kits (Base kit, and Cook kit holding Fuel bag), and two trips. Boundary Waters is part-ticked and has a worn rain jacket on the trip only. Imperial units. |
+| `sam@gearforge.test` | `gearforge-sam` | A few items, Day kit holding Snack bag, and one trip. Metric units. Another household, so Pat and Sam never see each other's data. |
+| `robin@gearforge.test` | `gearforge-robin` | The one to review with: 133 items from the library, in the Kayak float, Kayak race and Vehicle kits and their small kits. Some have their own name, brand and weight, and eight are still needed. Two trips (one part-packed), a locations tree, care tasks overdue and due soon, and three years of logbook entries. Dates are relative to the day the seed runs. Imperial units. |
+
+The seed also makes two sample invites: one Sam used, and one pending, whose link works on a local stack: `/sign-up?invite=devPendingInvite000001`.
+
+These passwords are for a local stack only. They are not secrets, and must never be used anywhere else.
+
+## What v1.1 doesn't do
+
+Sharing lists with other people, account deletion, trip snapshots (editing a kit changes past trips too), importing data, storage locations, and the hosted deploy (v1 spec, section 12). From v1.1 (its spec, section 8): anything that needs the service role (deleting accounts, banning at the login level, emailed invites), choosing fields for a new gear type, and page-view analytics.
+~~~
+
+Create `CONTEXT.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~markdown
+# GearForge
+
+A private, text-first gear list and trip packing planner for long-distance paddlers and backpackers, built on the ForgeDB item model. Each person keeps their own gear, groups it into kits, and plans trips from those kits.
+
+## Library
+
+**Library**:
+The gear Farmer-Forge describes for everyone, each piece with a type and a typical weight.
+_Avoid_: catalogue, database
+
+**Library item**:
+One generic piece of gear in the library, such as "Headlamp". Nobody owns it; a person's item can come from it.
+_Avoid_: product, generic item
+
+**Kit template**:
+A ready-made kit for one use that a person copies and changes. The copy is theirs and never follows the template. On screen: "ready-made kit".
+_Avoid_: base kit, preset
+
+**Typical weight**:
+A library item's weight, used for an item that came from it until the person enters their own. Shown with `~`.
+_Avoid_: default weight, estimate
+
+**Retired**:
+A library item or kit template that is no longer offered: Add item's search and the ready-made kits leave it out, but it keeps its key, and gear that came from it keeps its typical weight. Only an admin retires or restores one. A person's own gear is archived, never retired.
+_Avoid_: deleted, archived (for library things)
+
+## Gear
+
+**Item**:
+One piece of gear a person owns, such as a tent, a stove or a bag of food.
+_Avoid_: product, equipment, gear piece
+
+**Type**:
+The kind of thing an item is (tent, stove, food). Every item has one main type.
+_Avoid_: category, item type
+
+**Trait**:
+A named property an item or list entry can carry, such as weight, brand, or worn. Users see traits as an item's fields.
+_Avoid_: attribute, field (in code and docs), spec
+
+**Vocabulary**:
+The fixed set of types, traits and list kinds GearForge ships with. Users don't edit it in v1.
+_Avoid_: taxonomy, categories
+
+**Consumable**:
+An item that gets used up on a trip, such as food, fuel or water. It belongs to the item, so it's the same on every list.
+_Avoid_: disposable, supplies
+
+**Needed**:
+An item a person's kit calls for that they don't have yet. On screen: "still need". It's never ticked and never in a total.
+_Avoid_: wishlist, missing
+
+**Separate item**:
+An item that belongs to one kit only, such as the bandages in a first aid kit, so no other kit offers to share it.
+_Avoid_: dedicated, duplicate
+
+**Archived**:
+An item or list that is kept but hidden. An archived item or kit drops out of every trip, past trips included.
+_Avoid_: deleted, inactive, retired (that word is for the library)
+
+**Location**:
+A place gear is kept: a garage, a shelf, a bin. Locations nest (Garage › Shelf 2 › Blue bin), and each item has at most one. Shown by its path.
+_Avoid_: place, storage, bin (as the general word), collection (outside ForgeDB code)
+
+**Event**:
+Something that happened to an item, on a date: maintenance, an inspection, a repair, a modification, its purchase, a loan, a milestone or a note. An item's events are its history.
+_Avoid_: log entry, record, activity
+
+**Care task**:
+What an item needs, such as re-applying DWR, with an optional interval in days ("as needed" without one). It is for one item, or for all gear of a type in the household. Doing it is an event tied to the task.
+_Avoid_: reminder, chore, job
+
+**Due**:
+A care task whose next date has passed (overdue) or comes within 30 days (due soon). The next date counts the interval from the last time it was done, else from the purchase date, else from the day the task was made.
+_Avoid_: expiring (that is the Expires on field)
+
+**Logbook**:
+Every event on the household's gear in one list, newest first, archived gear's included; an item's history is its part of it. On the page, its lines are entries.
+_Avoid_: timeline, journal, activity feed
+
+**Photo**:
+A picture of an item, with an optional caption. An item holds up to 20; one of them is its main photo, shown first and larger.
+_Avoid_: image, picture (in the app's words), attachment, gallery
+
+## Lists
+
+**List**:
+Either a kit or a trip: a named group of items and kits.
+_Avoid_: collection (outside ForgeDB code)
+
+**Kit**:
+The bag, bin or box a person grabs for one use, with the items and smaller kits in it, such as a kayak race kit holding its own first aid kit. A kit is linked into trips, never copied, so changing a kit changes every trip that uses it.
+_Avoid_: set, bundle, loadout, template (a kit is not a kit template), base kit
+
+**Trip**:
+The packing list for one outing. It links kits and holds trip-only items. A trip never sits inside another list.
+_Avoid_: packing list, manifest, outing, plan
+
+**List entry**:
+One item's place on one list, with that place's quantity and its worn setting.
+_Avoid_: line, link, membership, row
+
+**Quantity**:
+How many of an item a list entry stands for, such as 2 fuel canisters. It is always at least 1.
+_Avoid_: count, amount
+
+**Worn**:
+A list entry for something carried on the body (boots, a rain jacket), so it doesn't count toward base weight. It belongs to the list entry, not the item.
+_Avoid_: on-body, wearing
+
+**Trip-only item**:
+An item added straight to a trip instead of coming from a kit. If the same item is also in one of the trip's kits, the trip-only entry wins for that trip.
+_Avoid_: extra, override, one-off
+
+## Packing
+
+**Ticked**:
+An item marked as packed on one particular trip. Ticking on one trip never affects another trip, even one that uses the same kit.
+_Avoid_: checked (in the UI), packed, done
+
+**Tick all**:
+Ticking every item shown under one kit's heading on a trip, all at once.
+_Avoid_: check kit, select all
+
+## Weight
+
+**Total weight**:
+Everything on a trip or kit that the person has: each entry's weight multiplied by its quantity. Needed items are left out.
+_Avoid_: pack weight, gross weight
+
+**Base weight**:
+Total weight minus worn weight and consumable weight. It's the number backpackers compare between setups.
+_Avoid_: dry weight, skin-out weight
+
+**Worn weight**:
+The weight of the worn entries.
+
+**Consumable weight**:
+The weight of consumable items that aren't worn. A worn consumable counts only as worn.
+
+**Unweighed item**:
+An item with neither a weight of its own nor a typical one. It's counted on screen so totals are never silently short.
+_Avoid_: missing weight
+
+**Weight unit**:
+A person's display choice, metric (g, kg) or imperial (oz, lb). Weights are always stored the same way, whatever the setting.
+_Avoid_: units system
+
+## People
+
+**Household**:
+The owner of items and lists. In v1 each person has exactly one, created on first sign-in, and it's never shown in the app.
+_Avoid_: account, family, team, group
+
+**Profile**:
+A person's identity shared across Farmer-Forge outdoor apps: display name and the admin flag.
+_Avoid_: user record, account
+~~~
+
+Create `docs/superpowers/Design.md` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~markdown
+# GearForge design system (Forge Outdoors look)
+
+The visual source of truth for GearForge. Every component, whether written by hand or by the loop, follows this file. Nothing outside it adds new colours, spacing values or component patterns. If something isn't covered here, add it here first, then use it (see `style-task.md`).
+
+**Status: the Forge Outdoors look** (spec `docs/superpowers/specs/2026-12-13-gearforge-look-and-feel-design.md`, v1.8; Shawn chose direction B, "Campsites frame, compact data", 2026-12-13). It replaces the v1 prototyping look. GearForge is **Gear** to the people who use it, one app in the Forge Outdoors family next to Campsites: the frame (header, page titles, cards, main buttons) is chunky like Campsites, and the data inside it (tables, kit and trip lists) stays dense. Gear's colour is **rust**, where Campsites' is teal.
+
+**Stack:** React 19, TypeScript, Tailwind CSS v4 (`@tailwindcss/vite`). The fonts are bundled with the app (Fontsource packages), never loaded from Google.
+
+## Principles
+
+- **Dense, not cramped.** The frame is chunky; the data isn't. Tables and lists keep single-line rows with thin dashed dividers, so a trip with 40 items still reads like a list. Body text stays at `text-sm` (14px); nothing a person reads in running text is smaller.
+- **Paper, ink and one colour.** Surfaces are paper and card, outlines and shadows are ink, and rust is the one accent. Mustard marks the main action and where you are; teal, mustard and cherry are for states.
+- **Numbers line up.** Every weight, quantity and count is right-aligned, in `tabular-nums`.
+- **One way to do each thing.** One button, one input, one table, one list row. Never two components that do the same job differently.
+- **Hard edges, no blur.** Shadows are solid ink offsets (the two block shadows); there are no soft shadows, gradients or animation for its own sake.
+
+## Colour tokens
+
+In `src/index.css`, after `@import "tailwindcss";`. Tailwind v4 reads these as utilities (`bg-accent-600`, `text-gray-500`, `bg-card`, …). The scale names stay from the prototyping look and take the family's colours, so a name no longer says its colour: `gray-50` is paper, `gray-900` is ink, `accent-600` is rust. This table is the one place that maps them.
+
+| Token | Value | Brand name | Main use |
+|---|---|---|---|
+| `gray-50` | `#f3e9d2` | paper | page background, row hover |
+| `gray-100` | `#e7dcc2` | sand | group header, secondary button and chip hover |
+| `gray-200` | `#d6c8ab` | — | light dividers (location tree line, photo borders) |
+| `gray-300` | `#9c8f80` | — | dashed row dividers |
+| `gray-400` | `#73665a` | — | placeholder text, spinner |
+| `gray-500` | `#66594e` | — | muted text |
+| `gray-600` | `#54473e` | — | dialog body, small labels |
+| `gray-700` | `#3d332d` | — | body text |
+| `gray-800` | `#332a25` | — | (kept for the scale) |
+| `gray-900` | `#2b2420` | ink | titles, strong text, outlines, shadows, table head |
+| `accent-50` | `#f5e1d6` | rust tint | Alert info background |
+| `accent-100` | `#e9c3b0` | — | Alert info border |
+| `accent-400` | `#c8694b` | — | (kept for the scale) |
+| `accent-500` | `#b9563a` | — | field focus border |
+| `accent-600` | `#a8462a` | **rust** | header bar, page titles, links, chips on, ticks, base segment |
+| `accent-700` | `#7f3320` | rust-deep | nav pills, ghost buttons, links on sand |
+| `success-50` / `100` / `500` / `700` | `#dcefea` / `#b9ded5` / `#2f8f89` / `#1f6b66` | teal family | success alert |
+| `warning-50` / `100` / `500` / `700` | `#f8ecc9` / `#efd89a` / `#e8a93a` / `#8a5a0c` | mustard family | warning alert, no-weight and due text |
+| `danger-50` / `100` / `500` / `700` | `#f7e1da` / `#ecc0b3` / `#b8381f` / `#9a2e1d` | cherry family | danger button and alert, errors |
+| `card` | `#fbf4e4` | card | every raised surface (cards, the table card, fields, the dialog) |
+| `cream` | `#f5ead6` | cream | text and ticks on rust and ink, table head text |
+| `mustard` | `#e8a93a` | mustard | Primary button, the active nav pill, the packed bar |
+| `mustard-dark` | `#d4952a` | — | Primary hover |
+| `teal` | `#2f8f89` | teal | (the family badge only) |
+| `teal-deep` | `#1f6b66` | teal-deep | Badge accent tone (consumable), consumables segment |
+
+The values are Campsites' `--rt-*` tokens wherever they exist and the hub's Gear colours (rust and rust-deep).
+
+**Usage**
+- **Page background:** `bg-gray-50` (paper). Raised surfaces are `bg-card`; there is no `bg-white`.
+- **Text:** primary `text-gray-900`, body `text-gray-700`, muted `text-gray-500`.
+- **Outlines:** `border-gray-900` (ink) on controls and frames. Light dividers `border-gray-200`; row dividers `divide-dashed divide-gray-300`.
+- **Links:** `text-accent-600`, hover `text-accent-700`. **On sand (`gray-100`), a link is `text-accent-700`**, because rust on sand is only 4.31:1.
+- **Contrast:** every text colour on its background is at least 4.5:1 (the spec's table, section 4). Row hover is paper, never sand, so a rust link in a hovered row keeps its contrast.
+- **Never** use a raw hex value or a Tailwind colour outside this palette (no `blue-500`, `red-400`, `bg-[#…]`).
+
+## Typography
+
+Three families, bundled with the app and imported once in `src/main.tsx` (Fontsource: `@fontsource-variable/archivo`, `@fontsource/alfa-slab-one`, `@fontsource/yellowtail`, pinned):
+
+| Token | Family | Use |
+|---|---|---|
+| `font-sans` | Archivo (variable), then `system-ui, sans-serif` | everything by default |
+| `font-display` | Alfa Slab One, then `serif` | page titles, section titles, group headers, empty-state titles, the panel's total, dialog titles |
+| `font-script` | Yellowtail, then `cursive` | the "Forge Outdoors" wordmark only |
+
+| Role | Classes |
+|---|---|
+| Page title (h1) | `font-display text-3xl sm:text-4xl leading-tight text-accent-600` |
+| Section title (h2) | `font-display text-xl text-gray-900` |
+| Group heading (h3) | `text-sm font-semibold text-gray-900` |
+| Body text | `text-sm text-gray-700` |
+| Muted or help text | `text-sm text-gray-500` |
+| Form label | `text-sm font-semibold text-gray-900` |
+| Small label (table head, badges, pills, figure labels) | `text-xs font-extrabold uppercase tracking-wider` (the only places `text-xs` is used, with the trip's ticked count) |
+| Numbers (weights, quantities, counts) | add `tabular-nums text-right` |
+
+**Text shadow:** `text-shadow-block` (`2px 2px 0` ink), on the wordmark and the panel's total only. Use Tailwind's default line height elsewhere.
+
+## Spacing
+
+Use only Tailwind's default scale: `0.5` = 2px, `1` = 4px, `1.5` = 6px, `2` = 8px, `2.5` = 10px, `3` = 12px, `4` = 16px, `5` = 20px, `6` = 24px, `8` = 32px, `11` = 44px (the phone row height). **No arbitrary values** (`p-[13px]`).
+
+| Where | Classes |
+|---|---|
+| Page container | `max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-8` |
+| Between page sections | `space-y-4` |
+| Inside a card or panel | `p-4` (the dialog `p-5`) |
+| Between form fields | `space-y-3` |
+| Label to input | `mb-1` |
+| Button | `px-4 py-2` |
+| Input | `px-3 py-2` |
+| Table cell | `px-4 py-2` (head `px-4 py-2.5`) |
+| List row | `px-4 py-1.5` |
+| Between inline items (chips, buttons) | `gap-2` |
+
+## Radius and elevation
+
+- **Radius:** `rounded-full` for pills (buttons, nav links, chips, badges, bars), `rounded-lg` for inputs and alerts, `rounded-xl` for cards, the table card and the weight panel, `rounded-2xl` for the dialog, `rounded` (4px) for the checkbox box.
+- **Borders:** `border-2` on controls (buttons, inputs, chips, checkboxes, pills, badges), `border-3` on frames (cards, the table card, the weight panel, the dialog), `border-b-4` under the header bar.
+- **Shadows** (in `@theme`): `shadow-block` (`5px 5px 0 0` ink) on frames, and `shadow-block-sm` (`3px 3px 0 0` ink) on the Primary button and Sign out, which drop it when pressed (`active:shadow-none` with a 1px nudge). **No soft shadows** (`shadow`, `shadow-sm` … `shadow-2xl`, `shadow-inner`) anywhere.
+- **Focus:** every focus ring is the **ink ring**, `focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-50` (fields use `focus:` for it, so it shows however they are reached). On rust (the header bar) it is the **cream ring**, `ring-cream` with `ring-offset-accent-600`, and on ink (a table head) `ring-cream` with `ring-offset-gray-900`.
+
+## Components
+
+All of these live in `src/components/ui/`, one component per file, and are the only way to draw these things. Pages compose them; pages never restyle them.
+
+### Button (`Button.tsx`)
+
+Four variants only. Prop `variant`: `primary` | `secondary` | `danger` | `ghost`. Prop `size` is not offered.
+
+```
+primary:   bg-mustard text-gray-900 border-gray-900 shadow-block-sm hover:bg-mustard-dark
+           active:translate-x-px active:translate-y-px active:shadow-none
+secondary: bg-card text-gray-900 border-gray-900 hover:bg-gray-100
+danger:    bg-transparent text-danger-700 border-danger-700 hover:bg-danger-50
+ghost:     text-sm font-bold text-accent-700 hover:text-gray-900 hover:underline (no padding, border or background)
+all but ghost: rounded-full border-2 px-4 py-2 text-sm font-bold
+all:       inline-flex items-center disabled:opacity-50 disabled:cursor-not-allowed, the ink ring
+```
+
+Use Primary for the one main action on a screen, Secondary for everything else, Danger for destructive actions (delete, remove), and Ghost for low-emphasis ones (cancel, "tick all"). A disabled button isn't pressed, so it never moves.
+
+### Button link (`ButtonLink.tsx`)
+
+A react-router `Link` drawn exactly like a Button, with the same four variants (the classes live in `buttonStyles.ts`, shared by both). Use it whenever the action **goes to another page** ("Add item", "New kit", "← Back to kits"), and Button when it **does something** on this page. Navigation is always a real link, so every page can be reached by `<a href>` (the loop's console check follows links, never buttons).
+
+**A link out of GearForge** (only the manual link on the gear form) is a plain `<a href target="_blank" rel="noopener noreferrer">` with the ghost Button classes (`buttonClasses('ghost')`), labelled "Open link". It is shown only for an `http:` or `https:` address; any other value (a `javascript:` link, a bare word) shows no link.
+
+### Input, Select and Textarea (`Input.tsx`, `Select.tsx`, `Textarea.tsx`)
+
+```
+label:  block text-sm font-semibold text-gray-900 mb-1
+field:  w-full rounded-lg border-2 border-gray-900 bg-card px-3 py-2 text-sm text-gray-900
+        placeholder:text-gray-400
+        focus:outline-none focus:border-accent-500, and the ink ring (focus:ring-2 focus:ring-gray-900
+        focus:ring-offset-2 focus:ring-offset-gray-50)
+error:  border-danger-500, and a text-sm text-danger-700 message below (mt-1)
+help:   text-sm text-gray-500 below (mt-1)
+```
+
+The classes live in `fieldStyles.ts`. Each takes `label`, `error` and `help` props and wires `id`/`htmlFor` itself. Any field whose purpose isn't obvious from its label gets a `help` line: a hint at the point of use, never a paragraph.
+
+### WeightInput (`WeightInput.tsx`)
+
+A number field with the user's unit shown at its right edge (`g`, or `oz`, in `text-gray-500`; the field's `pr-8` keeps its text clear of it). The user types in their unit; the component reports **grams** (an integer) to its parent. Same field classes as Input. Empty means "no weight", or, for gear from the library, its typical weight; the help line says which. In ounces, pounds work too ("3 lb 4 oz", v1.9).
+
+### MeasureInput (`MeasureInput.tsx`)
+
+A number field with its unit shown at its right edge, for every number trait except weight: `USD` (purchase price), `L` (packed volume), and `cm` or `in` for length, by the user's unit setting. Same markup and field classes as WeightInput (`pr-12` for the longer units). The parent gives the text to start with and a `parse` function from `src/lib/measure.ts`, which turns what the user typed into the stored number (a length always in **centimetres**, to one decimal) or `'invalid'`, shown as the same error line as WeightInput. Empty means "no value". Weight keeps WeightInput.
+
+### Checkbox (`Checkbox.tsx`)
+
+A real `<input type="checkbox">`, drawn as the box itself, with the same props as a plain checkbox:
+
+```
+label:  -m-1.5 inline-flex items-center gap-2 p-1.5 text-sm text-gray-700
+        (the padding, undone by the negative margin, gives a 32px hit area without moving the row)
+box:    peer h-5 w-5 appearance-none rounded border-2 border-gray-900 bg-card
+        checked:bg-accent-600 disabled:opacity-50, the ink ring
+tick:   an SVG over the box (pointer-events-none absolute inset-0, aria-hidden), text-cream,
+        hidden peer-checked:block peer-disabled:opacity-50
+```
+
+Always the shared `<Checkbox label="…" />`. A bare `<input type="checkbox">` is never written in a page. A tick with no visible label (a trip's rows) passes `label=""` and an `aria-label`.
+
+### Card (`Card.tsx`)
+
+`bg-card border-3 border-gray-900 rounded-xl shadow-block p-4`. Use cards only where something must stand apart (a form, a summary, a list panel), never one inside another.
+
+Prop **`flush`** (default false): no padding, and `overflow-hidden`, for a list panel whose group headers and rows run to the edges (the kit and trip lists).
+
+### Table (`Table.tsx`: `Table`, `Th`, `Td`)
+
+```
+card:       bg-card border-3 border-gray-900 rounded-xl shadow-block overflow-hidden,
+            around an overflow-x-auto wrapper holding the table (w-full text-sm)
+header row: bg-gray-900 text-cream text-xs font-extrabold uppercase tracking-wider; cells px-4 py-2.5
+cells:      px-4 py-2 text-left, numeric cells text-right tabular-nums
+rows:       divide-y divide-dashed divide-gray-300, hover:bg-gray-50
+```
+
+`Table.tsx` exports `Table`, `THead`, `TBody`, `Tr`, `Th`, `SortTh` and `Td`. `Th`, `SortTh` and `Td` take `numeric` to right-align. The table scrolls sideways inside its card at phone width; the page never does.
+
+**Sortable headers (`SortTh`, v1.2).** A column that sorts the table has `SortTh` in place of `Th`. Its label is a button in the header's own type (no padding, border or background), with an arrow after it:
+
+```
+button: inline-flex items-center gap-1 uppercase tracking-wider hover:text-gray-50
+        focus-visible:outline-none, the cream ring on ink (ring-cream, ring-offset-gray-900)
+arrow:  ▲ ascending, ▼ descending, text-cream, aria-hidden; invisible when the column isn't sorted (so headers don't shift)
+```
+
+The sorted header carries `aria-sort` (`ascending` or `descending`); the others carry none. Clicking a header sorts by that column, ascending; clicking the sorted header reverses it. The sort lives in the address with the page's filter (My gear), so paging follows it. A sort is a button, never a link: it changes this page, it doesn't go to another one.
+
+### List row (`ListRow.tsx`)
+
+One item on a kit or trip. A single line from `sm`:
+
+```
+row:     flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-sm hover:bg-gray-50 sm:min-h-0 sm:flex-nowrap
+         [checkbox, trip only] [name] [quantity] [weight] [badges] [row action]
+name:    min-w-0 flex-1 break-words text-gray-900 sm:truncate
+badges:  order-last flex w-full flex-wrap gap-2 empty:hidden sm:order-none sm:w-auto, plus pl-8 sm:pl-0 when the row has a checkbox
+```
+
+Below `sm` a row is at least 44px tall, for a thumb. The name wraps rather than being cut short, and the badges take their own line under it, lined up with the name. From `sm` the name truncates and the badges sit before the row action. Quantity and weight are right-aligned and `tabular-nums`, in fixed-width columns (`w-10` and `w-20`), so the columns line up down the list. A group's rows sit in one `divide-y divide-dashed divide-gray-300` container.
+
+**Gear still needed (v1.9)** can't be ticked: on a trip, its row has a ghost Button **Got it** where the checkbox would be, and the header's count leaves it out. My gear hides it until **Still need (n)** (a Checkbox beside Show archived) shows only that gear, each with **Got it** under its name, where a phone shows it without scrolling the table. On the item's own page, a warning Alert says "You still need this." with **Got it** (secondary) at its right.
+
+**The kits an item is in (v1.9)** show under its name on My gear, `text-xs text-gray-500` ("in Kayak race kit"), because a ready-made first aid kit has bandages of its own.
+
+### Location tree (on the Locations page)
+
+Locations nested as lists, one level inside another (v1.4):
+
+```
+level:     ul space-y-2; a nested level adds mt-1 border-l border-gray-200 pl-4
+location:  li aria-label="<its path>"
+  line:    flex flex-wrap items-center gap-2
+           [name: h3, Group heading] [count: text-sm text-gray-500 tabular-nums, "3 items"]
+           [Rename] [Move] [Delete]: Button ghost, each with aria-label "<action> <path>"
+  editing: an inline form (mt-1 flex max-w-md flex-wrap items-end gap-2): a name Input or an
+           "into" Select ("Top level" first), then Save (primary) and Cancel (ghost)
+  gear:    ul mt-1 space-y-0.5 pl-4; each item a link (the ghost link colours) and its type in text-gray-500
+```
+
+A path is the names from the top joined with " › " ("Garage › Shelf 2 › Blue bin"), and every picker lists locations by path. Deleting a location always asks first (Confirm dialog), saying what happens to its gear and to the locations inside it.
+
+### Event history (on a gear item's page)
+
+The item's events in a Card under its form (v1.5):
+
+```
+title:    h2, Section title: "History"
+list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<date> <title>"
+  line:   flex flex-wrap items-center gap-2
+          [date: text-sm text-gray-500 tabular-nums, "May 1, 2026"] [kind: Badge neutral, lower case]
+          [title: text-sm font-medium text-gray-900] [cost: text-sm text-gray-700 tabular-nums, "$12.50"]
+          [who: text-sm text-gray-500, "by me"]
+  notes:  text-sm text-gray-700, line breaks kept
+  actions: Edit, Delete (Button ghost, aria-label "<action> <title>")
+none:     text-sm text-gray-500 "Nothing logged yet."
+form:     a Group heading (h3, outside the form, border-t border-gray-200 pt-3): "Log an event" or "Edit the event";
+          Date, Kind, What happened, Notes (Textarea), Cost (MeasureInput, USD), Done by; "Log event" or "Save event" (primary), Cancel (ghost) when editing
+```
+
+Newest first: by date, then the newest entry. Delete asks first (Confirm dialog). Dates are shown with `formatDate` from `src/lib/dates.ts`.
+
+### Care tasks (on a gear item's page, and the Maintenance page)
+
+The Care card sits between the gear form and the History card (v1.5), laid out like Event history:
+
+```
+title:    h2, Section title: "Care"
+list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<task>"
+  line:   [task: text-sm font-medium text-gray-900] [type task: Badge neutral "all <Type>"] [interval: text-sm text-gray-500, "every 365 days" / "as needed"]
+  dates:  text-sm text-gray-700: "Last done May 1, 2026" or "Not done yet", then " · Next due …", or, overdue, " · Overdue since …" in text-warning-700 font-medium
+  how:    instructions, text-sm text-gray-500, line breaks kept
+  actions: Log it, Edit, Delete (Button ghost, aria-label "Log it: <task>", "Edit care task: <task>", "Delete care task: <task>")
+none:     text-sm text-gray-500 "No care tasks yet."
+form:     Group heading outside the form (as in Event history): "Add a care task" or "Edit the care task";
+          Task, Instructions (Textarea), Every (days) with its help line, and, when adding, the Checkbox "For every <Type> item"
+```
+
+**Log it** opens an inline form in its place (`LogCareForm`, the same on both pages): Done on (today), Note, Log (primary), Cancel (ghost). It logs a maintenance event titled with the task.
+
+**The Maintenance page** (`/maintenance`): an h2 section per group, **Overdue** then **Due in the next 30 days**, each a Table: Gear (a link), Care task, Due (overdue in text-warning-700 font-medium), Last done, and Log it. Nothing due: an Empty state.
+
+### Photos (on a gear item's page)
+
+The Photos card sits between the Care card and the History card (v1.7):
+
+```
+title:    h2, Section title: "Photos"; then Add photos (Button secondary; "Uploading…" and disabled while it works;
+          disabled once the item holds 20), with a hidden file input, aria-label "Choose photos" (JPEG, PNG or WebP, several at once)
+full:     text-sm text-gray-500 "An item holds up to 20 photos."
+list:     ul flex flex-wrap items-start gap-3, aria-label "Photos"; each li aria-label "Main photo: <caption>" or "Photo: <caption>"
+  main:   first, w-full max-w-xs; img w-full rounded border border-gray-200
+  others: newest first, w-24; img h-24 w-24 rounded border border-gray-200 object-cover
+  missing: text-sm text-gray-500 "This photo's file is missing." in place of the img
+  caption: text-sm text-gray-700; the img's alt is the caption, else "Main photo" or "Photo"
+  actions: Make main (not on the main photo), Edit caption (not on a missing file), Delete (Button ghost, aria-label "<action>: <li label>", "Delete <li label>")
+caption:  an inline form, aria-label "Edit the caption": Input "Caption" (up to 200 characters), Save caption (primary), Cancel (ghost)
+none:     text-sm text-gray-500 "No photos yet."
+```
+
+Each file is turned into a JPEG of at most 2,048 px on its longer side, upright and without its EXIF, before it is uploaded, one at a time (`src/lib/photos.ts`). A file that can't be added is named in an Alert, warning; once the item holds 20, the rest are skipped and counted there. Delete asks first (Confirm dialog); deleting the main photo makes the newest other photo the main one. Deleting the item deletes its photos' files first.
+
+### Logbook (the Logbook page)
+
+The Logbook page (`/logbook`, v1.6): every event on the household's gear, newest first, laid out like Event history:
+
+```
+header:   Page header "Logbook"; actions: the count (text-sm text-gray-500 tabular-nums, "1 entry", "1,213 entries"), then Download CSV
+          (Button secondary; "Preparing…" and disabled while it builds; disabled when nothing matches)
+filters:  Input "Search gear, titles and notes" (type search, w-full sm:w-64), then Chips: All, then the eight kinds in the event form's order
+years:    a section per year (aria-label "<year>"): a Group header with the year, then ul divide-y divide-gray-200, aria-label "Entries in <year>"
+  entry:  li px-2 py-2 space-y-0.5, aria-label "<date> <title>"
+  line:   as Event history, [date] [kind] [title], then [gear: a link, text-sm text-accent-600 hover:text-accent-700 hover:underline]
+          [archived gear: Badge neutral "archived"] [type: text-sm text-gray-500] [cost] [who]
+  notes:  as Event history
+more:     Show older entries (Button secondary) while older entries remain; "Loading…" and disabled while it loads
+none:     Empty state "Nothing logged yet." with "Log events from a piece of gear's page."; with a kind or a search, "No entries match."
+```
+
+The newest 100 first, then 100 more at a time. The kind and the search are kept in the address (`?kind=repair&q=zip`); the search applies 300 ms after typing stops. A failed load, a failed Show older entries and a failed export each show an Alert, danger. The CSV holds every entry that matches (`src/lib/logbook.ts`).
+
+### Group header (`GroupHeader.tsx`)
+
+The heading over one kit's rows on a kit or trip, or over its own entries ("Trip only"):
+
+```
+flex items-center gap-3 bg-gray-100 border-y-2 border-gray-900 px-4 py-2 first:border-t-0
+  [name: flex-1 font-display text-lg text-gray-900; a kit link in it is text-accent-700]
+  [ticked count "4/6": text-xs text-gray-600 tabular-nums] [Tick all, Remove: Button ghost]
+```
+
+The first header in a flush Card has no top border (the Card's own frame is there). `first:border-t-0` does this for the first header in any parent, so on the Logbook, where each year's header is the first child of its section, a year band has only its bottom rule, on purpose.
+
+### Weight panel (`WeightSummary.tsx`)
+
+The totals beside a kit's or trip's list. Props: `weight`, `unit`, and on a trip `packed` (`{ ticked, total }`: the rows with a tick, of the rows the person has). Every figure is over the gear they have; what they still need is only in its own note (v1.9).
+
+```
+frame:   bg-card border-3 border-gray-900 rounded-xl shadow-block overflow-hidden
+band:    bg-accent-600 border-b-3 border-gray-900 px-4 py-3
+         "Total": block text-xs font-extrabold uppercase tracking-widest text-cream
+         total:   block font-display text-2xl lg:text-3xl text-cream text-shadow-block tabular-nums
+body:    p-4 space-y-3
+  bar:   (when the total is above 0) flex h-3 rounded-full border-2 border-gray-900 overflow-hidden, aria-hidden;
+         a segment per part above 0, its width its share of the total: base bg-accent-600, worn bg-gray-900,
+         consumables bg-teal-deep
+  figures: flex flex-wrap gap-x-4 gap-y-1, from lg a column (lg:flex-col) with each value at the right
+         (lg:justify-between); each: a swatch (h-3 w-3 rounded-sm border-2 border-gray-900, the segment's colour,
+         aria-hidden), the label (text-xs font-extrabold uppercase tracking-wider text-gray-600), the value
+         (font-bold text-gray-900 tabular-nums); order Base, Worn, Consumables
+  notes:  (when there is one) space-y-1 border-t-2 border-dashed border-gray-900 pt-3 text-sm, in this order:
+         no weight:  (unweighed_count > 0) font-semibold text-warning-700 "3 items have no weight"
+         typical:    (typical_count > 0) text-gray-700 "35 weights are typical. Weigh yours to be sure."
+         still need: (needed_count > 0) font-semibold text-warning-700 "Still need 3 things (1 lb 1.3 oz)"
+packed:  (a trip with rows) px-4 pb-4, then border-t-2 border-dashed border-gray-900 pt-3 space-y-2:
+         "Packed" (the label style) and "4 of 18" (font-bold tabular-nums), and a track
+         h-2.5 rounded-full border-2 border-gray-900 bg-cream holding a bg-mustard fill
+```
+
+**Inline styles:** the bar's segments and the packed fill are sized with `style={{ width: '<n>%' }}`. These are the **only** inline styles in the app (the style self-check enforces it).
+
+Weights are formatted by one shared helper (`src/lib/weight.ts`):
+- **metric:** grams below 1,000 g ("850 g"), kilograms with one decimal from there ("11.4 kg");
+- **imperial:** ounces below 16 oz, with one decimal ("12.3 oz"), then pounds and ounces ("3 lb 4.1 oz").
+
+**Typical weights (v1.9).** A weight that is the library's, not the person's own, has `~` before it ("~3.4 oz") wherever one item's weight shows, and so has a total in a list of kits or trips when any weight in it is typical (`formatMaybeTypical`). The weight panel's own figures have no `~`: its note says how many weights are typical. Never write "estimated" or "default".
+
+### Badge (`Badge.tsx`)
+
+`inline-flex items-center rounded-full border-2 bg-card px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide`. Tones:
+- `neutral` (`border-gray-900 text-gray-900`) for **worn** and **archived**;
+- `accent` (`border-teal-deep text-teal-deep`) for **consumable**: drawn in teal, so it reads apart from rust links;
+- `warning` (`border-warning-700 text-warning-700`) for **no weight**, **due** (v1.5: gear with an overdue care task) and **need it** (v1.9: gear on a kit or trip the person doesn't have yet, which never also says no weight).
+
+On the admin pages (v1.1): `accent` for **admin** and a **pending** invite, `warning` for **suspended** and a **revoked** invite, `neutral` for a **used** invite.
+
+### Figures (`Figures.tsx`)
+
+A strip of labelled counts, with the weight panel's label and value styles: the admin report's totals (v1.1). It is not a panel.
+
+```
+flex flex-wrap gap-x-4 gap-y-1 text-sm
+  each figure: label text-xs font-extrabold uppercase tracking-wider text-gray-600,
+               value font-bold text-gray-900 tabular-nums
+```
+
+Prop `figures`: a list of `{ label, value }`. Weights never go in it (they are the weight panel's).
+
+### Chip (`Chip.tsx`)
+
+A filter that is switched on or off, such as a type on My gear. A row of chips sits in `flex flex-wrap gap-2`, and one of them ("All") clears the filter.
+
+```
+base:     inline-flex items-center rounded-full border-2 border-gray-900 px-3 py-1 text-sm font-semibold, the ink ring
+on:       bg-accent-600 text-cream
+off:      bg-card text-gray-900 hover:bg-gray-100
+```
+
+It is a button with `aria-pressed`. Never use a chip for navigation (that is a ButtonLink) or for an action.
+
+**On a phone (v1.9),** a row of chips that can grow with the data (My gear's types) would fill the first screen, so below `sm` one Select takes its place, with the same choices and "All types" first: the Select sits in `sm:hidden`, the chips in `hidden flex-wrap gap-2 sm:flex`. The Logbook's fixed, short set of kinds stays chips.
+
+### Alert (`Alert.tsx`)
+
+```
+base:    rounded-lg border-2 p-3 text-sm
+info:    bg-accent-50 border-accent-100 text-accent-700
+success: bg-success-50 border-success-100 text-success-700
+warning: bg-warning-50 border-warning-100 text-warning-700
+danger:  bg-danger-50 border-danger-100 text-danger-700
+```
+
+### Empty state (`EmptyState.tsx`)
+
+`py-6 text-center`, with the title in `font-display text-lg text-gray-900` and the description in `text-sm text-gray-500 mt-1`. The action, if any, is a Button at `mt-3`. It always says what to do next ("No gear yet. Add your first item.").
+
+### Spinner (`Spinner.tsx`)
+
+One inline spinner, `h-4 w-4` in `text-gray-400`, with "Loading…" beside it in `text-sm text-gray-500`. There is no other loading pattern.
+
+### Confirm dialog (`ConfirmDialog.tsx`)
+
+```
+overlay: fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4
+panel:   w-full max-w-md bg-card border-3 border-gray-900 rounded-2xl shadow-block p-5
+title:   font-display text-xl text-gray-900
+body:    mt-2 text-sm text-gray-600
+actions: mt-4 flex justify-end gap-2: [Cancel: secondary] [Confirm]
+```
+
+Every delete confirms first and says what else is affected ("Delete Cook kit? It is used by 2 trips."). Confirm is Danger for destructive actions and Primary otherwise. Escape cancels. Never `window.confirm`.
+
+### Pager (`Pager.tsx`)
+
+Previous and next through a list, above an item's form (v1.1): "← Previous · 3 of 27 · Next →".
+
+```
+flex flex-wrap items-center gap-2 text-sm
+  [← Previous: ButtonLink ghost] [· text-gray-500] [3 of 27: text-gray-500 tabular-nums] [·] [Next →: ButtonLink ghost]
+```
+
+Previous and Next are links (so the console check can follow them). At either end that one is a disabled ghost Button instead: no wrap-around. The links keep the list's filter in the address, so paging follows the list the person came from.
+
+### Page header (`PageHeader.tsx`)
+
+The top of every signed-in page:
+
+```
+[back: optional "← Back to …" ButtonLink ghost, mb-1]
+flex flex-wrap items-center gap-2
+  [h1: flex-1 font-display text-3xl sm:text-4xl leading-tight text-accent-600] [actions: flex flex-wrap items-center gap-2]
+```
+
+Props: `title`, `back` and `actions`. The page's one Primary action goes in `actions`.
+
+### Nav (`Nav.tsx`): the Forge Outdoors header bar
+
+```
+bar:     nav bg-accent-600 border-b-4 border-gray-900; inside, flex flex-wrap md:flex-nowrap items-center gap-x-4 gap-y-3 px-4 py-3
+brand:   a link to /, aria-label "Forge Outdoors · Gear home", shrink-0, the cream ring:
+         [badge: img /forge-outdoors-badge.svg, alt "", h-12 w-12 sm:h-14 sm:w-14]
+         [wordmark "Forge Outdoors": font-script text-3xl sm:text-4xl text-cream text-shadow-block]
+pills:   a row: order-last w-full -m-1 p-1 flex flex-nowrap gap-2 overflow-x-auto; from md
+         md:order-none md:w-auto md:min-w-0 md:flex-1 md:flex-wrap md:overflow-visible
+         each: inline-flex items-center h-10 px-3 rounded-full border-2 border-gray-900 text-xs font-extrabold
+         uppercase tracking-wider shrink-0, the cream ring; off: bg-accent-700 text-cream hover:bg-gray-900;
+         active: bg-mustard text-gray-900
+sign out: a button at the right end (ml-auto shrink-0), the Primary button's classes with the cream ring
+```
+
+Links: Gear, Kits, Trips, Locations (v1.4), Maintenance (v1.5), Logbook (v1.6), Profile, and **Admin** after them for app admins only (v1.1; `isAdmin` prop). The signed-in layout renders `Nav` once for every signed-in page (a MyGear lesson: no page renders its own); the person's name isn't in the bar (it is on Profile). There is no app label beside the wordmark: Campsites has none either, and the tab title says Gear (2026-12-17). From `md` the brand, the pills and Sign out share the top row, as on Campsites: the pills fill the space between and wrap inside it, so only the pills that don't fit go to a second line, under the first ones. Below `md` the pills take a row of their own that scrolls sideways, and the page never does. That row scrolls to the current page's pill by itself (v1.9), so a phone never shows a bar with no pill lit. The public layout renders `<Nav brandOnly />`: the brand alone, with no pills and no Sign out. A detail page also has a "← Back to …" ghost link above its title.
+
+The badge (`public/forge-outdoors-badge.svg`, the family's, from Campsites) is also the favicon, and the tab title is "Gear · Forge Outdoors".
+
+### Ready-made kits (the `/kits/start` page, v1.9)
+
+Three steps and a last page on one route, each step's heading from `StartHeading.tsx`:
+
+```
+"Step 2 of 3": text-xs font-extrabold uppercase tracking-wider text-gray-600
+title:         h2 font-display text-2xl text-gray-900
+one line:      mt-1 text-sm text-gray-500
+```
+
+- **Pick your kits:** a Card per use, two columns from `lg`, its title a section h3 in `font-display text-lg`; each kit a Checkbox with its rough weight at the right (`~27 lb`: `formatRoughWeight`, because nobody weighed it) and one line under it.
+- **What do you have?:** a Card per picked kit, its small kits inside the same Card, each after a `border-t-2 border-dashed border-gray-900`. A line (`StartLine.tsx`) is a Checkbox, the weight and a ghost **Leave out**; under the name, in `text-gray-500`, what it is shared with and the ghost Buttons that change that.
+- **Make it yours:** one line per new thing they have, with a ghost **Add details** that opens its Name, Brand and Weight in three columns from `sm`. Never all the fields at once: that is the long form this page exists to avoid.
+- **The buttons (`StartActions.tsx`)** stay at the bottom of the window, because a step can be many screens long: `sticky bottom-0 -mx-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t-2 border-gray-900 bg-gray-50 px-4 py-3`. This is the app's only sticky bar. A message about saving goes in the bar too, above the buttons, so the reason is in view wherever the list is.
+- Ghost Buttons that repeat down a list ("Leave out", "Got it") carry an `aria-label` that names the thing ("Leave out: Headlamp").
+
+### Library search (`LibrarySearch.tsx`, v1.9)
+
+At the top of Add item: an Input of type search, and up to eight matches as a `divide-y divide-dashed divide-gray-300` list of ghost Buttons, each with its typical weight at the right. Choosing one replaces the search with "From the library: **Headlamp**" and a ghost **Clear**.
+
+### Library admin pages (`/admin/library`, `/admin/kits`, v1.10)
+
+Admin tables like the other admin pages. A retired row carries a **Retired** Badge; a kit that holds nothing active carries "Not offered: holds nothing". A kit's group is an Input with a `datalist` of the groups that exist, so a new group is just typed. Up and Down on a kit's lines are ghost Buttons with an `aria-label` that names the line ("Move Headlamp up"). A line's quantity Input has no visible label, since the Quantity column heads it: it passes `label=""` and an `aria-label` ("How many Headlamp").
+
+### Start over (on Profile, admins only, v1.10)
+
+A Card whose h2 is `text-danger-700`. It says what is deleted (with the counts) and what is kept, and the Danger Button **Start over** stays disabled until the Input "Type START OVER to confirm" holds exactly that text. It is the app's only typed confirmation: everything else uses the Confirm dialog.
+
+## Layout
+
+- **Every page:** the header bar, then the page container with the h1 at the top, and the page's main action (a Primary button) on the same line as the h1, at the right.
+- **Forms and settings:** single column, `max-w-md`.
+- **Field groups on a form:** fields that belong together (on the gear form: Purchase and condition, Expiry, Size and material) sit after the main fields in a `<section aria-labelledby>` with a Group heading (h3, Typography) and `space-y-3 pt-1`. A group with no fields shows no heading.
+- **Lists (gear, kits, trips):** full container width, a Table, or List rows in a flush Card.
+- **A kit or trip:** from `lg`, two columns (`lg:flex lg:items-start lg:gap-6`): the add panels, the empty state and the list on the left (`min-w-0 flex-1 space-y-4`), the weight panel on the right (`lg:order-last lg:w-80 lg:shrink-0`). Below `lg` the panel comes first and the list follows. The trip's date form sits above the columns, and the archive card below them.
+- **Phone width:** everything stacks to one column. A table scrolls inside its card, the nav pills scroll in their row, and the page body never scrolls sideways.
+
+## What not to do
+
+- No arbitrary Tailwind values (`p-[17px]`, `text-[15px]`, `bg-[#…]`). A value the scale lacks becomes a token in `@theme` and a line here.
+- No colours outside the palette, including Tailwind's defaults (`blue-500`, `red-400`), and no `bg-white`.
+- No soft shadows; only `shadow-block` and `shadow-block-sm`.
+- No Google Fonts or any other font URL: the fonts are bundled.
+- No inline style (`style={{ … }}`), except the weight panel's bar and packed widths.
+- No `text-xs` for anything a person reads as body text.
+- No rust text on sand (`gray-100`): use `accent-700` there.
+- No second component that does an existing component's job.
+~~~
+
+- [ ] **Step 3: Verify Task 30**
+
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The setup-again check runs setup again as Pat and changes nothing of his, then makes a throwaway admin with gear, a kit, a trip, a location, history, a care task and two photo files (one without its row), starts over, sets up again, gets a refusal while someone shares the gear that leaves its photo file in Storage, and deletes the admin, their households and their files. The earlier browser checks are taken again from the plan where this task branched, with only the swaps Task 27 used, and their counts are `main`'s. Task 29's check runs with them.
+
+```bash
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/lib/startOver.ts src/components/account/StartOverCard.tsx src/pages/SetupAgainPage.tsx src/pages/ProfilePage.tsx src/App.tsx README.md CONTEXT.md docs/superpowers/Design.md; do plan_match 30 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "8 MATCH"
+timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
+# expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+|^Result: [A-Z]+'
+# expect: two lines: "Files=37, Tests=1068", then "Result: PASS"   (the same suite as after Task 28)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/ forge/ src/auth/ src/lib/libraryAdmin.ts src/pages/admin/ package.json package-lock.json && echo DATABASE ADMIN PAGES AND PACKAGES UNCHANGED
+# expect: DATABASE ADMIN PAGES AND PACKAGES UNCHANGED   (no migration, test, seed, admin page or package changes)
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/setup-again-check.mjs <<'EOF'
+// Task 30 check: Run setup again and Start over (spec 2026-12-20, section 7), in the production build. Pat runs setup again on top of his gear;
+// a throwaway admin, check-over@gearforge.test, with gear, lists, history, a care task and two photo files (one without its row), starts
+// over and sets up again; nothing of Pat's changes. It deletes its account, its households and its files before and after.
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
+const API = process.env.SUPABASE_URL;
+const ANON = process.env.SUPABASE_ANON_KEY;
+const sql = (q) => execFileSync('psql', [process.env.DATABASE_URL, '-X', '-q', '-t', '-A', '-v', 'ON_ERROR_STOP=1', '-c', q], { encoding: 'utf8' }).trim();
+const results = [];
+const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+const PAT = '9ea70000-0000-4000-8000-000000000002';
+const OVER = '9ea70000-0000-4000-8000-0000000000c1';
+const EMAIL = 'check-over@gearforge.test';
+function clean() {
+  sql(`set storage.allow_delete_query = 'true'; delete from storage.objects o where o.bucket_id = 'item-photos' and split_part(o.name, '/', 1) in (select m.household_id::text from forge.household_member m where m.profile_id = '${OVER}') or o.bucket_id = 'item-photos' and o.name like '%/check-over-%'`);
+  sql(`delete from forge.household h using forge.household_member m where m.household_id = h.id and m.profile_id = '${OVER}'`);
+  sql(`delete from forge.household_member where household_id in (select household_id from forge.household_member where profile_id = '${PAT}') and profile_id <> '${PAT}' and role <> 'owner'`);
+  sql(`delete from auth.users where id = '${OVER}'`);
+}
+const everything = () => sql("select concat_ws(',', (select count(*) from auth.users), (select count(*) from forge.household), (select count(*) from forge.item), (select count(*) from forge.collection), (select count(*) from gear.item_event), (select count(*) from gear.care_task), (select count(*) from gear.item_photo), (select count(*) from storage.objects where bucket_id = 'item-photos'), (select count(*) from gear.profile_setting))");
+const home = (who) => `(select default_household_id from forge.profile_setting where profile_id = '${who}')`;
+const patRows = () => sql(`select md5(concat_ws('|', (select string_agg(id || name, ',' order by id) from forge.item where household_id = ${home(PAT)}), (select string_agg(id || name, ',' order by id) from forge.collection where household_id = ${home(PAT)}), (select string_agg(m.profile_id::text || m.role, ',' order by m.profile_id) from forge.household_member m where m.household_id = ${home(PAT)}), (select weight_unit || display_name from gear.profile_setting s join public.profile p on p.id = s.profile_id where s.profile_id = '${PAT}')))`);
+clean();
+const before = everything();
+const patBefore = patRows();
+sql(`insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change, email_change_token_current, phone_change, phone_change_token, reauthentication_token)
+  values ('${OVER}', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '${EMAIL}', extensions.crypt('check-over-only', extensions.gen_salt('bf')), now(),
+  '{"provider":"email","providers":["email"]}', '{"display_name":"Olive Over"}', now(), now(), '', '', '', '', '', '', '', '')`);
+sql(`insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+  values ('${OVER}', '${OVER}', '${OVER}', 'email', '{"sub":"${OVER}","email":"${EMAIL}","email_verified":true}', now(), now(), now())`);
+sql(`update public.profile set is_admin = true where id = '${OVER}'; insert into gear.profile_setting (profile_id, weight_unit) values ('${OVER}', 'metric')`);
+const { server, url } = await serveSpa('dist');
+const browser = await chromium.launch();
+const path = (page) => new URL(page.url()).pathname;
+const text = async (locator) => ((await locator.textContent()) ?? '').replace(/\s+/g, ' ').trim();
+async function signIn(email, secret) {
+  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  await page.goto(`${url}/sign-in`);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(secret);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).waitFor({ timeout: 10000 });
+  return page;
+}
+const token = (page) => page.evaluate(() => {
+  const key = Object.keys(localStorage).find((k) => /^sb-.+-auth-token$/.test(k));
+  return key ? JSON.parse(localStorage.getItem(key)).access_token : '';
+});
+// A tiny JPEG: enough bytes for Storage, which only checks the type.
+const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==', 'base64');
+const profile = async (page) => {
+  await page.goto(`${url}/profile`);
+  await page.getByRole('heading', { level: 2, name: 'Run setup again' }).waitFor({ timeout: 10000 });
+};
+try {
+  // Pat runs setup again, on top of what he has.
+  const pat = await signIn('pat@gearforge.test', 'gearforge-pat');
+  await profile(pat);
+  ok('Profile offers Run setup again', (await pat.getByRole('link', { name: 'Run setup again', exact: true }).count()) === 1);
+  ok('and Start over only to admins', (await pat.getByRole('region', { name: 'Start over', exact: true }).count()) === 0);
+  const patItems = sql(`select count(*) from forge.item where household_id = ${home(PAT)}`);
+  await pat.getByRole('link', { name: 'Run setup again', exact: true }).click();
+  await pat.getByRole('button', { name: 'Continue' }).waitFor({ timeout: 10000 });
+  ok('it opens the Welcome screen with his answers filled in', path(pat) === '/setup/again' && (await pat.getByRole('heading', { level: 1, name: 'Welcome to Gear' }).count()) === 1 && (await pat.getByLabel('Display name').inputValue()) === 'Pat Paddler' && (await pat.getByLabel('Weight unit').inputValue()) === 'imperial', path(pat));
+  await pat.getByRole('button', { name: 'Continue' }).click();
+  await pat.waitForURL('**/kits/start', { timeout: 10000 }).catch(() => {});
+  await pat.getByRole('heading', { level: 2, name: 'Pick your kits' }).waitFor({ timeout: 10000 }).catch(() => {});
+  ok('Continue goes on to the ready-made kits', path(pat) === '/kits/start', path(pat));
+  ok('and nothing of his was deleted', sql(`select count(*) from forge.item where household_id = ${home(PAT)}`) === patItems && patRows() === patBefore);
+  await pat.goto(`${url}/setup`);
+  await pat.waitForURL((u) => u.pathname !== '/setup', { timeout: 10000 }).catch(() => {});
+  ok('first-time setup itself still sends him away', path(pat) !== '/setup', path(pat));
+
+  // An admin with everything a household holds.
+  const page = await signIn(EMAIL, 'check-over-only');
+  const oldHome = sql(`select ${home(OVER)}`);
+  sql(`with i as (insert into forge.item (household_id, name) values (${oldHome}, 'CHECK over lamp'), (${oldHome}, 'CHECK over tent') returning id, name)
+    , k as (insert into forge.collection (household_id, collection_type_id, name) select ${oldHome}, id, 'CHECK over ' || key from forge.collection_type where key in ('kit', 'trip', 'location') returning id, name)
+    , l as (insert into forge.item_collection (item_id, collection_id, quantity) select i.id, k.id, 1 from i, k where i.name = 'CHECK over lamp' and k.name = 'CHECK over kit')
+    , e as (insert into gear.item_event (item_id, title) select id, 'CHECK over event' from i where name = 'CHECK over lamp')
+    insert into gear.care_task (household_id, item_id, title) select ${oldHome}, id, 'CHECK over care' from i where name = 'CHECK over lamp'`);
+  const lamp = sql("select id from forge.item where name = 'CHECK over lamp'");
+  const jwt = await token(page);
+  const put = (name) => fetch(`${API}/storage/v1/object/item-photos/${oldHome}/${lamp}/${name}`, { method: 'POST', headers: { apikey: ANON, Authorization: `Bearer ${jwt}`, 'Content-Type': 'image/jpeg' }, body: JPEG });
+  const photo = '0c4ec000-0000-4000-8000-0000000000a1.jpg';
+  const orphan = '0c4ec000-0000-4000-8000-0000000000a2.jpg';
+  const uploads = [(await put(photo)).status, (await put(orphan)).status];
+  sql(`insert into gear.item_photo (item_id, storage_path) values (${lamp}, '${oldHome}/${lamp}/${photo}')`);
+  ok('the admin\'s two files are in Storage, one without its row', uploads.join(',') === '200,200' && sql(`select count(*) from storage.objects where bucket_id = 'item-photos' and name like '${oldHome}/%'`) === '2', uploads.join(','));
+  await profile(page);
+  const card = page.getByRole('region', { name: 'Start over', exact: true });
+  await card.getByText('Deleted:').waitFor({ timeout: 10000 });
+  ok('Start over says what goes and what stays', (await text(card)).includes('Deleted: 2 pieces of gear, 1 kit, 1 trip, 1 location and 1 photo, with all their history and care tasks. Kept: your account, your admin rights and your name.'), await text(card));
+  await card.getByLabel('Type START OVER to confirm').fill('start over');
+  ok('it waits for START OVER, exactly', await card.getByRole('button', { name: 'Start over' }).isDisabled());
+  await card.getByLabel('Type START OVER to confirm').fill('START OVER');
+  await card.getByRole('button', { name: 'Start over' }).click();
+  await page.getByRole('heading', { level: 1, name: 'Welcome to Gear' }).waitFor({ timeout: 15000 }).catch(() => {});
+  ok('it ends on first-time setup, with no invite asked for', path(page) === '/setup' && (await page.getByText('Gear is invite-only during the beta.').count()) === 0, path(page));
+  ok('the old household and everything in it are gone', sql(`select concat_ws(',', (select count(*) from forge.household where id = ${oldHome}), (select count(*) from forge.item where household_id = ${oldHome}), (select count(*) from forge.collection where household_id = ${oldHome}), (select count(*) from gear.care_task where household_id = ${oldHome}), (select count(*) from gear.item_event where title = 'CHECK over event'), (select count(*) from gear.item_photo where storage_path like '${oldHome}/%'))`) === '0,0,0,0,0,0');
+  ok('both files are gone from Storage, the one without a row too', sql(`select count(*) from storage.objects where bucket_id = 'item-photos' and name like '${oldHome}/%'`) === '0');
+  ok('the account stays, an admin, and not set up', sql(`select (select count(*) from auth.users where id = '${OVER}') || ',' || (select is_admin from public.profile where id = '${OVER}') || ',' || (select count(*) from gear.profile_setting where profile_id = '${OVER}')`) === '1,true,0');
+  ok('the name is filled in, and the unit is the default again', (await page.getByLabel('Display name').inputValue()) === 'Olive Over' && (await page.getByLabel('Weight unit').inputValue()) === 'imperial');
+  await page.getByLabel('Weight unit').selectOption('metric');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.waitForURL('**/kits/start', { timeout: 10000 }).catch(() => {});
+  const newHome = sql(`select ${home(OVER)}`);
+  ok('setup goes on to the ready-made kits, in a fresh, empty household', path(page) === '/kits/start' && newHome !== '' && newHome !== oldHome && sql(`select count(*) from forge.item where household_id = ${newHome}`) === '0', `${path(page)} ${oldHome}->${newHome}`);
+  ok('set up again, in the unit chosen', sql(`select weight_unit from gear.profile_setting where profile_id = '${OVER}'`) === 'metric');
+
+  // Refused: someone else shares the household. Nothing is deleted, not even
+  // a photo file (the app asks the server before it removes any), and the page says why.
+  const newItem = sql(`insert into forge.item (household_id, name) values (${newHome}, 'CHECK over new') returning id`);
+  const shared = await fetch(`${API}/storage/v1/object/item-photos/${newHome}/${newItem}/0c4ec000-0000-4000-8000-0000000000a3.jpg`, { method: 'POST', headers: { apikey: ANON, Authorization: `Bearer ${await token(page)}`, 'Content-Type': 'image/jpeg' }, body: JPEG });
+  sql(`insert into forge.household_member (household_id, profile_id, role) values (${newHome}, '${PAT}', 'member')`);
+  await profile(page);
+  await card.getByText('Deleted:').waitFor({ timeout: 10000 });
+  await card.getByLabel('Type START OVER to confirm').fill('START OVER');
+  await card.getByRole('button', { name: 'Start over' }).click();
+  await card.getByText("Couldn't start over:").waitFor({ timeout: 10000 }).catch(() => {});
+  ok('starting over while someone shares the household is refused, in words', (await text(card)).includes("Couldn't start over: someone else shares this gear, so it can't be deleted") && path(page) === '/profile', await text(card));
+  ok('and nothing was deleted, its photo file included', shared.status === 200 && sql(`select count(*) from forge.item where household_id = ${newHome}`) === '1' && sql(`select count(*) from gear.profile_setting where profile_id = '${OVER}'`) === '1' && sql(`select count(*) from storage.objects where bucket_id = 'item-photos' and name like '${newHome}/%'`) === '1', String(shared.status));
+  sql(`delete from forge.household_member where household_id = ${newHome} and profile_id = '${PAT}'`);
+  ok('nothing of Pat\'s changed', patRows() === patBefore);
+} catch (err) {
+  ok('the check ran to the end', false, String(err).split('\n')[0]);
+} finally {
+  await browser.close();
+  server.close();
+  clean();
+}
+ok('everything the check added is gone', everything() === before, `${everything()} vs ${before}`);
+for (const line of results) console.log(line);
+process.exit(results.every((l) => l.startsWith('PASS')) ? 0 : 1);
+EOF
+timeout 400 node /tmp/gf-checks/setup-again-check.mjs; echo "setup again check exit $?"
+# expect: 20 PASS lines and no FAIL line, then "setup again check exit 0"   (as Pat and a throwaway admin it makes and deletes)
+timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check robin-check library-admin-check; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" -e "s/\(one\|again\|three\)\.waitForURL('\*\*\/gear'/\1.waitForURL('**\/kits\/start'/" -e "s/path(\(one\|again\|three\)) === '\/gear'/path(\1) === '\/kits\/start'/" > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check robin-check library-admin-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
+# expect: twenty lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 11 0", "needs-check exit 0 32 0", "start-check exit 0 52 0", "robin-check exit 0 18 0", "library-admin-check exit 0 43 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%')"
+# expect: 6,14,0,0,0,0,0   (Robin's care tasks and events from the seed; nothing left by any check, files included, so this block can run twice on one database)
+grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
+# expect: only the line "private-details grep exit 1"
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
+grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
+# expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
+grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
+# expect: only the line "UI words grep exit 1"   (pages use CONTEXT.md's words; data access lives in src/lib/ and src/auth/)
+grep -rn 'GearForge' src/ index.html | grep -vE '^[^:]+:[0-9]+:\s*(//|/?\*|\{/\*)'; echo "name check exit $?"
+# expect: only the line "name check exit 1"   (no "GearForge" a person can read; comments keep it)
+grep -rnE 'service_role|auth\.admin' src/ --exclude=database.types.ts; echo "service-role grep exit $?"
+# expect: only the line "service-role grep exit 1"   (Global Constraints 18)
+{ grep -rnE '[a-z]-\[[^]]+\]' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\b(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|shadow|from|to|via|decoration|placeholder|caret|accent)-(?!(?:gray|accent|success|warning|danger)-)[a-z]+-[0-9]{2,3}\b' src/ --include='*.ts' --include='*.tsx'
+  grep -rnP '\bshadow(?:-(?:sm|md|lg|xl|2xl|inner))?(?![-\w])' src/ --include='*.ts' --include='*.tsx'
+  grep -rnE '<button([ >]|$)' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'type="checkbox"' src/ --include='*.tsx' | grep -v 'src/components/ui/'
+  grep -rnE 'window\.confirm' src/
+  grep -rnE 'fonts\.(googleapis|gstatic)\.com' src/ index.html
+  grep -rnF 'style={{' src/ --include='*.tsx' | grep -v '^src/components/ui/WeightSummary.tsx:'; } ; echo "style self-check done"
+# expect: only the line "style self-check done"   (the eight greps from docs/superpowers/style-task.md print nothing)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+# expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/lib/startOver.ts -e src/components/account/StartOverCard.tsx -e src/pages/SetupAgainPage.tsx -e src/pages/ProfilePage.tsx -e src/App.tsx -e README.md -e CONTEXT.md -e docs/superpowers/Design.md; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
+```
+
+- [ ] **Step 4: Commit Task 30**
+
+Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
+
+```bash
+git add src/lib/startOver.ts src/components/account/StartOverCard.tsx src/pages/SetupAgainPage.tsx src/pages/ProfilePage.tsx src/App.tsx README.md CONTEXT.md docs/superpowers/Design.md ralphloop/task.md
+git commit -m "Task 30: Run setup again and Start over, and a full regression"
+```
+
+**QC (for Shawn, in the browser):**
+- Profile has Run setup again. Open it: the welcome form has your name and unit. Continue goes to Ready-made kits, and your gear is all still there.
+- Sign in as the admin: Profile also has Start over, in red, with the counts. The button stays off until you type START OVER.
+- As the admin, add a piece of gear and a photo, then Start over: you land on first-time setup with no invite asked for, and after it, on Ready-made kits with an empty account.
+- Pat's and Robin's gear is untouched.
+
+---
+
+## Self-Review Notes (v1.10)
+
+*(Architect's draft, 2026-12-20. Tasks 1 to 27 and their notes are unchanged. The other edits are the title, the v1.10 lines in the header (the iteration paragraph, the spec, the goal and the tier), Global Constraints 4, 7, 9, 13, 16, 17 and 18 (v1.10 sentences), and Review Focus 30. This plan's pull request also holds the spec, with the planner's private paths taken out, the decisions file and the plan-adversary reports.)*
+
+**How the code was checked.** Every file in Tasks 28 to 30 was written and run in a scratch copy of the repository at `main` (`455bca5`, v1.9 plus #53). These sections were generated from those files, so each block is the tested file byte for byte, and the generator refuses to write a task whose Files line and commit differ.
+- **On a throwaway Supabase stack** on the loop server (its own `project_id`, ports 55531 to 55538; the scratch copy refuses a Supabase command unless its configuration names that stack).
+- **The whole plan, as the loop runs it:** the final plan committed to a scratch `main`, then each of Tasks 28 to 30 run step by step in the worker image, each step's files extracted from the plan, followed by `supabase db reset`, the full suite, the seed, the types and the app check (every step: 37 files, **1068** tests, PASS; the console check 89, 98 and 99 page loads with no errors). After each task's last step, every Verify command was run and compared with its `# expect:`, then run a second time straight after with no reset in between: Task 28's 19 commands, Task 29's 18 and Task 30's 17 all give their expected results both times (`CHUNKS 19/18/17 NOT-MATCHED 0`), among them the race check's seven lines, the library check's 43 PASS, the setting-up-again check's 20 PASS and the leftover checks' zeros, so each check cleans up after itself.
+
+**Break-tests: the database.** Each change was made to a migration, the stack reset, the suite run, and the change undone. Of 37 changes, 36 were caught, every one on the final migrations and tests: the two name indexes (`02800` tests 107 and 108), each limit and refusal, a key that follows a changed name, the gear count, where new, changed and moved kits and lines go (64, 79, 81, 87, 105), both key messages (32, 56), the file guard missing or counting every file (`02900` 17 and on), Start over without its owner, membership, paused or setting checks, deleting the membership first, or skipping `gear.admin_check_start_over()` under its lock, and the check without its paused check or returning no household. The one left, `anon` keeping execute on one list function, changes nothing anyone can see: `anon` has no usage on `gear` (`01000` tests 7 and 8) and the function refuses anyone who isn't an admin first. An earlier run missed the kit name index (test 108 now), and a kit changed within its group had no test until round 2 (F12; test 81 now).
+
+**Break-tests: the lock.** Start over without `forge.ensure_profile()`'s lock passes every pgTAP test, so Task 28 has a two-session check. Its first version only started over first and called `ensure_profile()` second; that passed without the lock too, because ForgeDB's own row locks (the `profile_setting` row the delete's trigger updates) already make the second call wait. The lock matters the other way round, with `ensure_profile()` already running, so the check now runs both orders. Without the lock it prints "START OVER DID NOT WAIT"; with it, all seven lines are as expected, twice in a row.
+
+**Break-tests: the app.** Each change was made, rebuilt, checked with the task's own new check, and undone. All 35 were caught, 23 by the library admin check and 12 by the setup-again check: among them the wizard offering empty kits or copying an empty small kit, small kits never making a kit offered, the admin badge ignoring small kits or counting a retired one, the wizard reading retired kits, the library pages open to everyone, kits or groups out of the wizard's order, Up moving down, a quantity over 99, Start over offered to everyone or without START OVER typed exactly, its files removed before the server is asked, never removed, or the one without a row left behind, no reload after starting over, and Run setup again going to My gear or opening empty. The first run missed two, and both were the planner's: the check looked for a retired row by a cell that the Retired badge also sits in, so "Show retired" on by default went unseen (it now looks for the row by its text and checks the box starts unticked), and one change still named files the check no longer makes.
+
+**What the checks cover.**
+- **Who may do what:** `02800` and `02900`, as an admin, a person who isn't one, a paused admin and `anon`; `01000` tests 9 and 16 to 19 hold the thirteen new functions to the admin rules; the library admin check sends someone who isn't an admin away from both pages, and the setup-again check shows Start over to admins only.
+- **The library stays the library:** an admin's own direct insert is refused, names that differ only in case or spaces at the ends are refused by the functions and the indexes, small kits are unchanged by every call (an md5 in `02800`), and the library's rows after Task 28 are byte for byte v1.9's (Task 28's Verify).
+- **One rule for "offered":** `isOffered` (the wizard) and `isKitOffered` (the admin pages) are checked in the browser on the same kits: empty, with retired gear only, retired, and a kit whose only content is a small kit, active with gear, retired, and with only retired gear. A kit with gear of its own and a small kit lists that small kit while it has gear, and stops listing it (so the wizard doesn't copy it empty) once its gear is retired.
+- **Start over deletes exactly one household:** `02900` fills two people's gear, kits, trips, locations, links, events, care tasks, photo rows, needs and kit requests, compares the other person's rows by md5 before and after, and checks the caller's are all gone; the setup-again check does the same in the browser with files in Storage, one without its row. A refused start over removes nothing, not even a photo file: `02900` asks `gear.admin_check_start_over()` in every refused case, and the setup-again check plants a file in the shared household and finds it still there after the refusal.
+- **Not tested in the loop:** how the pages look. The planner opened every screenshot of the new pages as the admin, at 1440 and at 390: Admin, Library items with its add and change forms, Ready-made kits, a kit, a small kit, Profile and Run setup again. None scrolls sideways. They showed two faults, both fixed in the blocks above. The kit form's **Always gets its own gear** shared a line with its button. Every line of a kit showed "How many …" above its quantity, which tripled the rows' height. The button now has its own line, and the quantity has only an `aria-label`, as a row's tick already does. The card's "start over again to finish" after `gear.admin_start_over()` fails with the files already gone: nothing in a check makes the function fail at that moment, so only the code shows it. Two admins editing one kit at once: each kit function locks the kit's row first, which no check exercises with two sessions.
+
+**Task boundaries.**
+- **Task 28** changes no page: the app on `main` calls none of the new functions, and the library's rows don't change.
+- **Task 29** works without Task 30; Profile is as before until then.
+- **Task 30** changes `src/App.tsx` after Task 29 (one more route), and gives the whole file, so plan-match compares it with Task 30's block.
+
+**Order check.**
+- Every app step that calls a new function comes in a later task than the migration that makes it, after the gate has generated the types.
+- In Task 29, `libraryAdmin.ts` and `library.ts` (Step 1) come before the pages that use them (Step 2); in Task 30, `startOver.ts` comes in the same step as the card that calls it.
+- The docs (Task 30 Step 2) describe pages that exist by then.
+
+**Round 1 (plan-adversary, 0 High, 3 Med, 5 Low: `docs/superpowers/specs/2026-12-20-gearforge-v1.10-plan-adversary-r1.md`).** All eight are fixed; the gate rules on the two defaults they changed.
+- **F1 (Med, gate):** a file left in the household's Storage folder that no member could reach (a malformed name, or an item that no longer exists) blocked Start over for good, and the person couldn't remove it. The guard now counts only files `gear.is_photo_path_mine()` accepts, and `02900` plants two such strays and shows they don't block and stay where they were (D146).
+- **F2 (Med, gate):** moving an older kit to another group put it by its id, not last. It now goes after every other kit, and `02800` moves `backpacking` to Camping and finds it last there (D150).
+- **F3 (Med):** the small-kit half of "offered" had no test. The library admin check sets up a kit whose only content is a small kit and checks both pages with the small kit active, retired, and with only retired gear.
+- **F4 (Low):** nothing tested the kit name index on its own. `02800` test 104 inserts a name that differs only in case and spaces and gets `23505`.
+- **F5 (Low):** moving a line after a removal was untested. `02800` now removes a line and moves the next one up.
+- **F6 (Low):** "restore it instead" was said when the key's holder was active. The message now names the active holder, and says to restore only when the holder is retired (D151).
+- **F7 (Low):** two Interfaces lines didn't match the code: Task 29 consumes `loadAdminTypes` from `admin.ts`, and Task 30 doesn't use `allRows`.
+- **F8 (Low):** the race check waited a fixed 0.7 s for the first session to hold its lock. It now polls `pg_stat_activity` until the `pg_sleep(2)` is running, for up to 10 s.
+
+**Round 2 (a fresh plan-adversary, 0 High, 1 Med, 7 Low: the same name with `-r2`).** It found round 1's eight fixed, F6 in part (F16 below). All eight are fixed or decided.
+- **F9 (Med, gate):** the app removed the photo files before the server could refuse, so a refused start over (someone else shares the gear) still wiped every photo, the other member's too. A thirteenth admin function, `gear.admin_check_start_over()`, makes every refusal but the files' and deletes nothing; the app asks it first and takes the files from the household it names, and `gear.admin_start_over()` makes the same checks again under its lock (D157). `02900` asks it in every refused case, and the setup-again check plants a file in the shared household and finds it still there.
+- **F10 (Low):** when `gear.admin_start_over()` fails after the files are gone, the card now says the photos are gone already and to start over again to finish, as the spec asks.
+- **F11 (Low, gate):** ForgeDB already lets any owner delete their own household through the API. That predates v1.10 and is ForgeDB's to change (D158).
+- **F12 (Low):** `02800` now changes a kit that isn't last in its group without moving it, and finds its place kept, and changes a line that isn't in the kit and gets the refusal.
+- **F13 (Low):** four sentences didn't match the code: Global Constraints 17 (items come through `gear.admin_list_library_items`; the kit page's search uses `library.ts`), Global Constraints 18 (library rows name nobody's gear), Task 29's Interfaces (`library.ts` changes, in Step 1), and the library check's line (the admin and Pat; it never signs in as Sam).
+- **F14 (Low, gate):** a small kit whose gear was all retired was still copied, empty, with the kit around it. The wizard now leaves it out of that kit (D159), and the library admin check shows the kit's line drop "1 small kit inside".
+- **F15 (Low, gate):** a group typed in another case is a new group, which goes last; the field offers the existing spellings (D160).
+- **F16 (Low):** a key a retired item or kit holds now names it ("…the key test_lantern: TEST Lantern (restore it instead)"); `02800` checks both.
