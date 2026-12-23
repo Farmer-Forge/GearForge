@@ -1191,3 +1191,37 @@ I didn't see the activity log's text; the working copy shows it modified only be
 
 For the person merging: Robin's kits ride on Task 24's gear.create_kits_from_templates. Robin's dates are relative to the day the seed runs, so the overdue and due-soon amounts move with time by design.
 RATIFIED: Task 27
+
+## Task 28, call 1
+Step 1 done: extracted the two migrations and four tests (02800, 02900, replaced 01000 and 01800) verbatim from the plan. Applied both migrations with psql; pg_prove on all tests: Files=37, Tests=1068, PASS.
+
+## Task 28, call 2
+Step 2 done: ran the whole Verify block; every result matched (6 MATCH, app check 89 page loads, Files=37 Tests=1068 PASS, race check 7 lines, 19 browser-check lines with the two known failures, leftovers 6,14,0,0,0,0,0, all greps clean).
+
+## Task 28, call 3
+Step 3 done: git commit had nothing to commit; both migrations and four tests appear in git log main..HEAD via checkpoint commits.
+
+TASK 28 COMPLETE
+
+## Task 28, ratify
+What I ran: Step 2's whole Verify block from task-section.md, as written and including its cleanup. Every line gave exactly the expected result. All 6 files match the plan byte for byte (6 MATCH). app-check exited 0 and the console check passed (89 page loads). pg_prove gave Files=37, Tests=1068, Result: PASS. Existing migrations and tests are untouched, apart from the two replacements the plan allows (01000 and 01800). The app, seed and docs are unchanged. The library fingerprint is 199,16,285,17,4b53e22b...,8916c006... The two-session Start over check printed all seven expected lines, so Start over and ensure_profile() wait for each other in both orders. The 19 browser-check lines match main, including the one known failure each in details-check and care-check. The leftovers count was 6,14,0,0,0,0,0. The private-details, public-schema, source, UI-words, name, service-role and style greps were all clean. Loop and config are unchanged, task.md has only this task's ticks, and no unlisted files changed.
+
+What I tried to break, through the REST API with real tokens:
+- anon calling any admin function: refused ("permission denied for schema gear").
+- pat and sam calling admin_list_library_items, admin_set_library_item_active, admin_add_kit_entry, admin_check_start_over and admin_start_over: all refused with 42501 "only an app admin can do this".
+- admin writing the library tables directly: POST and PATCH on library_item get "permission denied", and DELETE on kit_template_entry doesn't work either.
+
+In SQL transactions that I rolled back:
+- A paused admin is refused by list, move and start over.
+- The admin pointing their default household at another household is refused by RLS on forge.profile_setting.
+- Admin Start over deleted only household 1. Every other household's item and membership counts stayed the same. It left the admin's default null and removed their gear.profile_setting row.
+- The name and key rules hold: " TENT 2P " clashes on key, "zed  item " clashes after "Zed Item", a duplicate kit entry is refused, and a retired item can't go into a kit.
+- A direct insert of " 2-PERSON tent " is refused by the unique index library_item_name_lower_key.
+- I removed an entry and then moved others up and down across the gap; the order stayed whole and correct.
+
+Everything I tried was rolled back. Afterwards the database had 4 households, no leftover test rows and no paused profiles.
+
+Diff review: only the files the plan lists changed, plus the generated database.types.ts (the functions were added and nothing else) and this task's step ticks in task.md. There are no public-schema objects, no config or loop changes and no secrets. I never saw the activity log's text.
+
+Nothing for the merger to look at beyond the plan's own QC (the app should look the same as before).
+RATIFIED: Task 28

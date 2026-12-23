@@ -42204,7 +42204,7 @@ All of v1.10's SQL, with its tests (spec 2026-12-20, sections 5 to 8). Eleven ad
 
 **Interfaces:** Consumes: `gear.library_item`, `gear.kit_template`, `gear.kit_template_entry`, `gear.kit_template_member`, `gear.item_source` and `gear.kit_request` (Task 24); `forge.type`, `forge.household`, `forge.household_member`, `forge.profile_setting`, and ForgeDB's `forge_private.keep_household_owner()` and `forge_private.repoint_default_household()` triggers and `forge.ensure_profile()` lock; `forge_private.is_app_admin()`, `gear.is_caller_suspended()` (Task 9); the `item-photos` bucket's `storage.objects` rows (Task 20). Produces: `gear.admin_list_library_items()` returning `key text, name text, type_key text, weight_g numeric, is_consumable boolean, is_active boolean, kit_count int, gear_count int`; `gear.admin_add_library_item(p_name text, p_type_key text, p_weight_g numeric, p_is_consumable boolean) returns text` (the new key); `gear.admin_update_library_item(p_key text, p_name text, p_type_key text, p_weight_g numeric, p_is_consumable boolean)`; `gear.admin_set_library_item_active(p_key text, p_is_active boolean)`; `gear.admin_add_kit_template(p_name text, p_description text, p_group_name text, p_is_always_separate boolean) returns text`; `gear.admin_update_kit_template(p_key text, p_name text, p_description text, p_group_name text, p_is_always_separate boolean)`; `gear.admin_set_kit_template_active(p_key text, p_is_active boolean)`; `gear.admin_add_kit_entry(p_kit_key text, p_item_key text, p_quantity int, p_is_worn boolean)`, `gear.admin_update_kit_entry` (the same arguments), `gear.admin_remove_kit_entry(p_kit_key text, p_item_key text)`, `gear.admin_move_kit_entry(p_kit_key text, p_item_key text, p_is_up boolean)`; `gear.admin_check_start_over()` returning `int` (the household it would delete), and `gear.admin_start_over()`, both with no arguments. All but the first and the two for Start over return nothing unless shown. Tasks 29 and 30 call them through the types the gate generates.
 
-- [ ] **Step 1: The library admin functions, Start over, and their tests**
+- [x] **Step 1: The library admin functions, Start over, and their tests**
 
 One step, because the conventions test names every `security definer` function: a new one fails it until `01000` lists it, and `01800` lists every admin function by name. A key is made from the name once, as `gear.admin_add_type` makes one, and never changes. Start over takes `forge.ensure_profile()`'s lock for the caller, then makes the same checks as `gear.admin_check_start_over()` (which locks the household row), and deletes the household row itself, which ForgeDB cascades; it refuses while the household still has photo files in Storage that the admin could remove, because the app removes them first (D146), after asking the check, so a refused start over never removes a file (D157).
 
@@ -43610,7 +43610,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 2: Verify Task 28**
+- [x] **Step 2: Verify Task 28**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The two-session check makes a throwaway admin, starts over while `forge.ensure_profile()` holds its transaction open and the other way round, and deletes the admin and their households. The earlier browser checks are taken again from the plan where this task branched, with only the swaps Task 27 used, and their counts are `main`'s. Task 28 swaps nothing new.
 
@@ -43719,7 +43719,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 3: Commit Task 28**
+- [x] **Step 3: Commit Task 28**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

@@ -1229,7 +1229,35 @@ export type Database = {
       }
     }
     Functions: {
+      admin_add_kit_entry: {
+        Args: {
+          p_is_worn: boolean
+          p_item_key: string
+          p_kit_key: string
+          p_quantity: number
+        }
+        Returns: undefined
+      }
+      admin_add_kit_template: {
+        Args: {
+          p_description: string
+          p_group_name: string
+          p_is_always_separate: boolean
+          p_name: string
+        }
+        Returns: string
+      }
+      admin_add_library_item: {
+        Args: {
+          p_is_consumable: boolean
+          p_name: string
+          p_type_key: string
+          p_weight_g: number
+        }
+        Returns: string
+      }
       admin_add_type: { Args: { p_name: string }; Returns: string }
+      admin_check_start_over: { Args: never; Returns: number }
       admin_create_invite: { Args: { p_note: string }; Returns: string }
       admin_list_invites: {
         Args: never
@@ -1245,6 +1273,19 @@ export type Database = {
           used_by_email: string
         }[]
       }
+      admin_list_library_items: {
+        Args: never
+        Returns: {
+          gear_count: number
+          is_active: boolean
+          is_consumable: boolean
+          key: string
+          kit_count: number
+          name: string
+          type_key: string
+          weight_g: number
+        }[]
+      }
       admin_list_types: {
         Args: never
         Returns: {
@@ -1252,6 +1293,14 @@ export type Database = {
           key: string
           name: string
         }[]
+      }
+      admin_move_kit_entry: {
+        Args: { p_is_up: boolean; p_item_key: string; p_kit_key: string }
+        Returns: undefined
+      }
+      admin_remove_kit_entry: {
+        Args: { p_item_key: string; p_kit_key: string }
+        Returns: undefined
       }
       admin_rename_type: {
         Args: { p_key: string; p_name: string }
@@ -1277,8 +1326,46 @@ export type Database = {
         Args: { p_is_admin: boolean; p_profile_id: string }
         Returns: undefined
       }
+      admin_set_kit_template_active: {
+        Args: { p_is_active: boolean; p_key: string }
+        Returns: undefined
+      }
+      admin_set_library_item_active: {
+        Args: { p_is_active: boolean; p_key: string }
+        Returns: undefined
+      }
       admin_set_suspended: {
         Args: { p_is_suspended: boolean; p_profile_id: string }
+        Returns: undefined
+      }
+      admin_start_over: { Args: never; Returns: undefined }
+      admin_update_kit_entry: {
+        Args: {
+          p_is_worn: boolean
+          p_item_key: string
+          p_kit_key: string
+          p_quantity: number
+        }
+        Returns: undefined
+      }
+      admin_update_kit_template: {
+        Args: {
+          p_description: string
+          p_group_name: string
+          p_is_always_separate: boolean
+          p_key: string
+          p_name: string
+        }
+        Returns: undefined
+      }
+      admin_update_library_item: {
+        Args: {
+          p_is_consumable: boolean
+          p_key: string
+          p_name: string
+          p_type_key: string
+          p_weight_g: number
+        }
         Returns: undefined
       }
       admin_users: {

@@ -11,6 +11,10 @@
 -- signed in when an account is deleted, so it can't refuse a signed-out
 -- caller and nobody may call it: tests 17 and 19 leave it out, and test 20
 -- holds it to its own rule instead.
+-- v1.10 (spec 2026-12-20, sections 5 to 7): the eleven library admin
+-- functions, gear.admin_check_start_over and gear.admin_start_over join the
+-- list in test 9. They are
+-- admin functions, so tests 16 to 19 hold them to the same rules.
 begin;
 select plan(20);
 
@@ -30,7 +34,12 @@ create temporary table definer_allowed (proname text primary key);
 insert into definer_allowed values
   ('admin_add_type'), ('admin_create_invite'), ('admin_list_invites'), ('admin_list_types'),
   ('admin_rename_type'), ('admin_report'), ('admin_revoke_invite'), ('admin_set_admin'),
-  ('admin_set_suspended'), ('admin_users'), ('redeem_invite');
+  ('admin_set_suspended'), ('admin_users'), ('redeem_invite'),
+  -- v1.10: the library admin functions and Start over.
+  ('admin_add_kit_entry'), ('admin_add_kit_template'), ('admin_add_library_item'), ('admin_check_start_over'), ('admin_list_library_items'),
+  ('admin_move_kit_entry'), ('admin_remove_kit_entry'), ('admin_set_kit_template_active'),
+  ('admin_set_library_item_active'), ('admin_start_over'), ('admin_update_kit_entry'),
+  ('admin_update_kit_template'), ('admin_update_library_item');
 -- The only one of them that is a trigger function (v1.9).
 create temporary table definer_trigger (proname text primary key);
 insert into definer_trigger values ('clear_item_ticks');

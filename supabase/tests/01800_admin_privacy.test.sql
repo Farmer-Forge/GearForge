@@ -3,6 +3,10 @@
 -- name. The privacy check is made twice: on the result columns each function
 -- declares (an added column fails it), and on the rows themselves, with
 -- names planted in Pat's gear, kit and trip.
+-- v1.10 (spec 2026-12-20): thirteen more admin functions, for the library and
+-- Start over. Tests 1 and 22 list them too; 02800 and 02900 test their
+-- refusals. They return library rows (product data that names nobody's
+-- gear), counts, keys, the caller's own household id and nothing.
 begin;
 select plan(26);
 
@@ -15,9 +19,13 @@ insert into gear.profile_setting (profile_id) values (:'ada'::uuid), (:'pat'::uu
 select is(
   (select array_agg(p.proname::text order by p.proname collate "C") from pg_catalog.pg_proc p
    where p.pronamespace = 'gear'::regnamespace and p.proname like 'admin\_%'),
-  array['admin_add_type', 'admin_create_invite', 'admin_list_invites', 'admin_list_types', 'admin_rename_type',
-        'admin_report', 'admin_revoke_invite', 'admin_set_admin', 'admin_set_suspended', 'admin_users'],
-  'the admin functions are the ten this file tests');
+  array['admin_add_kit_entry', 'admin_add_kit_template', 'admin_add_library_item', 'admin_add_type',
+        'admin_check_start_over', 'admin_create_invite', 'admin_list_invites', 'admin_list_library_items', 'admin_list_types',
+        'admin_move_kit_entry', 'admin_remove_kit_entry', 'admin_rename_type', 'admin_report', 'admin_revoke_invite',
+        'admin_set_admin', 'admin_set_kit_template_active', 'admin_set_library_item_active', 'admin_set_suspended',
+        'admin_start_over', 'admin_update_kit_entry', 'admin_update_kit_template', 'admin_update_library_item',
+        'admin_users'],
+  'the admin functions are the ten this file tests and the thirteen 02800 and 02900 test');
 
 -- Each refuses a signed-in non-admin.
 select tests.authenticate_as(:'pat'::uuid);
@@ -52,18 +60,31 @@ select is(
   (select array_agg(p.proname || ': ' || pg_catalog.pg_get_function_result(p.oid) order by p.proname collate "C")
    from pg_catalog.pg_proc p where p.pronamespace = 'gear'::regnamespace and p.proname like 'admin\_%'),
   array[
+    'admin_add_kit_entry: void',
+    'admin_add_kit_template: text',
+    'admin_add_library_item: text',
     'admin_add_type: text',
+    'admin_check_start_over: integer',
     'admin_create_invite: text',
     'admin_list_invites: TABLE(invite_id integer, code text, note text, status text, created_at timestamp with time zone, created_by_name text, used_at timestamp with time zone, used_by_email text, revoked_at timestamp with time zone)',
+    'admin_list_library_items: TABLE(key text, name text, type_key text, weight_g numeric, is_consumable boolean, is_active boolean, kit_count integer, gear_count integer)',
     'admin_list_types: TABLE(key text, name text, item_count integer)',
+    'admin_move_kit_entry: void',
+    'admin_remove_kit_entry: void',
     'admin_rename_type: void',
     'admin_report: TABLE(gear_user_count integer, active_7_day_count integer, active_30_day_count integer, suspended_count integer, admin_count integer, invite_pending_count integer, invite_used_count integer, item_count integer, kit_count integer, trip_count integer)',
     'admin_revoke_invite: void',
     'admin_set_admin: void',
+    'admin_set_kit_template_active: void',
+    'admin_set_library_item_active: void',
     'admin_set_suspended: void',
+    'admin_start_over: void',
+    'admin_update_kit_entry: void',
+    'admin_update_kit_template: void',
+    'admin_update_library_item: void',
     'admin_users: TABLE(profile_id uuid, email text, display_name text, is_admin boolean, is_suspended boolean, created_at timestamp with time zone, last_sign_in_at timestamp with time zone, item_count integer, kit_count integer, trip_count integer, last_change_at timestamp with time zone)'
   ],
-  'admin functions return only counts, dates, flags, emails, display names, invites and type names: no item, kit or trip name');
+  'admin functions return only counts, dates, flags, emails, display names, invites, type names and library rows: no item, kit or trip name');
 
 -- Privacy, on the rows: Pat's names never come back.
 select tests.authenticate_as(:'pat'::uuid);
