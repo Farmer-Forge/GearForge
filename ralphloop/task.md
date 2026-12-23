@@ -45054,7 +45054,7 @@ export default function AdminPage() {
 }
 ~~~
 
-- [ ] **Step 3: Verify Task 29**
+- [x] **Step 3: Verify Task 29**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The library admin check signs in as the admin, adds an item and a kit, puts gear in the kit, takes Pat's gear from the item to see its typical weight follow, goes through the wizard to see the kit offered, puts it inside an empty kit as a small kit (by SQL, as a migration would) to see the offered rule follow it, retires and restores both, and deletes everything it added. The earlier browser checks are taken again from the plan where this task branched, with only the swaps Task 27 used, and their counts are `main`'s.
 

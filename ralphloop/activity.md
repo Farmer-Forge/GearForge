@@ -1231,3 +1231,6 @@ Step 1 done: extracted libraryAdmin.ts (new) and library.ts (replaced) verbatim 
 
 ## Task 29, call 2
 Step 2 done: extracted KitForm, AdminLibraryPage, AdminKitsPage, AdminKitPage, App.tsx and AdminPage.tsx verbatim from the plan. app-check passes (98 page loads, no console errors, new admin routes crawled).
+
+## Task 29, call 3
+Step 3 done: ran the whole Verify block; every result matched (8 MATCH, app check 98 page loads, Files=37 Tests=1068 PASS, library admin check 43 PASS, 19 browser-check lines with the two known failures, leftovers 6,14,0,0,0,0,0, all greps clean).
