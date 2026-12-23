@@ -1234,3 +1234,8 @@ Step 2 done: extracted KitForm, AdminLibraryPage, AdminKitsPage, AdminKitPage, A
 
 ## Task 29, call 3
 Step 3 done: ran the whole Verify block; every result matched (8 MATCH, app check 98 page loads, Files=37 Tests=1068 PASS, library admin check 43 PASS, 19 browser-check lines with the two known failures, leftovers 6,14,0,0,0,0,0, all greps clean).
+
+## Task 29, call 4
+Step 4 done: git commit had nothing to commit; all eight source files appear in git log main..HEAD via checkpoint commits.
+
+TASK 29 COMPLETE
