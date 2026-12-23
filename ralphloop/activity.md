@@ -1191,3 +1191,6 @@ I didn't see the activity log's text; the working copy shows it modified only be
 
 For the person merging: Robin's kits ride on Task 24's gear.create_kits_from_templates. Robin's dates are relative to the day the seed runs, so the overdue and due-soon amounts move with time by design.
 RATIFIED: Task 27
+
+## Task 28, call 1
+Step 1 done: extracted the two migrations and four tests (02800, 02900, replaced 01000 and 01800) verbatim from the plan. Applied both migrations with psql; pg_prove on all tests: Files=37, Tests=1068, PASS.
