@@ -43610,7 +43610,7 @@ select * from finish();
 rollback;
 ~~~
 
-- [ ] **Step 2: Verify Task 28**
+- [x] **Step 2: Verify Task 28**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The two-session check makes a throwaway admin, starts over while `forge.ensure_profile()` holds its transaction open and the other way round, and deletes the admin and their households. The earlier browser checks are taken again from the plan where this task branched, with only the swaps Task 27 used, and their counts are `main`'s. Task 28 swaps nothing new.
 

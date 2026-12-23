@@ -1194,3 +1194,6 @@ RATIFIED: Task 27
 
 ## Task 28, call 1
 Step 1 done: extracted the two migrations and four tests (02800, 02900, replaced 01000 and 01800) verbatim from the plan. Applied both migrations with psql; pg_prove on all tests: Files=37, Tests=1068, PASS.
+
+## Task 28, call 2
+Step 2 done: ran the whole Verify block; every result matched (6 MATCH, app check 89 page loads, Files=37 Tests=1068 PASS, race check 7 lines, 19 browser-check lines with the two known failures, leftovers 6,14,0,0,0,0,0, all greps clean).
