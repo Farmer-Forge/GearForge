@@ -94,9 +94,19 @@ export async function loadLibrary(): Promise<Library> {
   }
   for (const m of members.data ?? []) {
     const template = templateById.get(m.child_kit_template_id);
-    if (template) templateById.get(m.parent_kit_template_id)?.small.push({ template, copyName: m.copy_name });
+    // A small kit with nothing active left isn't copied as an empty kit.
+    if (template && template.entries.length > 0) templateById.get(m.parent_kit_template_id)?.small.push({ template, copyName: m.copy_name });
   }
-  return { items, byKey: new Map(items.map((i) => [i.key, i])), templates: [...templateById.values()] };
+  return { items, byKey: new Map(items.map((i) => [i.key, i])), templates: [...templateById.values()].filter(isOffered) };
+}
+
+// The wizard offers a kit only when it, or one of its active small kits,
+// holds an active library item (spec 2026-12-20, section 6): an admin's new
+// kit with nothing in it yet, or one whose only small kit was retired or
+// emptied, isn't offered. Retired items and kits were never read, so an
+// empty entries list here means nothing active.
+export function isOffered(template: KitTemplate): boolean {
+  return template.entries.length > 0 || template.small.some((s) => s.template.entries.length > 0);
 }
 
 // What a ready-made kit adds up to, its small kits included.

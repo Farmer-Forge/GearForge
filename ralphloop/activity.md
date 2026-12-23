@@ -1225,3 +1225,6 @@ Diff review: only the files the plan lists changed, plus the generated database.
 
 Nothing for the merger to look at beyond the plan's own QC (the app should look the same as before).
 RATIFIED: Task 28
+
+## Task 29, call 1
+Step 1 done: extracted libraryAdmin.ts (new) and library.ts (replaced) verbatim from the plan blocks. tsc, eslint and app-check (89 page loads, no console errors) pass.
