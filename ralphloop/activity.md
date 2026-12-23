@@ -1197,3 +1197,8 @@ Step 1 done: extracted the two migrations and four tests (02800, 02900, replaced
 
 ## Task 28, call 2
 Step 2 done: ran the whole Verify block; every result matched (6 MATCH, app check 89 page loads, Files=37 Tests=1068 PASS, race check 7 lines, 19 browser-check lines with the two known failures, leftovers 6,14,0,0,0,0,0, all greps clean).
+
+## Task 28, call 3
+Step 3 done: git commit had nothing to commit; both migrations and four tests appear in git log main..HEAD via checkpoint commits.
+
+TASK 28 COMPLETE
