@@ -29,6 +29,8 @@ export default function AdminPage() {
         <ButtonLink to="/admin/users">Users</ButtonLink>
         <ButtonLink to="/admin/invites">Invites</ButtonLink>
         <ButtonLink to="/admin/types">Gear types</ButtonLink>
+        <ButtonLink to="/admin/library">Library items</ButtonLink>
+        <ButtonLink to="/admin/kits">Ready-made kits</ButtonLink>
       </div>
       {state.status === 'loading' && <Spinner />}
       {state.status === 'error' && <Alert tone="danger">The report couldn't be loaded: {state.error}</Alert>}

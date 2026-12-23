@@ -44082,7 +44082,7 @@ export function searchLibrary(items: LibraryItem[], text: string): LibraryItem[]
 }
 ~~~
 
-- [ ] **Step 2: The admin pages**
+- [x] **Step 2: The admin pages**
 
 A kit's small kits are shown and linked, never changed ("Small kits inside kits are set up by migration for now."). Ghost Buttons that repeat down a list name their line ("Move Headlamp up").
 

@@ -3,6 +3,9 @@ import RequireAdmin from './components/auth/RequireAdmin.tsx';
 import RequireAuth from './components/auth/RequireAuth.tsx';
 import PublicLayout from './components/PublicLayout.tsx';
 import AdminInvitesPage from './pages/admin/AdminInvitesPage.tsx';
+import AdminKitPage from './pages/admin/AdminKitPage.tsx';
+import AdminKitsPage from './pages/admin/AdminKitsPage.tsx';
+import AdminLibraryPage from './pages/admin/AdminLibraryPage.tsx';
 import AdminPage from './pages/admin/AdminPage.tsx';
 import AdminTypesPage from './pages/admin/AdminTypesPage.tsx';
 import AdminUsersPage from './pages/admin/AdminUsersPage.tsx';
@@ -54,6 +57,9 @@ export default function App() {
           <Route path="/admin/users" element={<AdminUsersPage />} />
           <Route path="/admin/invites" element={<AdminInvitesPage />} />
           <Route path="/admin/types" element={<AdminTypesPage />} />
+          <Route path="/admin/library" element={<AdminLibraryPage />} />
+          <Route path="/admin/kits" element={<AdminKitsPage />} />
+          <Route path="/admin/kits/:kitKey" element={<AdminKitPage />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />

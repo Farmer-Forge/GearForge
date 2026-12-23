@@ -1228,3 +1228,6 @@ RATIFIED: Task 28
 
 ## Task 29, call 1
 Step 1 done: extracted libraryAdmin.ts (new) and library.ts (replaced) verbatim from the plan blocks. tsc, eslint and app-check (89 page loads, no console errors) pass.
+
+## Task 29, call 2
+Step 2 done: extracted KitForm, AdminLibraryPage, AdminKitsPage, AdminKitPage, App.tsx and AdminPage.tsx verbatim from the plan. app-check passes (98 page loads, no console errors, new admin routes crawled).
