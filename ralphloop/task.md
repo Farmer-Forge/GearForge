@@ -45391,7 +45391,7 @@ Running setup again (spec 2026-12-20, section 7). Everyone gets **Run setup agai
 
 **Interfaces:** Consumes: `gear.admin_check_start_over()` and `gear.admin_start_over()` (Task 28); `src/App.tsx` as Task 29 left it; `AccountForm`, `saveAccount`, `useAccount` (with `isAdmin` and `refresh`), `forgetKitDrafts` (`kitDraft.ts`), `useLoad`, `errorMessage`, `failOn`, the `item-photos` bucket through `supabase.storage`, and the `ui/` components, all unchanged. Produces: `StartOverCounts`, `loadStartOverCounts(): Promise<StartOverCounts>` and `startOver(): Promise<void>` (`startOver.ts`); the route `/setup/again`; Profile's "Run setup again" card for everyone and the Start over card for admins.
 
-- [ ] **Step 1: Run setup again and Start over**
+- [x] **Step 1: Run setup again and Start over**
 
 Start over asks `gear.admin_check_start_over()` first, and removes nothing if it refuses (someone else shares the gear, above all). Then it removes the files, while the admin is still a member, because the bucket's delete policy needs that; if that fails, nothing in the database has changed and trying again removes the rest. If `gear.admin_start_over()` then fails, the card says the photos are gone already and to start over again to finish. `/setup` still sends a set-up person away, so running setup again is its own route.
 
@@ -45731,7 +45731,7 @@ export default function App() {
 }
 ~~~
 
-- [ ] **Step 2: The README, the glossary and Design.md**
+- [x] **Step 2: The README, the glossary and Design.md**
 
 "Retired" is the library's word, and "archived" stays a person's own gear's.
 
@@ -46480,7 +46480,7 @@ A Card whose h2 is `text-danger-700`. It says what is deleted (with the counts) 
 - No second component that does an existing component's job.
 ~~~
 
-- [ ] **Step 3: Verify Task 30**
+- [x] **Step 3: Verify Task 30**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The setup-again check runs setup again as Pat and changes nothing of his, then makes a throwaway admin with gear, a kit, a trip, a location, history, a care task and two photo files (one without its row), starts over, sets up again, gets a refusal while someone shares the gear that leaves its photo file in Storage, and deletes the admin, their households and their files. The earlier browser checks are taken again from the plan where this task branched, with only the swaps Task 27 used, and their counts are `main`'s. Task 29's check runs with them.
 
@@ -46668,7 +46668,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 30**
+- [x] **Step 4: Commit Task 30**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

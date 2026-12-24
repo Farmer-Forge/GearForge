@@ -480,6 +480,14 @@ one line:      mt-1 text-sm text-gray-500
 
 At the top of Add item: an Input of type search, and up to eight matches as a `divide-y divide-dashed divide-gray-300` list of ghost Buttons, each with its typical weight at the right. Choosing one replaces the search with "From the library: **Headlamp**" and a ghost **Clear**.
 
+### Library admin pages (`/admin/library`, `/admin/kits`, v1.10)
+
+Admin tables like the other admin pages. A retired row carries a **Retired** Badge; a kit that holds nothing active carries "Not offered: holds nothing". A kit's group is an Input with a `datalist` of the groups that exist, so a new group is just typed. Up and Down on a kit's lines are ghost Buttons with an `aria-label` that names the line ("Move Headlamp up"). A line's quantity Input has no visible label, since the Quantity column heads it: it passes `label=""` and an `aria-label` ("How many Headlamp").
+
+### Start over (on Profile, admins only, v1.10)
+
+A Card whose h2 is `text-danger-700`. It says what is deleted (with the counts) and what is kept, and the Danger Button **Start over** stays disabled until the Input "Type START OVER to confirm" holds exactly that text. It is the app's only typed confirmation: everything else uses the Confirm dialog.
+
 ## Layout
 
 - **Every page:** the header bar, then the page container with the h1 at the top, and the page's main action (a Primary button) on the same line as the h1, at the right.

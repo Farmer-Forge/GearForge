@@ -1265,3 +1265,41 @@ For the person merging:
 - loadAdminKits reads kit_template and kit_template_member without paging, and the library list is one RPC. That is fine at 16 kits and 199 items, but it would hit PostgREST's row cap if either ever grew past 1000. This is how the plan wrote it, not a defect now.
 - I did not re-run the setup-again or start-over checks; they belong to Task 30.
 RATIFIED: Task 29
+
+## Task 30, call 1
+Step 1 done: extracted startOver.ts, StartOverCard.tsx, SetupAgainPage.tsx, ProfilePage.tsx and App.tsx verbatim from the plan (no python here; used node). app-check passes (99 page loads, no console errors, /setup/again crawled).
+
+## Task 30, call 2
+Step 2 done: wrote README.md, CONTEXT.md and docs/superpowers/Design.md verbatim from the plan (sed over the ~~~ blocks). Docs only; diffs are small and as expected.
+
+## Task 30, call 3
+Step 3 done: ran the whole Verify block; every result matched (8 MATCH, app check 99 page loads, Files=37 Tests=1068 PASS, setup-again check 20 PASS, 18 browser-check lines with the two known failures, library-admin 43 PASS, leftovers 6,14,0,0,0,0,0, all greps clean).
+
+## Task 30, call 4
+Step 4 done: nothing to commit; all eight source files appear in git log main..HEAD via checkpoint commits.
+
+TASK 30 COMPLETE
+
+## Task 30, ratify
+What I ran: every command in Task 30's Step 3 Verify, as written, from the worktree root.
+- plan-match: all 8 files MATCH (startOver.ts, StartOverCard.tsx, SetupAgainPage.tsx, ProfilePage.tsx, App.tsx, README.md, CONTEXT.md, Design.md), compared with the plan at the merge base (c93c58b, which is also main's tip).
+- app-check.sh: exit 0, "CONSOLE CHECK PASSED: 99 page loads, no console errors."
+- pg_prove: Files=37, Tests=1068, Result: PASS.
+- Database, admin pages and packages unchanged; loop files and config unchanged; task.md has only this task's four step ticks; no files outside the Files line (only the generated types are allowed, and they were not touched).
+- setup-again-check.mjs, taken byte for byte from the plan at the merge base: 20 PASS, 0 FAIL, exit 0. Its "everything the check added is gone" counts matched before and after.
+- The 18 earlier browser checks, with Task 27's swaps: every line matched its expectation exactly, including the two failures the plan expects (details-check 27/1 and care-check 25/1, as on main). library-admin-check gave 43/0 and start-check 52/0. The leftover query afterwards gave 6,14,0,0,0,0,0, as expected.
+- Private-details, public-schema, source URL/key, UI-words, name, service-role and the eight style greps all gave exactly their expected lines.
+
+What I tried to break:
+- The start-over functions as pat, sam and anon, through REST with real tokens and in psql with the role set inside rolled-back transactions. Pat and sam get 403/42501 "only an app admin can do this" from both admin_check_start_over and admin_start_over. Anon gets 401 "permission denied for schema gear".
+- As the seed admin, admin_check_start_over returns only the admin's own household (1). Trying to point the admin's default household at pat's (2) is refused by row level security on forge.profile_setting, so the household that takes no argument can't be steered. The admin sees none of the other households' items, photo rows or Storage objects.
+- Sam listing pat's Storage folder through the Storage API gets [] back.
+- Route guards: /setup/again sits under the unchanged RequireAuth. It shows a spinner until the session and account are known, sends someone not set up to /setup, and a paused person sees only the paused page. The setup-again check confirms /setup still sends a set-up person away.
+- Start over in the browser (from the plan's check, which I re-ran): it waits for START OVER typed exactly; a refused start over (shared household) leaves the planted photo file in Storage and says why; and a file without a row is removed too.
+
+Reading the diff: 9 files, all on the Files line plus the task.md ticks. No migration, test, seed, config, ralphloop or generated-types change. No .env file, URL or key. No silenced errors. UI goes through ui/ components (Card, Button variant="danger", Input, ButtonLink, Alert). The UI never says "household". Nothing outside the spec. The worker's activity log never appeared in my view: the working-tree copy shows as modified only because it's the emptied read-only file, and I didn't touch it.
+
+For the person merging: a known gap, which the plan names itself. If gear.admin_start_over() fails after the photo files are removed, the card says to start over again to finish; no check makes the function fail at that moment. Also, the setup-check run left three check-invite-* users and their households briefly. The plan's own cleanup line removed them, and the final leftover query shows none.
+
+Database: I left it as I found it. My attacks were rolled back or were refused calls, and every check cleaned up after itself (counts match).
+RATIFIED: Task 30
