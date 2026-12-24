@@ -43742,7 +43742,7 @@ The admin pages for the library (spec 2026-12-20, sections 5 and 6). **Library i
 
 **Interfaces:** Consumes: the eleven library functions and their argument names from Task 28, through the generated types; `gear.library_item`, `gear.kit_template`, `gear.kit_template_entry`, `gear.kit_template_member` (read directly, as `library.ts` does); `allRows` (`paged.ts`), `loadLibraryItems` and `KitTemplate` (`library.ts`, which this task changes only as its Step 1 shows), `LibrarySearch`, `formatMaybeTypical`, `WeightInput`, `RequireAdmin`, `loadAdminTypes` (`admin.ts`), `useLoad`, `useAccount`, `errorMessage`, `failOn` and the `ui/` components, all unchanged. Produces: `AdminLibraryItem`, `LibraryItemInput`, `loadAdminLibraryItems()`, `addLibraryItem(input): Promise<string>`, `updateLibraryItem(key, input)`, `setLibraryItemActive(key, isActive)`, `AdminKit`, `AdminKitEntry`, `KitInput`, `loadAdminKits(): Promise<AdminKit[]>`, `isKitOffered(kit, all)`, `addKit(input): Promise<string>`, `updateKit(key, input)`, `setKitActive(key, isActive)`, `addKitEntry(kitKey, itemKey, quantity, isWorn)`, `updateKitEntry(…)`, `removeKitEntry(kitKey, itemKey)`, `moveKitEntry(kitKey, itemKey, isUp)` (`libraryAdmin.ts`); `isOffered(template: KitTemplate): boolean` (`library.ts`), and `loadLibrary()` returns only offered templates; the routes `/admin/library`, `/admin/kits` and `/admin/kits/:kitKey`, reached by links from `/admin`.
 
-- [ ] **Step 1: Reading and writing the library**
+- [x] **Step 1: Reading and writing the library**
 
 Every write is one call to a `gear.admin_*` function; Library items come from `gear.admin_list_library_items`, which adds the counts; the kits, their lines and their small kits are read from the library's tables directly, as the wizard does (D149). `isKitOffered` and `isOffered` are one rule, in the admin's terms and the wizard's.
 
@@ -44082,7 +44082,7 @@ export function searchLibrary(items: LibraryItem[], text: string): LibraryItem[]
 }
 ~~~
 
-- [ ] **Step 2: The admin pages**
+- [x] **Step 2: The admin pages**
 
 A kit's small kits are shown and linked, never changed ("Small kits inside kits are set up by migration for now."). Ghost Buttons that repeat down a list name their line ("Move Headlamp up").
 
@@ -45054,7 +45054,7 @@ export default function AdminPage() {
 }
 ~~~
 
-- [ ] **Step 3: Verify Task 29**
+- [x] **Step 3: Verify Task 29**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The library admin check signs in as the admin, adds an item and a kit, puts gear in the kit, takes Pat's gear from the item to see its typical weight follow, goes through the wizard to see the kit offered, puts it inside an empty kit as a small kit (by SQL, as a migration would) to see the offered rule follow it, retires and restores both, and deletes everything it added. The earlier browser checks are taken again from the plan where this task branched, with only the swaps Task 27 used, and their counts are `main`'s.
 
@@ -45365,7 +45365,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 29**
+- [x] **Step 4: Commit Task 29**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

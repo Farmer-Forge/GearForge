@@ -1225,3 +1225,43 @@ Diff review: only the files the plan lists changed, plus the generated database.
 
 Nothing for the merger to look at beyond the plan's own QC (the app should look the same as before).
 RATIFIED: Task 28
+
+## Task 29, call 1
+Step 1 done: extracted libraryAdmin.ts (new) and library.ts (replaced) verbatim from the plan blocks. tsc, eslint and app-check (89 page loads, no console errors) pass.
+
+## Task 29, call 2
+Step 2 done: extracted KitForm, AdminLibraryPage, AdminKitsPage, AdminKitPage, App.tsx and AdminPage.tsx verbatim from the plan. app-check passes (98 page loads, no console errors, new admin routes crawled).
+
+## Task 29, call 3
+Step 3 done: ran the whole Verify block; every result matched (8 MATCH, app check 98 page loads, Files=37 Tests=1068 PASS, library admin check 43 PASS, 19 browser-check lines with the two known failures, leftovers 6,14,0,0,0,0,0, all greps clean).
+
+## Task 29, call 4
+Step 4 done: git commit had nothing to commit; all eight source files appear in git log main..HEAD via checkpoint commits.
+
+TASK 29 COMPLETE
+
+## Task 29, ratify
+What I ran: every Step 3 Verify command from task-section.md, word for word. The browser checks were pulled byte for byte from the plan at the merge base, b3fab59, which is also main's tip.
+- plan-match gave "8 MATCH". All eight files are exactly as the plan gives them.
+- app-check.sh exited 0 with "CONSOLE CHECK PASSED: 98 page loads, no console errors."
+- pg_prove gave Files=37, Tests=1068, Result: PASS.
+- These checks printed their expected lines: DATABASE PACKAGES AND DOCS UNCHANGED; utility proof 2 checked, 0 missing; LOOP AND CONFIG UNCHANGED; task.md ticks only exit 1; unlisted files exit 1.
+- All the greps gave their expected lines: private details, public schema, source URL/key, UI words, name check, service role, and the eight-grep style self-check.
+- The library admin check gave 43 PASS lines, no FAIL, and exited 0. Its "everything the check added is gone" line read 199,16,285,17,165,133,0,0 vs the same.
+- The 17 earlier browser checks all gave exactly the expected lines. That includes the two failures the plan expects, one in details-check and one in care-check, both as on main. start-check gave 52/0 and robin-check 18/0. The leftovers query gave 6,14,0,0,0,0,0.
+
+Diff review: the diff touches only the eight listed files plus this task's four step boxes in ralphloop/task.md. There is no database, config, test, package, doc or generated-types change, no .env file, no URL or key, no arbitrary Tailwind value and no raw button. I saw nothing of activity.md: it is empty here, and I excluded it from every git command.
+
+What I tried to break:
+- REST as pat, sam and anon: all eleven-family library admin functions I tried (list, add/update/retire an item, add/retire a kit, remove/move an entry). Pat and sam got 42501 "only an app admin can do this". Anon got 401 "permission denied for schema gear".
+- Direct INSERT/PATCH/DELETE on library_item, kit_template, kit_template_entry and kit_template_member, as pat and as the admin. All refused with 403/42501, and the DB was unchanged afterwards.
+- A Playwright probe of the production build as anonymous, pat and sam on /admin/kits/backpacking, /admin/library and /admin/kits. They were redirected to /sign-in or /gear, no admin content flashed before the redirect, and there were no console errors.
+- As admin: an unknown kit key shows "Kit not found" with no error. A duplicate kit name ("backpacking KIT ", different case and a trailing space) was refused with a readable message and no row was added. The only console line was the browser's own 409 log for that refused request, which is how every refused API call shows up; nothing is silenced.
+- I read isKitOffered (admin side) against isOffered and loadLibrary (wizard side): they apply the same rule. The library admin check also exercises the cases Review Focus 30 names: an empty kit, a kit whose only gear is retired, and a kit whose only small kit is retired or holds only retired gear are not offered; a kit whose only content is an active small kit with gear is. kitStart.ts already drops a saved pick that is no longer offered.
+
+Database: left as I found it. The counts above match before and after, and my probes were refused or read-only.
+
+For the person merging:
+- loadAdminKits reads kit_template and kit_template_member without paging, and the library list is one RPC. That is fine at 16 kits and 199 items, but it would hit PostgREST's row cap if either ever grew past 1000. This is how the plan wrote it, not a defect now.
+- I did not re-run the setup-again or start-over checks; they belong to Task 30.
+RATIFIED: Task 29
