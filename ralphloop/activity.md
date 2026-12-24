@@ -1274,3 +1274,8 @@ Step 2 done: wrote README.md, CONTEXT.md and docs/superpowers/Design.md verbatim
 
 ## Task 30, call 3
 Step 3 done: ran the whole Verify block; every result matched (8 MATCH, app check 99 page loads, Files=37 Tests=1068 PASS, setup-again check 20 PASS, 18 browser-check lines with the two known failures, library-admin 43 PASS, leftovers 6,14,0,0,0,0,0, all greps clean).
+
+## Task 30, call 4
+Step 4 done: nothing to commit; all eight source files appear in git log main..HEAD via checkpoint commits.
+
+TASK 30 COMPLETE
