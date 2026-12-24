@@ -620,6 +620,7 @@ mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/group-check.mjs <<'EOF'
 // Task 31 check: on My gear, rows that are the same thing (name, case ignored, type and needed state) fold into one line, "×N", that opens to the rows, in the production build, as Pat.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
@@ -630,13 +631,25 @@ const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} 
 const where = (page) => { const u = new URL(page.url()); return u.pathname + u.search; };
 const squash = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
 const household = sql(`select default_household_id from forge.profile_setting where profile_id = '${PAT}'`);
-// Only this check's names, only in Pat's household: before (a run that stopped half way) and after.
-const cleanup = () => sql(`delete from forge.item where household_id = ${household} and lower(name) = 'check bottle'; delete from forge.collection where household_id = ${household} and name in ('CHECK kit A', 'CHECK kit B')`);
-cleanup();
+// What this run makes, by id, kept in a file as it goes (D168): the end deletes exactly those rows, and a run that
+// stopped half way leaves the file, so the next run deletes that run's rows first. Nothing else is ever deleted.
+const IDS = '/tmp/gf-checks/group-check-ids.json';
+const made = { items: [], kits: [] };
+const remember = () => writeFileSync(IDS, JSON.stringify(made));
+const drop = (ids) => {
+  if (ids.items.length > 0) sql(`delete from forge.item where household_id = ${household} and id in (${ids.items.map(Number).join(',')})`);
+  if (ids.kits.length > 0) sql(`delete from forge.collection where household_id = ${household} and id in (${ids.kits.map(Number).join(',')})`);
+};
+if (existsSync(IDS)) {
+  drop(JSON.parse(readFileSync(IDS, 'utf8')));
+  rmSync(IDS);
+}
 // Six pieces of gear named CHECK bottle (one in lower case): three first aid that Pat has (a, b, c), one archived (d),
 // one of another type (e) and one Pat still needs (f). a and c are in CHECK kit A, b in CHECK kit B.
 const add = (name, type, brand, grams) => {
   const id = sql(`insert into forge.item (household_id, name) values (${household}, '${name}') returning id`);
+  made.items.push(id);
+  remember();
   sql(`insert into forge.item_type (item_id, type_id, is_primary) select ${id}, t.id, true from forge.type t where t.key = '${type}'`);
   if (brand !== null) sql(`insert into forge.item_trait (item_id, trait_id, value_text) select ${id}, t.id, '${brand}' from forge.trait t where t.key = 'brand'`);
   if (grams !== null) sql(`insert into forge.item_trait (item_id, trait_id, value_num) select ${id}, t.id, ${grams} from forge.trait t where t.key = 'weight'`);
@@ -674,7 +687,12 @@ try {
   f = add('CHECK bottle', 'first_aid', null, 5);
   sql(`update forge.item set is_active = false where id = ${d}`);
   sql(`insert into gear.item_need (item_id) values (${f})`);
-  const kit = (name) => sql(`insert into forge.collection (household_id, collection_type_id, name) select ${household}, id, '${name}' from forge.collection_type where key = 'kit' returning id`);
+  const kit = (name) => {
+    const id = sql(`insert into forge.collection (household_id, collection_type_id, name) select ${household}, id, '${name}' from forge.collection_type where key = 'kit' returning id`);
+    made.kits.push(id);
+    remember();
+    return id;
+  };
   const kitA = kit('CHECK kit A');
   const kitB = kit('CHECK kit B');
   sql(`insert into forge.item_collection (item_id, collection_id, quantity) values (${a}, ${kitA}, 1), (${c}, ${kitA}, 1), (${b}, ${kitB}, 1)`);
@@ -754,7 +772,8 @@ try {
 } finally {
   await browser.close();
   server.close();
-  cleanup();
+  drop(made);
+  rmSync(IDS, { force: true });
 }
 console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
@@ -837,7 +856,7 @@ git commit -m "Task 31: Fold same-name rows on My gear into one line"
 - The database suite and the earlier browser checks: Step 3's `pg_prove` line and the regression line.
 - Keyboard and `aria-expanded`: cases 3, 9, 14 and 15.
 
-**Round 1 fix (plan adversary, 0 High, 1 Med).** F1: the group check deleted its fixture names anywhere in the database. Now it deletes them only in Pat's household (`household_id` in both deletes), and its gear and kits are made inside the `try`, so a failure part way through setup still cleans up. It keeps the by-name delete rather than tracking ids, because the delete before setup has to clear what a run that stopped half way left behind, and that run's ids are gone; GearForge's checks all rely on `CHECK` names in the seed users' households (Global Constraints 10). Rerun after the fix: 20 of 20, twice, nothing left.
+**Cleanup (plan adversary F1, rounds 1 and 2; Codex gate round 1 on D168).** The group check first deleted its fixture names anywhere, then only in Pat's household; the gate ruled (D168) that it delete only what the run made. It now writes each id it makes to `/tmp/gf-checks/group-check-ids.json` as it goes, deletes exactly those rows (in Pat's household) at the end, and, if a run stopped half way and left the file, deletes that run's rows first. Its gear and kits are made inside the `try`, so a failure part way through setup still cleans up. Tested on the scratch stack: 20 of 20 twice with no file left; a `CHECK bottle` already in Pat's household survives a run; and rows listed in a left-over file are deleted by the next run, which then passes 20 of 20.
 
 **Task boundaries.** One task: the two files change together and nothing else depends on them. No migration, test file or seed change, so no ratify proof run (Tier M).
 
