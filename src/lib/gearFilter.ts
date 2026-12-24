@@ -121,3 +121,28 @@ export function pageOf(items: GearItem[], filter: GearFilter, id: number): GearP
     nextId: index < rows.length - 1 ? rows[index + 1].id : null,
   };
 }
+
+// Rows that are the same thing, folded into one line on My gear (spec
+// 2026-12-23): the same name (case and spaces at the ends ignored), the same
+// type, and the same needed state, so gear still needed never hides among gear
+// the person has. Archived rows fold with active ones.
+export type GearGroup = { key: string; items: GearItem[] };
+
+function groupKey(item: GearItem): string {
+  return [item.name.trim().toLowerCase(), item.typeKey ?? '', item.isNeeded ? 'needed' : 'have'].join('\u0000');
+}
+
+// The rows filterItems() gives, in groups. Every row with the same key joins
+// one group, wherever it sits in the sorted list; the group sits where its
+// first row sits, and its rows keep their order. Paging (pageOf) still steps
+// through the rows themselves.
+export function groupSameName(rows: GearItem[]): GearGroup[] {
+  const groups = new Map<string, GearGroup>();
+  for (const item of rows) {
+    const key = groupKey(item);
+    const group = groups.get(key);
+    if (group) group.items.push(item);
+    else groups.set(key, { key, items: [item] });
+  }
+  return [...groups.values()];
+}

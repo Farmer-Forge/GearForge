@@ -102,7 +102,7 @@ Rows on My gear that are the same thing fold into one line with a count, "Antihi
 
 **Interfaces:** Consumes: `GearItem` with `id`, `name`, `isActive`, `typeKey`, `typeName` and `isNeeded`, and `itemText`, `itemWeight`, `hasTypicalWeight`, `isConsumable`, `setItemNeeded` (`src/lib/items.ts`); `filterItems`, `filterQuery`, `filterParams`, `readFilter`, `shownItems`, `pageOf` (`src/lib/gearFilter.ts`, Tasks 12 and 14); `loadKitNames` (`src/lib/lists.ts`); `itemLocationPath` (`src/lib/locations.ts`, Task 16); `formatMaybeTypical` (`src/lib/weight.ts`); `Button` (its `ghost` variant), `Badge`, `Tr` and `Td`. Produces: `type GearGroup = { key: string; items: GearItem[] }` and `groupSameName(rows: GearItem[]): GearGroup[]` in `src/lib/gearFilter.ts`; nothing later uses them.
 
-- [ ] **Step 1: Write the folding into the gear filter**
+- [x] **Step 1: Write the folding into the gear filter**
 
 `gearFilter.ts` gains `GearGroup` and `groupSameName` at its end; everything above them is unchanged. The page doesn't call it until Step 2, and the gate after this step builds it unused.
 
