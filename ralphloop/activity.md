@@ -1268,3 +1268,6 @@ RATIFIED: Task 29
 
 ## Task 30, call 1
 Step 1 done: extracted startOver.ts, StartOverCard.tsx, SetupAgainPage.tsx, ProfilePage.tsx and App.tsx verbatim from the plan (no python here; used node). app-check passes (99 page loads, no console errors, /setup/again crawled).
+
+## Task 30, call 2
+Step 2 done: wrote README.md, CONTEXT.md and docs/superpowers/Design.md verbatim from the plan (sed over the ~~~ blocks). Docs only; diffs are small and as expected.

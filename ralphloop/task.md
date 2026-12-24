@@ -45731,7 +45731,7 @@ export default function App() {
 }
 ~~~
 
-- [ ] **Step 2: The README, the glossary and Design.md**
+- [x] **Step 2: The README, the glossary and Design.md**
 
 "Retired" is the library's word, and "archived" stays a person's own gear's.
 

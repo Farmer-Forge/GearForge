@@ -20,6 +20,10 @@ _Avoid_: base kit, preset
 A library item's weight, used for an item that came from it until the person enters their own. Shown with `~`.
 _Avoid_: default weight, estimate
 
+**Retired**:
+A library item or kit template that is no longer offered: Add item's search and the ready-made kits leave it out, but it keeps its key, and gear that came from it keeps its typical weight. Only an admin retires or restores one. A person's own gear is archived, never retired.
+_Avoid_: deleted, archived (for library things)
+
 ## Gear
 
 **Item**:
@@ -52,7 +56,7 @@ _Avoid_: dedicated, duplicate
 
 **Archived**:
 An item or list that is kept but hidden. An archived item or kit drops out of every trip, past trips included.
-_Avoid_: deleted, inactive, retired
+_Avoid_: deleted, inactive, retired (that word is for the library)
 
 **Location**:
 A place gear is kept: a garage, a shelf, a bin. Locations nest (Garage › Shelf 2 › Blue bin), and each item has at most one. Shown by its path.
