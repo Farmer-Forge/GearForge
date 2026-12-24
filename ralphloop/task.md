@@ -102,7 +102,7 @@ Rows on My gear that are the same thing fold into one line with a count, "Antihi
 
 **Interfaces:** Consumes: `GearItem` with `id`, `name`, `isActive`, `typeKey`, `typeName` and `isNeeded`, and `itemText`, `itemWeight`, `hasTypicalWeight`, `isConsumable`, `setItemNeeded` (`src/lib/items.ts`); `filterItems`, `filterQuery`, `filterParams`, `readFilter`, `shownItems`, `pageOf` (`src/lib/gearFilter.ts`, Tasks 12 and 14); `loadKitNames` (`src/lib/lists.ts`); `itemLocationPath` (`src/lib/locations.ts`, Task 16); `formatMaybeTypical` (`src/lib/weight.ts`); `Button` (its `ghost` variant), `Badge`, `Tr` and `Td`. Produces: `type GearGroup = { key: string; items: GearItem[] }` and `groupSameName(rows: GearItem[]): GearGroup[]` in `src/lib/gearFilter.ts`; nothing later uses them.
 
-- [ ] **Step 1: Write the folding into the gear filter**
+- [x] **Step 1: Write the folding into the gear filter**
 
 `gearFilter.ts` gains `GearGroup` and `groupSameName` at its end; everything above them is unchanged. The page doesn't call it until Step 2, and the gate after this step builds it unused.
 
@@ -259,7 +259,7 @@ export function groupSameName(rows: GearItem[]): GearGroup[] {
 }
 ~~~
 
-- [ ] **Step 2: Write My gear's folded lines**
+- [x] **Step 2: Write My gear's folded lines**
 
 The rows come from `groupSameName(filterItems(...))`. A group of one is today's row, unchanged. A group of two or more is one line: its name is a ghost `Button` whose name is its visible text ("Antihistamine ×3", with the ▸ or ▾ hidden from screen readers) and whose `aria-expanded` says whether it is open; under it, the kits of all its rows, each once; then the shared type, a brand or location only when every row has the same one (else "Varies"), the total of the weights it has, and the badges. Opening it shows today's row for each piece of gear, indented, with its own link, kit line, "Got it" and badges. The open lines are kept by group key in the page's state, so a filter change keeps them open; they are not in the address.
 
@@ -567,7 +567,7 @@ function NothingShown({ filter, neededCount }: { filter: GearFilter; neededCount
 }
 ~~~
 
-- [ ] **Step 3: Verify Task 31**
+- [x] **Step 3: Verify Task 31**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The group rules check runs `gearFilter.ts` on made-up items in Node (no database). The group check adds six pieces of gear named `CHECK bottle` (one of them `check bottle`) and two kits, `CHECK kit A` and `CHECK kit B`, to Pat's gear, and deletes them. The earlier browser checks are taken again from the archived plan on `main`, with the swaps Task 30 used and three more for folded lines (D165), and delete what they add.
 
@@ -815,7 +815,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 31**
+- [x] **Step 4: Commit Task 31**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
