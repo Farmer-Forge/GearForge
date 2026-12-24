@@ -45391,7 +45391,7 @@ Running setup again (spec 2026-12-20, section 7). Everyone gets **Run setup agai
 
 **Interfaces:** Consumes: `gear.admin_check_start_over()` and `gear.admin_start_over()` (Task 28); `src/App.tsx` as Task 29 left it; `AccountForm`, `saveAccount`, `useAccount` (with `isAdmin` and `refresh`), `forgetKitDrafts` (`kitDraft.ts`), `useLoad`, `errorMessage`, `failOn`, the `item-photos` bucket through `supabase.storage`, and the `ui/` components, all unchanged. Produces: `StartOverCounts`, `loadStartOverCounts(): Promise<StartOverCounts>` and `startOver(): Promise<void>` (`startOver.ts`); the route `/setup/again`; Profile's "Run setup again" card for everyone and the Start over card for admins.
 
-- [ ] **Step 1: Run setup again and Start over**
+- [x] **Step 1: Run setup again and Start over**
 
 Start over asks `gear.admin_check_start_over()` first, and removes nothing if it refuses (someone else shares the gear, above all). Then it removes the files, while the admin is still a member, because the bucket's delete policy needs that; if that fails, nothing in the database has changed and trying again removes the rest. If `gear.admin_start_over()` then fails, the card says the photos are gone already and to start over again to finish. `/setup` still sends a set-up person away, so running setup again is its own route.
 

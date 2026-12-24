@@ -1265,3 +1265,6 @@ For the person merging:
 - loadAdminKits reads kit_template and kit_template_member without paging, and the library list is one RPC. That is fine at 16 kits and 199 items, but it would hit PostgREST's row cap if either ever grew past 1000. This is how the plan wrote it, not a defect now.
 - I did not re-run the setup-again or start-over checks; they belong to Task 30.
 RATIFIED: Task 29
+
+## Task 30, call 1
+Step 1 done: extracted startOver.ts, StartOverCard.tsx, SetupAgainPage.tsx, ProfilePage.tsx and App.tsx verbatim from the plan (no python here; used node). app-check passes (99 page loads, no console errors, /setup/again crawled).

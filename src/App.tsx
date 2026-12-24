@@ -18,6 +18,7 @@ import NewKitPage from './pages/kits/NewKitPage.tsx';
 import StartKitsPage from './pages/kits/StartKitsPage.tsx';
 import NotFoundPage from './pages/NotFoundPage.tsx';
 import ProfilePage from './pages/ProfilePage.tsx';
+import SetupAgainPage from './pages/SetupAgainPage.tsx';
 import SetupPage from './pages/SetupPage.tsx';
 import SignInPage from './pages/SignInPage.tsx';
 import SignUpPage from './pages/SignUpPage.tsx';
@@ -38,6 +39,7 @@ export default function App() {
       </Route>
       <Route element={<RequireAuth />}>
         <Route path="/setup" element={<SetupPage />} />
+        <Route path="/setup/again" element={<SetupAgainPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/gear" element={<GearListPage />} />
         <Route path="/gear/new" element={<ItemFormPage />} />
