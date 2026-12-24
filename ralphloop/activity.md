@@ -1271,3 +1271,6 @@ Step 1 done: extracted startOver.ts, StartOverCard.tsx, SetupAgainPage.tsx, Prof
 
 ## Task 30, call 2
 Step 2 done: wrote README.md, CONTEXT.md and docs/superpowers/Design.md verbatim from the plan (sed over the ~~~ blocks). Docs only; diffs are small and as expected.
+
+## Task 30, call 3
+Step 3 done: ran the whole Verify block; every result matched (8 MATCH, app check 99 page loads, Files=37 Tests=1068 PASS, setup-again check 20 PASS, 18 browser-check lines with the two known failures, library-admin 43 PASS, leftovers 6,14,0,0,0,0,0, all greps clean).

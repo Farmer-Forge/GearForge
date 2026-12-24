@@ -46480,7 +46480,7 @@ A Card whose h2 is `text-danger-700`. It says what is deleted (with the counts) 
 - No second component that does an existing component's job.
 ~~~
 
-- [ ] **Step 3: Verify Task 30**
+- [x] **Step 3: Verify Task 30**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The setup-again check runs setup again as Pat and changes nothing of his, then makes a throwaway admin with gear, a kit, a trip, a location, history, a care task and two photo files (one without its row), starts over, sets up again, gets a refusal while someone shares the gear that leaves its photo file in Storage, and deletes the admin, their households and their files. The earlier browser checks are taken again from the plan where this task branched, with only the swaps Task 27 used, and their counts are `main`'s. Task 29's check runs with them.
 
