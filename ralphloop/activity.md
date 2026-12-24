@@ -7,3 +7,7 @@ Step 1: wrote GearGroup and groupSameName at the end of src/lib/gearFilter.ts (c
 ## Task 31, call 2
 
 Step 2: wrote src/pages/gear/GearListPage.tsx exactly from the plan (folded group lines with expand button). tsc, eslint and bash ralphloop/app-check.sh all pass (99 page loads, no console errors).
+
+## Task 31, call 3
+
+Step 3: ran the whole verify block (extracted to /tmp/t31-verify.sh). Every expected result matched: 2 MATCH, app check passed, pg_prove 37/1068 PASS, group rules 8 PASS, group check 20 PASS, 19 earlier checks as expected (details and care each fail their one known check), greps clean, DB left clean.

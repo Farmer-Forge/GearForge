@@ -567,7 +567,7 @@ function NothingShown({ filter, neededCount }: { filter: GearFilter; neededCount
 }
 ~~~
 
-- [ ] **Step 3: Verify Task 31**
+- [x] **Step 3: Verify Task 31**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The group rules check runs `gearFilter.ts` on made-up items in Node (no database). The group check adds six pieces of gear named `CHECK bottle` (one of them `check bottle`) and two kits, `CHECK kit A` and `CHECK kit B`, to Pat's gear, and deletes them. The earlier browser checks are taken again from the archived plan on `main`, with the swaps Task 30 used and three more for folded lines (D165), and delete what they add.
 
