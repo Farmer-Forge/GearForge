@@ -632,13 +632,15 @@ const where = (page) => { const u = new URL(page.url()); return u.pathname + u.s
 const squash = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
 const household = sql(`select default_household_id from forge.profile_setting where profile_id = '${PAT}'`);
 // What this run makes, by id, kept in a file as it goes (D168): the end deletes exactly those rows, and a run that
-// stopped half way leaves the file, so the next run deletes that run's rows first. Nothing else is ever deleted.
+// stopped half way leaves the file, so the next run deletes that run's rows first. A row is deleted only if it has
+// one of those ids and still carries this check's name in Pat's household, so an id a database reset gave to
+// other gear is never touched.
 const IDS = '/tmp/gf-checks/group-check-ids.json';
 const made = { items: [], kits: [] };
 const remember = () => writeFileSync(IDS, JSON.stringify(made));
 const drop = (ids) => {
-  if (ids.items.length > 0) sql(`delete from forge.item where household_id = ${household} and id in (${ids.items.map(Number).join(',')})`);
-  if (ids.kits.length > 0) sql(`delete from forge.collection where household_id = ${household} and id in (${ids.kits.map(Number).join(',')})`);
+  if (ids.items.length > 0) sql(`delete from forge.item where household_id = ${household} and lower(name) = 'check bottle' and id in (${ids.items.map(Number).join(',')})`);
+  if (ids.kits.length > 0) sql(`delete from forge.collection where household_id = ${household} and name in ('CHECK kit A', 'CHECK kit B') and id in (${ids.kits.map(Number).join(',')})`);
 };
 if (existsSync(IDS)) {
   drop(JSON.parse(readFileSync(IDS, 'utf8')));
@@ -856,7 +858,7 @@ git commit -m "Task 31: Fold same-name rows on My gear into one line"
 - The database suite and the earlier browser checks: Step 3's `pg_prove` line and the regression line.
 - Keyboard and `aria-expanded`: cases 3, 9, 14 and 15.
 
-**Cleanup (plan adversary F1, rounds 1 and 2; Codex gate round 1 on D168).** The group check first deleted its fixture names anywhere, then only in Pat's household; the gate ruled (D168) that it delete only what the run made. It now writes each id it makes to `/tmp/gf-checks/group-check-ids.json` as it goes, deletes exactly those rows (in Pat's household) at the end, and, if a run stopped half way and left the file, deletes that run's rows first. Its gear and kits are made inside the `try`, so a failure part way through setup still cleans up. Tested on the scratch stack: 20 of 20 twice with no file left; a `CHECK bottle` already in Pat's household survives a run; and rows listed in a left-over file are deleted by the next run, which then passes 20 of 20.
+**Cleanup (plan adversary F1, rounds 1 and 2; Codex gate round 1 on D168).** The group check first deleted its fixture names anywhere, then only in Pat's household; the gate ruled (D168) that it delete only what the run made. It now writes each id it makes to `/tmp/gf-checks/group-check-ids.json` as it goes, deletes exactly those rows (in Pat's household) at the end, and, if a run stopped half way and left the file, deletes that run's rows first. Its gear and kits are made inside the `try`, so a failure part way through setup still cleans up. Tested on the scratch stack: 20 of 20 twice with no file left; a `CHECK bottle` already in Pat's household survives a run; rows listed in a left-over file are deleted by the next run, which then passes 20 of 20. **Gate round 2:** a database reset between runs can give a left-over id to other gear, so a row is deleted only if it has a tracked id **and** still carries the check's name (`CHECK bottle` in any case, or `CHECK kit A` / `CHECK kit B`) in Pat's household. Tested: a left-over file naming Pat's seeded Headlamp and his first kit leaves both in place, and the run passes 20 of 20.
 
 **Task boundaries.** One task: the two files change together and nothing else depends on them. No migration, test file or seed change, so no ratify proof run (Tier M).
 
