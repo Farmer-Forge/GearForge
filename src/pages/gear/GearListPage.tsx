@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { Fragment, useCallback, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAccount } from '../../auth/account.ts';
 import Alert from '../../components/ui/Alert.tsx';
@@ -17,14 +17,16 @@ import {
   filterItems,
   filterParams,
   filterQuery,
+  groupSameName,
   readFilter,
   shownItems,
   type GearFilter,
+  type GearGroup,
   type GearSort,
 } from '../../lib/gearFilter.ts';
 import { loadOverdueItemIds } from '../../lib/care.ts';
 import { errorMessage } from '../../lib/errors.ts';
-import { hasTypicalWeight, isConsumable, itemText, itemWeight, loadItems, setItemNeeded } from '../../lib/items.ts';
+import { hasTypicalWeight, isConsumable, itemText, itemWeight, loadItems, setItemNeeded, type GearItem } from '../../lib/items.ts';
 import { loadKitNames } from '../../lib/lists.ts';
 import { itemLocationPath, loadLocations } from '../../lib/locations.ts';
 import { useLoad } from '../../lib/useLoad.ts';
@@ -47,6 +49,15 @@ export default function GearListPage() {
   const { state, reload } = useLoad(load);
   const [getting, setGetting] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The folded lines the person has opened, by group key. They stay open while
+  // the person stays on the page, through any change to the filter.
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  function toggle(key: string) {
+    const next = new Set(open);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    setOpen(next);
+  }
   // The filter and the sort are kept in the address too, so an item's page can page
   // through the same list (Previous and Next) and the back link returns to
   // it. The page reads it from state, so a chip or a keystroke shows at once
@@ -105,6 +116,78 @@ export default function GearListPage() {
   const types = [...byKey].sort((a, b) => a[1].localeCompare(b[1]));
   const rows = filterItems(items, filter);
   const itemQuery = filterQuery(filter);
+
+  // One piece of gear's row: today's row, indented under its folded line when
+  // it is one of several.
+  function itemRow(item: GearItem, indented: boolean): ReactNode {
+    const name = (
+      <>
+        <Link to={`/gear/${item.id}${itemQuery}`} className="text-accent-600 hover:text-accent-700 hover:underline">
+          {item.name}
+        </Link>
+        {kitNames.has(item.id) && <div className="text-xs text-gray-500">in {kitNames.get(item.id)?.join(', ')}</div>}
+        {item.isNeeded && (
+          <Button variant="ghost" aria-label={`Got it: ${item.name}`} disabled={getting !== null} onClick={() => void gotIt(item.id)}>
+            Got it
+          </Button>
+        )}
+      </>
+    );
+    return (
+      <Tr key={item.id}>
+        <Td>{indented ? <div className="pl-6">{name}</div> : name}</Td>
+        <Td>{item.typeName ?? ''}</Td>
+        <Td>{itemText(item, 'brand')}</Td>
+        <Td>{(locations && itemLocationPath(locations, item.id)) ?? '—'}</Td>
+        <Td numeric>{formatMaybeTypical(itemWeight(item), weightUnit, hasTypicalWeight(item))}</Td>
+        <Td>
+          <div className="flex flex-wrap items-center gap-2">
+            {isConsumable(item) && <Badge tone="accent">consumable</Badge>}
+            {itemWeight(item) === null && <Badge tone="warning">no weight</Badge>}
+            {!item.isActive && <Badge tone="neutral">archived</Badge>}
+            {overdue.has(item.id) && <Badge tone="warning">due</Badge>}
+          </div>
+        </Td>
+      </Tr>
+    );
+  }
+
+  // The folded line for two or more rows that are the same thing: the name and
+  // how many, the kits they are in, a brand or location only when all agree,
+  // and the weight of them all.
+  function groupRow(group: GearGroup): ReactNode {
+    const { items: members } = group;
+    const isOpen = open.has(group.key);
+    const kits: string[] = [];
+    for (const item of members) for (const kit of kitNames.get(item.id) ?? []) if (!kits.includes(kit)) kits.push(kit);
+    const shared = (values: string[]) => (values.every((v) => v === values[0]) ? values[0] : 'Varies');
+    const weights = members.filter((i) => itemWeight(i) !== null);
+    const total = weights.length === 0 ? null : weights.reduce((sum, i) => sum + (itemWeight(i) ?? 0), 0);
+    const archived = members.filter((i) => !i.isActive).length;
+    return (
+      <Tr key={group.key}>
+        <Td>
+          <Button variant="ghost" aria-expanded={isOpen} onClick={() => toggle(group.key)}>
+            <span aria-hidden="true">{isOpen ? '▾ ' : '▸ '}</span>
+            {members[0].name} ×{members.length}
+          </Button>
+          {kits.length > 0 && <div className="text-xs text-gray-500">in {kits.join(', ')}</div>}
+        </Td>
+        <Td>{members[0].typeName ?? ''}</Td>
+        <Td>{shared(members.map((i) => itemText(i, 'brand')))}</Td>
+        <Td>{shared(members.map((i) => (locations && itemLocationPath(locations, i.id)) ?? '—'))}</Td>
+        <Td numeric>{formatMaybeTypical(total, weightUnit, weights.some((i) => hasTypicalWeight(i)))}</Td>
+        <Td>
+          <div className="flex flex-wrap items-center gap-2">
+            {members.every((i) => isConsumable(i)) && <Badge tone="accent">consumable</Badge>}
+            {weights.length < members.length && <Badge tone="warning">no weight</Badge>}
+            {archived > 0 && <Badge tone="neutral">{archived === members.length ? 'archived' : `${archived} archived`}</Badge>}
+            {members.some((i) => overdue.has(i.id)) && <Badge tone="warning">due</Badge>}
+          </div>
+        </Td>
+      </Tr>
+    );
+  }
 
   const addItem = (
     <ButtonLink to="/gear/new" variant="primary">
@@ -184,40 +267,16 @@ export default function GearListPage() {
                 <Th />
               </THead>
               <TBody>
-                {rows.map((item) => (
-                  <Tr key={item.id}>
-                    <Td>
-                      <Link to={`/gear/${item.id}${itemQuery}`} className="text-accent-600 hover:text-accent-700 hover:underline">
-                        {item.name}
-                      </Link>
-                      {kitNames.has(item.id) && (
-                        <div className="text-xs text-gray-500">in {kitNames.get(item.id)?.join(', ')}</div>
-                      )}
-                      {item.isNeeded && (
-                        <Button
-                          variant="ghost"
-                          aria-label={`Got it: ${item.name}`}
-                          disabled={getting !== null}
-                          onClick={() => void gotIt(item.id)}
-                        >
-                          Got it
-                        </Button>
-                      )}
-                    </Td>
-                    <Td>{item.typeName ?? ''}</Td>
-                    <Td>{itemText(item, 'brand')}</Td>
-                    <Td>{(locations && itemLocationPath(locations, item.id)) ?? '—'}</Td>
-                    <Td numeric>{formatMaybeTypical(itemWeight(item), weightUnit, hasTypicalWeight(item))}</Td>
-                    <Td>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {isConsumable(item) && <Badge tone="accent">consumable</Badge>}
-                        {itemWeight(item) === null && <Badge tone="warning">no weight</Badge>}
-                        {!item.isActive && <Badge tone="neutral">archived</Badge>}
-                        {overdue.has(item.id) && <Badge tone="warning">due</Badge>}
-                      </div>
-                    </Td>
-                  </Tr>
-                ))}
+                {groupSameName(rows).map((group) =>
+                  group.items.length === 1 ? (
+                    itemRow(group.items[0], false)
+                  ) : (
+                    <Fragment key={group.key}>
+                      {groupRow(group)}
+                      {open.has(group.key) && group.items.map((item) => itemRow(item, true))}
+                    </Fragment>
+                  ),
+                )}
               </TBody>
             </Table>
           )}

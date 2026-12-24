@@ -259,7 +259,7 @@ export function groupSameName(rows: GearItem[]): GearGroup[] {
 }
 ~~~
 
-- [ ] **Step 2: Write My gear's folded lines**
+- [x] **Step 2: Write My gear's folded lines**
 
 The rows come from `groupSameName(filterItems(...))`. A group of one is today's row, unchanged. A group of two or more is one line: its name is a ghost `Button` whose name is its visible text ("Antihistamine ×3", with the ▸ or ▾ hidden from screen readers) and whose `aria-expanded` says whether it is open; under it, the kits of all its rows, each once; then the shared type, a brand or location only when every row has the same one (else "Varies"), the total of the weights it has, and the badges. Opening it shows today's row for each piece of gear, indented, with its own link, kit line, "Got it" and badges. The open lines are kept by group key in the page's state, so a filter change keeps them open; they are not in the address.
 
