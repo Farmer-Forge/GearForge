@@ -629,9 +629,10 @@ const results = [];
 const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
 const where = (page) => { const u = new URL(page.url()); return u.pathname + u.search; };
 const squash = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
-const cleanup = () => sql("delete from forge.item where lower(name) = 'check bottle'; delete from forge.collection where name in ('CHECK kit A', 'CHECK kit B')");
-cleanup();
 const household = sql(`select default_household_id from forge.profile_setting where profile_id = '${PAT}'`);
+// Only this check's names, only in Pat's household: before (a run that stopped half way) and after.
+const cleanup = () => sql(`delete from forge.item where household_id = ${household} and lower(name) = 'check bottle'; delete from forge.collection where household_id = ${household} and name in ('CHECK kit A', 'CHECK kit B')`);
+cleanup();
 // Six pieces of gear named CHECK bottle (one in lower case): three first aid that Pat has (a, b, c), one archived (d),
 // one of another type (e) and one Pat still needs (f). a and c are in CHECK kit A, b in CHECK kit B.
 const add = (name, type, brand, grams) => {
@@ -641,18 +642,7 @@ const add = (name, type, brand, grams) => {
   if (grams !== null) sql(`insert into forge.item_trait (item_id, trait_id, value_num) select ${id}, t.id, ${grams} from forge.trait t where t.key = 'weight'`);
   return id;
 };
-const a = add('CHECK bottle', 'first_aid', 'Acme', 20);
-const b = add('CHECK bottle', 'first_aid', 'Acme', 30);
-const c = add('check bottle', 'first_aid', null, null);
-const d = add('CHECK bottle', 'first_aid', 'Acme', 40);
-const e = add('CHECK bottle', 'other', null, 10);
-const f = add('CHECK bottle', 'first_aid', null, 5);
-sql(`update forge.item set is_active = false where id = ${d}`);
-sql(`insert into gear.item_need (item_id) values (${f})`);
-const kit = (name) => sql(`insert into forge.collection (household_id, collection_type_id, name) select ${household}, id, '${name}' from forge.collection_type where key = 'kit' returning id`);
-const kitA = kit('CHECK kit A');
-const kitB = kit('CHECK kit B');
-sql(`insert into forge.item_collection (item_id, collection_id, quantity) values (${a}, ${kitA}, 1), (${c}, ${kitA}, 1), (${b}, ${kitB}, 1)`);
+let a, b, c, d, e, f;
 
 const rows = (page) => page.locator('tbody tr');
 const btn = (page) => page.getByRole('button', { name: /^check bottle ×\d+$/i });
@@ -676,6 +666,18 @@ async function open(page, path) {
 const { server, url } = await serveSpa('dist');
 const browser = await chromium.launch();
 try {
+  a = add('CHECK bottle', 'first_aid', 'Acme', 20);
+  b = add('CHECK bottle', 'first_aid', 'Acme', 30);
+  c = add('check bottle', 'first_aid', null, null);
+  d = add('CHECK bottle', 'first_aid', 'Acme', 40);
+  e = add('CHECK bottle', 'other', null, 10);
+  f = add('CHECK bottle', 'first_aid', null, 5);
+  sql(`update forge.item set is_active = false where id = ${d}`);
+  sql(`insert into gear.item_need (item_id) values (${f})`);
+  const kit = (name) => sql(`insert into forge.collection (household_id, collection_type_id, name) select ${household}, id, '${name}' from forge.collection_type where key = 'kit' returning id`);
+  const kitA = kit('CHECK kit A');
+  const kitB = kit('CHECK kit B');
+  sql(`insert into forge.item_collection (item_id, collection_id, quantity) values (${a}, ${kitA}, 1), (${c}, ${kitA}, 1), (${b}, ${kitB}, 1)`);
   const pat = await (await browser.newContext()).newPage();
   await pat.goto(`${url}/sign-in`);
   await pat.getByLabel('Email').fill('pat@gearforge.test');
@@ -834,6 +836,8 @@ git commit -m "Task 31: Fold same-name rows on My gear into one line"
 - Different brands say "Varies", and the weight is the total: cases 5, 6 and 13.
 - The database suite and the earlier browser checks: Step 3's `pg_prove` line and the regression line.
 - Keyboard and `aria-expanded`: cases 3, 9, 14 and 15.
+
+**Round 1 fix (plan adversary, 0 High, 1 Med).** F1: the group check deleted its fixture names anywhere in the database. Now it deletes them only in Pat's household (`household_id` in both deletes), and its gear and kits are made inside the `try`, so a failure part way through setup still cleans up. It keeps the by-name delete rather than tracking ids, because the delete before setup has to clear what a run that stopped half way left behind, and that run's ids are gone; GearForge's checks all rely on `CHECK` names in the seed users' households (Global Constraints 10). Rerun after the fix: 20 of 20, twice, nothing left.
 
 **Task boundaries.** One task: the two files change together and nothing else depends on them. No migration, test file or seed change, so no ratify proof run (Tier M).
 
