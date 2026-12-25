@@ -16,7 +16,7 @@ None.
 | 2 Interfaces | clean |
 | 3 Dark code | clean |
 | 4 Verification | clean |
-| 5 Snippets | not run: the plan includes a browser/API check with SQL calls, but no `adversary-sql-check.sh` output was supplied; I did not run Ralph-only checks |
+| 5 Snippets | not run: the plan includes a browser/API check with SQL calls, but no `adversary-sql-check.sh` output was supplied; I did not run checks that need the loop server |
 | 6 Loop fit | clean |
 | 7 Defaults and retro | N/A: no `create-new-project.md` or open retro items were supplied |
 | 8 Blast radius | clean: reads existing Forge membership rows; no shared schema or infrastructure changes |
