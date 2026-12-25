@@ -52,3 +52,35 @@
 - No unchecked steps remain in Task 33.
 
 TASK 33 COMPLETE
+
+## Task 33, ratify
+What I ran: Step 5 of task-section.md, every command exactly as written, including its cleanup. Every line gave the result the plan expects:
+- 12 MATCH: all twelve files are byte-for-byte the plan's.
+- app-check exit 0, and CONSOLE CHECK PASSED (99 page loads, no console errors).
+- pg_prove: Files=38, Tests=1107, Result: PASS.
+- Only seed.sql was modified and only the new migration and new test were added under supabase/, docs/, src/auth/, the package files and CONTEXT.md.
+- Function security and grants are as expected, and care_due keeps security_invoker=true.
+- types-check: 50 PASS, 0 FAIL, exit 0.
+- All 22 earlier browser checks give their expected counts, including the one known failure each in details-check and care-check, which also fail on main.
+- The leftover-rows count is 6,14,0,0,0,0,0,0,0.
+- The private-details, public-schema, source, UI-words, name, service-role and style greps print nothing.
+- Loop and config are unchanged, task.md has only its own step ticks, and no file outside the plan's list changed.
+
+What I tried to break, over REST with real tokens and in psql transactions run as pat and admin:
+- Sam calling save_item and save_item_with_location with Pat's item ids plus other types: refused with 42501 before anything changes.
+- anon calling save_item: no permission.
+- Bad other-type keys: an unknown key and a null key are refused with 22023. A null array means no other types. A repeated key, or the main type's key in the list, is stored once, and the main type stays the primary one.
+- A trait none of the item's types offers: refused.
+- A call in the old shape, without p_other_type_keys: works through the default. Each function has exactly one signature.
+- Crossing households through a shared type: Pat gave Pat's own tent another type that Robin's household has a care task for (task 6, headlamp). Pat's care_due does not show Robin's task, and logging task 6 on Pat's item is refused by the trigger (23514).
+- Counting twice: a type care task Pat made gives one row per item in care_due, and the same with row level security off, so the household rule holds in the view itself.
+- admin_list_types: refused for Pat. For admin it counts other types too (clothing includes the seeded Rain jacket).
+
+Diff review:
+- No change to ForgeDB files or to any existing migration or test. Nothing is created in public. config.toml and ralphloop/ are unchanged apart from the step ticks.
+- database.types.ts gains only the generated p_other_type_keys argument on the two functions.
+- No env files, URLs or keys in the source, and no silenced errors.
+- The migration only drops the is_primary filter from care_due and the trigger, and from the admin count. It keeps the suspended and set-up checks, security invoker and the grants.
+
+For the person merging: one cleanup on my side. My first REST attack sent "Prefer: tx=rollback", which this PostgREST ignored, so two scratch items named "x" (ids 272 and 273, in Pat's household) were really saved. I deleted them straight away, with their type rows; nothing of mine is left in the database. The item id sequence has moved on by two because of this, which is harmless. I did not see the worker's activity log.
+RATIFIED: Task 33
