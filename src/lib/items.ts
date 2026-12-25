@@ -14,6 +14,9 @@ export type GearItem = {
   typeName: string | null;
   values: Record<string, TraitValue>;
   householdId: number;
+  // True when the person belongs to the item's household. Gear that reaches them
+  // through a shared kit is someone else's: they can look at it, not change it.
+  isMember: boolean;
   // The library item it came from or stands in for (spec 2026-12-15); null for
   // gear typed in by hand.
   source: ItemSource | null;
@@ -58,7 +61,7 @@ type SourceRow = { item_id: number; is_separate: boolean; library_item: { key: s
 
 const SOURCE_COLUMNS = 'item_id, is_separate, library_item(key, name, weight_g)';
 
-function toGearItem(row: ItemRow, source: SourceRow | undefined, isNeeded: boolean): GearItem {
+function toGearItem(row: ItemRow, source: SourceRow | undefined, isNeeded: boolean, isMember: boolean): GearItem {
   const primary = row.item_type.find((t) => t.is_primary)?.type ?? null;
   const values: Record<string, TraitValue> = {};
   for (const v of row.item_trait) {
@@ -74,6 +77,7 @@ function toGearItem(row: ItemRow, source: SourceRow | undefined, isNeeded: boole
     typeName: primary?.name ?? null,
     values,
     householdId: row.household_id,
+    isMember,
     source: source?.library_item
       ? {
           key: source.library_item.key,
@@ -106,33 +110,46 @@ export function isConsumable(item: GearItem): boolean {
   return item.values.consumable === true;
 }
 
-// Every item of the person's household, by name, then by id, so two items
+// The households the person belongs to: row level security returns only those
+// households' membership rows.
+async function loadMyHouseholds(): Promise<Set<number>> {
+  const rows = await allRows((from, to) =>
+    supabase.schema('forge').from('household_member').select('household_id, profile_id').order('household_id').order('profile_id').range(from, to),
+  );
+  return new Set(rows.map((r) => r.household_id));
+}
+
+// Every item of the person's household, and any shared with them, by name, then by id, so two items
 // with the same name always come in the same order (paging relies on it).
 // Its library items and needs are in the gear schema, which one request can't
 // read together with forge, so they are fetched beside it.
 export async function loadItems(): Promise<GearItem[]> {
   const gear = supabase.schema('gear');
-  const [items, sources, needs] = await Promise.all([
+  const [items, sources, needs, mine] = await Promise.all([
     allRows((from, to) => supabase.schema('forge').from('item').select(ITEM_COLUMNS).order('name').order('id').range(from, to)),
     allRows((from, to) => gear.from('item_source').select(SOURCE_COLUMNS).order('item_id').range(from, to)),
     allRows((from, to) => gear.from('item_need').select('item_id').order('item_id').range(from, to)),
+    loadMyHouseholds(),
   ]);
   const sourceOf = new Map((sources as SourceRow[]).map((s) => [s.item_id, s]));
   const needed = new Set(needs.map((n) => n.item_id));
-  return (items as ItemRow[]).map((row) => toGearItem(row, sourceOf.get(row.id), needed.has(row.id)));
+  return (items as ItemRow[]).map((row) => toGearItem(row, sourceOf.get(row.id), needed.has(row.id), mine.has(row.household_id)));
 }
 
 export async function loadItem(id: number): Promise<GearItem | null> {
   const gear = supabase.schema('gear');
-  const [item, source, need] = await Promise.all([
+  const [item, source, need, mine] = await Promise.all([
     supabase.schema('forge').from('item').select(ITEM_COLUMNS).eq('id', id).maybeSingle(),
     gear.from('item_source').select(SOURCE_COLUMNS).eq('item_id', id).maybeSingle(),
     gear.from('item_need').select('item_id').eq('item_id', id).maybeSingle(),
+    loadMyHouseholds(),
   ]);
   failOn(item.error);
   failOn(source.error);
   failOn(need.error);
-  return item.data ? toGearItem(item.data as ItemRow, (source.data as SourceRow | null) ?? undefined, need.data !== null) : null;
+  if (!item.data) return null;
+  const row = item.data as ItemRow;
+  return toGearItem(row, (source.data as SourceRow | null) ?? undefined, need.data !== null, mine.has(row.household_id));
 }
 
 // The draft's values for the traits its type offers, without empty ones.

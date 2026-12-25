@@ -103,7 +103,7 @@ Three small repairs, front-end only (spec 2026-12-24): no migration, test file, 
 
 **Interfaces:** Consumes: `gear.logbook_entries(p_query)` with its exact count (`src/lib/logbook.ts`, Task 19); `forge.household_member` (`household_id`, `profile_id`) under ForgeDB's policy "members read their household's members"; `allRows` (`src/lib/paged.ts`); `groupSameName` (`src/lib/gearFilter.ts`, Task 31); `LogCareForm`, `ItemCare`, `ItemPhotos`, `ItemHistory`. Produces: `GearItem.isMember: boolean` (`src/lib/items.ts`); `loadAllEntries(filter: LogbookFilter): Promise<LogbookEntry[]>` keeps its signature, and `countLogbook` is gone (only the export used it). Nothing later uses them.
 
-- [ ] **Step 1: Line up the number columns and bring Log it within reach**
+- [x] **Step 1: Line up the number columns and bring Log it within reach**
 
 `ListRow` puts the badges before the quantity and keeps a place for the action; `Table` keeps numbers on one line and puts a number heading's arrow before its label; Maintenance shows Log it under the gear's name, and the form's Note field keeps a usable width.
 
@@ -381,7 +381,7 @@ export default function MaintenancePage() {
 }
 ~~~
 
-- [ ] **Step 2: Read the logbook export by id**
+- [x] **Step 2: Read the logbook export by id**
 
 Only `loadAllEntries` and `entriesQuery` change, and `countLogbook` goes; the page's own list and the CSV format stay as they are.
 
@@ -554,7 +554,7 @@ export function logbookFileName(today: string): string {
 }
 ~~~
 
-- [ ] **Step 3: Offer household-only actions to the household only**
+- [x] **Step 3: Offer household-only actions to the household only**
 
 `items.ts` comes first: the three pages read its new `isMember`.
 
@@ -1934,7 +1934,7 @@ export default function TripDetailPage() {
 }
 ~~~
 
-- [ ] **Step 4: Verify Task 32**
+- [x] **Step 4: Verify Task 32**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The lines check adds gear, two kits, a trip and logbook entries named `CHECK lines …` to Pat's gear, shares one kit and the trip with Sam, and deletes them all. The earlier browser checks are taken from the archived plans on `main`, with the swaps Task 31 used and the ones D170 lists, and delete what they add.
 
@@ -2198,7 +2198,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 5: Commit Task 32**
+- [x] **Step 5: Commit Task 32**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

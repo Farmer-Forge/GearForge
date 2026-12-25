@@ -14,7 +14,7 @@ import LogCareForm from '../gear/LogCareForm.tsx';
 
 // The Maintenance page (spec 2026-11-30, section 5): what is overdue, then
 // what comes due in the next 30 days, across all of the person's gear, each
-// with Log it.
+// with Log it under its name, where a phone shows it without scrolling.
 const key = (d: CareDue) => `${d.careTaskId}-${d.itemId}`;
 
 export default function MaintenancePage() {
@@ -57,7 +57,6 @@ export default function MaintenancePage() {
             <Th>Care task</Th>
             <Th>Due</Th>
             <Th>Last done</Th>
-            <Th />
           </THead>
           <TBody>
             {rows.map((d) => (
@@ -66,6 +65,17 @@ export default function MaintenancePage() {
                   <Link to={`/gear/${d.itemId}`} className="text-accent-600 hover:text-accent-700 hover:underline">
                     {d.itemName}
                   </Link>
+                  {logging === key(d) ? (
+                    <div className="w-72 sm:w-md">
+                      <LogCareForm title={d.title} busy={busy} onCancel={() => setLogging(null)} onLog={(on, notes) => void log(d, on, notes)} />
+                    </div>
+                  ) : (
+                    <div>
+                      <Button variant="ghost" aria-label={`Log it: ${d.title}, ${d.itemName}`} disabled={busy} onClick={() => setLogging(key(d))}>
+                        Log it
+                      </Button>
+                    </div>
+                  )}
                 </Td>
                 <Td>{d.title}</Td>
                 <Td>
@@ -74,15 +84,6 @@ export default function MaintenancePage() {
                   </span>
                 </Td>
                 <Td>{d.lastDoneOn ? formatDate(d.lastDoneOn) : 'Not done yet'}</Td>
-                <Td>
-                  {logging === key(d) ? (
-                    <LogCareForm title={d.title} busy={busy} onCancel={() => setLogging(null)} onLog={(on, notes) => void log(d, on, notes)} />
-                  ) : (
-                    <Button variant="ghost" aria-label={`Log it: ${d.title}, ${d.itemName}`} disabled={busy} onClick={() => setLogging(key(d))}>
-                      Log it
-                    </Button>
-                  )}
-                </Td>
               </Tr>
             ))}
           </TBody>

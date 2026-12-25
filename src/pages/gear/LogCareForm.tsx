@@ -28,7 +28,7 @@ export default function LogCareForm({ title, busy, onLog, onCancel }: LogCareFor
       <div className="w-40">
         <Input label="Done on" type="date" required value={occurredOn} onChange={(e) => setOccurredOn(e.target.value)} />
       </div>
-      <div className="flex-1">
+      <div className="min-w-36 flex-1">
         <Input label="Note" maxLength={4000} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </div>
       <Button type="submit" variant="primary" disabled={busy || occurredOn === ''}>
