@@ -1,7 +1,7 @@
 # GearForge v1.13: gear with more than one type
 
 - Date: 2026-12-25
-- Status: draft, waiting for the Codex gate.
+- Status: Codex gate `APPROVE` (2026-12-25, round 2; round 1 had one Med, fixed). Every **(call)** was accepted.
 - Builds on `main` `1402534` (v1.12, 1068 tests).
 - Tier for the plan: **L** (a migration that replaces functions, a trigger function and a view).
 - Decided by the owner (2026-12-18): an item can have more than one type, and the My gear Type filter picks several at once, showing an item if it has any of them. Everything marked **(call)** is this spec's own decision, open to the gate and the owner.
