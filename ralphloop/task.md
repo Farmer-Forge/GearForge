@@ -2666,7 +2666,7 @@ export default function ItemCare({ itemId, types, refresh, onLogged }: ItemCareP
 }
 ~~~
 
-- [ ] **Step 4: Filter My gear by several types, and show them on its rows**
+- [x] **Step 4: Filter My gear by several types, and show them on its rows**
 
 Copy the files out of the plan with this command; don't type them.
 

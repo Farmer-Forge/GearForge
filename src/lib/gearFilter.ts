@@ -1,13 +1,14 @@
-import { itemText, itemWeight, type GearItem } from './items.ts';
+import { itemText, itemTypes, itemWeight, type GearItem } from './items.ts';
 
-// The gear list's filter (spec 2026-11-21, section 3): a type chip, the name
-// search and "Show archived", and its sort (spec 2026-11-26): a column and a
-// direction. It lives in the address (?type=tent&q=pad&archived=1&sort=weight
+// The gear list's filter (spec 2026-11-21, section 3): the type chips switched
+// on (spec 2026-12-25: gear of any of them shows), the name search and "Show
+// archived", and its sort (spec 2026-11-26): a column and a direction. It
+// lives in the address (?type=tarp&type=tent&q=pad&archived=1&sort=weight
 // &desc=1&need=1), so an item's page can page through exactly the list the person
 // came from, in the same order. No filter means all the active gear the person
 // has, by name; showNeeded ("Still need") shows what they still need instead.
 export type GearSort = 'name' | 'type' | 'brand' | 'weight';
-export type GearFilter = { typeKey: string | null; search: string; showArchived: boolean; showNeeded: boolean; sort: GearSort; desc: boolean };
+export type GearFilter = { typeKeys: readonly string[]; search: string; showArchived: boolean; showNeeded: boolean; sort: GearSort; desc: boolean };
 
 const SORTS: readonly GearSort[] = ['name', 'type', 'brand', 'weight'];
 
@@ -15,10 +16,19 @@ function readSort(value: string | null): GearSort {
   return SORTS.find((s) => s === value) ?? 'name';
 }
 
+// Each type once, by key, so the same choice is always the same address.
+function sortKeys(keys: readonly string[]): string[] {
+  return [...new Set(keys)].filter((k) => k !== '').sort();
+}
+
+// The filter's types with one switched on, or off if it was on.
+export function toggleType(typeKeys: readonly string[], key: string): string[] {
+  return sortKeys(typeKeys.includes(key) ? typeKeys.filter((k) => k !== key) : [...typeKeys, key]);
+}
+
 export function readFilter(params: URLSearchParams): GearFilter {
-  const typeKey = params.get('type');
   return {
-    typeKey: typeKey === null || typeKey === '' ? null : typeKey,
+    typeKeys: sortKeys(params.getAll('type')),
     search: params.get('q') ?? '',
     showArchived: params.get('archived') === '1',
     showNeeded: params.get('need') === '1',
@@ -29,7 +39,7 @@ export function readFilter(params: URLSearchParams): GearFilter {
 
 export function filterParams(filter: GearFilter): URLSearchParams {
   const params = new URLSearchParams();
-  if (filter.typeKey !== null) params.set('type', filter.typeKey);
+  for (const key of sortKeys(filter.typeKeys)) params.append('type', key);
   if (filter.search !== '') params.set('q', filter.search);
   if (filter.showArchived) params.set('archived', '1');
   if (filter.showNeeded) params.set('need', '1');
@@ -50,7 +60,7 @@ export function shownItems(items: GearItem[], filter: GearFilter): GearItem[] {
   return items.filter((i) => (filter.showArchived || i.isActive) && i.isNeeded === filter.showNeeded);
 }
 
-// What a column sorts by: the type's name, the brand, or the weight in grams.
+// What a column sorts by: the main type's name, the brand, or the weight in grams.
 // null is a blank (no type, no brand, no weight), which always goes last.
 function sortValue(item: GearItem, sort: GearSort): string | number | null {
   if (sort === 'type') return item.typeName;
@@ -101,7 +111,7 @@ function sortRows(rows: GearItem[], sort: GearSort, desc: boolean): GearItem[] {
 export function filterItems(items: GearItem[], filter: GearFilter): GearItem[] {
   const needle = filter.search.trim().toLowerCase();
   const rows = shownItems(items, filter).filter(
-    (i) => (filter.typeKey === null || i.typeKey === filter.typeKey) && i.name.toLowerCase().includes(needle),
+    (i) => (filter.typeKeys.length === 0 || itemTypes(i).some((t) => filter.typeKeys.includes(t.key))) && i.name.toLowerCase().includes(needle),
   );
   return sortRows(rows, filter.sort, filter.desc);
 }
@@ -124,12 +134,13 @@ export function pageOf(items: GearItem[], filter: GearFilter, id: number): GearP
 
 // Rows that are the same thing, folded into one line on My gear (spec
 // 2026-12-23): the same name (case and spaces at the ends ignored), the same
-// type, and the same needed state, so gear still needed never hides among gear
+// main type and other types (so the line's types are true of all of it), and
+// the same needed state, so gear still needed never hides among gear
 // the person has. Archived rows fold with active ones.
 export type GearGroup = { key: string; items: GearItem[] };
 
 function groupKey(item: GearItem): string {
-  return [item.name.trim().toLowerCase(), item.typeKey ?? '', item.isNeeded ? 'needed' : 'have'].join('\u0000');
+  return [item.name.trim().toLowerCase(), item.typeKey ?? '', item.otherTypes.map((t) => t.key).sort().join(' '), item.isNeeded ? 'needed' : 'have'].join('\u0000');
 }
 
 // The rows filterItems() gives, in groups. Every row with the same key joins

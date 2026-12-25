@@ -21,3 +21,10 @@
 - UI self-check (`docs/superpowers/style-task.md`): read `Design.md`; all nine greps (arbitrary values, off-palette colours, soft shadows, hand-rolled buttons, hand-rolled checkboxes, window.confirm, Google fonts, inline styles) print nothing. `Design.md` already has the "Other types" entry and the care "For" select, so nothing was added to it or to `src/components/ui/`.
 - Verified: `bash ralphloop/app-check.sh` exits 0 (eslint clean, `tsc --noEmit` clean, `vite build` ok, console check: 99 page loads, no console errors). It takes a few minutes, so run it in the background.
 - Note for Step 4: the save calls take `p_other_type_keys` last (types were already in `database.types.ts`). `OtherTypes.tsx` is the Other types list under the main type select on the gear form.
+
+## Task 33, call 4
+
+- Step 4 (filter and rows): extracted `src/lib/gearFilter.ts` (159 lines) and `src/pages/gear/GearListPage.tsx` (309 lines) from the plan with the step's command; line counts match. The filter keeps an item when any of its types is switched on (`itemTypes(i)`), and `toggleType` adds or removes a key, so the address carries several `type=` values.
+- UI self-check (`docs/superpowers/style-task.md`): all nine greps print nothing on the two files. The imports they use (`itemTypes`, `itemText`, `itemWeight`, `GearItem`) exist in `src/lib/items.ts`.
+- Verified: `bash ralphloop/app-check.sh` exits 0: eslint clean, `tsc --noEmit` clean, `vite build` ok, console check 99 page loads with no console errors.
+- Note for Step 5: Step 5 is the verification step (pgTAP run, seed, and the app check). The local DB and the 1107 pgTAP tests were already green at call 2.
