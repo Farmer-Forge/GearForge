@@ -1462,6 +1462,7 @@ export type Database = {
         Args: {
           p_item_id?: number
           p_name: string
+          p_other_type_keys?: string[]
           p_type_key: string
           p_values?: Json
         }
@@ -1473,6 +1474,7 @@ export type Database = {
           p_library_item?: string
           p_location_id: number
           p_name: string
+          p_other_type_keys?: string[]
           p_type_key: string
           p_values: Json
         }

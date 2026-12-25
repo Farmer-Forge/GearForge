@@ -104,7 +104,7 @@ Spec 2026-12-25. The migration first, then its test and sample data, then the pa
 
 **Interfaces:** Consumes: `forge.item_type` (`item_id`, `type_id`, `is_primary`) under ForgeDB's policies; `forge.type_trait`; `gear.care_task`, `gear.item_event`, `gear.item_need`. Produces: `gear.save_item(p_name, p_type_key, p_values, p_item_id, p_other_type_keys text[] default '{}')` and `gear.save_item_with_location(p_name, p_type_key, p_values, p_location_id, p_item_id, p_library_item, p_other_type_keys text[] default '{}')`, each the only one of its name; `GearItem.otherTypes: ItemType[]`, `ItemDraft.otherTypes: TypeDef[]` and `itemTypes(item): ItemType[]` (`src/lib/items.ts`); `traitsOf(types): TraitDef[]` (`src/lib/vocabulary.ts`); `loadItemCare(itemId, typeIds: number[])` (`src/lib/care.ts`); `GearFilter.typeKeys: readonly string[]` in place of `typeKey`, and `toggleType(typeKeys, key)` (`src/lib/gearFilter.ts`). Nothing later uses them yet.
 
-- [ ] **Step 1: Let the save functions, care and the admin's counts take several types**
+- [x] **Step 1: Let the save functions, care and the admin's counts take several types**
 
 Copy the files out of the plan with this command; don't type them.
 
