@@ -6,7 +6,8 @@ import { supabase } from './supabase.ts';
 // kinds, and the location collection type (spec 2026-11-28). It doesn't
 // change while the app runs, so it is loaded once.
 export type TraitDef = { id: number; key: string; label: string; dataType: string; unit: string | null; options: string[] };
-export type TypeDef = { id: number; key: string; name: string; traits: TraitDef[] };
+// sortOrder: where the type puts the trait among its fields.
+export type TypeDef = { id: number; key: string; name: string; traits: (TraitDef & { sortOrder: number })[] };
 export type ListKind = 'kit' | 'trip';
 export type Vocabulary = {
   types: TypeDef[];
@@ -29,6 +30,17 @@ export const FIELD_GROUPS: readonly { title: string; keys: readonly string[] }[]
   { title: 'Expiry', keys: ['expires_on'] },
   { title: 'Size and material', keys: ['material', 'length', 'packed_volume'] },
 ];
+
+// The fields of gear of all these types (spec 2026-12-25): each trait once, by
+// the lowest place any of the types gives it, then by key.
+export function traitsOf(types: TypeDef[]): TraitDef[] {
+  const byKey = new Map<string, TypeDef['traits'][number]>();
+  for (const trait of types.flatMap((t) => t.traits)) {
+    const known = byKey.get(trait.key);
+    if (known === undefined || trait.sortOrder < known.sortOrder) byKey.set(trait.key, trait);
+  }
+  return [...byKey.values()].sort((a, b) => a.sortOrder - b.sortOrder || (a.key < b.key ? -1 : 1));
+}
 
 let cached: Promise<Vocabulary> | null = null;
 
@@ -58,6 +70,7 @@ async function fetchVocabulary(): Promise<Vocabulary> {
                 label: tt.trait.label,
                 dataType: tt.trait.data_type,
                 unit: tt.trait.unit,
+                sortOrder: tt.sort_order,
                 options: [...tt.trait.trait_option]
                   .sort((a, b) => a.sort_order - b.sort_order || (a.value < b.value ? -1 : a.value > b.value ? 1 : 0))
                   .map((o) => o.value),

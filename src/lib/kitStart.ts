@@ -208,8 +208,10 @@ export function haveAll(draft: KitDraft, kitRef: string): KitDraft {
   return { ...draft, pieces };
 }
 
+const isOf = (item: GearItem, typeId: number) => item.typeId === typeId || item.otherTypes.some((t) => t.id === typeId);
+
 // Gear the person could use for a line: theirs, active, of the library item's
-// type, not one kit's only, not still needed, and not already in a kit that
+// type (as its main type or another), not one kit's only, not still needed, and not already in a kit that
 // uses this piece.
 export function usableItems(draft: KitDraft, items: GearItem[], ref: string, libraryItem: LibraryItem): GearItem[] {
   const taken = new Set<number>();
@@ -221,7 +223,7 @@ export function usableItems(draft: KitDraft, items: GearItem[], ref: string, lib
       if (itemId !== null) taken.add(itemId);
     }
   }
-  return items.filter((i) => i.typeId === libraryItem.typeId && !i.source?.isSeparate && !i.isNeeded && !taken.has(i.id));
+  return items.filter((i) => isOf(i, libraryItem.typeId) && !i.source?.isSeparate && !i.isNeeded && !taken.has(i.id));
 }
 
 // The pieces the kept kits use, each once, in the order the pages show them.

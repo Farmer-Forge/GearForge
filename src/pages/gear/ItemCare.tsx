@@ -6,6 +6,7 @@ import Card from '../../components/ui/Card.tsx';
 import Checkbox from '../../components/ui/Checkbox.tsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
 import Input from '../../components/ui/Input.tsx';
+import Select from '../../components/ui/Select.tsx';
 import Spinner from '../../components/ui/Spinner.tsx';
 import Textarea from '../../components/ui/Textarea.tsx';
 import {
@@ -21,27 +22,31 @@ import {
 } from '../../lib/care.ts';
 import { formatDate } from '../../lib/dates.ts';
 import { errorMessage } from '../../lib/errors.ts';
+import type { ItemType } from '../../lib/items.ts';
 import { useLoad } from '../../lib/useLoad.ts';
 import LogCareForm from './LogCareForm.tsx';
 
 type ItemCareProps = {
   itemId: number;
-  typeId: number | null;
-  typeName: string | null;
+  types: ItemType[]; // the item's saved types, the main one first
   refresh: number; // bumped when the history changes: the dates are read again
   onLogged: () => void; // a task was logged: the history shows a new event
 };
 
-type Draft = { title: string; instructions: string; days: string; forType: boolean };
-const EMPTY: Draft = { title: '', instructions: '', days: '', forType: false };
+type Draft = { title: string; instructions: string; days: string; forTypeId: number | null }; // forTypeId null: only this item
+const EMPTY: Draft = { title: '', instructions: '', days: '', forTypeId: null };
 
-// An item's care tasks (spec 2026-11-30, section 5): its own and its type's
+// An item's care tasks (spec 2026-11-30, section 5): its own and its types'
 // defaults, each with its interval, when it was last done and when it is next
 // due; Log it, Edit, Delete; and the form that adds or changes one
 // (Design.md: Care tasks). When the history changes, the item page bumps
 // refresh and the dates are read again, keeping whatever is being typed.
-export default function ItemCare({ itemId, typeId, typeName, refresh, onLogged }: ItemCareProps) {
-  const load = useCallback(() => loadItemCare(itemId, typeId), [itemId, typeId]);
+export default function ItemCare({ itemId, types, refresh, onLogged }: ItemCareProps) {
+  // As text, so a new array of the same types doesn't load the tasks again.
+  const typeIds = types.map((t) => t.id).join(',');
+  const load = useCallback(() => loadItemCare(itemId, typeIds === '' ? [] : typeIds.split(',').map(Number)), [itemId, typeIds]);
+  // A type's task is named by its own type, which needn't be the main one.
+  const typeNameOf = (task: CareTask | null) => types.find((t) => t.id === task?.typeId)?.name ?? null;
   const { state, reload } = useLoad(load);
   useEffect(() => {
     if (refresh > 0) void reload();
@@ -92,7 +97,7 @@ export default function ItemCare({ itemId, typeId, typeName, refresh, onLogged }
                 <li key={task.id} className="space-y-0.5 py-2" aria-label={task.title}>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium text-gray-900">{task.title}</span>
-                    {task.typeId !== null && <Badge tone="neutral">all {typeName ?? 'gear of this type'}</Badge>}
+                    {task.typeId !== null && <Badge tone="neutral">all {typeNameOf(task) ?? 'gear of this type'}</Badge>}
                     <span className="text-sm text-gray-500">{intervalLabel(task.intervalDays)}</span>
                   </div>
                   <p className="text-sm text-gray-700">
@@ -132,7 +137,7 @@ export default function ItemCare({ itemId, typeId, typeName, refresh, onLogged }
                             title: task.title,
                             instructions: task.instructions ?? '',
                             days: task.intervalDays === null ? '' : String(task.intervalDays),
-                            forType: task.typeId !== null,
+                            forTypeId: task.typeId,
                           });
                         }}
                       >
@@ -161,7 +166,7 @@ export default function ItemCare({ itemId, typeId, typeName, refresh, onLogged }
             const values = { title: draft.title, instructions: draft.instructions, intervalDays: days };
             void run(async () => {
               if (editing !== null) await updateCareTask(editing.id, values);
-              else if (draft.forType && typeId !== null) await addCareTask(values, { typeId });
+              else if (draft.forTypeId !== null) await addCareTask(values, { typeId: draft.forTypeId });
               else await addCareTask(values, { itemId });
               startOver();
             });
@@ -183,8 +188,21 @@ export default function ItemCare({ itemId, typeId, typeName, refresh, onLogged }
               help="Leave it empty for a task done as needed, which is never due."
               onChange={(e) => set({ days: e.target.value })}
             />
-            {editing === null && typeId !== null && typeName !== null && (
-              <Checkbox label={`For every ${typeName} item`} checked={draft.forType} onChange={(e) => set({ forType: e.target.checked })} />
+            {editing === null && types.length === 1 && (
+              <Checkbox
+                label={`For every ${types[0].name} item`}
+                checked={draft.forTypeId !== null}
+                onChange={(e) => set({ forTypeId: e.target.checked ? types[0].id : null })}
+              />
+            )}
+            {editing === null && types.length > 1 && (
+              <Select
+                label="For"
+                placeholder="Only this item"
+                options={types.map((t) => ({ value: String(t.id), label: `Every ${t.name} item` }))}
+                value={draft.forTypeId === null ? '' : String(draft.forTypeId)}
+                onChange={(e) => set({ forTypeId: e.target.value === '' ? null : Number(e.target.value) })}
+              />
             )}
           </fieldset>
           <div className="flex flex-wrap items-center gap-2">
@@ -215,7 +233,7 @@ export default function ItemCare({ itemId, typeId, typeName, refresh, onLogged }
         }
       >
         {deleting?.typeId !== null && deleting?.typeId !== undefined
-          ? `It is removed from ${typeName ? `every ${typeName} item` : 'every item of this type'}. What was logged stays in the history.`
+          ? `It is removed from ${typeNameOf(deleting) ? `every ${typeNameOf(deleting)} item` : 'every item of this type'}. What was logged stays in the history.`
           : 'What was logged stays in the history.'}
       </ConfirmDialog>
     </Card>

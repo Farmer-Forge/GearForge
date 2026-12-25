@@ -1,17 +1,20 @@
 import { errorCode, failOn } from './errors.ts';
 import { allRows } from './paged.ts';
 import { supabase } from './supabase.ts';
-import { loadVocabulary, type TypeDef } from './vocabulary.ts';
+import { loadVocabulary, traitsOf, type TypeDef } from './vocabulary.ts';
 
 // A piece of gear and its trait values, keyed by trait key (weight is grams).
 export type TraitValue = string | number | boolean;
+export type ItemType = { id: number; key: string; name: string };
 export type GearItem = {
   id: number;
   name: string;
   isActive: boolean;
+  // Its main type, and the others it is also of, by name (spec 2026-12-25).
   typeId: number | null;
   typeKey: string | null;
   typeName: string | null;
+  otherTypes: ItemType[];
   values: Record<string, TraitValue>;
   householdId: number;
   // True when the person belongs to the item's household. Gear that reaches them
@@ -28,11 +31,13 @@ export type GearItem = {
 // other kit offers to share it.
 export type ItemSource = { key: string; name: string; weightG: number; isSeparate: boolean };
 
-// What the add and edit form saves: the name, the type, a value for each of
-// the type's traits (null or '' means none), and its location (null: none).
+// What the add and edit form saves: the name, the main type and the others, a
+// value for each of their traits (null or '' means none), and its location
+// (null: none).
 export type ItemDraft = {
   name: string;
   type: TypeDef;
+  otherTypes: TypeDef[];
   values: Record<string, TraitValue | null>;
   locationId: number | null;
   // The library item a new item comes from, if any; an existing one keeps its own.
@@ -47,7 +52,7 @@ type ItemRow = {
   name: string;
   is_active: boolean;
   household_id: number;
-  item_type: { is_primary: boolean; type: { id: number; key: string; name: string } | null }[];
+  item_type: { is_primary: boolean; type: ItemType | null }[];
   item_trait: {
     value_text: string | null;
     value_num: number | null;
@@ -75,6 +80,9 @@ function toGearItem(row: ItemRow, source: SourceRow | undefined, isNeeded: boole
     typeId: primary?.id ?? null,
     typeKey: primary?.key ?? null,
     typeName: primary?.name ?? null,
+    otherTypes: row.item_type
+      .flatMap((t) => (t.type && !t.is_primary ? [t.type] : []))
+      .sort((a, b) => a.name.localeCompare(b.name) || a.id - b.id),
     values,
     householdId: row.household_id,
     isMember,
@@ -88,6 +96,12 @@ function toGearItem(row: ItemRow, source: SourceRow | undefined, isNeeded: boole
       : null,
     isNeeded,
   };
+}
+
+// Every type the item is of, the main one first.
+export function itemTypes(item: GearItem): ItemType[] {
+  const main = item.typeId !== null && item.typeKey !== null && item.typeName !== null ? [{ id: item.typeId, key: item.typeKey, name: item.typeName }] : [];
+  return [...main, ...item.otherTypes];
 }
 
 // The weight rule (spec 2026-12-15, section 6), the same as in
@@ -152,10 +166,10 @@ export async function loadItem(id: number): Promise<GearItem | null> {
   return toGearItem(row, (source.data as SourceRow | null) ?? undefined, need.data !== null, mine.has(row.household_id));
 }
 
-// The draft's values for the traits its type offers, without empty ones.
+// The draft's values for the traits its types offer, without empty ones.
 function draftValues(draft: ItemDraft): Record<string, TraitValue> {
   const values: Record<string, TraitValue> = {};
-  for (const trait of draft.type.traits) {
+  for (const trait of traitsOf([draft.type, ...draft.otherTypes])) {
     const value = draft.values[trait.key];
     if (value !== null && value !== undefined && value !== '') values[trait.key] = value;
   }
@@ -165,7 +179,7 @@ function draftValues(draft: ItemDraft): Record<string, TraitValue> {
 // p_location_id: null means no location. The generated types say number,
 // because a Postgres argument can't be marked not null.
 // One call, one transaction: gear.save_item_with_location writes the name,
-// the primary type and every trait value together (through gear.save_item),
+// all its types and every trait value together (through gear.save_item),
 // then the item's one location, under the caller's row level security (a
 // false boolean is stored as no row). A new item goes to the person's default
 // household.
@@ -176,6 +190,7 @@ export async function createItem(draft: ItemDraft): Promise<number> {
     p_values: draftValues(draft),
     p_location_id: draft.locationId as number,
     p_library_item: draft.libraryKey ?? undefined,
+    p_other_type_keys: draft.otherTypes.map((t) => t.key),
   });
   failOn(error);
   return data!;
@@ -188,6 +203,7 @@ export async function updateItem(item: GearItem, draft: ItemDraft): Promise<void
     p_values: draftValues(draft),
     p_location_id: draft.locationId as number,
     p_item_id: item.id,
+    p_other_type_keys: draft.otherTypes.map((t) => t.key),
   });
   failOn(error);
 }

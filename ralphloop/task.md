@@ -104,7 +104,7 @@ Spec 2026-12-25. The migration first, then its test and sample data, then the pa
 
 **Interfaces:** Consumes: `forge.item_type` (`item_id`, `type_id`, `is_primary`) under ForgeDB's policies; `forge.type_trait`; `gear.care_task`, `gear.item_event`, `gear.item_need`. Produces: `gear.save_item(p_name, p_type_key, p_values, p_item_id, p_other_type_keys text[] default '{}')` and `gear.save_item_with_location(p_name, p_type_key, p_values, p_location_id, p_item_id, p_library_item, p_other_type_keys text[] default '{}')`, each the only one of its name; `GearItem.otherTypes: ItemType[]`, `ItemDraft.otherTypes: TypeDef[]` and `itemTypes(item): ItemType[]` (`src/lib/items.ts`); `traitsOf(types): TraitDef[]` (`src/lib/vocabulary.ts`); `loadItemCare(itemId, typeIds: number[])` (`src/lib/care.ts`); `GearFilter.typeKeys: readonly string[]` in place of `typeKey`, and `toggleType(typeKeys, key)` (`src/lib/gearFilter.ts`). Nothing later uses them yet.
 
-- [ ] **Step 1: Let the save functions, care and the admin's counts take several types**
+- [x] **Step 1: Let the save functions, care and the admin's counts take several types**
 
 Copy the files out of the plan with this command; don't type them.
 
@@ -347,7 +347,7 @@ end;
 $$;
 ~~~
 
-- [ ] **Step 2: Test it, and give a sample item two types**
+- [x] **Step 2: Test it, and give a sample item two types**
 
 `seed.sql` changes in one place: Robin's Rain jacket is also Clothing.
 
@@ -944,7 +944,7 @@ begin
 end $$;
 ~~~
 
-- [ ] **Step 3: Main type and other types on the gear form, and care for each type**
+- [x] **Step 3: Main type and other types on the gear form, and care for each type**
 
 The gate wrote the new argument into `database.types.ts` after Step 1. These seven files go in together: each needs another of them to build.
 
@@ -2666,7 +2666,7 @@ export default function ItemCare({ itemId, types, refresh, onLogged }: ItemCareP
 }
 ~~~
 
-- [ ] **Step 4: Filter My gear by several types, and show them on its rows**
+- [x] **Step 4: Filter My gear by several types, and show them on its rows**
 
 Copy the files out of the plan with this command; don't type them.
 
@@ -3153,7 +3153,7 @@ function NothingShown({ filter, neededCount }: { filter: GearFilter; neededCount
 }
 ~~~
 
-- [ ] **Step 5: Verify Task 33**
+- [x] **Step 5: Verify Task 33**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The types check adds gear and a care task named `CHECK types …` to Pat's gear and deletes them. The earlier browser checks are taken from the archived plans on `main`, with the swaps used so far and the ones D177 lists, and delete what they add. The line that runs nineteen of them takes several minutes: give it a time limit of 10 minutes or more, or run it in the background and read its output when it ends.
 
@@ -3476,7 +3476,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 6: Commit Task 33**
+- [x] **Step 6: Commit Task 33**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

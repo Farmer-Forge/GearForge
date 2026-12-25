@@ -370,6 +370,13 @@ begin
         order by i.id, ic.collection_id) p
   where p.location_id is not null;
 
+  -- Gear of more than one type (v1.13).
+  insert into forge.item_type (item_id, type_id)
+  select i.id, ty.id
+  from forge.item i
+  join forge.type ty on ty.key = 'clothing'
+  where i.household_id = v_hh and i.name = 'Rain jacket';
+
   -- Care: overdue, due soon, later, a type's default, and one with no interval.
   insert into gear.care_task (item_id, type_id, title, instructions, interval_days, starts_on)
   select i.id, null, v.title, v.instructions, v.interval_days, current_date - v.started_days_ago

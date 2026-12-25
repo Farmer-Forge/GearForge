@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useId, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAccount } from '../../auth/account.ts';
 import Alert from '../../components/ui/Alert.tsx';
@@ -10,7 +10,6 @@ import Chip from '../../components/ui/Chip.tsx';
 import EmptyState from '../../components/ui/EmptyState.tsx';
 import Input from '../../components/ui/Input.tsx';
 import PageHeader from '../../components/ui/PageHeader.tsx';
-import Select from '../../components/ui/Select.tsx';
 import Spinner from '../../components/ui/Spinner.tsx';
 import { SortTh, TBody, THead, Table, Td, Th, Tr, type SortDirection } from '../../components/ui/Table.tsx';
 import {
@@ -20,13 +19,14 @@ import {
   groupSameName,
   readFilter,
   shownItems,
+  toggleType,
   type GearFilter,
   type GearGroup,
   type GearSort,
 } from '../../lib/gearFilter.ts';
 import { loadOverdueItemIds } from '../../lib/care.ts';
 import { errorMessage } from '../../lib/errors.ts';
-import { hasTypicalWeight, isConsumable, itemText, itemWeight, loadItems, setItemNeeded, type GearItem } from '../../lib/items.ts';
+import { hasTypicalWeight, isConsumable, itemText, itemTypes, itemWeight, loadItems, setItemNeeded, type GearItem } from '../../lib/items.ts';
 import { loadKitNames } from '../../lib/lists.ts';
 import { itemLocationPath, loadLocations } from '../../lib/locations.ts';
 import { useLoad } from '../../lib/useLoad.ts';
@@ -64,6 +64,9 @@ export default function GearListPage() {
   // (the address catches up a moment later); whenever the address changes,
   // including some other way (the Gear link in the nav), the state follows it.
   const [params, setParams] = useSearchParams();
+  // On a phone the type chips stay behind a button until they are asked for.
+  const [typesOpen, setTypesOpen] = useState(false);
+  const chipsId = useId();
   const query = params.toString();
   const [seenQuery, setSeenQuery] = useState(query);
   const [filter, setFilterState] = useState<GearFilter>(() => readFilter(params));
@@ -71,7 +74,7 @@ export default function GearListPage() {
     setSeenQuery(query);
     setFilterState(readFilter(params));
   }
-  const { typeKey, search, showArchived, showNeeded, sort, desc } = filter;
+  const { typeKeys, search, showArchived, showNeeded, sort, desc } = filter;
   function setFilter(change: Partial<GearFilter>) {
     const next = { ...filter, ...change };
     setFilterState(next);
@@ -106,16 +109,27 @@ export default function GearListPage() {
   const kitNames = state.status === 'ready' ? state.data.kitNames : new Map<number, string[]>();
   const neededCount = items.filter((i) => i.isNeeded && (i.isActive || showArchived)).length;
   const overdue = state.status === 'ready' ? state.data.overdue : new Set<number>();
-  // One choice per type the shown gear uses, by name: chips, or on a phone,
-  // where the chips would fill the first screen, one select.
+  // One chip per type the shown gear is of, by name. Any number can be on.
   const byKey = new Map<string, string>();
-  for (const i of shownItems(items, filter)) if (i.typeKey && i.typeName) byKey.set(i.typeKey, i.typeName);
-  // The type chosen stays a choice when its last item leaves the list, so the
-  // select never says All types while a type still filters.
-  if (typeKey && !byKey.has(typeKey)) byKey.set(typeKey, items.find((i) => i.typeKey === typeKey)?.typeName ?? typeKey);
+  for (const i of shownItems(items, filter)) for (const t of itemTypes(i)) byKey.set(t.key, t.name);
+  // A type that is on keeps its chip when its last item leaves the list, so a
+  // filter that is on always shows.
+  const allTypes = items.flatMap(itemTypes);
+  for (const key of typeKeys) if (!byKey.has(key)) byKey.set(key, allTypes.find((t) => t.key === key)?.name ?? key);
   const types = [...byKey].sort((a, b) => a[1].localeCompare(b[1]));
+  const typesLabel = typeKeys.length === 0 ? 'all' : typeKeys.length === 1 ? byKey.get(typeKeys[0]) : `${typeKeys.length} chosen`;
   const rows = filterItems(items, filter);
   const itemQuery = filterQuery(filter);
+
+  // The main type, and under it the others, so a row a chip let through says why.
+  function typeCell(item: GearItem): ReactNode {
+    return (
+      <>
+        {item.typeName ?? ''}
+        {item.otherTypes.length > 0 && <div className="text-xs text-gray-500">also {item.otherTypes.map((t) => t.name).join(', ')}</div>}
+      </>
+    );
+  }
 
   // One piece of gear's row: today's row, indented under its folded line when
   // it is one of several.
@@ -136,7 +150,7 @@ export default function GearListPage() {
     return (
       <Tr key={item.id}>
         <Td>{indented ? <div className="pl-6">{name}</div> : name}</Td>
-        <Td>{item.typeName ?? ''}</Td>
+        <Td>{typeCell(item)}</Td>
         <Td>{itemText(item, 'brand')}</Td>
         <Td>{(locations && itemLocationPath(locations, item.id)) ?? '—'}</Td>
         <Td numeric>{formatMaybeTypical(itemWeight(item), weightUnit, hasTypicalWeight(item))}</Td>
@@ -173,7 +187,7 @@ export default function GearListPage() {
           </Button>
           {kits.length > 0 && <div className="text-xs text-gray-500">in {kits.join(', ')}</div>}
         </Td>
-        <Td>{members[0].typeName ?? ''}</Td>
+        <Td>{typeCell(members[0])}</Td>
         <Td>{shared(members.map((i) => itemText(i, 'brand')))}</Td>
         <Td>{shared(members.map((i) => (locations && itemLocationPath(locations, i.id)) ?? '—'))}</Td>
         <Td numeric>{formatMaybeTypical(total, weightUnit, weights.some((i) => hasTypicalWeight(i)))}</Td>
@@ -222,26 +236,22 @@ export default function GearListPage() {
               <Checkbox
                 label={`Still need (${neededCount})`}
                 checked={showNeeded}
-                onChange={(e) => setFilter({ showNeeded: e.target.checked, typeKey: null })}
+                onChange={(e) => setFilter({ showNeeded: e.target.checked, typeKeys: [] })}
               />
             )}
           </div>
           {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
           <div className="sm:hidden">
-            <Select
-              label="Type"
-              placeholder="All types"
-              options={types.map(([key, label]) => ({ value: key, label }))}
-              value={typeKey ?? ''}
-              onChange={(e) => setFilter({ typeKey: e.target.value === '' ? null : e.target.value })}
-            />
+            <Button aria-expanded={typesOpen} aria-controls={chipsId} onClick={() => setTypesOpen(!typesOpen)}>
+              Type: {typesLabel}
+            </Button>
           </div>
-          <div className="hidden flex-wrap gap-2 sm:flex">
-            <Chip selected={typeKey === null} onClick={() => setFilter({ typeKey: null })}>
+          <div id={chipsId} className={`${typesOpen ? 'flex' : 'hidden'} flex-wrap gap-2 sm:flex`}>
+            <Chip selected={typeKeys.length === 0} onClick={() => setFilter({ typeKeys: [] })}>
               All
             </Chip>
             {types.map(([key, name]) => (
-              <Chip key={key} selected={typeKey === key} onClick={() => setFilter({ typeKey: typeKey === key ? null : key })}>
+              <Chip key={key} selected={typeKeys.includes(key)} onClick={() => setFilter({ typeKeys: toggleType(typeKeys, key) })}>
                 {name}
               </Chip>
             ))}
@@ -288,7 +298,7 @@ export default function GearListPage() {
 
 // Why the list is empty, and what to do about it.
 function NothingShown({ filter, neededCount }: { filter: GearFilter; neededCount: number }) {
-  const isUnfiltered = filter.typeKey === null && filter.search.trim() === '';
+  const isUnfiltered = filter.typeKeys.length === 0 && filter.search.trim() === '';
   if (isUnfiltered && filter.showNeeded) {
     return <EmptyState title="Nothing left to get." description="You have everything your kits call for." />;
   }
