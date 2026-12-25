@@ -1934,7 +1934,7 @@ export default function TripDetailPage() {
 }
 ~~~
 
-- [ ] **Step 4: Verify Task 32**
+- [x] **Step 4: Verify Task 32**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The lines check adds gear, two kits, a trip and logbook entries named `CHECK lines …` to Pat's gear, shares one kit and the trip with Sam, and deletes them all. The earlier browser checks are taken from the archived plans on `main`, with the swaps Task 31 used and the ones D170 lists, and delete what they add.
 

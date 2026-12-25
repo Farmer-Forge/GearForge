@@ -8,3 +8,6 @@ Step 2: wrote src/lib/logbook.ts from the plan (by-id export, countLogbook remov
 
 ## Task 32, call 3
 Step 3: wrote items.ts (isMember), ItemFormPage, GearListPage, TripDetailPage from the plan via sed extraction. app-check.sh passed (99 page loads, no console errors).
+
+## Task 32, call 4
+Step 4: ran the whole verify block (extracted to a script). All matched expected: 9 MATCH, app check, 37 files/1068 tests, 23 lines-check PASS, archived checks incl. the two expected failures, cleanup counts 6,14,0..., all greps clean.
