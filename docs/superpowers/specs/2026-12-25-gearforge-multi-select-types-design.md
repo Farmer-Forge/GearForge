@@ -142,7 +142,11 @@ Each new check is break-tested: undo what it guards, and it must fail.
 2. Two chips show the gear of either type and nothing else. An item with both shows once. Its row names the type that matched. Reloading, the back link, and Previous and Next keep the filter. An old `?type=tent` link works.
 3. At 390 px the button says what is chosen, opens and closes the chips, and the page body doesn't scroll sideways.
 4. Two items with the same name fold when their types match, and don't when only one has an other type.
-5. On an item with two types, a care task added for the second type shows there with that type's name in the badge, and on another item of that type.
+5. Care on an item with two saved types:
+   - **For** lists "Only this item", then the main type, then the other type, in that order.
+   - Adding or removing a type in the form without saving doesn't change what **For** lists. After saving and reopening, it does.
+   - A task added for the second type shows there and on another item of that type. Its badge, and the warning when deleting it, name the second type, not the main one.
+   - An item with one type has the checkbox and no **For** Select.
 6. In a ready-made kit, gear is offered through its other type.
 7. For an item with one type, the item page and its My gear row are as before, apart from the labels in section 5.
 
