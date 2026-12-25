@@ -103,7 +103,7 @@ Three small repairs, front-end only (spec 2026-12-24): no migration, test file, 
 
 **Interfaces:** Consumes: `gear.logbook_entries(p_query)` with its exact count (`src/lib/logbook.ts`, Task 19); `forge.household_member` (`household_id`, `profile_id`) under ForgeDB's policy "members read their household's members"; `allRows` (`src/lib/paged.ts`); `groupSameName` (`src/lib/gearFilter.ts`, Task 31); `LogCareForm`, `ItemCare`, `ItemPhotos`, `ItemHistory`. Produces: `GearItem.isMember: boolean` (`src/lib/items.ts`); `loadAllEntries(filter: LogbookFilter): Promise<LogbookEntry[]>` keeps its signature, and `countLogbook` is gone (only the export used it). Nothing later uses them.
 
-- [ ] **Step 1: Line up the number columns and bring Log it within reach**
+- [x] **Step 1: Line up the number columns and bring Log it within reach**
 
 `ListRow` puts the badges before the quantity and keeps a place for the action; `Table` keeps numbers on one line and puts a number heading's arrow before its label; Maintenance shows Log it under the gear's name, and the form's Note field keeps a usable width.
 

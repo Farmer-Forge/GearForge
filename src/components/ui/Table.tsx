@@ -29,7 +29,7 @@ export function Tr({ children }: { children: ReactNode }) {
 }
 
 export function Th({ children, numeric = false }: { children?: ReactNode; numeric?: boolean }) {
-  return <th className={numeric ? 'px-4 py-2.5 text-right' : 'px-4 py-2.5 text-left'}>{children}</th>;
+  return <th className={numeric ? 'px-4 py-2.5 text-right whitespace-nowrap' : 'px-4 py-2.5 text-left'}>{children}</th>;
 }
 
 // How a column sorts the table now; null when another column does.
@@ -37,7 +37,8 @@ export type SortDirection = 'ascending' | 'descending';
 
 // A header that sorts the table by its column (Design.md: Table, sortable
 // headers): the label is a button, and the sorted column shows ▲ or ▼ and
-// carries aria-sort. The page decides what a click does. The header is ink,
+// carries aria-sort. On a number column the arrow shows before the label, so
+// the label ends where the numbers do. The page decides what a click does. The header is ink,
 // so its focus ring is cream.
 export function SortTh({
   children,
@@ -51,11 +52,11 @@ export function SortTh({
   onSort: () => void;
 }) {
   return (
-    <th aria-sort={sorted ?? undefined} className={numeric ? 'px-4 py-2.5 text-right' : 'px-4 py-2.5 text-left'}>
+    <th aria-sort={sorted ?? undefined} className={numeric ? 'px-4 py-2.5 text-right whitespace-nowrap' : 'px-4 py-2.5 text-left'}>
       <button
         type="button"
         onClick={onSort}
-        className="inline-flex items-center gap-1 uppercase tracking-wider hover:text-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900"
+        className={`inline-flex items-center gap-1 uppercase tracking-wider hover:text-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900 ${numeric ? 'flex-row-reverse' : ''}`}
       >
         {children}
         <span aria-hidden="true" className={sorted === null ? 'invisible' : 'text-cream'}>
@@ -67,5 +68,5 @@ export function SortTh({
 }
 
 export function Td({ children, numeric = false }: { children?: ReactNode; numeric?: boolean }) {
-  return <td className={numeric ? 'px-4 py-2 text-right tabular-nums' : 'px-4 py-2 text-left'}>{children}</td>;
+  return <td className={numeric ? 'px-4 py-2 text-right whitespace-nowrap tabular-nums' : 'px-4 py-2 text-left'}>{children}</td>;
 }
