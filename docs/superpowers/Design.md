@@ -143,6 +143,16 @@ help:   text-sm text-gray-500 below (mt-1)
 
 The classes live in `fieldStyles.ts`. Each takes `label`, `error` and `help` props and wires `id`/`htmlFor` itself. Any field whose purpose isn't obvious from its label gets a `help` line: a hint at the point of use, never a paragraph.
 
+### Other types (`pages/gear/OtherTypes.tsx`, on the gear form)
+
+Under the Select **Main type**, once one is chosen (v1.13):
+
+```
+heading:  the label's classes, "Other types", only when there are some
+list:     ul divide-y divide-dashed divide-gray-300; each li flex justify-between: the type, and a ghost Remove (aria-label "Remove type: <Type>")
+add:      Select "Add another type", the types the item doesn't have; picking one adds it at once
+```
+
 ### WeightInput (`WeightInput.tsx`)
 
 A number field with the user's unit shown at its right edge (`g`, or `oz`, in `text-gray-500`; the field's `pr-8` keeps its text clear of it). The user types in their unit; the component reports **grams** (an integer) to its parent. Same field classes as Input. Empty means "no weight", or, for gear from the library, its typical weight; the help line says which. In ounces, pounds work too ("3 lb 4 oz", v1.9).
@@ -209,6 +219,8 @@ Below `sm` a row is at least 44px tall, for a thumb. The name wraps rather than 
 
 **Gear still needed (v1.9)** can't be ticked: on a trip, its row has a ghost Button **Got it** where the checkbox would be, and the header's count leaves it out. My gear hides it until **Still need (n)** (a Checkbox beside Show archived) shows only that gear, each with **Got it** under its name, where a phone shows it without scrolling the table. Only the gear's own household gets **Got it** and **Mark as still needed** (v1.12): on gear that reaches a person through a shared kit there is no button, and the item's page says "Still needed." and leaves out the Care, Photos and History cards. On the item's own page, a warning Alert says "You still need this." with **Got it** (secondary) at its right.
 
+**The other types an item is of (v1.13)** show under its main type on My gear, `text-xs text-gray-500` ("also Tent, Tarp"), so a row that a type chip let through says why.
+
 **The kits an item is in (v1.9)** show under its name on My gear, `text-xs text-gray-500` ("in Kayak race kit"), because a ready-made first aid kit has bandages of its own.
 
 ### Location tree (on the Locations page)
@@ -255,13 +267,14 @@ The Care card sits between the gear form and the History card (v1.5), laid out l
 ```
 title:    h2, Section title: "Care"
 list:     ul divide-y divide-gray-200; each li py-2 space-y-0.5, aria-label "<task>"
-  line:   [task: text-sm font-medium text-gray-900] [type task: Badge neutral "all <Type>"] [interval: text-sm text-gray-500, "every 365 days" / "as needed"]
+  line:   [task: text-sm font-medium text-gray-900] [type task: Badge neutral "all <Type>", the task's own type] [interval: text-sm text-gray-500, "every 365 days" / "as needed"]
   dates:  text-sm text-gray-700: "Last done May 1, 2026" or "Not done yet", then " · Next due …", or, overdue, " · Overdue since …" in text-warning-700 font-medium
   how:    instructions, text-sm text-gray-500, line breaks kept
   actions: Log it, Edit, Delete (Button ghost, aria-label "Log it: <task>", "Edit care task: <task>", "Delete care task: <task>")
 none:     text-sm text-gray-500 "No care tasks yet."
 form:     Group heading outside the form (as in Event history): "Add a care task" or "Edit the care task";
-          Task, Instructions (Textarea), Every (days) with its help line, and, when adding, the Checkbox "For every <Type> item"
+          Task, Instructions (Textarea), Every (days) with its help line, and, when adding, the Checkbox "For every <Type> item"; an item of several types has a Select "For"
+          instead: "Only this item", then "Every <Type> item" for each, the main type first (v1.13)
 ```
 
 **Log it** opens an inline form in its place (`LogCareForm`, the same on both pages): Done on (today), Note, Log (primary), Cancel (ghost). It logs a maintenance event titled with the task.
@@ -386,7 +399,9 @@ off:      bg-card text-gray-900 hover:bg-gray-100
 
 It is a button with `aria-pressed`. Never use a chip for navigation (that is a ButtonLink) or for an action.
 
-**On a phone (v1.9),** a row of chips that can grow with the data (My gear's types) would fill the first screen, so below `sm` one Select takes its place, with the same choices and "All types" first: the Select sits in `sm:hidden`, the chips in `hidden flex-wrap gap-2 sm:flex`. The Logbook's fixed, short set of kinds stays chips.
+**Several at once (v1.13).** My gear's type chips switch on and off one by one, and gear of any type that is on shows. **All** clears them, and is on when no other is.
+
+**On a phone (v1.13),** a row of chips that can grow with the data (My gear's types) would fill the first screen, so below `sm` it waits behind a Secondary Button in `sm:hidden` that says what is on: "Type: all", "Type: Tent" or "Type: 3 chosen". The button opens and closes the same chips under it (`aria-expanded`, `aria-controls`); they stay open while the person picks. The chips' row is `flex` when open and `hidden` when not, with `flex-wrap gap-2 sm:flex`. The Logbook's fixed, short set of kinds stays chips.
 
 ### Alert (`Alert.tsx`)
 

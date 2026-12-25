@@ -1,11 +1,11 @@
-# GearForge Implementation Plan (v1.12)
-Tier: M — one task over nine front-end files (list and table columns, the logbook export, what a shared item offers); no migration, RLS, grant, auth, Edge Function or loop change.
+# GearForge Implementation Plan (v1.13)
+Tier: L — one migration that replaces three functions, a trigger function and a view (gear with more than one type), with its test, sample data and pages.
 
 > For the loop: `doloop.sh` makes one worker call per unchecked step, in order, inside Task N's own worktree, and opens one PR per task after the gate has passed after every ticked step and ratify has written `RATIFIED: Task N`. The gate is `supabase db reset` and `supabase test db`, the dev seed, `supabase gen types` into `src/lib/database.types.ts`, then `ralphloop/app-check.sh` (lint, typecheck, `vite build`, and a headless Chromium crawl of the build that fails on any console error).
-> **v1.12, the thirteenth iteration (Task 32):** Tasks 1 to 31 are done and merged. Their plans and logs are archived, byte for byte, in `ralphloop/archive/` (`task-v1.10.md` for Tasks 1 to 30, `task-v1.11.md` for Task 31). Global Constraints and Review Focus 1 to 31 below are carried over unchanged, so a "Task N" (N up to 31), a step, or a decision they cite means those files and their decisions files. When this plan merges, the only open boxes are the 5 in Task 32, so the loop starts at Task 32 Step 1. `doloop.sh` runs it on its own; `chain.sh` isn't used. Decisions: `docs/superpowers/reviews/2026-12-25-architect-decisions.md` (D169 on).
-> Spec: `docs/superpowers/specs/2026-12-24-gearforge-v1.12-layout-and-fixes-design.md` (binding); the earlier specs are listed in `ralphloop/archive/task-v1.10.md`. `docs/superpowers/Design.md` already describes the result: the plan's PR updated it, and the task doesn't touch it.
+> **v1.13, the fourteenth iteration (Task 33):** Tasks 1 to 32 are done and merged. Their plans and logs are archived, byte for byte, in `ralphloop/archive/` (`task-v1.10.md` for Tasks 1 to 30, `task-v1.11.md` for Task 31, `task-v1.12.md` for Task 32). Global Constraints and Review Focus 1 to 32 below are carried over unchanged, so a "Task N" (N up to 32), a step, or a decision they cite means those files and their decisions files. When this plan merges, the only open boxes are the 6 in Task 33, so the loop starts at Task 33 Step 1. `doloop.sh` runs it on its own; `chain.sh` isn't used. Decisions: `docs/superpowers/reviews/2026-12-25-v1.13-architect-decisions.md` (D175 on).
+> Spec: `docs/superpowers/specs/2026-12-25-gearforge-multi-select-types-design.md` (binding); the earlier specs are listed in `ralphloop/archive/task-v1.10.md`. `docs/superpowers/Design.md` and `CONTEXT.md` already describe the result: the plan's PR updated them, and the task doesn't touch them.
 
-**Goal (v1.12):** Quantities and weights line up on kits, trips and My gear, and Log it is within reach on a phone. The logbook CSV can't repeat or lose an entry, and a person isn't offered actions on another household's gear that the database refuses.
+**Goal (v1.13):** A piece of gear can be of more than one type. Its form, its care tasks, the My gear filter, ready-made kits and the admin's counts treat it as gear of each of them, and the filter takes several types at once.
 
 ## Global Constraints
 
@@ -94,487 +94,1011 @@ Tier: M — one task over nine front-end files (list and table columns, the logb
 
 31. **A folded line that hides gear, mixes needed gear with gear the person has, or changes what the list lets through (Task 31):** `groupSameName` runs after `filterItems`, so search, the type chips, Show archived, Still need and the sort are untouched, and `pageOf` still pages the rows themselves. Its key is the trimmed, lower-cased name, the type key and the needed state. The group rules check plants each rule (case, spaces at the ends, type, needed, archived folding in, rows apart in the sort, no type), and dropping any part of the key, or folding only neighbours, fails it (break-tested). In the browser, the group check opens and closes a line by mouse and keyboard, checks every member's own link and kit line, "Got it" on needed gear, the shared columns ("Varies", the total weight, the badges), and that a line stays open through Show archived; ten page breaks each fail it (Self-Review Notes). The three earlier checks that meet folded rows (paging, start and robin) open the lines first, by three named swaps in the regression line (D165); every other earlier check runs as Task 30 ran it.
 32. **An export that repeats, loses or cuts short, or a member who loses their cards (Task 32):** the export reads by id below the last one read, never by offset, and stops with an error on an empty batch, a missing count or a failed request; the lines check changes entries between two batches and plays both short answers. `isMember` comes from `forge.household_member` under its existing policy and only hides controls the database already refuses; the check opens the same gear as its household and as the person it is shared with. No migration, policy, grant or test changes.
+33. **An item's types saved by the wrong person, a value none of them offers, a type task that reaches too far or counts twice, or a filter that hides why (Task 33):** the two save functions keep `security invoker`, the suspended and set-up checks and ForgeDB's policies; `03000` tries another household, a suspended person, someone never set up and a visitor, and holds each function to one signature. `gear.care_due` and the event trigger match any of the item's types with `exists`, inside the household rule; `03000` reads the view with no row level security too, and counts rows. The types check holds the form, the filter, the rows, the care form and the kits to the spec. Every rule was undone and seen to fail (Self-Review Notes). `gear.admin_list_types` is replaced with the same checks; no policy, table or `forge` object changes.
 
-## Task 32: Columns that line up, a whole CSV, and no buttons that can't work
+## Task 33: Gear with more than one type
 
-Three small repairs, front-end only (spec 2026-12-24): no migration, test file, seed or stored data change.
+Spec 2026-12-25. The migration first, then its test and sample data, then the pages. The migration stays off every hosted database until its own rehearsal and push (spec section 7); the loop never pushes one.
 
-**Files:** Replace `src/components/ui/ListRow.tsx`, `src/components/ui/Table.tsx`, `src/pages/gear/LogCareForm.tsx`, `src/pages/maintenance/MaintenancePage.tsx`, `src/lib/logbook.ts`, `src/lib/items.ts`, `src/pages/gear/ItemFormPage.tsx`, `src/pages/gear/GearListPage.tsx`, `src/pages/trips/TripDetailPage.tsx`.
+**Files:** Create `supabase/migrations/20261225000100_add_other_types.sql`, `supabase/tests/03000_other_types.test.sql`, `src/pages/gear/OtherTypes.tsx`. Replace `supabase/seed.sql`, `src/lib/vocabulary.ts`, `src/lib/items.ts`, `src/lib/care.ts`, `src/lib/kitStart.ts`, `src/pages/gear/ItemFormPage.tsx`, `src/pages/gear/ItemCare.tsx`, `src/lib/gearFilter.ts`, `src/pages/gear/GearListPage.tsx`.
 
-**Interfaces:** Consumes: `gear.logbook_entries(p_query)` with its exact count (`src/lib/logbook.ts`, Task 19); `forge.household_member` (`household_id`, `profile_id`) under ForgeDB's policy "members read their household's members"; `allRows` (`src/lib/paged.ts`); `groupSameName` (`src/lib/gearFilter.ts`, Task 31); `LogCareForm`, `ItemCare`, `ItemPhotos`, `ItemHistory`. Produces: `GearItem.isMember: boolean` (`src/lib/items.ts`); `loadAllEntries(filter: LogbookFilter): Promise<LogbookEntry[]>` keeps its signature, and `countLogbook` is gone (only the export used it). Nothing later uses them.
+**Interfaces:** Consumes: `forge.item_type` (`item_id`, `type_id`, `is_primary`) under ForgeDB's policies; `forge.type_trait`; `gear.care_task`, `gear.item_event`, `gear.item_need`. Produces: `gear.save_item(p_name, p_type_key, p_values, p_item_id, p_other_type_keys text[] default '{}')` and `gear.save_item_with_location(p_name, p_type_key, p_values, p_location_id, p_item_id, p_library_item, p_other_type_keys text[] default '{}')`, each the only one of its name; `GearItem.otherTypes: ItemType[]`, `ItemDraft.otherTypes: TypeDef[]` and `itemTypes(item): ItemType[]` (`src/lib/items.ts`); `traitsOf(types): TraitDef[]` (`src/lib/vocabulary.ts`); `loadItemCare(itemId, typeIds: number[])` (`src/lib/care.ts`); `GearFilter.typeKeys: readonly string[]` in place of `typeKey`, and `toggleType(typeKeys, key)` (`src/lib/gearFilter.ts`). Nothing later uses them yet.
 
-- [x] **Step 1: Line up the number columns and bring Log it within reach**
+- [ ] **Step 1: Let the save functions, care and the admin's counts take several types**
 
-`ListRow` puts the badges before the quantity and keeps a place for the action; `Table` keeps numbers on one line and puts a number heading's arrow before its label; Maintenance shows Log it under the gear's name, and the form's Note field keeps a usable width.
+Copy the files out of the plan with this command; don't type them.
 
-Create `src/components/ui/ListRow.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+```bash
+for p in supabase/migrations/20261225000100_add_other_types.sql; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v t=33 -v p="$p" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' > "$p"; echo "$(wc -l < "$p") $p"; done
+# expect: 1 line: "229 supabase/migrations/20261225000100_add_other_types.sql"
+```
 
-~~~tsx
-import type { ReactNode } from 'react';
+Create `supabase/migrations/20261225000100_add_other_types.sql` with exactly this content (overwrite the file that is there).
 
-type ListRowProps = {
-  checkbox?: ReactNode;
-  name: string;
-  quantity: number;
-  weight: string;
-  badges?: ReactNode;
-  action?: ReactNode;
-};
+~~~sql
+-- v1.13 (spec 2026-12-25, section 4): gear with more than one type. An item
+-- has one main type (forge.item_type.is_primary) and any number of others,
+-- and it is of each of them: its fields, care tasks and the admin's counts
+-- follow all its types. ForgeDB's model already allows it, so nothing in
+-- forge changes, and existing items need no change.
 
-// One item on a kit or trip (Design.md: List row). From sm, a single line:
-// the badges come before the quantity and the action has a place of its own
-// even when it is empty, so the numbers line up from row to row. Below sm, at least 44px tall for a thumb; the name wraps rather than being
-// cut short, and the badges take their own line under it.
-export default function ListRow({ checkbox, name, quantity, weight, badges, action }: ListRowProps) {
-  return (
-    <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-sm hover:bg-gray-50 sm:min-h-0 sm:flex-nowrap">
-      {checkbox}
-      <span className="min-w-0 flex-1 break-words text-gray-900 sm:truncate">{name}</span>
-      {badges && (
-        <span className={`order-last flex w-full flex-wrap gap-2 empty:hidden sm:order-none sm:w-auto ${checkbox ? 'pl-8 sm:pl-0' : ''}`}>
-          {badges}
-        </span>
-      )}
-      <span className="w-10 shrink-0 text-right tabular-nums">{quantity}</span>
-      <span className="w-24 shrink-0 whitespace-nowrap text-right tabular-nums">{weight}</span>
-      <span className="flex w-8 shrink-0 justify-end empty:hidden sm:empty:flex">{action}</span>
-    </div>
-  );
-}
+-- The save functions take the other types, so they are dropped and made
+-- again, with the checks and grants they had: with two signatures the API
+-- couldn't tell which one a call means.
+drop function gear.save_item_with_location(text, text, jsonb, int, int, text);
+drop function gear.save_item(text, text, jsonb, int);
+
+-- As before, with p_other_type_keys: the item's whole set of other types, as
+-- p_values is all its values. Null or left out means none; a repeated key, or
+-- the main type's, counts once; an unknown or null key is refused (22023). A
+-- value is accepted when any of the item's types offers its trait.
+create function gear.save_item(p_name text, p_type_key text, p_values jsonb default '{}', p_item_id int default null,
+                               p_other_type_keys text[] default '{}')
+returns int
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_item_id int := p_item_id;
+  v_type_id int;
+  v_type_ids int[];  -- the main type and the others, each once
+  v_values jsonb := coalesce(p_values, '{}');
+  v_key text;
+  v_trait record;
+  v_text text;
+begin
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  if not gear.is_caller_set_up() then
+    raise exception 'finish setting up Gear first (during the beta it needs an invite)' using errcode = '42501';
+  end if;
+  select t.id into v_type_id from forge.type t where t.key = p_type_key;
+  if v_type_id is null then
+    raise exception 'there is no type %', p_type_key using errcode = '22023';
+  end if;
+  for v_key in select k from pg_catalog.unnest(p_other_type_keys) k loop
+    if v_key is null or not exists (select 1 from forge.type t where t.key = v_key) then
+      raise exception 'there is no type %', coalesce(v_key, '(none)') using errcode = '22023';
+    end if;
+  end loop;
+  select pg_catalog.array_agg(t.id) into v_type_ids
+  from forge.type t where t.id = v_type_id or t.key = any (p_other_type_keys);
+  if pg_catalog.jsonb_typeof(v_values) <> 'object' then
+    raise exception 'p_values must be a JSON object' using errcode = '22023';
+  end if;
+  for v_key in select pg_catalog.jsonb_object_keys(v_values) loop
+    if not exists (select 1 from forge.type_trait tt join forge.trait tr on tr.id = tt.trait_id
+                   where tt.type_id = any (v_type_ids) and tr.key = v_key) then
+      raise exception 'none of the item''s types has a trait %', v_key using errcode = '22023';
+    end if;
+  end loop;
+
+  if v_item_id is null then
+    insert into forge.item (name) values (p_name) returning id into v_item_id;
+  else
+    -- Row level security hides other households' items, so for them this
+    -- updates nothing, and the save stops before it changes anything.
+    update forge.item i set name = p_name where i.id = v_item_id;
+    if not found then
+      raise exception 'there is no item % to save', v_item_id using errcode = '42501';
+    end if;
+    delete from forge.item_type it where it.item_id = v_item_id;
+    delete from forge.item_trait v where v.item_id = v_item_id;
+  end if;
+  insert into forge.item_type (item_id, type_id, is_primary)
+  select v_item_id, x.id, x.id = v_type_id from pg_catalog.unnest(v_type_ids) x (id);
+
+  for v_trait in
+    select tr.id, tr.data_type, v_values -> tr.key as value
+    from forge.trait tr
+    where v_values ? tr.key
+  loop
+    continue when pg_catalog.jsonb_typeof(v_trait.value) = 'null';
+    v_text := nullif(pg_catalog.btrim(v_trait.value #>> '{}'), '');
+    continue when v_text is null;
+    if v_trait.data_type = 'number' then
+      insert into forge.item_trait (item_id, trait_id, value_num) values (v_item_id, v_trait.id, v_text::numeric);
+    elsif v_trait.data_type = 'boolean' then
+      if v_text::boolean then
+        insert into forge.item_trait (item_id, trait_id, value_bool) values (v_item_id, v_trait.id, true);
+      end if;
+    elsif v_trait.data_type = 'date' then
+      insert into forge.item_trait (item_id, trait_id, value_date) values (v_item_id, v_trait.id, v_text::date);
+    else
+      insert into forge.item_trait (item_id, trait_id, value_text) values (v_item_id, v_trait.id, v_text);
+    end if;
+  end loop;
+  return v_item_id;
+end;
+$$;
+revoke execute on function gear.save_item(text, text, jsonb, int, text[]) from public, anon;
+grant execute on function gear.save_item(text, text, jsonb, int, text[]) to authenticated;
+
+create function gear.save_item_with_location(p_name text, p_type_key text, p_values jsonb, p_location_id int,
+                                             p_item_id int default null, p_library_item text default null,
+                                             p_other_type_keys text[] default '{}')
+returns int
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_item_id int;
+  v_type_id int;
+  v_library_item_id int;
+begin
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  if not gear.is_caller_set_up() then
+    raise exception 'finish setting up Gear first (during the beta it needs an invite)' using errcode = '42501';
+  end if;
+  select t.id into v_type_id from forge.collection_type t where t.key = 'location';
+  if p_location_id is not null and not exists (
+       select 1 from forge.collection c where c.id = p_location_id and c.collection_type_id = v_type_id) then
+    raise exception 'there is no location %', p_location_id using errcode = '22023';
+  end if;
+  if p_library_item is not null then
+    if p_item_id is not null then
+      raise exception 'only a new item takes a library item' using errcode = '22023';
+    end if;
+    select li.id into v_library_item_id from gear.library_item li where li.key = p_library_item and li.is_active;
+    if v_library_item_id is null then
+      raise exception 'the library has no active item %', p_library_item using errcode = '22023';
+    end if;
+  end if;
+  -- Saving an existing item updates its row first, which locks it until
+  -- commit, so two saves of one item can't both leave a location behind.
+  v_item_id := gear.save_item(p_name, p_type_key, p_values, p_item_id, p_other_type_keys);
+  delete from forge.item_collection ic
+  using forge.collection c
+  where ic.item_id = v_item_id and c.id = ic.collection_id and c.collection_type_id = v_type_id;
+  if p_location_id is not null then
+    insert into forge.item_collection (item_id, collection_id) values (v_item_id, p_location_id);
+  end if;
+  if v_library_item_id is not null then
+    insert into gear.item_source (item_id, library_item_id) values (v_item_id, v_library_item_id);
+  end if;
+  return v_item_id;
+end;
+$$;
+revoke execute on function gear.save_item_with_location(text, text, jsonb, int, int, text, text[]) from public, anon;
+grant execute on function gear.save_item_with_location(text, text, jsonb, int, int, text, text[]) to authenticated;
+
+-- A type's care task covers every item of that type, main type or not. Both
+-- keep their exists test, so a task and an item still make one row at most.
+create or replace function gear.check_item_event_care_task()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if new.care_task_id is not null and not exists (
+       select 1
+       from gear.care_task t
+       join forge.item i on i.id = new.item_id
+       where t.id = new.care_task_id
+         and (t.item_id = i.id
+              or (t.type_id is not null and i.household_id = t.household_id
+                  and exists (select 1 from forge.item_type it
+                              where it.item_id = i.id and it.type_id = t.type_id)))) then
+    raise exception 'care task % does not cover item %', new.care_task_id, new.item_id using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+
+create or replace view gear.care_due with (security_invoker = true) as
+select
+  t.id as care_task_id,
+  i.id as item_id,
+  i.name as item_name,
+  i.is_active as item_is_active,
+  t.title,
+  t.interval_days,
+  t.type_id,
+  last_done.occurred_on as last_done_on,
+  case when t.interval_days is null then null
+       else coalesce(last_done.occurred_on, bought.value_date, t.starts_on) + t.interval_days
+  end as next_due_on
+from gear.care_task t
+join forge.item i
+  on (i.id = t.item_id
+      or (t.type_id is not null and i.household_id = t.household_id
+          and exists (select 1 from forge.item_type it where it.item_id = i.id and it.type_id = t.type_id)))
+left join lateral (
+  select max(e.occurred_on) as occurred_on from gear.item_event e where e.care_task_id = t.id and e.item_id = i.id
+) last_done on true
+left join lateral (
+  select v.value_date from forge.item_trait v join forge.trait tr on tr.id = v.trait_id
+  where v.item_id = i.id and tr.key = 'purchase_date'
+) bought on true
+where not exists (select 1 from gear.item_need n where n.item_id = i.id);
+
+-- How many items are of each type. An item with two types counts in both.
+create or replace function gear.admin_list_types()
+returns table (
+  key text,
+  name text,
+  item_count int
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not forge_private.is_app_admin() then
+    raise exception 'only an app admin can do this' using errcode = '42501';
+  end if;
+  if gear.is_caller_suspended() then
+    raise exception 'your access to Gear is paused' using errcode = '42501';
+  end if;
+  return query
+  select t.key,
+         t.name,
+         (select count(*)::int from forge.item_type it where it.type_id = t.id)
+  from forge.type t
+  order by t.name collate "C", t.key collate "C";
+end;
+$$;
 ~~~
 
-Create `src/components/ui/Table.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+- [ ] **Step 2: Test it, and give a sample item two types**
 
-~~~tsx
-import type { ReactNode } from 'react';
+`seed.sql` changes in one place: Robin's Rain jacket is also Clothing.
 
-// Design.md: Table. A card holds the table, which scrolls sideways inside it
-// at phone width; the page never does.
-export function Table({ children }: { children: ReactNode }) {
-  return (
-    <div className="bg-card border-3 border-gray-900 rounded-xl shadow-block overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">{children}</table>
-      </div>
-    </div>
-  );
-}
+Copy the files out of the plan with this command; don't type them.
 
-export function THead({ children }: { children: ReactNode }) {
-  return (
-    <thead className="bg-gray-900 text-cream text-xs font-extrabold uppercase tracking-wider">
-      <tr>{children}</tr>
-    </thead>
-  );
-}
+```bash
+for p in supabase/tests/03000_other_types.test.sql supabase/seed.sql; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v t=33 -v p="$p" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' > "$p"; echo "$(wc -l < "$p") $p"; done
+# expect: 2 lines: "143 supabase/tests/03000_other_types.test.sql", "433 supabase/seed.sql"
+```
 
-export function TBody({ children }: { children: ReactNode }) {
-  return <tbody className="divide-y divide-dashed divide-gray-300">{children}</tbody>;
-}
+Create `supabase/tests/03000_other_types.test.sql` with exactly this content (overwrite the file that is there).
 
-export function Tr({ children }: { children: ReactNode }) {
-  return <tr className="hover:bg-gray-50">{children}</tr>;
-}
+~~~sql
+-- v1.13 (spec 2026-12-25, sections 4 and 8): gear with more than one type.
+-- Pat has the gear and Sam is another household; Sue is suspended and Lee
+-- never finished setup; Ada is an app admin.
+begin;
+select plan(39);
 
-export function Th({ children, numeric = false }: { children?: ReactNode; numeric?: boolean }) {
-  return <th className={numeric ? 'px-4 py-2.5 text-right whitespace-nowrap' : 'px-4 py-2.5 text-left'}>{children}</th>;
-}
+select tests.create_user('ot-pat@example.test') as pat \gset
+select tests.create_user('ot-sam@example.test') as sam \gset
+select tests.create_user('ot-sue@example.test') as sue \gset
+select tests.create_user('ot-lee@example.test') as lee \gset
+select tests.create_user('ot-ada@example.test') as ada \gset
+insert into gear.profile_setting (profile_id) values (:'pat'::uuid), (:'sam'::uuid), (:'sue'::uuid), (:'ada'::uuid);
+update public.profile set is_admin = true where id = :'ada'::uuid;
+-- Each item's types, the main one first and in capitals, and its values.
+create temporary view saved as
+  select i.id, i.name,
+         (select string_agg(case when it.is_primary then upper(ty.key) else ty.key end, ',' order by it.is_primary desc, ty.key collate "C")
+          from forge.item_type it join forge.type ty on ty.id = it.type_id where it.item_id = i.id) as types,
+         (select string_agg(tr.key || '=' || coalesce(v.value_text, v.value_num::text, v.value_bool::text, v.value_date::text), ','
+                            order by tr.key collate "C")
+          from forge.item_trait v join forge.trait tr on tr.id = v.trait_id where v.item_id = i.id) as traits
+  from forge.item i;
+grant select on saved to authenticated;
+select id as rain_gear from forge.type where key = 'rain_gear' \gset
+select id as tent_type from forge.type where key = 'tent' \gset
 
-// How a column sorts the table now; null when another column does.
-export type SortDirection = 'ascending' | 'descending';
+select is(
+  (select string_agg(p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ')', '; ' order by p.proname collate "C")
+   from pg_catalog.pg_proc p where p.pronamespace = 'gear'::regnamespace and p.proname in ('save_item', 'save_item_with_location')),
+  'save_item(p_name text, p_type_key text, p_values jsonb, p_item_id integer, p_other_type_keys text[]); '
+  || 'save_item_with_location(p_name text, p_type_key text, p_values jsonb, p_location_id integer, p_item_id integer, p_library_item text, p_other_type_keys text[])',
+  'each save function has one signature, so the API can tell which one a call means');
 
-// A header that sorts the table by its column (Design.md: Table, sortable
-// headers): the label is a button, and the sorted column shows ▲ or ▼ and
-// carries aria-sort. On a number column the arrow shows before the label, so
-// the label ends where the numbers do. The page decides what a click does. The header is ink,
-// so its focus ring is cream.
-export function SortTh({
-  children,
-  numeric = false,
-  sorted,
-  onSort,
-}: {
-  children: ReactNode;
-  numeric?: boolean;
-  sorted: SortDirection | null;
-  onSort: () => void;
-}) {
-  return (
-    <th aria-sort={sorted ?? undefined} className={numeric ? 'px-4 py-2.5 text-right whitespace-nowrap' : 'px-4 py-2.5 text-left'}>
-      <button
-        type="button"
-        onClick={onSort}
-        className={`inline-flex items-center gap-1 uppercase tracking-wider hover:text-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900 ${numeric ? 'flex-row-reverse' : ''}`}
-      >
-        {children}
-        <span aria-hidden="true" className={sorted === null ? 'invisible' : 'text-cream'}>
-          {sorted === 'descending' ? '▼' : '▲'}
-        </span>
-      </button>
-    </th>
-  );
-}
+-- Saving the set of types.
+select tests.authenticate_as(:'sam'::uuid);
+select forge.ensure_profile();
+select gear.save_item('TEST Sam shell', 'clothing', '{}', null, '{rain_gear}') as sam_shell \gset
+select tests.authenticate_as(:'pat'::uuid);
+select forge.ensure_profile();
+select gear.save_item('TEST Tarp', 'other', '{"weight": 500, "length": 300}', null, '{tarp,food}') as tarp \gset
+select is((select types || '|' || traits from saved where id = :tarp), 'OTHER,food,tarp|length=300,weight=500',
+  'an item is saved with its main type and the others, and a value only another type offers');
+select is((select count(*) from forge.item_type where item_id = :tarp and is_primary), 1::bigint, 'it has one main type');
+select gear.save_item('TEST Tarp', 'tarp', '{"weight": 500, "length": 300}', :tarp, '{other}');
+select is((select types || '|' || traits from saved where id = :tarp), 'TARP,other|length=300,weight=500',
+  'saving again replaces the whole set; the main type and another swapped keep a value only one of them offers');
+select gear.save_item('TEST Tarp', 'tarp', '{"weight": 500}', :tarp, '{tent,tarp,tent,other}');
+select is((select types from saved where id = :tarp), 'TARP,other,tent', 'a repeated type, and the main type named again, count once');
+select gear.save_item('TEST Tarp', 'tarp', '{"weight": 500}', :tarp, null);
+select is((select types from saved where id = :tarp), 'TARP', 'null means no other types');
+select gear.save_item('TEST Tarp', 'tarp', '{"weight": 500}', :tarp, '{tent}');
+select gear.save_item('TEST Tarp', 'tarp', '{"weight": 500}', :tarp);
+select is((select types from saved where id = :tarp), 'TARP', 'and so does leaving them out');
 
-export function Td({ children, numeric = false }: { children?: ReactNode; numeric?: boolean }) {
-  return <td className={numeric ? 'px-4 py-2 text-right whitespace-nowrap tabular-nums' : 'px-4 py-2 text-left'}>{children}</td>;
-}
+-- A trait two of its types offer is one value; one that none offers is refused.
+select gear.save_item('TEST Tarp', 'tarp', '{"weight": 500, "material": "silnylon"}', :tarp, '{tent,food}');
+select is((select types || '|' || traits from saved where id = :tarp), 'TARP,food,tent|material=silnylon,weight=500', 'a value two of its types offer is stored once');
+select throws_ok(format($$select gear.save_item('TEST Changed', 'tarp', '{"worn": true}', %s, '{tent}')$$, :tarp), '22023', null,
+  'a trait none of its types offers is refused');
+select throws_ok(format($$select gear.save_item('TEST Changed', 'other', '{"length": 300}', %s, '{food}')$$, :tarp), '22023', null,
+  'and so is one only a type it no longer has offers');
+select throws_ok(format($$select gear.save_item('TEST Changed', 'tarp', '{}', %s, '{tent,no_such_type}')$$, :tarp), '22023', null, 'an unknown other type is refused');
+select throws_ok(format($$select gear.save_item('TEST Changed', 'tarp', '{}', %s, array['tent', null])$$, :tarp), '22023', null, 'and so is a null one');
+select is((select name || '|' || types || '|' || traits from saved where id = :tarp), 'TEST Tarp|TARP,food,tent|material=silnylon,weight=500',
+  'and a refused save leaves the item as it was');
+
+-- The function the app calls.
+select gear.save_item_with_location('TEST Lamp', 'headlamp', '{}', null, null, 'headlamp', '{electronics}') as lamp \gset
+select is((select types from saved where id = :lamp), 'HEADLAMP,electronics', 'the app''s save passes the other types on, with a library item too');
+select gear.save_item_with_location('TEST Lamp', 'electronics', '{"expires_on": "2030-01-01"}', null, :lamp, null, '{headlamp}');
+select is((select types || '|' || traits from saved where id = :lamp), 'ELECTRONICS,headlamp|expires_on=2030-01-01', 'and on an existing item');
+
+-- Who may save them.
+select throws_ok(format($$select gear.save_item('TEST Stolen', 'tent', '{}', %s, '{tarp}')$$, :sam_shell), '42501', null, 'another household''s item is refused');
+select throws_ok(format($$insert into forge.item_type (item_id, type_id) values (%s, %s)$$, :sam_shell, :tent_type), '42501', null,
+  'and its types can''t be added to directly');
+select tests.clear_authentication();
+select is((select name || '|' || types from saved where id = :sam_shell), 'TEST Sam shell|CLOTHING,rain_gear', 'and it keeps its name and types');
+select tests.authenticate_as(:'sue'::uuid);
+select forge.ensure_profile();
+select tests.clear_authentication();
+update gear.profile_setting set is_suspended = true where profile_id = :'sue'::uuid;
+select tests.authenticate_as(:'sue'::uuid);
+select throws_ok($$select gear.save_item('TEST Sue', 'tent', '{}', null, '{tarp}')$$, '42501', 'your access to Gear is paused', 'a suspended person can''t save gear');
+select throws_ok($$select gear.save_item_with_location('TEST Sue', 'tent', '{}', null, null, null, '{tarp}')$$, '42501', 'your access to Gear is paused', 'by either function');
+select tests.authenticate_as(:'lee'::uuid);
+select forge.ensure_profile();
+select throws_ok($$select gear.save_item('TEST Lee', 'tent', '{}', null, '{tarp}')$$, '42501', 'finish setting up Gear first (during the beta it needs an invite)',
+  'nor can someone never set up');
+select tests.authenticate_as_anon();
+select throws_ok($$select gear.save_item('TEST anon', 'tent', '{}', null, '{tarp}')$$, '42501', null, 'nor a visitor');
+select throws_ok($$select gear.save_item_with_location('TEST anon', 'tent', '{}', null, null, null, '{tarp}')$$, '42501', null, 'by either function');
+
+-- A type's care task covers an item of the type, main type or not.
+select tests.authenticate_as(:'pat'::uuid);
+select gear.save_item('TEST Jacket', 'clothing', '{}', null, '{rain_gear,footwear}') as jacket \gset
+insert into gear.care_task (type_id, title, interval_days) values (:rain_gear, 'TEST Re-apply DWR', 365) returning id as dwr \gset
+select is((select string_agg(item_name, ',' order by item_name collate "C") from gear.care_due where care_task_id = :dwr), 'TEST Jacket',
+  'a type task covers an item that has the type as another type, in one row, and no other household''s gear');
+select tests.clear_authentication();
+select is((select string_agg(item_name, ',' order by item_name collate "C") from gear.care_due where care_task_id = :dwr), 'TEST Jacket',
+  'nor does the view itself, read with no row level security, reach another household''s gear of the type');
+select tests.authenticate_as(:'pat'::uuid);
+select lives_ok(format($$insert into gear.item_event (item_id, care_task_id, kind, occurred_on, title) values (%s, %s, 'maintenance', current_date, 'TEST Sprayed')$$, :jacket, :dwr),
+  'and doing it is logged');
+select is((select last_done_on from gear.care_due where care_task_id = :dwr), current_date, 'which moves its date');
+select throws_ok(format($$insert into gear.item_event (item_id, care_task_id, kind, occurred_on, title) values (%s, %s, 'maintenance', current_date, 'TEST Wrong')$$, :tarp, :dwr),
+  '23514', null, 'an item of other types isn''t covered');
+select gear.save_item('TEST Jacket', 'rain_gear', '{}', :jacket, '{clothing}');
+select is((select count(*) from gear.care_due where care_task_id = :dwr and item_id = :jacket), 1::bigint, 'swapping the types keeps it covered, once');
+
+-- The logbook and a list still give one row, with the main type.
+select is((select string_agg(type_name, ',') from gear.logbook where item_id = :jacket), (select name from forge.type where key = 'rain_gear'),
+  'the logbook has one row per event, with the main type');
+insert into forge.collection (collection_type_id, name) select t.id, 'TEST Kit' from forge.collection_type t where t.key = 'kit' returning id as kit \gset
+insert into forge.item_collection (item_id, collection_id) values (:jacket, :kit), (:tarp, :kit);
+select is((select string_agg(item_name || ':' || type_key, ',' order by item_name collate "C") from gear.list_contents(:kit)), 'TEST Jacket:rain_gear,TEST Tarp:tarp',
+  'a list has one row per entry, with the main type');
+
+-- Taking the type off.
+select gear.save_item('TEST Jacket', 'clothing', '{}', :jacket);
+select is((select count(*) from gear.care_due where care_task_id = :dwr), 0::bigint, 'without the type, the task no longer covers it');
+select throws_ok(format($$insert into gear.item_event (item_id, care_task_id, kind, occurred_on, title) values (%s, %s, 'maintenance', current_date, 'TEST Late')$$, :jacket, :dwr),
+  '23514', null, 'and can''t be logged on it');
+select is((select count(*) from gear.item_event where item_id = :jacket and care_task_id = :dwr), 1::bigint, 'what was logged stays');
+select lives_ok(format($$update gear.item_event set notes = 'TEST noted' where item_id = %s and care_task_id = %s$$, :jacket, :dwr), 'and can still be edited');
+select is((select notes from gear.item_event where item_id = :jacket and care_task_id = :dwr), 'TEST noted', 'which is saved');
+
+-- The admin's counts: an item counts once under each of its types.
+select tests.authenticate_as(:'ada'::uuid);
+select forge.ensure_profile();
+select item_count as tents from gear.admin_list_types() where key = 'tent' \gset
+select item_count as tarps from gear.admin_list_types() where key = 'tarp' \gset
+select tests.authenticate_as(:'pat'::uuid);
+select gear.save_item('TEST Shelter', 'tent', '{}', null, '{tarp}');
+select tests.authenticate_as(:'ada'::uuid);
+select is((select item_count from gear.admin_list_types() where key = 'tent') - :tents, 1, 'the admin''s count goes up by one for the main type');
+select is((select item_count from gear.admin_list_types() where key = 'tarp') - :tarps, 1, 'and by one for the other type');
+select tests.clear_authentication();
+select is((select count(*) from forge.item_type it join forge.item i on i.id = it.item_id where i.name = 'TEST Shelter'), 2::bigint, 'for one item with two types');
+
+select * from finish();
+rollback;
 ~~~
 
-Create `src/pages/gear/LogCareForm.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+Create `supabase/seed.sql` with exactly this content (overwrite the file that is there).
 
-~~~tsx
-import { useState } from 'react';
-import Button from '../../components/ui/Button.tsx';
-import Input from '../../components/ui/Input.tsx';
-import { todayLocal } from '../../lib/dates.ts';
+~~~sql
+-- Local development seed: the four dev users, their households and their
+-- GearForge settings. Local only, and safe to re-run: fixed ids for users and
+-- "only if missing" for everything else. Every block checks that its tables
+-- exist first (to_regclass), so the seed works at every stage of the build.
+-- The users have reserved .test emails and dev-only passwords (the README
+-- lists them), so the loop's console check and the review app can sign in on
+-- a local stack. Never use them, or these users, anywhere else.
 
-type LogCareFormProps = {
-  title: string; // the care task's title, which names the form
-  busy: boolean;
-  onLog: (occurredOn: string, notes: string) => void;
-  onCancel: () => void;
-};
+-- Users. GoTrue's token columns must be '' and never NULL, or sign-in breaks.
+insert into auth.users (
+  id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change,
+  email_change_token_current, phone_change, phone_change_token, reauthentication_token
+)
+select v.id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', v.email,
+  extensions.crypt(v.secret, extensions.gen_salt('bf')), now(),
+  '{"provider":"email","providers":["email"]}'::jsonb, jsonb_build_object('display_name', v.display_name), now(), now(),
+  '', '', '', '', '', '', '', ''
+from (values
+  ('9ea70000-0000-4000-8000-000000000001'::uuid, 'admin@gearforge.test', 'Ada Admin', 'gearforge-admin'),
+  ('9ea70000-0000-4000-8000-000000000002'::uuid, 'pat@gearforge.test', 'Pat Paddler', 'gearforge-pat'),
+  ('9ea70000-0000-4000-8000-000000000003'::uuid, 'sam@gearforge.test', 'Sam Hiker', 'gearforge-sam'),
+  ('9ea70000-0000-4000-8000-000000000004'::uuid, 'robin@gearforge.test', 'Robin River', 'gearforge-robin')
+) as v (id, email, display_name, secret)
+on conflict (id) do nothing;
 
-// "Log it" on a care task (spec 2026-11-30, section 5): when it was done
-// (today unless changed) and an optional note. The item page and the
-// Maintenance page both use it (Design.md: Care tasks).
-export default function LogCareForm({ title, busy, onLog, onCancel }: LogCareFormProps) {
-  const [occurredOn, setOccurredOn] = useState(todayLocal);
-  const [notes, setNotes] = useState('');
-  return (
-    <form
-      className="mt-1 flex max-w-md flex-wrap items-end gap-2"
-      aria-label={`Log ${title}`}
-      onSubmit={(e) => {
-        e.preventDefault();
-        onLog(occurredOn, notes);
-      }}
-    >
-      <div className="w-40">
-        <Input label="Done on" type="date" required value={occurredOn} onChange={(e) => setOccurredOn(e.target.value)} />
-      </div>
-      <div className="min-w-36 flex-1">
-        <Input label="Note" maxLength={4000} value={notes} onChange={(e) => setNotes(e.target.value)} />
-      </div>
-      <Button type="submit" variant="primary" disabled={busy || occurredOn === ''}>
-        Log
-      </Button>
-      <Button variant="ghost" onClick={onCancel}>
-        Cancel
-      </Button>
-    </form>
-  );
-}
+insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+select u.id, u.id, u.id::text, 'email',
+  jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true), now(), now(), now()
+from auth.users u
+where u.id in ('9ea70000-0000-4000-8000-000000000001', '9ea70000-0000-4000-8000-000000000002', '9ea70000-0000-4000-8000-000000000003',
+  '9ea70000-0000-4000-8000-000000000004')
+on conflict do nothing;
+
+-- The dev admin. is_admin can't be set through the API; the seed runs as the owner.
+do $$
+begin
+  if to_regclass('public.profile') is not null then
+    update public.profile set is_admin = true
+    where id = '9ea70000-0000-4000-8000-000000000001' and not is_admin;
+  end if;
+end $$;
+
+-- Households: the same path as the app, forge.ensure_profile(), run as each user.
+do $$
+declare
+  v_id uuid;
+begin
+  if to_regprocedure('forge.ensure_profile()') is null then
+    return;
+  end if;
+  foreach v_id in array array['9ea70000-0000-4000-8000-000000000001', '9ea70000-0000-4000-8000-000000000002',
+                              '9ea70000-0000-4000-8000-000000000003', '9ea70000-0000-4000-8000-000000000004']::uuid[] loop
+    perform set_config('request.jwt.claims', json_build_object('sub', v_id, 'role', 'authenticated')::text, true);
+    perform forge.ensure_profile();
+  end loop;
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
+-- GearForge settings, so the dev users skip first-time setup. Sam uses metric,
+-- so both unit systems can be seen in the review app.
+do $$
+begin
+  if to_regclass('gear.profile_setting') is null then
+    return;
+  end if;
+  insert into gear.profile_setting (profile_id, weight_unit) values
+    ('9ea70000-0000-4000-8000-000000000001', 'imperial'),
+    ('9ea70000-0000-4000-8000-000000000002', 'imperial'),
+    ('9ea70000-0000-4000-8000-000000000003', 'metric'),
+    ('9ea70000-0000-4000-8000-000000000004', 'imperial')
+  on conflict (profile_id) do nothing;
+end $$;
+
+-- Sample gear, kits and trips, so every screen has something to show.
+-- Pat: about 25 items across the types (one with no weight), two kits (Base
+-- kit, and Cook kit with a nested Fuel bag), and two trips. Boundary Waters is
+-- part-ticked and has trip-only entries: a worn rain jacket (which overrides
+-- the Base kit's entry), boots and food. Sam: a small set (a kit with a nested
+-- kit, and a trip), so the loop's console check, which follows at most 25
+-- links per person, reaches every kind of page; Pat's item links alone would
+-- use up that budget. Admin has nothing, so the empty states show.
+-- Each person's sample data goes in only while their household is empty (no
+-- items and no lists), so a re-run adds nothing, and renaming or deleting a
+-- sample trip in the review app never brings back a second set.
+create or replace function pg_temp.seed_list(p_household_id int, p_type_key text, p_name text) returns int
+language sql as $$
+  insert into forge.collection (household_id, collection_type_id, name)
+  select p_household_id, t.id, p_name from forge.collection_type t where t.key = p_type_key
+  returning id;
+$$;
+
+create or replace function pg_temp.seed_item(p_household_id int, p_type_key text, p_name text, p_brand text,
+                                             p_grams numeric, p_is_consumable boolean) returns int
+language plpgsql as $$
+declare
+  v_id int;
+begin
+  insert into forge.item (household_id, name) values (p_household_id, p_name) returning id into v_id;
+  insert into forge.item_type (item_id, type_id, is_primary) select v_id, t.id, true from forge.type t where t.key = p_type_key;
+  if p_brand is not null then
+    insert into forge.item_trait (item_id, trait_id, value_text) select v_id, t.id, p_brand from forge.trait t where t.key = 'brand';
+  end if;
+  if p_grams is not null then
+    insert into forge.item_trait (item_id, trait_id, value_num) select v_id, t.id, p_grams from forge.trait t where t.key = 'weight';
+  end if;
+  if p_is_consumable then
+    insert into forge.item_trait (item_id, trait_id, value_bool) select v_id, t.id, true from forge.trait t where t.key = 'consumable';
+  end if;
+  return v_id;
+end;
+$$;
+
+do $$
+declare
+  v_pat uuid := '9ea70000-0000-4000-8000-000000000002';
+  v_sam uuid := '9ea70000-0000-4000-8000-000000000003';
+  v_hh int;
+  v_items jsonb := '{}'::jsonb;
+  v_base int;
+  v_cook int;
+  v_fuel_bag int;
+  v_bwca int;
+  v_sht int;
+  v_day int;
+  v_snack_bag int;
+  v_lake int;
+  r record;
+begin
+  -- Needs the vocabulary and ForgeDB v0.2.0 (list entry quantity and traits).
+  if to_regclass('forge.item_collection_trait') is null
+     or not exists (select 1 from forge.collection_type where key = 'trip') then
+    return;
+  end if;
+
+  v_hh := (select s.default_household_id from forge.profile_setting s where s.profile_id = v_pat);
+  if v_hh is not null and not exists (select 1 from forge.item i where i.household_id = v_hh)
+     and not exists (select 1 from forge.collection c where c.household_id = v_hh) then
+    for r in select * from (values
+        ('tent', 'Tent, 2P', 'Big Agnes', 1640, false),
+        ('tarp', 'Tarp', 'Sea to Summit', 340, false),
+        ('sleeping_bag', 'Sleeping bag 20°F', 'Western Mountaineering', 1050, false),
+        ('sleeping_pad', 'Sleeping pad', 'Therm-a-Rest', 480, false),
+        ('pillow', 'Pillow', null, 85, false),
+        ('backpack', 'Backpack 60 L', 'Granite Gear', 1250, false),
+        ('dry_bag', 'Dry bag 20 L', null, 120, false),
+        ('stove', 'Stove', 'MSR', 85, false),
+        ('cookware', 'Cook pot 1 L', 'Toaks', 150, false),
+        ('utensil', 'Spork', null, 15, false),
+        ('water_filter', 'Water filter', 'Sawyer', 85, false),
+        ('water_container', 'Water bottle 1 L', null, 180, false),
+        ('fuel', 'Fuel canister', 'MSR', 180, true),
+        ('food', 'Dinner, freeze-dried', null, 160, true),
+        ('food', 'Trail mix', null, 450, true),
+        ('clothing', 'Fleece jacket', null, 340, false),
+        ('rain_gear', 'Rain jacket', 'Outdoor Research', 310, false),
+        ('footwear', 'Boots', null, 1100, false),
+        ('headlamp', 'Headlamp', 'Petzl', 90, false),
+        ('navigation', 'Map and compass', null, 120, false),
+        ('first_aid', 'First aid kit', null, 200, false),
+        ('repair_kit', 'Duct tape', null, null, false),
+        ('paddle', 'Canoe paddle', 'Bending Branches', 680, false),
+        ('pfd', 'PFD', 'NRS', 700, false),
+        ('toiletries', 'Toothbrush and paste', null, 60, false),
+        ('electronics', 'Phone', null, 190, false),
+        ('knife_tool', 'Pocket knife', null, 85, false)
+      ) as v (type_key, name, brand, grams, is_consumable) loop
+      v_items := v_items || jsonb_build_object(r.name, pg_temp.seed_item(v_hh, r.type_key, r.name, r.brand, r.grams, r.is_consumable));
+    end loop;
+
+    v_base := pg_temp.seed_list(v_hh, 'kit', 'Base kit');
+    v_cook := pg_temp.seed_list(v_hh, 'kit', 'Cook kit');
+    v_fuel_bag := pg_temp.seed_list(v_hh, 'kit', 'Fuel bag');
+    v_bwca := pg_temp.seed_list(v_hh, 'trip', 'Boundary Waters');
+    v_sht := pg_temp.seed_list(v_hh, 'trip', 'Superior Hiking Trail');
+
+    insert into forge.item_collection (item_id, collection_id, quantity, added_by)
+    select (v_items ->> v.name)::int, v.collection_id, v.quantity, v_pat
+    from (values
+      ('Tent, 2P', v_base, 1), ('Sleeping bag 20°F', v_base, 1), ('Sleeping pad', v_base, 1),
+      ('Backpack 60 L', v_base, 1), ('Headlamp', v_base, 1), ('First aid kit', v_base, 1),
+      ('Water filter', v_base, 1), ('Rain jacket', v_base, 1), ('Duct tape', v_base, 1),
+      ('Cook pot 1 L', v_cook, 1), ('Spork', v_cook, 1),
+      ('Stove', v_fuel_bag, 1), ('Fuel canister', v_fuel_bag, 2),
+      ('Rain jacket', v_bwca, 1), ('Boots', v_bwca, 1), ('Dinner, freeze-dried', v_bwca, 4),
+      ('Trail mix', v_bwca, 1), ('Canoe paddle', v_bwca, 1), ('PFD', v_bwca, 1),
+      ('Boots', v_sht, 1), ('Trail mix', v_sht, 2), ('Water bottle 1 L', v_sht, 2)
+    ) as v (name, collection_id, quantity);
+
+    insert into forge.collection_member (parent_collection_id, child_collection_id, added_by) values
+      (v_cook, v_fuel_bag, v_pat), (v_bwca, v_base, v_pat), (v_bwca, v_cook, v_pat),
+      (v_sht, v_base, v_pat), (v_sht, v_cook, v_pat);
+
+    -- Worn on Boundary Waters: the trip-only rain jacket and the boots.
+    insert into forge.item_collection_trait (item_id, collection_id, trait_id, value_bool, created_by)
+    select (v_items ->> v.name)::int, v_bwca, t.id, true, v_pat
+    from (values ('Rain jacket'), ('Boots')) as v (name), forge.trait t where t.key = 'worn';
+    insert into forge.item_collection_trait (item_id, collection_id, trait_id, value_bool, created_by)
+    select (v_items ->> 'Boots')::int, v_sht, t.id, true, v_pat from forge.trait t where t.key = 'worn';
+
+    insert into forge.collection_trait (collection_id, trait_id, value_date)
+    select v.collection_id, t.id, v.day
+    from (values (v_bwca, 'trip_start', date '2026-06-12'), (v_bwca, 'trip_end', date '2026-06-16'),
+                 (v_sht, 'trip_start', date '2026-08-20'), (v_sht, 'trip_end', date '2026-08-27')) as v (collection_id, trait_key, day)
+    join forge.trait t on t.key = v.trait_key;
+
+    -- Boundary Waters is part-ticked.
+    insert into forge.collection_check (collection_id, item_id, checked_by)
+    select v_bwca, (v_items ->> v.name)::int, v_pat
+    from (values ('Tent, 2P'), ('Sleeping bag 20°F'), ('Stove'), ('Boots')) as v (name);
+  end if;
+
+  v_hh := (select s.default_household_id from forge.profile_setting s where s.profile_id = v_sam);
+  if v_hh is not null and not exists (select 1 from forge.item i where i.household_id = v_hh)
+     and not exists (select 1 from forge.collection c where c.household_id = v_hh) then
+    v_items := '{}'::jsonb;
+    for r in select * from (values
+        ('backpack', 'Day pack', null, 600, false),
+        ('pfd', 'Life jacket', null, 650, false),
+        ('paddle', 'Kayak paddle', null, 900, false),
+        ('food', 'Snacks', null, 300, true),
+        ('rain_gear', 'Rain shell', null, 280, false)
+      ) as v (type_key, name, brand, grams, is_consumable) loop
+      v_items := v_items || jsonb_build_object(r.name, pg_temp.seed_item(v_hh, r.type_key, r.name, r.brand, r.grams, r.is_consumable));
+    end loop;
+    v_day := pg_temp.seed_list(v_hh, 'kit', 'Day kit');
+    v_snack_bag := pg_temp.seed_list(v_hh, 'kit', 'Snack bag');
+    v_lake := pg_temp.seed_list(v_hh, 'trip', 'Lake day');
+    insert into forge.item_collection (item_id, collection_id, quantity, added_by)
+    select (v_items ->> v.name)::int, v.collection_id, v.quantity, v_sam
+    from (values ('Day pack', v_day, 1), ('Life jacket', v_day, 1), ('Kayak paddle', v_day, 1),
+                 ('Snacks', v_snack_bag, 2), ('Rain shell', v_lake, 1)) as v (name, collection_id, quantity);
+    insert into forge.collection_member (parent_collection_id, child_collection_id, added_by) values
+      (v_day, v_snack_bag, v_sam), (v_lake, v_day, v_sam);
+    insert into forge.item_collection_trait (item_id, collection_id, trait_id, value_bool, created_by)
+    select (v_items ->> 'Rain shell')::int, v_lake, t.id, true, v_sam from forge.trait t where t.key = 'worn';
+    insert into forge.collection_trait (collection_id, trait_id, value_date)
+    select v_lake, t.id, date '2026-07-04' from forge.trait t where t.key in ('trip_start', 'trip_end');
+  end if;
+end $$;
+
+-- v1.1: two sample invites, so the admin's invite page has something to
+-- show: one pending, and one Sam used. Fixed codes, so a re-run adds nothing
+-- (and never brings back one revoked in the review app). The pending code is
+-- a real invite on a local stack: /sign-up?invite=devPendingInvite000001.
+do $$
+begin
+  if to_regclass('gear.invite') is null then
+    return;
+  end if;
+  insert into gear.invite (code, note, created_by, created_at) values
+    ('devPendingInvite000001', 'Sample: a pending invite', '9ea70000-0000-4000-8000-000000000001', now() - interval '2 days'),
+    ('devUsedInvite000000001', 'Sample: Sam''s invite', '9ea70000-0000-4000-8000-000000000001', now() - interval '10 days')
+  on conflict (code) do nothing;
+  update gear.invite set used_by = '9ea70000-0000-4000-8000-000000000003', used_at = now() - interval '9 days'
+  where code = 'devUsedInvite000000001' and used_at is null and revoked_at is null;
+end $$;
+
+-- v1.9: Robin River, who started from ready-made kits: Kayak float, Kayak race
+-- and Vehicle, with their small kits, copied as Robin through
+-- gear.create_kits_from_templates, the way the app does it. The paddling kits
+-- share gear, except the race kit's headlamp, which is its own; some gear has
+-- its own name, brand and weight, and eight things are still needed. Robin also
+-- has a tree of locations, three years of history, care that is overdue, due
+-- soon and later, a past trip, and a part-ticked one that takes two kits.
+-- Every date counts from today, so what is overdue stays overdue. Like the
+-- others' data, it goes in only while Robin's household is empty.
+do $$
+declare
+  v_robin uuid := '9ea70000-0000-4000-8000-000000000004';
+  v_hh int;
+  v_items jsonb;
+  v_kits jsonb;
+  v_made jsonb;
+  v_garage int;
+  v_rack int;
+  v_bin int;
+  v_basement int;
+  v_closet int;
+  v_car int;
+  v_trip int;
+  v_past int;
+  r record;
+begin
+  if to_regprocedure('gear.create_kits_from_templates(uuid,jsonb,jsonb)') is null then
+    return;
+  end if;
+  v_hh := (select s.default_household_id from forge.profile_setting s where s.profile_id = v_robin);
+  if v_hh is null or exists (select 1 from forge.item i where i.household_id = v_hh)
+     or exists (select 1 from forge.collection c where c.household_id = v_hh) then
+    return;
+  end if;
+
+  -- What Robin chose: one ref per piece of gear (a library key when kits share
+  -- it, kit/key when a kit has its own), as the app sends it.
+  create temporary table robin_line on commit drop as
+  with kit as (
+    select p.key as ref, p.id, p.name, null::text as parent_ref, p.is_always_separate, p.sort_order * 100 as place
+    from gear.kit_template p where p.key in ('kayak_float', 'kayak_race', 'vehicle')
+    union all
+    select p.key || '/' || c.key, c.id, m.copy_name, p.key, c.is_always_separate, p.sort_order * 100 + m.sort_order
+    from gear.kit_template_member m
+    join gear.kit_template p on p.id = m.parent_kit_template_id
+    join gear.kit_template c on c.id = m.child_kit_template_id
+    where p.key in ('kayak_float', 'kayak_race', 'vehicle')
+  )
+  select kit.ref as kit_ref, kit.name as kit_name, kit.parent_ref, kit.place, e.sort_order, li.key as item_key, e.quantity, e.is_worn,
+         kit.is_always_separate or (kit.ref = 'kayak_race' and li.key = 'headlamp') as is_separate,
+         case when kit.is_always_separate or (kit.ref = 'kayak_race' and li.key = 'headlamp')
+              then kit.ref || '/' || li.key else li.key end as item_ref
+  from kit
+  join gear.kit_template_entry e on e.kit_template_id = kit.id
+  join gear.library_item li on li.id = e.library_item_id and li.is_active;
+
+  select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+           'ref', l.item_ref, 'library_item', l.item_key, 'is_separate', l.is_separate,
+           'is_needed', l.item_ref in ('gps', 'satellite_messenger', 'boat_lights', 'jump_starter', 'road_triangles', 'fire_extinguisher',
+                                       'vehicle/first_aid_vehicle/tourniquet', 'kayak_float/first_aid_paddling/splint'),
+           'name', own.name, 'brand', own.brand, 'weight_g', own.weight_g)) order by l.place, l.sort_order)
+  into v_items
+  from (select distinct on (item_ref) * from robin_line order by item_ref, place) l
+  left join (values
+    ('rec_kayak', 'Big red', 'Wilderness Systems', 23590),
+    ('race_kayak', 'The Epic', 'Epic', 13150),
+    ('wing_paddle', 'Wing paddle, carbon', 'Epic', 680),
+    ('kayak_paddle', null, 'Werner', 880),
+    ('pfd', 'River PFD', 'NRS', 710),
+    ('pfd_race', null, 'Mocke', 480),
+    ('tent_2p', null, 'REI', null),
+    ('headlamp', 'Camp headlamp', 'Petzl', 86),
+    ('kayak_race/headlamp', 'Race headlamp', 'Black Diamond', 78),
+    ('jumper_cables', null, null, 2300),
+    ('rain_jacket', null, 'Patagonia', 370)
+  ) as own (ref, name, brand, weight_g) on own.ref = l.item_ref;
+
+  select jsonb_agg(jsonb_build_object('ref', k.kit_ref, 'name', k.kit_name, 'entries', k.entries,
+           'children', (select coalesce(jsonb_agg(distinct c.kit_ref), '[]') from robin_line c where c.parent_ref = k.kit_ref)) order by k.place)
+  into v_kits
+  from (select l.kit_ref, l.kit_name, l.place,
+               jsonb_agg(jsonb_build_object('item_ref', l.item_ref, 'quantity', l.quantity, 'is_worn', l.is_worn) order by l.sort_order) as entries
+        from robin_line l group by l.kit_ref, l.kit_name, l.place) k;
+
+  -- From here on, as Robin: the app's role and row level security.
+  perform set_config('request.jwt.claims', json_build_object('sub', v_robin, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+
+  select jsonb_object_agg(x.kit_ref, x.collection_id) into v_made
+  from gear.create_kits_from_templates('9ea70000-0000-4000-8000-0000000000a1', v_items, v_kits) x;
+
+  -- Where it is kept.
+  v_garage := gear.save_location('Garage');
+  v_rack := gear.save_location('Kayak rack', v_garage);
+  v_bin := gear.save_location('Paddling bin', v_garage);
+  v_basement := gear.save_location('Basement');
+  v_closet := gear.save_location('Gear closet', v_basement);
+  v_car := gear.save_location('Car trunk');
+  insert into forge.item_collection (item_id, collection_id)
+  select p.item_id, p.location_id
+  from (select distinct on (i.id) i.id as item_id,
+               case when ty.key in ('boat', 'paddle') then v_rack
+                    when ic.collection_id in ((v_made ->> 'vehicle')::int, (v_made ->> 'vehicle/first_aid_vehicle')::int) then v_car
+                    when ty.key in ('tent', 'sleeping_bag', 'sleeping_pad', 'cookware', 'stove') then v_closet
+                    when ty.key in ('pfd', 'dry_bag', 'boat_accessory', 'first_aid', 'repair_kit') then v_bin end as location_id
+        from forge.item i
+        join forge.item_type it on it.item_id = i.id and it.is_primary
+        join forge.type ty on ty.id = it.type_id
+        join forge.item_collection ic on ic.item_id = i.id
+        where i.household_id = v_hh and not exists (select 1 from gear.item_need n where n.item_id = i.id)
+        order by i.id, ic.collection_id) p
+  where p.location_id is not null;
+
+  -- Gear of more than one type (v1.13).
+  insert into forge.item_type (item_id, type_id)
+  select i.id, ty.id
+  from forge.item i
+  join forge.type ty on ty.key = 'clothing'
+  where i.household_id = v_hh and i.name = 'Rain jacket';
+
+  -- Care: overdue, due soon, later, a type's default, and one with no interval.
+  insert into gear.care_task (item_id, type_id, title, instructions, interval_days, starts_on)
+  select i.id, null, v.title, v.instructions, v.interval_days, current_date - v.started_days_ago
+  from (values
+    ('Big red', 'Rinse and wax the hull', 'Fresh water first, then marine wax.', 90, 1000),
+    ('The Epic', 'Check the rudder cables', 'Look for fraying at both ends.', 60, 900),
+    ('Jumper cables', 'Check the clamps', null::text, 365, 700),
+    ('River PFD', 'Float test', 'In the water, with a full breath out.', 365, 800),
+    ('Rain jacket', 'Re-apply DWR', null, null, 400)
+  ) as v (name, title, instructions, interval_days, started_days_ago)
+  join forge.item i on i.name = v.name and i.household_id = v_hh;
+  insert into gear.care_task (type_id, title, instructions, interval_days, starts_on)
+  select ty.id, 'Put in fresh batteries', 'Or charge it fully.', 180, current_date - 600 from forge.type ty where ty.key = 'headlamp';
+
+  insert into gear.item_event (item_id, care_task_id, kind, occurred_on, title, notes, cost, performed_by)
+  select i.id, (select t.id from gear.care_task t where t.title = v.task_title and (t.item_id = i.id or t.item_id is null) limit 1),
+         v.kind, current_date - v.days_ago, v.title, v.notes, v.cost, v.performed_by
+  from (values
+    ('Big red', null, 'purchase', 1080, 'Bought used', 'From a paddling club swap.', 450.00, null),
+    ('Big red', 'Rinse and wax the hull', 'maintenance', 620, 'Waxed the hull', null, null, 'Robin'),
+    ('Big red', null, 'repair', 410, 'Patched the keel', 'Plastic weld, two passes.', 35.00, 'River Outfitters'),
+    ('Big red', 'Rinse and wax the hull', 'maintenance', 130, 'Waxed the hull', null, null, 'Robin'),
+    ('The Epic', null, 'purchase', 760, 'Bought new', null, 3200.00, null),
+    ('The Epic', null, 'modification', 700, 'Moved the footboard', 'Two notches forward.', null, 'Robin'),
+    ('The Epic', null, 'milestone', 385, 'First 50-mile race', null, null, null),
+    ('The Epic', 'Check the rudder cables', 'inspection', 45, 'Rudder cables fine', null, null, 'Robin'),
+    ('River PFD', 'Float test', 'inspection', 350, 'Still floats high', null, null, null),
+    ('Jumper cables', 'Check the clamps', 'inspection', 100, 'Cleaned the clamps', null, null, null),
+    ('Camp headlamp', 'Put in fresh batteries', 'maintenance', 210, 'New batteries', null, 6.50, null),
+    ('Race headlamp', 'Put in fresh batteries', 'maintenance', 20, 'New batteries', null, 6.50, null),
+    ('Wing paddle, carbon', null, 'loan', 60, 'Lent to a friend', 'Back by the next race.', null, null),
+    ('Rain jacket', null, 'note', 15, 'Wets out at the shoulders', null, null, null)
+  ) as v (name, task_title, kind, days_ago, title, notes, cost, performed_by)
+  join forge.item i on i.name = v.name and i.household_id = v_hh;
+
+  -- A race last season, and a trip in three weeks with two kits, part-ticked.
+  insert into forge.collection (collection_type_id, name) select t.id, 'River race' from forge.collection_type t where t.key = 'trip' returning id into v_past;
+  insert into forge.collection (collection_type_id, name) select t.id, 'Weekend float' from forge.collection_type t where t.key = 'trip' returning id into v_trip;
+  insert into forge.collection_member (parent_collection_id, child_collection_id) values
+    (v_past, (v_made ->> 'kayak_race')::int), (v_trip, (v_made ->> 'kayak_float')::int), (v_trip, (v_made ->> 'vehicle')::int);
+  insert into forge.collection_trait (collection_id, trait_id, value_date)
+  select v.collection_id, t.id, current_date + v.days
+  from (values (v_past, 'trip_start', -385), (v_past, 'trip_end', -384), (v_trip, 'trip_start', 21), (v_trip, 'trip_end', 23)) as v (collection_id, trait_key, days)
+  join forge.trait t on t.key = v.trait_key;
+  for r in
+    select c.item_id from gear.list_contents(v_trip) c
+    where not c.is_needed and c.type_key in ('boat', 'paddle', 'pfd', 'tent', 'sleeping_bag', 'vehicle_gear')
+  loop
+    perform forge.set_item_checked(v_trip, r.item_id, true);
+  end loop;
+
+  perform set_config('role', 'none', true);
+  perform set_config('request.jwt.claims', '', true);
+end $$;
 ~~~
 
-Create `src/pages/maintenance/MaintenancePage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+- [ ] **Step 3: Main type and other types on the gear form, and care for each type**
 
-~~~tsx
-import { useState } from 'react';
-import { Link } from 'react-router';
-import Alert from '../../components/ui/Alert.tsx';
-import Button from '../../components/ui/Button.tsx';
-import EmptyState from '../../components/ui/EmptyState.tsx';
-import PageHeader from '../../components/ui/PageHeader.tsx';
-import Spinner from '../../components/ui/Spinner.tsx';
-import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
-import { isOverdue, loadDue, logCareDone, type CareDue } from '../../lib/care.ts';
-import { formatDate, todayLocal } from '../../lib/dates.ts';
-import { errorMessage } from '../../lib/errors.ts';
-import { useLoad } from '../../lib/useLoad.ts';
-import LogCareForm from '../gear/LogCareForm.tsx';
+The gate wrote the new argument into `database.types.ts` after Step 1. These seven files go in together: each needs another of them to build.
 
-// The Maintenance page (spec 2026-11-30, section 5): what is overdue, then
-// what comes due in the next 30 days, across all of the person's gear, each
-// with Log it under its name, where a phone shows it without scrolling.
-const key = (d: CareDue) => `${d.careTaskId}-${d.itemId}`;
+Copy the files out of the plan with this command; don't type them.
 
-export default function MaintenancePage() {
-  const { state, reload } = useLoad(loadDue);
-  const [logging, setLogging] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+```bash
+for p in src/lib/vocabulary.ts src/lib/items.ts src/lib/care.ts src/lib/kitStart.ts src/pages/gear/OtherTypes.tsx src/pages/gear/ItemFormPage.tsx src/pages/gear/ItemCare.tsx; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v t=33 -v p="$p" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' > "$p"; echo "$(wc -l < "$p") $p"; done
+# expect: 7 lines: "119 src/lib/vocabulary.ts", "247 src/lib/items.ts", "178 src/lib/care.ts", "320 src/lib/kitStart.ts", "53 src/pages/gear/OtherTypes.tsx", "518 src/pages/gear/ItemFormPage.tsx", "241 src/pages/gear/ItemCare.tsx"
+```
 
-  async function log(due: CareDue, occurredOn: string, notes: string) {
-    setBusy(true);
-    setError(null);
-    try {
-      await logCareDone(due, due.itemId, occurredOn, notes);
-      setLogging(null);
-      await reload();
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (state.status === 'loading') return <Spinner />;
-  if (state.status === 'error') return <Alert tone="danger">What's due couldn't be loaded: {state.error}</Alert>;
-  const today = todayLocal();
-  const overdue = state.data.filter((d) => isOverdue(d, today));
-  const soon = state.data.filter((d) => !isOverdue(d, today));
-
-  function section(title: string, rows: CareDue[]) {
-    if (rows.length === 0) return null;
-    const id = `maintenance-${title.toLowerCase().replace(/[^a-z]+/g, '-')}`;
-    return (
-      <section aria-labelledby={id} className="space-y-2">
-        <h2 id={id} className="font-display text-xl text-gray-900">
-          {title}
-        </h2>
-        <Table>
-          <THead>
-            <Th>Gear</Th>
-            <Th>Care task</Th>
-            <Th>Due</Th>
-            <Th>Last done</Th>
-          </THead>
-          <TBody>
-            {rows.map((d) => (
-              <Tr key={key(d)}>
-                <Td>
-                  <Link to={`/gear/${d.itemId}`} className="text-accent-600 hover:text-accent-700 hover:underline">
-                    {d.itemName}
-                  </Link>
-                  {logging === key(d) ? (
-                    <div className="w-72 sm:w-md">
-                      <LogCareForm title={d.title} busy={busy} onCancel={() => setLogging(null)} onLog={(on, notes) => void log(d, on, notes)} />
-                    </div>
-                  ) : (
-                    <div>
-                      <Button variant="ghost" aria-label={`Log it: ${d.title}, ${d.itemName}`} disabled={busy} onClick={() => setLogging(key(d))}>
-                        Log it
-                      </Button>
-                    </div>
-                  )}
-                </Td>
-                <Td>{d.title}</Td>
-                <Td>
-                  <span className={isOverdue(d, today) ? 'text-warning-700 font-medium tabular-nums' : 'tabular-nums'}>
-                    {d.nextDueOn ? formatDate(d.nextDueOn) : '—'}
-                  </span>
-                </Td>
-                <Td>{d.lastDoneOn ? formatDate(d.lastDoneOn) : 'Not done yet'}</Td>
-              </Tr>
-            ))}
-          </TBody>
-        </Table>
-      </section>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      <PageHeader title="Maintenance" />
-      {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
-      {state.data.length === 0 ? (
-        <EmptyState title="Nothing is due." description="Care tasks with an interval show here when they come due." />
-      ) : (
-        <>
-          {section('Overdue', overdue)}
-          {section('Due in the next 30 days', soon)}
-        </>
-      )}
-    </div>
-  );
-}
-~~~
-
-- [x] **Step 2: Read the logbook export by id**
-
-Only `loadAllEntries` and `entriesQuery` change, and `countLogbook` goes; the page's own list and the CSV format stay as they are.
-
-Create `src/lib/logbook.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+Create `src/lib/vocabulary.ts` with exactly this content (overwrite the file that is there).
 
 ~~~ts
 import { failOn } from './errors.ts';
-import { EVENT_KINDS, KIND_LABELS, type EventKind } from './events.ts';
 import { supabase } from './supabase.ts';
 
-// The logbook (spec 2026-12-12): every event on the household's gear, newest
-// first. Every read goes through gear.logbook_entries (a literal search); the
-// kind filter is applied to its result by entriesQuery, so the count, the
-// pages and the export can't disagree.
-export type LogbookFilter = { kind: EventKind | null; query: string };
-
-export type LogbookEntry = {
-  id: number;
-  itemId: number;
-  itemName: string;
-  itemIsActive: boolean;
-  typeName: string | null;
-  kind: EventKind;
-  occurredOn: string; // 'YYYY-MM-DD'
-  title: string;
-  notes: string | null;
-  cost: number | null;
-  performedBy: string | null;
+// GearForge's vocabulary (a migration, not user data): gear types, the traits
+// each one offers (with an option trait's options, in order), the two list
+// kinds, and the location collection type (spec 2026-11-28). It doesn't
+// change while the app runs, so it is loaded once.
+export type TraitDef = { id: number; key: string; label: string; dataType: string; unit: string | null; options: string[] };
+// sortOrder: where the type puts the trait among its fields.
+export type TypeDef = { id: number; key: string; name: string; traits: (TraitDef & { sortOrder: number })[] };
+export type ListKind = 'kit' | 'trip';
+export type Vocabulary = {
+  types: TypeDef[];
+  traitIds: Map<string, number>;
+  listTypeIds: Record<ListKind, number>;
+  locationTypeId: number;
 };
 
-// The page shows the newest 100, then 100 more at a time; the export reads
-// 1,000 at a time (spec section 5).
-export const LOGBOOK_PAGE_SIZE = 100;
-export const EXPORT_BATCH_SIZE = 1000;
+// The add form pre-ticks "consumable" for these types (spec section 3).
+export const CONSUMABLE_TYPE_KEYS = new Set(['fuel', 'food', 'water']);
 
-export const EXPORT_STOPPED = 'The export stopped early. Try again.';
+// The gear form's field groups (spec 2026-11-27, section 5), in order, each
+// under its own heading. A trait not named here goes with the standard
+// fields, under no heading.
+export const FIELD_GROUPS: readonly { title: string; keys: readonly string[] }[] = [
+  {
+    title: 'Purchase and condition',
+    keys: ['purchase_date', 'purchase_price', 'vendor', 'serial_number', 'warranty_until', 'condition', 'manual_url'],
+  },
+  { title: 'Expiry', keys: ['expires_on'] },
+  { title: 'Size and material', keys: ['material', 'length', 'packed_volume'] },
+];
 
-const COLUMNS = 'id, item_id, item_name, item_is_active, type_name, kind, occurred_on, title, notes, cost, performed_by';
-
-// The filter lives in the address: ?kind=repair&q=zip.
-export function readLogbookFilter(params: URLSearchParams): LogbookFilter {
-  const kind = params.get('kind');
-  return { kind: EVENT_KINDS.find((k) => k === kind) ?? null, query: params.get('q') ?? '' };
+// The fields of gear of all these types (spec 2026-12-25): each trait once, by
+// the lowest place any of the types gives it, then by key.
+export function traitsOf(types: TypeDef[]): TraitDef[] {
+  const byKey = new Map<string, TypeDef['traits'][number]>();
+  for (const trait of types.flatMap((t) => t.traits)) {
+    const known = byKey.get(trait.key);
+    if (known === undefined || trait.sortOrder < known.sortOrder) byKey.set(trait.key, trait);
+  }
+  return [...byKey.values()].sort((a, b) => a.sortOrder - b.sortOrder || (a.key < b.key ? -1 : 1));
 }
 
-export function logbookParams(filter: LogbookFilter): URLSearchParams {
-  const params = new URLSearchParams();
-  if (filter.kind !== null) params.set('kind', filter.kind);
-  if (filter.query !== '') params.set('q', filter.query);
-  return params;
-}
+let cached: Promise<Vocabulary> | null = null;
 
-function entriesQuery(filter: LogbookFilter) {
-  const query = supabase
-    .schema('gear')
-    .rpc('logbook_entries', { p_query: filter.query }, { count: 'exact' })
-    .select(COLUMNS);
-  return filter.kind === null ? query : query.eq('kind', filter.kind);
-}
+async function fetchVocabulary(): Promise<Vocabulary> {
+  const forge = supabase.schema('forge');
+  const [types, traits, listTypes] = await Promise.all([
+    forge.from('type').select('id, key, name, type_trait(sort_order, trait(id, key, label, data_type, unit, trait_option(value, sort_order)))'),
+    forge.from('trait').select('id, key'),
+    forge.from('collection_type').select('id, key').in('key', ['kit', 'trip', 'location']),
+  ]);
+  failOn(types.error);
+  failOn(traits.error);
+  failOn(listTypes.error);
 
-type Row = {
-  id: number | null;
-  item_id: number | null;
-  item_name: string | null;
-  item_is_active: boolean | null;
-  type_name: string | null;
-  kind: string | null;
-  occurred_on: string | null;
-  title: string | null;
-  notes: string | null;
-  cost: number | null;
-  performed_by: string | null;
-};
+  const typeDefs: TypeDef[] = (types.data ?? []).map((t) => ({
+    id: t.id,
+    key: t.key,
+    name: t.name,
+    traits: [...t.type_trait]
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .flatMap((tt) =>
+        tt.trait
+          ? [
+              {
+                id: tt.trait.id,
+                key: tt.trait.key,
+                label: tt.trait.label,
+                dataType: tt.trait.data_type,
+                unit: tt.trait.unit,
+                sortOrder: tt.sort_order,
+                options: [...tt.trait.trait_option]
+                  .sort((a, b) => a.sort_order - b.sort_order || (a.value < b.value ? -1 : a.value > b.value ? 1 : 0))
+                  .map((o) => o.value),
+              },
+            ]
+          : [],
+      ),
+  }));
+  // By name, with "Other" last.
+  typeDefs.sort((a, b) => (a.key === 'other' ? 1 : 0) - (b.key === 'other' ? 1 : 0) || a.name.localeCompare(b.name));
 
-function toEntry(r: Row): LogbookEntry {
+  const ids = new Map((listTypes.data ?? []).map((c) => [c.key, c.id]));
+  const kit = ids.get('kit');
+  const trip = ids.get('trip');
+  if (kit === undefined || trip === undefined) throw new Error('The kit and trip list kinds are missing from the vocabulary.');
+  const location = ids.get('location');
+  if (location === undefined) throw new Error('The location type is missing from the vocabulary.');
+
   return {
-    id: r.id ?? 0,
-    itemId: r.item_id ?? 0,
-    itemName: r.item_name ?? '',
-    itemIsActive: r.item_is_active ?? true,
-    typeName: r.type_name,
-    kind: (r.kind ?? 'note') as EventKind,
-    occurredOn: r.occurred_on ?? '',
-    title: r.title ?? '',
-    notes: r.notes,
-    cost: r.cost,
-    performedBy: r.performed_by,
+    types: typeDefs,
+    traitIds: new Map((traits.data ?? []).map((t) => [t.key, t.id])),
+    listTypeIds: { kit, trip },
+    locationTypeId: location,
   };
 }
 
-// One range of entries in the logbook's order (the date, newest first, then
-// the newest entry), with the exact count of every entry matching the filter.
-async function loadRange(filter: LogbookFilter, from: number, size: number): Promise<{ entries: LogbookEntry[]; total: number }> {
-  const { data, error, count } = await entriesQuery(filter)
-    .order('occurred_on', { ascending: false })
-    .order('id', { ascending: false })
-    .range(from, from + size - 1);
-  failOn(error);
-  return { entries: ((data ?? []) as Row[]).map(toEntry), total: count ?? 0 };
-}
-
-// The page: the newest 100 from offset, and how many match in all.
-export function loadLogbookPage(filter: LogbookFilter, offset: number): Promise<{ entries: LogbookEntry[]; total: number }> {
-  return loadRange(filter, offset, LOGBOOK_PAGE_SIZE);
-}
-
-// Every entry matching the filter, for the export (spec 2026-12-24). It reads
-// batches by id, newest id first, each below the last one read: an id never
-// changes, so an entry added, deleted or re-dated meanwhile can't make the
-// next batch repeat or skip another. Each response counts what is left below
-// its cursor, so a server that returns fewer rows per request only makes it
-// slower. An empty batch when some are left, a missing count or a failed
-// request stops it: it never returns part of the logbook. The entries come
-// back in the page's order: the date, newest first, then the newest entry.
-export async function loadAllEntries(filter: LogbookFilter): Promise<LogbookEntry[]> {
-  const entries: LogbookEntry[] = [];
-  let below: number | null = null;
-  for (;;) {
-    const query = entriesQuery(filter);
-    const { data, error, count } = await (below === null ? query : query.lt('id', below))
-      .order('id', { ascending: false })
-      .limit(EXPORT_BATCH_SIZE);
-    if (error || count === null) throw new Error(EXPORT_STOPPED);
-    const batch: LogbookEntry[] = ((data ?? []) as Row[]).map(toEntry);
-    entries.push(...batch);
-    if (batch.length === count) break;
-    if (batch.length === 0) throw new Error(EXPORT_STOPPED);
-    below = batch[batch.length - 1].id;
+export function loadVocabulary(): Promise<Vocabulary> {
+  if (!cached) {
+    cached = fetchVocabulary().catch((err: unknown) => {
+      cached = null;
+      throw err;
+    });
   }
-  return entries.sort((a, b) => (a.occurredOn === b.occurredOn ? b.id - a.id : a.occurredOn < b.occurredOn ? 1 : -1));
+  return cached;
 }
 
-// CSV (spec section 5). A text cell that a spreadsheet could read as a
-// formula gets a leading ' first; then RFC 4180 quoting. Numbers, dates and
-// yes/no are written as they are.
-const FORMULA_START = /^[=+\-@\t\r\n]/;
-
-export function guardText(text: string): string {
-  return FORMULA_START.test(text) ? `'${text}` : text;
+export function traitId(vocabulary: Vocabulary, key: string): number {
+  const id = vocabulary.traitIds.get(key);
+  if (id === undefined) throw new Error(`The trait "${key}" is missing from the vocabulary.`);
+  return id;
 }
 
-export function csvField(text: string): string {
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-export const CSV_HEADER = ['Date', 'Gear', 'Type', 'Kind', 'What happened', 'Notes', 'Cost', 'Done by', 'Archived'];
-
-// UTF-8 with a byte-order mark (the Blob writes U+FEFF as EF BB BF), and
-// \r\n after every line.
-export function logbookCsv(entries: LogbookEntry[]): string {
-  const text = (value: string | null) => csvField(guardText(value ?? ''));
-  const lines = entries.map((e) =>
-    [
-      e.occurredOn,
-      text(e.itemName),
-      text(e.typeName),
-      text(KIND_LABELS[e.kind]),
-      text(e.title),
-      text(e.notes),
-      e.cost === null ? '' : e.cost.toFixed(2),
-      text(e.performedBy),
-      e.itemIsActive ? 'no' : 'yes',
-    ].join(','),
-  );
-  return `\uFEFF${[CSV_HEADER.join(','), ...lines].map((line) => `${line}\r\n`).join('')}`;
-}
-
-export function logbookFileName(today: string): string {
-  return `gearforge-logbook-${today}.csv`;
+// After an admin adds or renames a type, the next load fetches it again.
+export function forgetVocabulary(): void {
+  cached = null;
 }
 ~~~
 
-- [x] **Step 3: Offer household-only actions to the household only**
-
-`items.ts` comes first: the three pages read its new `isMember`.
-
-Create `src/lib/items.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+Create `src/lib/items.ts` with exactly this content (overwrite the file that is there).
 
 ~~~ts
 import { errorCode, failOn } from './errors.ts';
 import { allRows } from './paged.ts';
 import { supabase } from './supabase.ts';
-import { loadVocabulary, type TypeDef } from './vocabulary.ts';
+import { loadVocabulary, traitsOf, type TypeDef } from './vocabulary.ts';
 
 // A piece of gear and its trait values, keyed by trait key (weight is grams).
 export type TraitValue = string | number | boolean;
+export type ItemType = { id: number; key: string; name: string };
 export type GearItem = {
   id: number;
   name: string;
   isActive: boolean;
+  // Its main type, and the others it is also of, by name (spec 2026-12-25).
   typeId: number | null;
   typeKey: string | null;
   typeName: string | null;
+  otherTypes: ItemType[];
   values: Record<string, TraitValue>;
   householdId: number;
   // True when the person belongs to the item's household. Gear that reaches them
@@ -591,11 +1115,13 @@ export type GearItem = {
 // other kit offers to share it.
 export type ItemSource = { key: string; name: string; weightG: number; isSeparate: boolean };
 
-// What the add and edit form saves: the name, the type, a value for each of
-// the type's traits (null or '' means none), and its location (null: none).
+// What the add and edit form saves: the name, the main type and the others, a
+// value for each of their traits (null or '' means none), and its location
+// (null: none).
 export type ItemDraft = {
   name: string;
   type: TypeDef;
+  otherTypes: TypeDef[];
   values: Record<string, TraitValue | null>;
   locationId: number | null;
   // The library item a new item comes from, if any; an existing one keeps its own.
@@ -610,7 +1136,7 @@ type ItemRow = {
   name: string;
   is_active: boolean;
   household_id: number;
-  item_type: { is_primary: boolean; type: { id: number; key: string; name: string } | null }[];
+  item_type: { is_primary: boolean; type: ItemType | null }[];
   item_trait: {
     value_text: string | null;
     value_num: number | null;
@@ -638,6 +1164,9 @@ function toGearItem(row: ItemRow, source: SourceRow | undefined, isNeeded: boole
     typeId: primary?.id ?? null,
     typeKey: primary?.key ?? null,
     typeName: primary?.name ?? null,
+    otherTypes: row.item_type
+      .flatMap((t) => (t.type && !t.is_primary ? [t.type] : []))
+      .sort((a, b) => a.name.localeCompare(b.name) || a.id - b.id),
     values,
     householdId: row.household_id,
     isMember,
@@ -651,6 +1180,12 @@ function toGearItem(row: ItemRow, source: SourceRow | undefined, isNeeded: boole
       : null,
     isNeeded,
   };
+}
+
+// Every type the item is of, the main one first.
+export function itemTypes(item: GearItem): ItemType[] {
+  const main = item.typeId !== null && item.typeKey !== null && item.typeName !== null ? [{ id: item.typeId, key: item.typeKey, name: item.typeName }] : [];
+  return [...main, ...item.otherTypes];
 }
 
 // The weight rule (spec 2026-12-15, section 6), the same as in
@@ -715,10 +1250,10 @@ export async function loadItem(id: number): Promise<GearItem | null> {
   return toGearItem(row, (source.data as SourceRow | null) ?? undefined, need.data !== null, mine.has(row.household_id));
 }
 
-// The draft's values for the traits its type offers, without empty ones.
+// The draft's values for the traits its types offer, without empty ones.
 function draftValues(draft: ItemDraft): Record<string, TraitValue> {
   const values: Record<string, TraitValue> = {};
-  for (const trait of draft.type.traits) {
+  for (const trait of traitsOf([draft.type, ...draft.otherTypes])) {
     const value = draft.values[trait.key];
     if (value !== null && value !== undefined && value !== '') values[trait.key] = value;
   }
@@ -728,7 +1263,7 @@ function draftValues(draft: ItemDraft): Record<string, TraitValue> {
 // p_location_id: null means no location. The generated types say number,
 // because a Postgres argument can't be marked not null.
 // One call, one transaction: gear.save_item_with_location writes the name,
-// the primary type and every trait value together (through gear.save_item),
+// all its types and every trait value together (through gear.save_item),
 // then the item's one location, under the caller's row level security (a
 // false boolean is stored as no row). A new item goes to the person's default
 // household.
@@ -739,6 +1274,7 @@ export async function createItem(draft: ItemDraft): Promise<number> {
     p_values: draftValues(draft),
     p_location_id: draft.locationId as number,
     p_library_item: draft.libraryKey ?? undefined,
+    p_other_type_keys: draft.otherTypes.map((t) => t.key),
   });
   failOn(error);
   return data!;
@@ -751,6 +1287,7 @@ export async function updateItem(item: GearItem, draft: ItemDraft): Promise<void
     p_values: draftValues(draft),
     p_location_id: draft.locationId as number,
     p_item_id: item.id,
+    p_other_type_keys: draft.otherTypes.map((t) => t.key),
   });
   failOn(error);
 }
@@ -794,7 +1331,573 @@ export async function deleteItem(id: number): Promise<void> {
 }
 ~~~
 
-Create `src/pages/gear/ItemFormPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+Create `src/lib/care.ts` with exactly this content (overwrite the file that is there).
+
+~~~ts
+import { todayLocal } from './dates.ts';
+import { failOn } from './errors.ts';
+import { supabase } from './supabase.ts';
+
+// Care tasks and what's due (spec 2026-11-30): what gear needs, for one item
+// or for every item of a type in the household, and gear.care_due's dates.
+// Plain inserts, updates and deletes on gear.care_task; doing a task is an
+// event tied to it (gear.item_event), which moves its due date.
+export type CareTask = {
+  id: number;
+  title: string;
+  instructions: string | null;
+  intervalDays: number | null; // null: as needed
+  itemId: number | null; // an item's own task
+  typeId: number | null; // a default for every item of the type
+};
+
+export type CareDue = {
+  careTaskId: number;
+  itemId: number;
+  itemName: string;
+  title: string;
+  lastDoneOn: string | null;
+  nextDueOn: string | null; // null: as needed
+};
+
+export type CareDraft = { title: string; instructions: string; intervalDays: number | null };
+
+// "Due soon" is the next 30 days (spec section 5).
+export const DUE_SOON_DAYS = 30;
+
+const TASK_COLUMNS = 'id, title, instructions, interval_days, item_id, type_id';
+
+function toTask(r: { id: number; title: string; instructions: string | null; interval_days: number | null; item_id: number | null; type_id: number | null }): CareTask {
+  return { id: r.id, title: r.title, instructions: r.instructions, intervalDays: r.interval_days, itemId: r.item_id, typeId: r.type_id };
+}
+
+type DueRow = {
+  care_task_id: number | null;
+  item_id: number | null;
+  item_name: string | null;
+  title: string | null;
+  last_done_on: string | null;
+  next_due_on: string | null;
+};
+
+function toDue(r: DueRow): CareDue {
+  return {
+    careTaskId: r.care_task_id ?? 0,
+    itemId: r.item_id ?? 0,
+    itemName: r.item_name ?? '',
+    title: r.title ?? '',
+    lastDoneOn: r.last_done_on,
+    nextDueOn: r.next_due_on,
+  };
+}
+
+// 'YYYY-MM-DD' plus n days, in plain dates (no time zones).
+export function addDays(date: string, days: number): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const t = new Date(Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1) + days * 86400000);
+  return t.toISOString().slice(0, 10);
+}
+
+export function isOverdue(due: CareDue, today = todayLocal()): boolean {
+  return due.nextDueOn !== null && due.nextDueOn < today;
+}
+
+// The tasks that cover an item: its own, and its types' defaults in the
+// item's household, by title. Someone in two households can read both
+// households' defaults, so a type task is kept only when care_due (which
+// applies the household rule) has a row for it on this item.
+export async function loadItemCare(itemId: number, typeIds: number[]): Promise<{ tasks: CareTask[]; due: CareDue[] }> {
+  const gear = supabase.schema('gear');
+  const filter = typeIds.length === 0 ? `item_id.eq.${itemId}` : `item_id.eq.${itemId},type_id.in.(${typeIds.join(',')})`;
+  const [tasks, due] = await Promise.all([
+    gear.from('care_task').select(TASK_COLUMNS).or(filter).order('title').order('id'),
+    gear.from('care_due').select('care_task_id, item_id, item_name, title, last_done_on, next_due_on').eq('item_id', itemId),
+  ]);
+  failOn(tasks.error);
+  failOn(due.error);
+  const dueRows = (due.data ?? []).map(toDue);
+  const covering = new Set(dueRows.map((d) => d.careTaskId));
+  const covers = (t: CareTask) => t.itemId === itemId || covering.has(t.id);
+  return { tasks: (tasks.data ?? []).map(toTask).filter(covers), due: dueRows };
+}
+
+// Everything due by the end of the next 30 days, overdue included, soonest
+// first, on active gear (archived gear is never due on this list).
+export async function loadDue(): Promise<CareDue[]> {
+  const until = addDays(todayLocal(), DUE_SOON_DAYS);
+  const { data, error } = await supabase
+    .schema('gear')
+    .from('care_due')
+    .select('care_task_id, item_id, item_name, title, last_done_on, next_due_on')
+    .eq('item_is_active', true)
+    .lte('next_due_on', until)
+    .order('next_due_on')
+    .order('item_name')
+    .order('care_task_id');
+  failOn(error);
+  return (data ?? []).map(toDue);
+}
+
+// The active items with an overdue task (My gear's "due" badge).
+export async function loadOverdueItemIds(): Promise<Set<number>> {
+  const { data, error } = await supabase
+    .schema('gear')
+    .from('care_due')
+    .select('item_id')
+    .eq('item_is_active', true)
+    .lt('next_due_on', todayLocal());
+  failOn(error);
+  return new Set((data ?? []).map((r) => r.item_id ?? 0));
+}
+
+function blankToNull(text: string): string | null {
+  const trimmed = text.trim();
+  return trimmed === '' ? null : trimmed;
+}
+
+// A task for this item, or a default for every item of one of its types.
+// It starts today in the person's own calendar (the first interval counts from it).
+export async function addCareTask(draft: CareDraft, target: { itemId: number } | { typeId: number }): Promise<void> {
+  const { error } = await supabase
+    .schema('gear')
+    .from('care_task')
+    .insert({
+      ...('itemId' in target ? { item_id: target.itemId } : { type_id: target.typeId }),
+      title: draft.title.trim(),
+      instructions: blankToNull(draft.instructions),
+      interval_days: draft.intervalDays,
+      starts_on: todayLocal(),
+    });
+  failOn(error);
+}
+
+export async function updateCareTask(id: number, draft: CareDraft): Promise<void> {
+  const { error } = await supabase
+    .schema('gear')
+    .from('care_task')
+    .update({ title: draft.title.trim(), instructions: blankToNull(draft.instructions), interval_days: draft.intervalDays })
+    .eq('id', id);
+  failOn(error);
+}
+
+export async function deleteCareTask(id: number): Promise<void> {
+  const { error } = await supabase.schema('gear').from('care_task').delete().eq('id', id);
+  failOn(error);
+}
+
+// "Log it": a maintenance event, titled with the task, tied to it.
+export async function logCareDone(task: { careTaskId: number; title: string }, itemId: number, occurredOn: string, notes: string): Promise<void> {
+  const { error } = await supabase.schema('gear').from('item_event').insert({
+    item_id: itemId,
+    care_task_id: task.careTaskId,
+    kind: 'maintenance',
+    occurred_on: occurredOn,
+    title: task.title,
+    notes: blankToNull(notes),
+  });
+  failOn(error);
+}
+
+// "every 365 days", "every day", or "as needed".
+export function intervalLabel(days: number | null): string {
+  if (days === null) return 'as needed';
+  return days === 1 ? 'every day' : `every ${days} days`;
+}
+
+// Typed days to a whole number from 1 to 3,650: null for empty, 'invalid' otherwise.
+export function inputToDays(text: string): number | null | 'invalid' {
+  const trimmed = text.trim();
+  if (trimmed === '') return null;
+  const value = Number(trimmed);
+  if (!Number.isInteger(value) || value < 1 || value > 3650) return 'invalid';
+  return value;
+}
+~~~
+
+Create `src/lib/kitStart.ts` with exactly this content (overwrite the file that is there).
+
+~~~ts
+import { newUuid } from './ids.ts';
+import type { GearItem } from './items.ts';
+import type { KitTemplate, Library, LibraryItem } from './library.ts';
+
+// The choices a person makes on the Ready-made kits pages (spec 2026-12-15,
+// section 7), as plain data: nothing here reads or saves anything, and every
+// function returns a new draft.
+//
+// A line is one entry of a kit. What it stands for is a piece: one thing the
+// person has or still needs. Lines of different kits that call for the same
+// library item share a piece, so one headlamp is ticked once and is in both
+// kits; "This kit has its own" gives a line a piece of its own, and a first
+// aid or repair kit's lines always have theirs.
+
+// chosen: how the piece came to be gear the person already has: the app found
+// it ('found'), they picked it ('picked'), or not at all (null: a new item).
+export type Piece = {
+  itemId: number | null;
+  chosen: 'found' | 'picked' | null;
+  isHad: boolean;
+  // Whether that gear was still needed when the draft last looked at it.
+  wasNeeded: boolean;
+  name: string;
+  brand: string;
+  weightG: number | null;
+};
+
+export type DraftLine = { itemKey: string; quantity: number; isWorn: boolean; isOut: boolean; isOwn: boolean };
+
+// parentRef: the kit this small kit goes into; null for a kit picked in step 1.
+export type DraftKit = {
+  ref: string;
+  templateKey: string;
+  parentRef: string | null;
+  name: string;
+  isOut: boolean;
+  isAlwaysSeparate: boolean;
+  lines: DraftLine[];
+};
+
+export type KitDraft = {
+  version: 1;
+  requestId: string;
+  // Sent to be saved, and no answer came: it may be saved already, so nothing
+  // in it changes until an answer does.
+  isSent: boolean;
+  step: 1 | 2 | 3;
+  picks: string[];
+  kits: DraftKit[];
+  pieces: Record<string, Piece>;
+};
+
+// What the draft is worked out against: the library, the person's active gear
+// in their own list, and the names their kits already have.
+export type StartContext = { library: Library; items: GearItem[]; kitNames: string[] };
+
+export function newDraft(): KitDraft {
+  return { version: 1, requestId: newUuid(), isSent: false, step: 1, picks: [], kits: [], pieces: {} };
+}
+
+// The kits that will be made: a small kit left out is not one of them.
+export function keptKits(draft: KitDraft): DraftKit[] {
+  return draft.kits.filter((k) => !k.isOut);
+}
+
+export function pieceRef(kit: DraftKit, line: DraftLine): string {
+  return line.isOwn ? `${kit.ref}/${line.itemKey}` : line.itemKey;
+}
+
+export function pieceOf(draft: KitDraft, kit: DraftKit, line: DraftLine): Piece {
+  return draft.pieces[pieceRef(kit, line)] ?? newPiece();
+}
+
+function newPiece(): Piece {
+  return { itemId: null, chosen: null, isHad: false, wasNeeded: false, name: '', brand: '', weightG: null };
+}
+
+// The person's own gear to offer for a library item: the one added first that
+// came from it and doesn't belong to one kit only.
+function findItem(items: GearItem[], itemKey: string): GearItem | null {
+  const found = items.filter((i) => i.source?.key === itemKey && !i.source.isSeparate);
+  return found.length === 0 ? null : found.reduce((a, b) => (b.id < a.id ? b : a));
+}
+
+function sharedPiece(items: GearItem[], itemKey: string): Piece {
+  const found = findItem(items, itemKey);
+  return found ? { ...newPiece(), itemId: found.id, chosen: 'found', isHad: !found.isNeeded, wasNeeded: found.isNeeded } : newPiece();
+}
+
+// "Car camping first aid kit", or with " 2" (then 3 …) when the name is taken.
+function freeName(name: string, taken: Set<string>): string {
+  let free = name;
+  for (let n = 2; taken.has(free.toLowerCase()); n += 1) free = `${name} ${n}`;
+  taken.add(free.toLowerCase());
+  return free;
+}
+
+// Every line has its piece, and no kit holds one of the person's items twice:
+// a later line that would gets a new piece of its own instead.
+function settle(draft: KitDraft, items: GearItem[]): KitDraft {
+  const pieces: Record<string, Piece> = {};
+  const kits = draft.kits.map((kit) => {
+    const used = new Set<number>();
+    const lines = kit.lines.map((line) => {
+      const ref = pieceRef(kit, line);
+      const piece = draft.pieces[ref] ?? pieces[ref] ?? (line.isOwn ? newPiece() : sharedPiece(items, line.itemKey));
+      const isTwice = !line.isOut && piece.itemId !== null && used.has(piece.itemId);
+      if (!isTwice) {
+        if (!line.isOut && piece.itemId !== null) used.add(piece.itemId);
+        pieces[ref] = piece;
+        return line;
+      }
+      const own = { ...line, isOwn: true };
+      pieces[pieceRef(kit, own)] = { ...newPiece(), isHad: false };
+      return own;
+    });
+    return { ...kit, lines };
+  });
+  return { ...draft, kits, pieces };
+}
+
+function draftLines(template: KitTemplate): DraftLine[] {
+  return template.entries.map((e) => ({
+    itemKey: e.item.key,
+    quantity: e.quantity,
+    isWorn: e.isWorn,
+    isOut: false,
+    isOwn: template.isAlwaysSeparate,
+  }));
+}
+
+// Step 1 to step 2: the picked kits, each followed by its small kits, in the
+// library's order. A kit picked before keeps everything chosen in it.
+export function buildKits(draft: KitDraft, context: StartContext): KitDraft {
+  const kept = new Map(draft.kits.map((k) => [k.ref, k]));
+  const picked = context.library.templates.filter((t) => draft.picks.includes(t.key));
+  const wanted = picked.flatMap((t) => [
+    { ref: t.key, template: t, parentRef: null as string | null, name: t.name },
+    ...t.small.map((s) => ({ ref: `${t.key}/${s.template.key}`, template: s.template, parentRef: t.key as string | null, name: s.copyName })),
+  ]);
+  const taken = new Set([...context.kitNames, ...wanted.flatMap((w) => kept.get(w.ref)?.name ?? [])].map((n) => n.trim().toLowerCase()));
+  const kits = wanted.map(
+    (w): DraftKit =>
+      kept.get(w.ref) ?? {
+        ref: w.ref,
+        templateKey: w.template.key,
+        parentRef: w.parentRef,
+        name: freeName(w.name, taken),
+        isOut: false,
+        isAlwaysSeparate: w.template.isAlwaysSeparate,
+        lines: draftLines(w.template),
+      },
+  );
+  return settle({ ...draft, kits, step: 2 }, context.items);
+}
+
+// The first kept kit that uses a shared piece shows its tick; the others say
+// "Same one as in …".
+export function leaderOf(draft: KitDraft, itemKey: string): DraftKit | null {
+  return keptKits(draft).find((k) => k.lines.some((l) => l.itemKey === itemKey && !l.isOwn && !l.isOut)) ?? null;
+}
+
+export function changeKit(draft: KitDraft, ref: string, change: Partial<Pick<DraftKit, 'name' | 'isOut'>>): KitDraft {
+  return { ...draft, kits: draft.kits.map((k) => (k.ref === ref ? { ...k, ...change } : k)) };
+}
+
+export function changeLine(
+  draft: KitDraft,
+  items: GearItem[],
+  kitRef: string,
+  itemKey: string,
+  change: Partial<Pick<DraftLine, 'isOut' | 'isOwn'>>,
+): KitDraft {
+  const withLine = (d: KitDraft, lineChange: Partial<DraftLine>): KitDraft => ({
+    ...d,
+    kits: d.kits.map((k) => (k.ref === kitRef ? { ...k, lines: k.lines.map((l) => (l.itemKey === itemKey ? { ...l, ...lineChange } : l)) } : k)),
+  });
+  const next = withLine(draft, change);
+  const kit = next.kits.find((k) => k.ref === kitRef);
+  const line = kit?.lines.find((l) => l.itemKey === itemKey);
+  if (!kit || !line || line.isOut) return settle(next, items);
+  // The line that changed gives way: gear another line of this kit uses by now
+  // stays there, and this one starts with a new piece of its own.
+  const { itemId } = next.pieces[pieceRef(kit, line)] ?? (line.isOwn ? newPiece() : sharedPiece(items, itemKey));
+  const isUsed = itemId !== null && kit.lines.some((l) => l !== line && !l.isOut && pieceOf(next, kit, l).itemId === itemId);
+  if (!isUsed) return settle(next, items);
+  const pieces = { ...next.pieces, [pieceRef(kit, { ...line, isOwn: true })]: newPiece() };
+  return settle({ ...withLine(next, { isOwn: true }), pieces }, items);
+}
+
+export function changePiece(draft: KitDraft, items: GearItem[], ref: string, change: Partial<Piece>): KitDraft {
+  const piece = draft.pieces[ref];
+  if (!piece) return draft;
+  const next = { ...piece, ...change };
+  if (next.itemId !== piece.itemId) next.wasNeeded = items.find((i) => i.id === next.itemId)?.isNeeded ?? false;
+  return settle({ ...draft, pieces: { ...draft.pieces, [ref]: next } }, items);
+}
+
+// "I have all of these": every line still in this kit.
+export function haveAll(draft: KitDraft, kitRef: string): KitDraft {
+  const kit = draft.kits.find((k) => k.ref === kitRef);
+  if (!kit) return draft;
+  const pieces = { ...draft.pieces };
+  for (const line of kit.lines) {
+    const ref = pieceRef(kit, line);
+    if (!line.isOut && pieces[ref]) pieces[ref] = { ...pieces[ref], isHad: true };
+  }
+  return { ...draft, pieces };
+}
+
+const isOf = (item: GearItem, typeId: number) => item.typeId === typeId || item.otherTypes.some((t) => t.id === typeId);
+
+// Gear the person could use for a line: theirs, active, of the library item's
+// type (as its main type or another), not one kit's only, not still needed, and not already in a kit that
+// uses this piece.
+export function usableItems(draft: KitDraft, items: GearItem[], ref: string, libraryItem: LibraryItem): GearItem[] {
+  const taken = new Set<number>();
+  for (const kit of keptKits(draft)) {
+    const lines = kit.lines.filter((l) => !l.isOut);
+    if (!lines.some((l) => pieceRef(kit, l) === ref)) continue;
+    for (const line of lines) {
+      const itemId = pieceOf(draft, kit, line).itemId;
+      if (itemId !== null) taken.add(itemId);
+    }
+  }
+  return items.filter((i) => isOf(i, libraryItem.typeId) && !i.source?.isSeparate && !i.isNeeded && !taken.has(i.id));
+}
+
+// The pieces the kept kits use, each once, in the order the pages show them.
+export type UsedPiece = { ref: string; itemKey: string; piece: Piece; isSeparate: boolean; kitName: string };
+
+export function usedPieces(draft: KitDraft): UsedPiece[] {
+  const used = new Map<string, UsedPiece>();
+  for (const kit of keptKits(draft)) {
+    for (const line of kit.lines) {
+      const ref = pieceRef(kit, line);
+      if (line.isOut || used.has(ref)) continue;
+      used.set(ref, { ref, itemKey: line.itemKey, piece: pieceOf(draft, kit, line), isSeparate: line.isOwn, kitName: kit.name });
+    }
+  }
+  return [...used.values()];
+}
+
+export function neededCount(draft: KitDraft): number {
+  return usedPieces(draft).filter((p) => !p.piece.isHad).length;
+}
+
+// The two lists gear.create_kits_from_templates takes.
+export type KitRequestItem = {
+  ref: string;
+  library_item: string;
+  item_id?: number;
+  is_needed: boolean;
+  is_separate?: boolean;
+  name?: string;
+  brand?: string;
+  weight_g?: number;
+};
+export type KitRequestKit = {
+  ref: string;
+  name: string;
+  entries: { item_ref: string; quantity: number; is_worn: boolean }[];
+  children: string[];
+};
+
+export function kitRequest(draft: KitDraft): { items: KitRequestItem[]; kits: KitRequestKit[] } {
+  const items = usedPieces(draft).map(({ ref, itemKey, piece, isSeparate }): KitRequestItem => {
+    if (piece.itemId !== null) return { ref, library_item: itemKey, item_id: piece.itemId, is_needed: !piece.isHad };
+    const name = piece.name.trim();
+    const brand = piece.brand.trim();
+    return {
+      ref,
+      library_item: itemKey,
+      is_needed: !piece.isHad,
+      is_separate: isSeparate,
+      // What the last step collects is only about gear they have.
+      ...(piece.isHad && name !== '' ? { name } : {}),
+      ...(piece.isHad && brand !== '' ? { brand } : {}),
+      ...(piece.isHad && piece.weightG !== null ? { weight_g: piece.weightG } : {}),
+    };
+  });
+  const kept = keptKits(draft);
+  const kits = kept.map((kit) => ({
+    ref: kit.ref,
+    name: kit.name.trim(),
+    entries: kit.lines
+      .filter((l) => !l.isOut)
+      .map((l) => ({ item_ref: pieceRef(kit, l), quantity: l.quantity, is_worn: l.isWorn })),
+    children: kept.filter((k) => k.parentRef === kit.ref).map((k) => k.ref),
+  }));
+  return { items, kits };
+}
+
+// A draft kept in the browser, against the library and the gear as they are
+// now: a line whose library item was retired, or whose gear is gone, is
+// dropped. dropped says how many, so the page can tell the person. Gear they
+// got, or marked as needed, since the draft last looked changes its tick too.
+export function refreshDraft(draft: KitDraft, context: StartContext): { draft: KitDraft; dropped: number } {
+  if (draft.isSent) return { draft, dropped: 0 };
+  const byId = new Map(context.items.map((i) => [i.id, i]));
+  const pieces = Object.fromEntries(
+    Object.entries(draft.pieces).map(([ref, piece]) => {
+      const item = piece.itemId === null ? undefined : byId.get(piece.itemId);
+      const isChanged = item !== undefined && item.isNeeded !== piece.wasNeeded;
+      return [ref, isChanged ? { ...piece, isHad: !item.isNeeded, wasNeeded: item.isNeeded } : piece];
+    }),
+  );
+  const templates = new Set(context.library.templates.map((t) => t.key));
+  let dropped = 0;
+  const kits = draft.kits.map((kit) => ({
+    ...kit,
+    lines: kit.lines.filter((line) => {
+      const { itemId } = pieceOf(draft, kit, line);
+      const isKept = context.library.byKey.has(line.itemKey) && (itemId === null || byId.has(itemId));
+      if (!isKept && !line.isOut && !kit.isOut) dropped += 1;
+      return isKept;
+    }),
+  }));
+  return { draft: settle({ ...draft, kits, pieces, picks: draft.picks.filter((p) => templates.has(p)) }, context.items), dropped };
+}
+~~~
+
+Create `src/pages/gear/OtherTypes.tsx` with exactly this content (overwrite the file that is there).
+
+~~~tsx
+import { useId } from 'react';
+import Button from '../../components/ui/Button.tsx';
+import Select from '../../components/ui/Select.tsx';
+import { LABEL_CLASSES } from '../../components/ui/fieldStyles.ts';
+import type { TypeDef } from '../../lib/vocabulary.ts';
+
+type OtherTypesProps = {
+  types: TypeDef[]; // every type there is, in the order the selects list them
+  mainId: number;
+  others: TypeDef[];
+  onChange: (others: TypeDef[]) => void;
+};
+
+// The types an item has beside its main one (spec 2026-12-25, section 5;
+// Design.md: Other types): each on a line with Remove, then a select that
+// adds the one picked straight away.
+export default function OtherTypes({ types, mainId, others, onChange }: OtherTypesProps) {
+  const id = useId();
+  const chosen = types.filter((t) => others.some((o) => o.id === t.id));
+  const free = types.filter((t) => t.id !== mainId && !chosen.includes(t));
+  return (
+    <div className="space-y-2">
+      {chosen.length > 0 && (
+        <div>
+          <p id={id} className={LABEL_CLASSES}>
+            Other types
+          </p>
+          <ul aria-labelledby={id} className="divide-y divide-dashed divide-gray-300">
+            {chosen.map((t) => (
+              <li key={t.id} className="flex items-center justify-between gap-2 text-sm text-gray-900">
+                {t.name}
+                <Button variant="ghost" aria-label={`Remove type: ${t.name}`} onClick={() => onChange(others.filter((o) => o.id !== t.id))}>
+                  Remove
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <Select
+        label="Add another type"
+        placeholder="—"
+        options={free.map((t) => ({ value: String(t.id), label: t.name }))}
+        value=""
+        help="For gear that is more than one kind of thing. It gets the fields and care tasks of all its types."
+        onChange={(e) => {
+          const next = free.find((t) => String(t.id) === e.target.value);
+          if (next) onChange([...others, next]);
+        }}
+      />
+    </div>
+  );
+}
+~~~
+
+Create `src/pages/gear/ItemFormPage.tsx` with exactly this content (overwrite the file that is there).
 
 ~~~tsx
 import { useCallback, useId, useState, type ReactNode } from 'react';
@@ -822,6 +1925,7 @@ import {
   countItemEntries,
   createItem,
   deleteItem,
+  itemTypes,
   loadItem,
   loadItems,
   setItemArchived,
@@ -839,13 +1943,17 @@ import { formatMaybeTypical } from '../../lib/weight.ts';
 import {
   CONSUMABLE_TYPE_KEYS,
   FIELD_GROUPS,
+  forgetVocabulary,
   loadVocabulary,
+  traitsOf,
   type TraitDef,
+  type TypeDef,
   type Vocabulary,
 } from '../../lib/vocabulary.ts';
 import ItemCare from './ItemCare.tsx';
 import ItemHistory from './ItemHistory.tsx';
 import ItemPhotos from './ItemPhotos.tsx';
+import OtherTypes from './OtherTypes.tsx';
 
 // One-line hints at the point of use, by trait key.
 const HINTS: Record<string, string> = {
@@ -894,6 +2002,11 @@ export default function ItemFormPage() {
     ]);
     const isExisting = id !== null && Number.isInteger(id);
     const [item, items] = isExisting ? await Promise.all([loadItem(id), loadItems()]) : [null, []];
+    // A type an admin added since this tab loaded the types: load them again, or saving would drop it from the item.
+    if (item && itemTypes(item).some((t) => !vocabulary.types.some((v) => v.id === t.id))) {
+      forgetVocabulary();
+      return { vocabulary: await loadVocabulary(), locations, library, item, items };
+    }
     return { vocabulary, locations, library, item, items };
   }, [id]);
   const { state } = useLoad(load);
@@ -1041,6 +2154,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
   const { weightUnit } = useAccount();
   const navigate = useNavigate();
   const [typeId, setTypeId] = useState<number | null>(item?.typeId ?? null);
+  const [others, setOthers] = useState<TypeDef[]>(() => vocabulary.types.filter((t) => item?.otherTypes.some((o) => o.id === t.id)));
   const [name, setName] = useState(item?.name ?? '');
   const [isNeeded, setIsNeeded] = useState(item?.isNeeded ?? false);
   // A new item's library item (spec 2026-12-15).
@@ -1061,6 +2175,8 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
   const [historyRefresh, setHistoryRefresh] = useState(0);
 
   const type = vocabulary.types.find((t) => t.id === typeId) ?? null;
+  // The fields are those of all its types.
+  const traits = type === null ? [] : traitsOf([type, ...others]);
   const grouped = new Set(FIELD_GROUPS.flatMap((g) => g.keys));
   const field = (trait: TraitDef) => (
     <TraitField
@@ -1072,21 +2188,32 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
       onChange={(value, isValid) => setValue(trait.key, value, isValid)}
     />
   );
-  // Only the chosen type's fields count: a field the type doesn't offer isn't shown, so its mark can't hold Save back.
-  const canSave = type !== null && name.trim() !== '' && type.traits.every((t) => !invalid.has(t.key)) && !busy;
+  // Only the chosen types' fields count: a field none of them offers isn't shown, so its mark can't hold Save back.
+  const canSave = type !== null && name.trim() !== '' && traits.every((t) => !invalid.has(t.key)) && !busy;
 
+  // The main type and the others change together, so a field is judged by the types the item ends up with.
+  function setTypes(main: TypeDef | null, nextOthers: TypeDef[]) {
+    setTypeId(main?.id ?? null);
+    setOthers(nextOthers);
+    // A field no type offers any more disappears, and so does its invalid mark: shown again later, it starts empty and valid.
+    const offered = new Set(main === null ? [] : traitsOf([main, ...nextOthers]).map((t) => t.key));
+    setInvalid((s) => new Set([...s].filter((key) => offered.has(key))));
+  }
+
+  // Choosing a type the item already has as another type swaps the two: the
+  // old main type stays, as another type, and no field is lost.
   function chooseType(next: string) {
     const nextType = vocabulary.types.find((t) => String(t.id) === next) ?? null;
-    setTypeId(nextType?.id ?? null);
+    const isSwap = others.some((t) => t.id === nextType?.id);
+    const rest = others.filter((t) => t.id !== nextType?.id);
+    setTypes(nextType, isSwap && type !== null ? [...rest, type] : rest);
     // Another type of gear isn't that library item any more.
     if (chosen && chosen.typeId !== nextType?.id) setChosen(null);
-    // A field the new type doesn't offer disappears, and so does its invalid mark: shown again later, it starts empty and valid.
-    setInvalid((s) => new Set([...s].filter((key) => nextType?.traits.some((t) => t.key === key))));
     // The add form pre-ticks consumable for food, fuel and water.
     if (!item && nextType) setValues((v) => ({ ...v, consumable: CONSUMABLE_TYPE_KEYS.has(nextType.key) }));
   }
 
-  // A library item fills in the type, the name (unless one was typed) and
+  // A library item fills in the main type (replacing it, never a swap), the name (unless one was typed) and
   // consumable. Clearing it takes back the name it filled in, so the next
   // choice brings its own.
   function chooseLibraryItem(next: LibraryItem | null) {
@@ -1097,8 +2224,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
       setFilledName(next?.name ?? null);
     }
     if (!next) return;
-    chooseType(String(next.typeId));
-    setChosen(next);
+    setTypes(vocabulary.types.find((t) => t.id === next.typeId) ?? null, others.filter((t) => t.id !== next.typeId));
     setValue('consumable', next.isConsumable);
   }
 
@@ -1137,7 +2263,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
   function save() {
     if (!type) return;
     void run(async () => {
-      const draft = { name, type, values, locationId, libraryKey: chosen?.key ?? null };
+      const draft = { name, type, otherTypes: others, values, locationId, libraryKey: chosen?.key ?? null };
       if (item) await updateItem(item, draft);
       else await createItem(draft);
       navigate(listPath);
@@ -1172,7 +2298,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
             {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
             {!item && <LibrarySearch items={library} chosen={chosen} unit={weightUnit} onChoose={chooseLibraryItem} />}
             <Select
-              label="Type"
+              label="Main type"
               placeholder="Choose a type first"
               options={vocabulary.types.map((t) => ({ value: String(t.id), label: t.name }))}
               value={typeId === null ? '' : String(typeId)}
@@ -1181,6 +2307,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
             />
             {type && (
               <>
+                <OtherTypes types={vocabulary.types} mainId={type.id} others={others} onChange={(next) => setTypes(type, next)} />
                 <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
                 <Select
                   label="Location"
@@ -1190,12 +2317,12 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
                   help="Where it’s kept. Add locations on the Locations page."
                   onChange={(e) => setLocationId(e.target.value === '' ? null : Number(e.target.value))}
                 />
-                {type.traits.filter((t) => !grouped.has(t.key)).map(field)}
+                {traits.filter((t) => !grouped.has(t.key)).map(field)}
                 {FIELD_GROUPS.map((group) => {
-                  const traits = type.traits.filter((t) => group.keys.includes(t.key));
-                  return traits.length === 0 ? null : (
+                  const inGroup = traits.filter((t) => group.keys.includes(t.key));
+                  return inGroup.length === 0 ? null : (
                     <FieldGroup key={group.title} title={group.title}>
-                      {traits.map(field)}
+                      {inGroup.map(field)}
                     </FieldGroup>
                   );
                 })}
@@ -1257,8 +2384,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
         {item?.isMember && !isNeeded && (
           <ItemCare
             itemId={item.id}
-            typeId={item.typeId}
-            typeName={item.typeName}
+            types={itemTypes(item)}
             refresh={careRefresh}
             onLogged={() => setHistoryRefresh((k) => k + 1)}
           />
@@ -1294,10 +2420,429 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
 }
 ~~~
 
-Create `src/pages/gear/GearListPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+Create `src/pages/gear/ItemCare.tsx` with exactly this content (overwrite the file that is there).
 
 ~~~tsx
-import { Fragment, useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import Button from '../../components/ui/Button.tsx';
+import Card from '../../components/ui/Card.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import Input from '../../components/ui/Input.tsx';
+import Select from '../../components/ui/Select.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import Textarea from '../../components/ui/Textarea.tsx';
+import {
+  addCareTask,
+  deleteCareTask,
+  inputToDays,
+  intervalLabel,
+  isOverdue,
+  loadItemCare,
+  logCareDone,
+  updateCareTask,
+  type CareTask,
+} from '../../lib/care.ts';
+import { formatDate } from '../../lib/dates.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import type { ItemType } from '../../lib/items.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import LogCareForm from './LogCareForm.tsx';
+
+type ItemCareProps = {
+  itemId: number;
+  types: ItemType[]; // the item's saved types, the main one first
+  refresh: number; // bumped when the history changes: the dates are read again
+  onLogged: () => void; // a task was logged: the history shows a new event
+};
+
+type Draft = { title: string; instructions: string; days: string; forTypeId: number | null }; // forTypeId null: only this item
+const EMPTY: Draft = { title: '', instructions: '', days: '', forTypeId: null };
+
+// An item's care tasks (spec 2026-11-30, section 5): its own and its types'
+// defaults, each with its interval, when it was last done and when it is next
+// due; Log it, Edit, Delete; and the form that adds or changes one
+// (Design.md: Care tasks). When the history changes, the item page bumps
+// refresh and the dates are read again, keeping whatever is being typed.
+export default function ItemCare({ itemId, types, refresh, onLogged }: ItemCareProps) {
+  // As text, so a new array of the same types doesn't load the tasks again.
+  const typeIds = types.map((t) => t.id).join(',');
+  const load = useCallback(() => loadItemCare(itemId, typeIds === '' ? [] : typeIds.split(',').map(Number)), [itemId, typeIds]);
+  // A type's task is named by its own type, which needn't be the main one.
+  const typeNameOf = (task: CareTask | null) => types.find((t) => t.id === task?.typeId)?.name ?? null;
+  const { state, reload } = useLoad(load);
+  useEffect(() => {
+    if (refresh > 0) void reload();
+  }, [refresh, reload]);
+  const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [editing, setEditing] = useState<CareTask | null>(null);
+  const [logging, setLogging] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState<CareTask | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      await reload();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const days = inputToDays(draft.days);
+  const canSave = draft.title.trim() !== '' && days !== 'invalid' && !busy;
+  const set = (change: Partial<Draft>) => setDraft((d) => ({ ...d, ...change }));
+  const startOver = () => {
+    setDraft(EMPTY);
+    setEditing(null);
+  };
+
+  return (
+    <Card>
+      <section aria-labelledby="item-care-title" className="space-y-3">
+        <h2 id="item-care-title" className="font-display text-xl text-gray-900">
+          Care
+        </h2>
+        {state.status === 'loading' && <Spinner />}
+        {state.status === 'error' && <Alert tone="danger">The care tasks couldn't be loaded: {state.error}</Alert>}
+        {state.status === 'ready' && state.data.tasks.length === 0 && <p className="text-sm text-gray-500">No care tasks yet.</p>}
+        {state.status === 'ready' && state.data.tasks.length > 0 && (
+          <ul className="divide-y divide-gray-200" aria-label="Care tasks">
+            {state.data.tasks.map((task) => {
+              const due = state.data.due.find((d) => d.careTaskId === task.id) ?? null;
+              const overdue = due !== null && isOverdue(due);
+              return (
+                <li key={task.id} className="space-y-0.5 py-2" aria-label={task.title}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium text-gray-900">{task.title}</span>
+                    {task.typeId !== null && <Badge tone="neutral">all {typeNameOf(task) ?? 'gear of this type'}</Badge>}
+                    <span className="text-sm text-gray-500">{intervalLabel(task.intervalDays)}</span>
+                  </div>
+                  <p className="text-sm text-gray-700">
+                    {due?.lastDoneOn ? `Last done ${formatDate(due.lastDoneOn)}` : 'Not done yet'}
+                    {due?.nextDueOn && (
+                      <span className={overdue ? 'text-warning-700 font-medium' : undefined}>
+                        {` · ${overdue ? 'Overdue since' : 'Next due'} ${formatDate(due.nextDueOn)}`}
+                      </span>
+                    )}
+                  </p>
+                  {task.instructions && <p className="whitespace-pre-line text-sm text-gray-500">{task.instructions}</p>}
+                  {logging === task.id ? (
+                    <LogCareForm
+                      title={task.title}
+                      busy={busy}
+                      onCancel={() => setLogging(null)}
+                      onLog={(occurredOn, notes) =>
+                        void run(async () => {
+                          await logCareDone({ careTaskId: task.id, title: task.title }, itemId, occurredOn, notes);
+                          setLogging(null);
+                          onLogged();
+                        })
+                      }
+                    />
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      <Button variant="ghost" aria-label={`Log it: ${task.title}`} disabled={busy} onClick={() => setLogging(task.id)}>
+                        Log it
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        aria-label={`Edit care task: ${task.title}`}
+                        disabled={busy}
+                        onClick={() => {
+                          setEditing(task);
+                          setDraft({
+                            title: task.title,
+                            instructions: task.instructions ?? '',
+                            days: task.intervalDays === null ? '' : String(task.intervalDays),
+                            forTypeId: task.typeId,
+                          });
+                        }}
+                      >
+                        Edit
+                      </Button>
+                      <Button variant="ghost" aria-label={`Delete care task: ${task.title}`} disabled={busy} onClick={() => setDeleting(task)}>
+                        Delete
+                      </Button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+        <h3 className="border-t border-gray-200 pt-3 text-sm font-semibold text-gray-900">
+          {editing === null ? 'Add a care task' : 'Edit the care task'}
+        </h3>
+        <form
+          className="space-y-3"
+          aria-label={editing === null ? 'Add a care task' : 'Edit the care task'}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (days === 'invalid') return;
+            const values = { title: draft.title, instructions: draft.instructions, intervalDays: days };
+            void run(async () => {
+              if (editing !== null) await updateCareTask(editing.id, values);
+              else if (draft.forTypeId !== null) await addCareTask(values, { typeId: draft.forTypeId });
+              else await addCareTask(values, { itemId });
+              startOver();
+            });
+          }}
+        >
+          <fieldset disabled={busy} className="min-w-0 space-y-3">
+            <Input label="Task" required maxLength={120} value={draft.title} onChange={(e) => set({ title: e.target.value })} />
+            <Textarea
+              label="Instructions"
+              maxLength={4000}
+              value={draft.instructions}
+              onChange={(e) => set({ instructions: e.target.value })}
+            />
+            <Input
+              label="Every (days)"
+              inputMode="numeric"
+              value={draft.days}
+              error={days === 'invalid' ? 'Enter a whole number of days from 1 to 3,650, or leave it empty.' : null}
+              help="Leave it empty for a task done as needed, which is never due."
+              onChange={(e) => set({ days: e.target.value })}
+            />
+            {editing === null && types.length === 1 && (
+              <Checkbox
+                label={`For every ${types[0].name} item`}
+                checked={draft.forTypeId !== null}
+                onChange={(e) => set({ forTypeId: e.target.checked ? types[0].id : null })}
+              />
+            )}
+            {editing === null && types.length > 1 && (
+              <Select
+                label="For"
+                placeholder="Only this item"
+                options={types.map((t) => ({ value: String(t.id), label: `Every ${t.name} item` }))}
+                value={draft.forTypeId === null ? '' : String(draft.forTypeId)}
+                onChange={(e) => set({ forTypeId: e.target.value === '' ? null : Number(e.target.value) })}
+              />
+            )}
+          </fieldset>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" variant="primary" disabled={!canSave}>
+              {editing === null ? 'Add care task' : 'Save task'}
+            </Button>
+            {editing !== null && (
+              <Button variant="ghost" onClick={startOver}>
+                Cancel
+              </Button>
+            )}
+          </div>
+        </form>
+      </section>
+      <ConfirmDialog
+        open={deleting !== null}
+        title={`Delete ${deleting?.title ?? ''}?`}
+        confirmLabel="Delete"
+        isDestructive
+        busy={busy}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() =>
+          void run(async () => {
+            if (deleting) await deleteCareTask(deleting.id);
+            if (deleting && editing?.id === deleting.id) startOver();
+            setDeleting(null);
+          })
+        }
+      >
+        {deleting?.typeId !== null && deleting?.typeId !== undefined
+          ? `It is removed from ${typeNameOf(deleting) ? `every ${typeNameOf(deleting)} item` : 'every item of this type'}. What was logged stays in the history.`
+          : 'What was logged stays in the history.'}
+      </ConfirmDialog>
+    </Card>
+  );
+}
+~~~
+
+- [ ] **Step 4: Filter My gear by several types, and show them on its rows**
+
+Copy the files out of the plan with this command; don't type them.
+
+```bash
+for p in src/lib/gearFilter.ts src/pages/gear/GearListPage.tsx; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v t=33 -v p="$p" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' > "$p"; echo "$(wc -l < "$p") $p"; done
+# expect: 2 lines: "159 src/lib/gearFilter.ts", "309 src/pages/gear/GearListPage.tsx"
+```
+
+Create `src/lib/gearFilter.ts` with exactly this content (overwrite the file that is there).
+
+~~~ts
+import { itemText, itemTypes, itemWeight, type GearItem } from './items.ts';
+
+// The gear list's filter (spec 2026-11-21, section 3): the type chips switched
+// on (spec 2026-12-25: gear of any of them shows), the name search and "Show
+// archived", and its sort (spec 2026-11-26): a column and a direction. It
+// lives in the address (?type=tarp&type=tent&q=pad&archived=1&sort=weight
+// &desc=1&need=1), so an item's page can page through exactly the list the person
+// came from, in the same order. No filter means all the active gear the person
+// has, by name; showNeeded ("Still need") shows what they still need instead.
+export type GearSort = 'name' | 'type' | 'brand' | 'weight';
+export type GearFilter = { typeKeys: readonly string[]; search: string; showArchived: boolean; showNeeded: boolean; sort: GearSort; desc: boolean };
+
+const SORTS: readonly GearSort[] = ['name', 'type', 'brand', 'weight'];
+
+function readSort(value: string | null): GearSort {
+  return SORTS.find((s) => s === value) ?? 'name';
+}
+
+// Each type once, by key, so the same choice is always the same address.
+function sortKeys(keys: readonly string[]): string[] {
+  return [...new Set(keys)].filter((k) => k !== '').sort();
+}
+
+// The filter's types with one switched on, or off if it was on.
+export function toggleType(typeKeys: readonly string[], key: string): string[] {
+  return sortKeys(typeKeys.includes(key) ? typeKeys.filter((k) => k !== key) : [...typeKeys, key]);
+}
+
+export function readFilter(params: URLSearchParams): GearFilter {
+  return {
+    typeKeys: sortKeys(params.getAll('type')),
+    search: params.get('q') ?? '',
+    showArchived: params.get('archived') === '1',
+    showNeeded: params.get('need') === '1',
+    sort: readSort(params.get('sort')),
+    desc: params.get('desc') === '1',
+  };
+}
+
+export function filterParams(filter: GearFilter): URLSearchParams {
+  const params = new URLSearchParams();
+  for (const key of sortKeys(filter.typeKeys)) params.append('type', key);
+  if (filter.search !== '') params.set('q', filter.search);
+  if (filter.showArchived) params.set('archived', '1');
+  if (filter.showNeeded) params.set('need', '1');
+  if (filter.sort !== 'name') params.set('sort', filter.sort);
+  if (filter.desc) params.set('desc', '1');
+  return params;
+}
+
+// '' for no filter, otherwise '?…', to add to /gear or /gear/<id>.
+export function filterQuery(filter: GearFilter): string {
+  const query = filterParams(filter).toString();
+  return query === '' ? '' : `?${query}`;
+}
+
+// The gear "Show archived" and "Still need" let through; the type choices are
+// made from these.
+export function shownItems(items: GearItem[], filter: GearFilter): GearItem[] {
+  return items.filter((i) => (filter.showArchived || i.isActive) && i.isNeeded === filter.showNeeded);
+}
+
+// What a column sorts by: the main type's name, the brand, or the weight in grams.
+// null is a blank (no type, no brand, no weight), which always goes last.
+function sortValue(item: GearItem, sort: GearSort): string | number | null {
+  if (sort === 'type') return item.typeName;
+  if (sort === 'brand') {
+    const brand = itemText(item, 'brand').trim();
+    return brand === '' ? null : brand;
+  }
+  return itemWeight(item);
+}
+
+function compareValues(a: string | number, b: string | number): number {
+  if (typeof a === 'number' && typeof b === 'number') return a - b;
+  return String(a).localeCompare(String(b), 'en', { sensitivity: 'base' });
+}
+
+// Name descending: the names in reverse, but items with the same name keep
+// their id order, like ties on any other column.
+function reverseByName(rows: GearItem[]): GearItem[] {
+  const groups: GearItem[][] = [];
+  for (const item of rows) {
+    const last = groups[groups.length - 1];
+    if (last !== undefined && last[0].name === item.name) last.push(item);
+    else groups.push([item]);
+  }
+  return groups.reverse().flat();
+}
+
+// The rows in the filter's sort. Rows come in the order loadItems() gives
+// (by name, then id). Any other column sorts by its value, blanks last in both
+// directions, and rows equal on it keep that order, in both directions, so the
+// order is always fully decided.
+function sortRows(rows: GearItem[], sort: GearSort, desc: boolean): GearItem[] {
+  if (sort === 'name') return desc ? reverseByName(rows) : rows;
+  const keyed = rows.map((item, index) => ({ item, index, value: sortValue(item, sort) }));
+  keyed.sort((a, b) => {
+    if (a.value === null || b.value === null) {
+      if (a.value === null && b.value === null) return a.index - b.index;
+      return a.value === null ? 1 : -1;
+    }
+    const c = compareValues(a.value, b.value);
+    if (c !== 0) return desc ? -c : c;
+    return a.index - b.index;
+  });
+  return keyed.map((k) => k.item);
+}
+
+// The rows the list shows: what the filter lets through, in its sort.
+export function filterItems(items: GearItem[], filter: GearFilter): GearItem[] {
+  const needle = filter.search.trim().toLowerCase();
+  const rows = shownItems(items, filter).filter(
+    (i) => (filter.typeKeys.length === 0 || itemTypes(i).some((t) => filter.typeKeys.includes(t.key))) && i.name.toLowerCase().includes(needle),
+  );
+  return sortRows(rows, filter.sort, filter.desc);
+}
+
+// Where one item sits in the filtered list: its position (from 1), the total,
+// and its neighbours. null when the filter doesn't show it. No wrap-around.
+export type GearPage = { position: number; total: number; previousId: number | null; nextId: number | null };
+
+export function pageOf(items: GearItem[], filter: GearFilter, id: number): GearPage | null {
+  const rows = filterItems(items, filter);
+  const index = rows.findIndex((i) => i.id === id);
+  if (index < 0) return null;
+  return {
+    position: index + 1,
+    total: rows.length,
+    previousId: index > 0 ? rows[index - 1].id : null,
+    nextId: index < rows.length - 1 ? rows[index + 1].id : null,
+  };
+}
+
+// Rows that are the same thing, folded into one line on My gear (spec
+// 2026-12-23): the same name (case and spaces at the ends ignored), the same
+// main type and other types (so the line's types are true of all of it), and
+// the same needed state, so gear still needed never hides among gear
+// the person has. Archived rows fold with active ones.
+export type GearGroup = { key: string; items: GearItem[] };
+
+function groupKey(item: GearItem): string {
+  return [item.name.trim().toLowerCase(), item.typeKey ?? '', item.otherTypes.map((t) => t.key).sort().join(' '), item.isNeeded ? 'needed' : 'have'].join('\u0000');
+}
+
+// The rows filterItems() gives, in groups. Every row with the same key joins
+// one group, wherever it sits in the sorted list; the group sits where its
+// first row sits, and its rows keep their order. Paging (pageOf) still steps
+// through the rows themselves.
+export function groupSameName(rows: GearItem[]): GearGroup[] {
+  const groups = new Map<string, GearGroup>();
+  for (const item of rows) {
+    const key = groupKey(item);
+    const group = groups.get(key);
+    if (group) group.items.push(item);
+    else groups.set(key, { key, items: [item] });
+  }
+  return [...groups.values()];
+}
+~~~
+
+Create `src/pages/gear/GearListPage.tsx` with exactly this content (overwrite the file that is there).
+
+~~~tsx
+import { Fragment, useCallback, useId, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAccount } from '../../auth/account.ts';
 import Alert from '../../components/ui/Alert.tsx';
@@ -1309,7 +2854,6 @@ import Chip from '../../components/ui/Chip.tsx';
 import EmptyState from '../../components/ui/EmptyState.tsx';
 import Input from '../../components/ui/Input.tsx';
 import PageHeader from '../../components/ui/PageHeader.tsx';
-import Select from '../../components/ui/Select.tsx';
 import Spinner from '../../components/ui/Spinner.tsx';
 import { SortTh, TBody, THead, Table, Td, Th, Tr, type SortDirection } from '../../components/ui/Table.tsx';
 import {
@@ -1319,13 +2863,14 @@ import {
   groupSameName,
   readFilter,
   shownItems,
+  toggleType,
   type GearFilter,
   type GearGroup,
   type GearSort,
 } from '../../lib/gearFilter.ts';
 import { loadOverdueItemIds } from '../../lib/care.ts';
 import { errorMessage } from '../../lib/errors.ts';
-import { hasTypicalWeight, isConsumable, itemText, itemWeight, loadItems, setItemNeeded, type GearItem } from '../../lib/items.ts';
+import { hasTypicalWeight, isConsumable, itemText, itemTypes, itemWeight, loadItems, setItemNeeded, type GearItem } from '../../lib/items.ts';
 import { loadKitNames } from '../../lib/lists.ts';
 import { itemLocationPath, loadLocations } from '../../lib/locations.ts';
 import { useLoad } from '../../lib/useLoad.ts';
@@ -1363,6 +2908,9 @@ export default function GearListPage() {
   // (the address catches up a moment later); whenever the address changes,
   // including some other way (the Gear link in the nav), the state follows it.
   const [params, setParams] = useSearchParams();
+  // On a phone the type chips stay behind a button until they are asked for.
+  const [typesOpen, setTypesOpen] = useState(false);
+  const chipsId = useId();
   const query = params.toString();
   const [seenQuery, setSeenQuery] = useState(query);
   const [filter, setFilterState] = useState<GearFilter>(() => readFilter(params));
@@ -1370,7 +2918,7 @@ export default function GearListPage() {
     setSeenQuery(query);
     setFilterState(readFilter(params));
   }
-  const { typeKey, search, showArchived, showNeeded, sort, desc } = filter;
+  const { typeKeys, search, showArchived, showNeeded, sort, desc } = filter;
   function setFilter(change: Partial<GearFilter>) {
     const next = { ...filter, ...change };
     setFilterState(next);
@@ -1405,16 +2953,27 @@ export default function GearListPage() {
   const kitNames = state.status === 'ready' ? state.data.kitNames : new Map<number, string[]>();
   const neededCount = items.filter((i) => i.isNeeded && (i.isActive || showArchived)).length;
   const overdue = state.status === 'ready' ? state.data.overdue : new Set<number>();
-  // One choice per type the shown gear uses, by name: chips, or on a phone,
-  // where the chips would fill the first screen, one select.
+  // One chip per type the shown gear is of, by name. Any number can be on.
   const byKey = new Map<string, string>();
-  for (const i of shownItems(items, filter)) if (i.typeKey && i.typeName) byKey.set(i.typeKey, i.typeName);
-  // The type chosen stays a choice when its last item leaves the list, so the
-  // select never says All types while a type still filters.
-  if (typeKey && !byKey.has(typeKey)) byKey.set(typeKey, items.find((i) => i.typeKey === typeKey)?.typeName ?? typeKey);
+  for (const i of shownItems(items, filter)) for (const t of itemTypes(i)) byKey.set(t.key, t.name);
+  // A type that is on keeps its chip when its last item leaves the list, so a
+  // filter that is on always shows.
+  const allTypes = items.flatMap(itemTypes);
+  for (const key of typeKeys) if (!byKey.has(key)) byKey.set(key, allTypes.find((t) => t.key === key)?.name ?? key);
   const types = [...byKey].sort((a, b) => a[1].localeCompare(b[1]));
+  const typesLabel = typeKeys.length === 0 ? 'all' : typeKeys.length === 1 ? byKey.get(typeKeys[0]) : `${typeKeys.length} chosen`;
   const rows = filterItems(items, filter);
   const itemQuery = filterQuery(filter);
+
+  // The main type, and under it the others, so a row a chip let through says why.
+  function typeCell(item: GearItem): ReactNode {
+    return (
+      <>
+        {item.typeName ?? ''}
+        {item.otherTypes.length > 0 && <div className="text-xs text-gray-500">also {item.otherTypes.map((t) => t.name).join(', ')}</div>}
+      </>
+    );
+  }
 
   // One piece of gear's row: today's row, indented under its folded line when
   // it is one of several.
@@ -1435,7 +2994,7 @@ export default function GearListPage() {
     return (
       <Tr key={item.id}>
         <Td>{indented ? <div className="pl-6">{name}</div> : name}</Td>
-        <Td>{item.typeName ?? ''}</Td>
+        <Td>{typeCell(item)}</Td>
         <Td>{itemText(item, 'brand')}</Td>
         <Td>{(locations && itemLocationPath(locations, item.id)) ?? '—'}</Td>
         <Td numeric>{formatMaybeTypical(itemWeight(item), weightUnit, hasTypicalWeight(item))}</Td>
@@ -1472,7 +3031,7 @@ export default function GearListPage() {
           </Button>
           {kits.length > 0 && <div className="text-xs text-gray-500">in {kits.join(', ')}</div>}
         </Td>
-        <Td>{members[0].typeName ?? ''}</Td>
+        <Td>{typeCell(members[0])}</Td>
         <Td>{shared(members.map((i) => itemText(i, 'brand')))}</Td>
         <Td>{shared(members.map((i) => (locations && itemLocationPath(locations, i.id)) ?? '—'))}</Td>
         <Td numeric>{formatMaybeTypical(total, weightUnit, weights.some((i) => hasTypicalWeight(i)))}</Td>
@@ -1521,26 +3080,22 @@ export default function GearListPage() {
               <Checkbox
                 label={`Still need (${neededCount})`}
                 checked={showNeeded}
-                onChange={(e) => setFilter({ showNeeded: e.target.checked, typeKey: null })}
+                onChange={(e) => setFilter({ showNeeded: e.target.checked, typeKeys: [] })}
               />
             )}
           </div>
           {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
           <div className="sm:hidden">
-            <Select
-              label="Type"
-              placeholder="All types"
-              options={types.map(([key, label]) => ({ value: key, label }))}
-              value={typeKey ?? ''}
-              onChange={(e) => setFilter({ typeKey: e.target.value === '' ? null : e.target.value })}
-            />
+            <Button aria-expanded={typesOpen} aria-controls={chipsId} onClick={() => setTypesOpen(!typesOpen)}>
+              Type: {typesLabel}
+            </Button>
           </div>
-          <div className="hidden flex-wrap gap-2 sm:flex">
-            <Chip selected={typeKey === null} onClick={() => setFilter({ typeKey: null })}>
+          <div id={chipsId} className={`${typesOpen ? 'flex' : 'hidden'} flex-wrap gap-2 sm:flex`}>
+            <Chip selected={typeKeys.length === 0} onClick={() => setFilter({ typeKeys: [] })}>
               All
             </Chip>
             {types.map(([key, name]) => (
-              <Chip key={key} selected={typeKey === key} onClick={() => setFilter({ typeKey: typeKey === key ? null : key })}>
+              <Chip key={key} selected={typeKeys.includes(key)} onClick={() => setFilter({ typeKeys: toggleType(typeKeys, key) })}>
                 {name}
               </Chip>
             ))}
@@ -1587,7 +3142,7 @@ export default function GearListPage() {
 
 // Why the list is empty, and what to do about it.
 function NothingShown({ filter, neededCount }: { filter: GearFilter; neededCount: number }) {
-  const isUnfiltered = filter.typeKey === null && filter.search.trim() === '';
+  const isUnfiltered = filter.typeKeys.length === 0 && filter.search.trim() === '';
   if (isUnfiltered && filter.showNeeded) {
     return <EmptyState title="Nothing left to get." description="You have everything your kits call for." />;
   }
@@ -1598,357 +3153,23 @@ function NothingShown({ filter, neededCount }: { filter: GearFilter; neededCount
 }
 ~~~
 
-Create `src/pages/trips/TripDetailPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+- [ ] **Step 5: Verify Task 33**
 
-~~~tsx
-import { Fragment, useCallback, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
-import { useAccount } from '../../auth/account.ts';
-import AddItemPanel from '../../components/lists/AddItemPanel.tsx';
-import AddKitPanel from '../../components/lists/AddKitPanel.tsx';
-import EntryBadges from '../../components/lists/EntryBadges.tsx';
-import EntryEditor from '../../components/lists/EntryEditor.tsx';
-import TripDatesForm from '../../components/lists/TripDatesForm.tsx';
-import Alert from '../../components/ui/Alert.tsx';
-import Badge from '../../components/ui/Badge.tsx';
-import Button from '../../components/ui/Button.tsx';
-import ButtonLink from '../../components/ui/ButtonLink.tsx';
-import Card from '../../components/ui/Card.tsx';
-import Checkbox from '../../components/ui/Checkbox.tsx';
-import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
-import EmptyState from '../../components/ui/EmptyState.tsx';
-import GroupHeader from '../../components/ui/GroupHeader.tsx';
-import ListRow from '../../components/ui/ListRow.tsx';
-import PageHeader from '../../components/ui/PageHeader.tsx';
-import Spinner from '../../components/ui/Spinner.tsx';
-import WeightSummary from '../../components/ui/WeightSummary.tsx';
-import { formatDateRange } from '../../lib/dates.ts';
-import { errorMessage } from '../../lib/errors.ts';
-import { loadItems, setItemNeeded } from '../../lib/items.ts';
-import {
-  addEntry,
-  addKit,
-  deleteList,
-  groupRows,
-  loadKitNames,
-  loadList,
-  loadListRefs,
-  removeEntry,
-  removeKit,
-  setListArchived,
-  updateEntry,
-} from '../../lib/lists.ts';
-import { loadTripDates, saveTripDates, setTicked, tickRows } from '../../lib/trips.ts';
-import { useLoad } from '../../lib/useLoad.ts';
-import { formatMaybeTypical } from '../../lib/weight.ts';
-
-const BACK = (
-  <ButtonLink to="/trips" variant="ghost">
-    ← Back to trips
-  </ButtonLink>
-);
-
-// A trip: its kits (linked) and trip-only items, ticked off one at a time or a
-// kit's heading at once (gear still needed has Got it instead of a tick), with
-// the weight panel beside the list (above it on a phone).
-export default function TripDetailPage() {
-  const { tripId } = useParams();
-  const id = Number(tripId);
-  const { weightUnit } = useAccount();
-  const navigate = useNavigate();
-  const load = useCallback(async () => {
-    if (!Number.isInteger(id)) return null;
-    const [detail, items, kits, dates, kitNames] = await Promise.all([
-      loadList(id, 'trip'),
-      loadItems(),
-      loadListRefs('kit'),
-      loadTripDates([id]),
-      loadKitNames(),
-    ]);
-    return detail ? { detail, items, kits, dates: dates.get(id) ?? { start: null, end: null }, kitNames } : null;
-  }, [id]);
-  const { state, reload } = useLoad(load);
-  const [panel, setPanel] = useState<'item' | 'kit' | 'dates' | null>(null);
-  const [editing, setEditing] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState(false);
-
-  if (state.status === 'loading') return <Spinner />;
-  if (state.status === 'error') return <Alert tone="danger">This trip couldn't be loaded: {state.error}</Alert>;
-  if (!state.data) {
-    return (
-      <div className="space-y-4">
-        <PageHeader title="Trip not found" back={BACK} />
-        <EmptyState title="There's no such trip in your lists." description="Go back to your trips and pick one from there." />
-      </div>
-    );
-  }
-
-  const { detail, items, kits, dates, kitNames } = state.data;
-  const ownIds = new Set(detail.rows.filter((r) => r.viaId === detail.id).map((r) => r.itemId));
-  // Gear shared with the person, not their own: only its own people can say Got it.
-  const theirs = new Set(items.filter((i) => !i.isMember).map((i) => i.id));
-  const childIds = new Set(detail.childKits.map((k) => k.id));
-  const addableItems = items.filter((i) => i.isActive && !ownIds.has(i.id));
-  // "+ Kit" offers only kits: a trip never sits inside another list.
-  const addableKits = kits.filter((k) => k.isActive && !childIds.has(k.id));
-  const groups = groupRows(detail, 'Trip only', false);
-  // Only gear the person has can be packed.
-  const ownedRows = groups.flatMap((g) => g.rows).filter((r) => !r.isNeeded);
-  const packed = { ticked: ownedRows.filter((r) => r.checkedAt !== null).length, total: ownedRows.length };
-
-  async function run(action: () => Promise<void>) {
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-      await reload();
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="space-y-4">
-      <PageHeader
-        title={detail.name}
-        back={BACK}
-        actions={
-          <>
-            <Button variant="secondary" onClick={() => setPanel(panel === 'kit' ? null : 'kit')}>
-              + Kit
-            </Button>
-            <Button variant="primary" onClick={() => setPanel(panel === 'item' ? null : 'item')}>
-              + Item
-            </Button>
-          </>
-        }
-      />
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-gray-500">{formatDateRange(dates.start, dates.end)}</span>
-        <Button variant="ghost" onClick={() => setPanel(panel === 'dates' ? null : 'dates')}>
-          {dates.start || dates.end ? 'Edit dates' : 'Set dates'}
-        </Button>
-      </div>
-      {!detail.isActive && <Alert tone="info">This trip is archived: it is hidden from your trips list.</Alert>}
-      {error && <Alert tone="danger">{error}</Alert>}
-      {panel === 'dates' && (
-        <Card>
-          <TripDatesForm
-            initial={dates}
-            submitLabel="Save dates"
-            busy={busy}
-            onCancel={() => setPanel(null)}
-            onSave={(next) =>
-              void run(async () => {
-                await saveTripDates(detail.id, next, dates);
-                setPanel(null);
-              })
-            }
-          />
-        </Card>
-      )}
-      <div className="space-y-4 lg:flex lg:items-start lg:gap-6 lg:space-y-0">
-        <div className="lg:order-last lg:w-80 lg:shrink-0">
-          <WeightSummary weight={detail.weight} unit={weightUnit} packed={packed} />
-        </div>
-        <div className="min-w-0 flex-1 space-y-4">
-          {panel === 'item' && (
-            <AddItemPanel
-              items={addableItems}
-              kitNames={kitNames}
-              busy={busy}
-              help="If the item is also in one of this trip's kits, this entry replaces the kit's on this trip only."
-              onCancel={() => setPanel(null)}
-              onAdd={(itemId, quantity, isWorn) =>
-                void run(async () => {
-                  await addEntry(detail.id, itemId, quantity, isWorn);
-                  setPanel(null);
-                })
-              }
-            />
-          )}
-          {panel === 'kit' && (
-            <AddKitPanel
-              kits={addableKits}
-              busy={busy}
-              onCancel={() => setPanel(null)}
-              onAdd={(kitId) =>
-                void run(async () => {
-                  await addKit(detail.id, kitId);
-                  setPanel(null);
-                })
-              }
-            />
-          )}
-          {groups.length === 0 ? (
-            <EmptyState title="Nothing on this trip yet." description="Add a kit, or a trip-only item, with the buttons above." />
-          ) : (
-            <Card flush>
-              {groups.map((group) => {
-                const owned = group.rows.filter((r) => !r.isNeeded);
-                const unticked = owned.filter((r) => r.checkedAt === null).map((r) => r.itemId);
-                const ticked = owned.length - unticked.length;
-                return (
-                  <Fragment key={group.viaId}>
-                    <GroupHeader
-                      title={
-                        group.isOwn ? (
-                          group.title
-                        ) : (
-                          <span className="inline-flex flex-wrap items-center gap-2">
-                            <Link to={`/kits/${group.viaId}`} className="text-accent-700 hover:text-gray-900 hover:underline">
-                              {group.title}
-                            </Link>
-                            {detail.childKits.some((k) => k.id === group.viaId && !k.isActive) && <Badge tone="neutral">archived</Badge>}
-                          </span>
-                        )
-                      }
-                      count={`${ticked}/${owned.length}`}
-                      actions={
-                        <>
-                          {owned.length > 0 && (
-                            <Button variant="ghost" disabled={busy || unticked.length === 0} onClick={() => void run(() => tickRows(detail.id, unticked))}>
-                              Tick all
-                            </Button>
-                          )}
-                          {group.isDirectKit && (
-                            <Button variant="ghost" disabled={busy} onClick={() => void run(() => removeKit(detail.id, group.viaId))}>
-                              Remove
-                            </Button>
-                          )}
-                        </>
-                      }
-                    />
-                    {group.rows.length === 0 && <p className="px-4 py-2 text-sm text-gray-500">No gear in this kit yet.</p>}
-                    <div className="divide-y divide-dashed divide-gray-300">
-                      {group.rows.map((row) => (
-                        <Fragment key={row.itemId}>
-                          <ListRow
-                            checkbox={
-                              row.isNeeded ? (
-                                !theirs.has(row.itemId) && (
-                                  <Button
-                                    variant="ghost"
-                                    aria-label={`Got it: ${row.itemName}`}
-                                    disabled={busy}
-                                    onClick={() => void run(() => setItemNeeded(row.itemId, false))}
-                                  >
-                                    Got it
-                                  </Button>
-                                )
-                              ) : (
-                                <Checkbox
-                                  label=""
-                                  aria-label={`Ticked: ${row.itemName}`}
-                                  checked={row.checkedAt !== null}
-                                  disabled={busy}
-                                  onChange={(e) => void run(() => setTicked(detail.id, row.itemId, e.target.checked))}
-                                />
-                              )
-                            }
-                            name={row.itemName}
-                            quantity={row.quantity}
-                            weight={formatMaybeTypical(row.lineWeightG, weightUnit, row.isTypicalWeight)}
-                            badges={<EntryBadges row={row} />}
-                            action={
-                              group.isOwn && (
-                                <Button variant="ghost" onClick={() => setEditing(editing === row.itemId ? null : row.itemId)}>
-                                  Edit
-                                </Button>
-                              )
-                            }
-                          />
-                          {group.isOwn && editing === row.itemId && (
-                            <EntryEditor
-                              initialQuantity={row.quantity}
-                              initialWorn={row.isWorn}
-                              busy={busy}
-                              onCancel={() => setEditing(null)}
-                              onSave={(quantity, isWorn) =>
-                                void run(async () => {
-                                  await updateEntry(detail.id, row, quantity, isWorn);
-                                  setEditing(null);
-                                })
-                              }
-                              onRemove={() =>
-                                void run(async () => {
-                                  await removeEntry(detail.id, row.itemId);
-                                  setEditing(null);
-                                })
-                              }
-                            />
-                          )}
-                        </Fragment>
-                      ))}
-                    </div>
-                  </Fragment>
-                );
-              })}
-            </Card>
-          )}
-        </div>
-      </div>
-      <Card>
-        <div className="space-y-3">
-          <p className="text-sm text-gray-500">
-            {detail.isActive
-              ? 'Archiving hides the trip from your trips list. Its kits, gear and ticks are kept.'
-              : 'Unarchive the trip to show it in your trips list again.'}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" disabled={busy} onClick={() => void run(() => setListArchived(detail.id, detail.isActive))}>
-              {detail.isActive ? 'Archive trip' : 'Unarchive trip'}
-            </Button>
-            <Button variant="danger" disabled={busy} onClick={() => setConfirming(true)}>
-              Delete trip
-            </Button>
-          </div>
-        </div>
-      </Card>
-      <ConfirmDialog
-        open={confirming}
-        title={`Delete ${detail.name}?`}
-        confirmLabel="Delete trip"
-        busy={busy}
-        onCancel={() => setConfirming(false)}
-        onConfirm={() => {
-          setBusy(true);
-          deleteList(detail.id).then(
-            () => navigate('/trips', { replace: true }),
-            (err: unknown) => {
-              setConfirming(false);
-              setBusy(false);
-              setError(errorMessage(err));
-            },
-          );
-        }}
-      >
-        Its ticks and trip-only entries go with it. Its kits and gear are kept. This can’t be undone.
-      </ConfirmDialog>
-    </div>
-  );
-}
-~~~
-
-- [x] **Step 4: Verify Task 32**
-
-Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The lines check adds gear, two kits, a trip and logbook entries named `CHECK lines …` to Pat's gear, shares one kit and the trip with Sam, and deletes them all. The earlier browser checks are taken from the archived plans on `main`, with the swaps Task 31 used and the ones D170 lists, and delete what they add.
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The types check adds gear and a care task named `CHECK types …` to Pat's gear and deletes them. The earlier browser checks are taken from the archived plans on `main`, with the swaps used so far and the ones D177 lists, and delete what they add. The line that runs nineteen of them takes several minutes: give it a time limit of 10 minutes or more, or run it in the background and read its output when it ends.
 
 ```bash
-plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/components/ui/ListRow.tsx src/components/ui/Table.tsx src/pages/gear/LogCareForm.tsx src/pages/maintenance/MaintenancePage.tsx src/lib/logbook.ts src/lib/items.ts src/pages/gear/ItemFormPage.tsx src/pages/gear/GearListPage.tsx src/pages/trips/TripDetailPage.tsx; do plan_match 32 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
-# expect: exactly one line: "9 MATCH"
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in supabase/migrations/20261225000100_add_other_types.sql supabase/tests/03000_other_types.test.sql supabase/seed.sql src/lib/vocabulary.ts src/lib/items.ts src/lib/care.ts src/lib/kitStart.ts src/pages/gear/OtherTypes.tsx src/pages/gear/ItemFormPage.tsx src/pages/gear/ItemCare.tsx src/lib/gearFilter.ts src/pages/gear/GearListPage.tsx; do plan_match 33 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "12 MATCH"
 timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
 # expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
 timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+|^Result: [A-Z]+'
-# expect: two lines: "Files=37, Tests=1068", then "Result: PASS"   (the same suite as after Task 31)
-git diff --quiet "$(git merge-base main HEAD)" -- supabase/ forge/ docs/ src/auth/ src/lib/lists.ts src/lib/gearFilter.ts package.json package-lock.json && echo DATABASE DOCS AND PACKAGES UNCHANGED
-# expect: DATABASE DOCS AND PACKAGES UNCHANGED   (no migration, test, seed, doc or package changes)
-mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/lines-check.mjs <<'EOF'
-// Task 32 check: number columns that line up, Log it within reach on a phone, an export nothing can shift, and no buttons on another household's gear (spec 2026-12-24), in the production build, as Pat, with Sam as the outsider.
+# expect: two lines: "Files=38, Tests=1107", then "Result: PASS"   (Task 32's 1068 and the 39 in 03000)
+git diff --name-status "$(git merge-base main HEAD)" -- supabase/ forge/ docs/ src/auth/ package.json package-lock.json CONTEXT.md; echo "end of list"
+# expect: four lines: "M supabase/seed.sql", "A supabase/migrations/20261225000100_add_other_types.sql" and "A supabase/tests/03000_other_types.test.sql" (in any order, a tab after the letter), then "end of list"   (no earlier migration or test, doc or package changes)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select string_agg(p.proname || ':' || p.prosecdef || ':' || has_function_privilege('authenticated', p.oid, 'execute') || ':' || has_function_privilege('anon', p.oid, 'execute'), ' ' order by p.proname collate \"C\") from pg_proc p where p.pronamespace = 'gear'::regnamespace and p.proname in ('save_item', 'save_item_with_location', 'admin_list_types', 'check_item_event_care_task')" -c "select reloptions::text from pg_class where oid = 'gear.care_due'::regclass"
+# expect: two lines: "admin_list_types:true:true:false check_item_event_care_task:false:false:false save_item:false:true:false save_item_with_location:false:true:false", then "{security_invoker=true}"   (who may call them (nobody calls the trigger function), and that the view still reads as the caller)
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/types-check.mjs <<'EOF'
+// Task 33 check: gear with more than one type (spec 2026-12-25): the form, the filter, the rows, the care form and ready-made kits, in the production build, as Pat, at 1440 and 390 px.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -1956,49 +3177,42 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
 const PAT = '9ea70000-0000-4000-8000-000000000002';
-const SAM = '9ea70000-0000-4000-8000-000000000003';
 const sql = (q) => execFileSync('psql', [process.env.DATABASE_URL, '-X', '-q', '-t', '-A', '-v', 'ON_ERROR_STOP=1', '-c', q], { encoding: 'utf8' }).trim();
 const results = [];
 const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+const same = (name, got, want) => ok(name, got === want, got === want ? '' : `got ${got}, want ${want}`);
 const household = Number(sql(`select default_household_id from forge.profile_setting where profile_id = '${PAT}'`));
-// What this run makes, by id, kept in a file as it goes (as in D168): the end deletes exactly those rows, and a run
-// that stopped half way is cleaned up by the next. A row goes only if it still carries this check's name in Pat's
-// household. An item's events and care tasks, and a list's entries and shares, go with it.
-const IDS = '/tmp/gf-checks/lines-check-ids.json';
-const made = { items: [], lists: [] };
+// What this run makes: gear put in by SQL is kept by id in a file as it goes (as in D168), and what the pages make has
+// a name only this check uses. The end deletes exactly those rows in Pat's household, and so does the next run's start,
+// for a run that stopped half way.
+const IDS = '/tmp/gf-checks/types-check-ids.json';
+const made = { items: [] };
 const remember = () => writeFileSync(IDS, JSON.stringify(made));
 const drop = (ids) => {
-  if (ids.items.length > 0) sql(`delete from forge.item where household_id = ${household} and name like 'CHECK lines %' and id in (${ids.items.map(Number).join(',')})`);
-  if (ids.lists.length > 0) sql(`delete from forge.collection where household_id = ${household} and name like 'CHECK lines %' and id in (${ids.lists.map(Number).join(',')})`);
+  sql(`delete from gear.care_task where household_id = ${household} and title = 'CHECK types waterproofing'`);
+  sql(`delete from forge.item where household_id = ${household} and name in ('CHECK types shelter', 'CHECK types newer')`);
+  sql(`delete from forge.type where key = 'check_types_new'`);
+  if (ids.items.length > 0) sql(`delete from forge.item where household_id = ${household} and name like 'CHECK types %' and id in (${ids.items.map(Number).join(',')})`);
 };
-if (existsSync(IDS)) {
-  drop(JSON.parse(readFileSync(IDS, 'utf8')));
-  rmSync(IDS);
-}
-const addItem = (name, grams = null) => {
+drop(existsSync(IDS) ? JSON.parse(readFileSync(IDS, 'utf8')) : made);
+rmSync(IDS, { force: true });
+// types: the main one first.
+const addItem = (name, types) => {
   const id = Number(sql(`insert into forge.item (household_id, name) values (${household}, '${name}') returning id`));
   made.items.push(id);
   remember();
-  sql(`insert into forge.item_type (item_id, type_id, is_primary) select ${id}, t.id, true from forge.type t where t.key = 'other'`);
-  if (grams !== null) sql(`insert into forge.item_trait (item_id, trait_id, value_num) select ${id}, t.id, ${grams} from forge.trait t where t.key = 'weight'`);
+  types.forEach((key, i) => sql(`insert into forge.item_type (item_id, type_id, is_primary) select ${id}, t.id, ${i === 0} from forge.type t where t.key = '${key}'`));
   return id;
 };
-const addList = (kind, name, items) => {
-  const id = Number(sql(`insert into forge.collection (household_id, collection_type_id, name) select ${household}, id, '${name}' from forge.collection_type where key = '${kind}' returning id`));
-  made.lists.push(id);
-  remember();
-  for (const item of items) sql(`insert into forge.item_collection (item_id, collection_id, quantity) values (${item}, ${id}, 1)`);
-  return id;
-};
+const typesOf = (id) => sql(`select string_agg(case when it.is_primary then upper(t.key) else t.key end, ',' order by it.is_primary desc, t.key) from forge.item_type it join forge.type t on t.id = it.type_id where it.item_id = ${id}`);
+const lengthOf = (id) => sql(`select coalesce((select v.value_num::text from forge.item_trait v join forge.trait t on t.id = v.trait_id where v.item_id = ${id} and t.key = 'length'), 'none')`);
 const { server, url } = await serveSpa('dist');
 const browser = await chromium.launch();
-const WIDE = { width: 1440, height: 900 };
-const PHONE = { width: 390, height: 844 };
-async function signIn(email, secret, viewport) {
+async function signIn(viewport) {
   const page = await (await browser.newContext({ viewport })).newPage();
   await page.goto(`${url}/sign-in`);
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(secret);
+  await page.getByLabel('Email').fill('pat@gearforge.test');
+  await page.getByLabel('Password').fill('gearforge-pat');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.getByRole('button', { name: 'Sign out' }).waitFor({ timeout: 10000 });
   return page;
@@ -2008,150 +3222,195 @@ async function open(page, path, heading) {
   await page.getByRole('heading', { level: 1, name: heading, exact: true }).waitFor({ timeout: 10000 });
   await page.waitForLoadState('networkidle');
 }
-// Where the text of each list row's quantity and weight ends, and whether the weight is on one line, for each group of rows.
-const numbers = (page) => page.evaluate(() => {
-  const end = (e) => { const r = document.createRange(); r.selectNodeContents(e); return Math.round(r.getBoundingClientRect().right); };
-  const lines = (e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; };
-  const rows = [...document.querySelectorAll('div.min-h-11.flex-wrap')].map((row) => ({ group: row.parentElement, spans: [...row.querySelectorAll('span.tabular-nums')] })).filter((r) => r.spans.length === 2);
-  const groups = [...new Set(rows.map((r) => r.group))].map((g) => [...new Set(rows.filter((r) => r.group === g).map((r) => `${end(r.spans[0])}/${end(r.spans[1])}`))].join(' '));
-  return { rows: rows.length, groups, oneLine: rows.every((r) => lines(r.spans[1]) === 1), page: document.documentElement.scrollWidth <= document.documentElement.clientWidth };
-});
-// On a wide screen every row ends its numbers in the same places; on a phone every row of a group does.
-const straight = (n, atLeast, wide) => n.rows >= atLeast && n.groups.every((g) => !g.includes(' ')) && (!wide || new Set(n.groups).size === 1) && n.oneLine && n.page;
-// On My gear: where the Weight label and the weights end.
-const weights = (page) => page.evaluate(() => {
-  const box = (n) => { const r = document.createRange(); r.selectNodeContents(n); return r; };
-  const th = [...document.querySelectorAll('thead th')].find((e) => /weight/i.test(e.textContent));
-  const at = [...th.parentElement.children].indexOf(th);
-  const cells = [...document.querySelectorAll('tbody tr')].map((tr) => tr.children[at]);
-  return { label: Math.round(box(th.querySelector('button').firstChild).getBoundingClientRect().right), ends: [...new Set(cells.map((c) => Math.round(box(c).getBoundingClientRect().right)))],
-    oneLine: cells.every((c) => new Set([...box(c).getClientRects()].map((r) => Math.round(r.top))).size === 1), count: cells.length };
-});
-const labelled = (w) => w.count >= 27 && w.ends.length === 1 && Math.abs(w.label - w.ends[0]) <= 1;
-// Whether an element is wholly inside the card its table scrolls in, unscrolled.
-const inCard = (locator) => locator.evaluate((e) => {
-  const b = e.getBoundingClientRect();
-  const c = e.closest('.overflow-x-auto').getBoundingClientRect();
-  return e.closest('.overflow-x-auto').scrollLeft === 0 && b.left >= c.left && b.right <= c.right;
-});
-const HOUSEHOLD_CARDS = ['Care', 'Photos', 'History'];
-const cards = async (page) => (await page.getByRole('heading', { level: 2 }).allTextContents()).filter((t) => HOUSEHOLD_CARDS.includes(t)).join(',');
+const where = (page) => { const u = new URL(page.url()); return u.pathname + u.search; };
+const squash = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
+const main = (page) => page.getByLabel('Main type', { exact: true });
+const more = (page) => page.getByLabel('Add another type', { exact: true });
+const field = (page, name) => page.getByLabel(name, { exact: true });
+const mainName = async (page) => squash(await main(page).locator('option:checked').textContent());
+const others = async (page) => (await page.getByRole('list', { name: 'Other types' }).getByRole('listitem').allTextContents()).map((t) => t.replace('Remove', '').trim()).join(',');
+const chip = (page, name) => page.getByRole('button', { name, exact: true });
+const chipsOn = async (page) => (await page.locator('button[aria-pressed="true"]').allTextContents()).join(',');
+const names = async (page) => (await page.locator('tbody tr td:first-child a').allTextContents()).join(',');
+const row = (page, name) => page.locator('tbody tr').filter({ has: page.getByRole('link', { name, exact: true }) });
+const typeCell = (page, name) => row(page, name).locator('td').nth(1).locator('div').allTextContents().then((all) => all.map(squash).join('|'));
+const save = async (page, button) => { await page.getByRole('button', { name: button, exact: true }).click(); await page.waitForURL((u) => u.pathname === '/gear', { timeout: 10000 }); };
+const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 try {
-  const pat = await signIn('pat@gearforge.test', 'gearforge-pat', WIDE);
-  const phone = await signIn('pat@gearforge.test', 'gearforge-pat', PHONE);
-  const sam = await signIn('sam@gearforge.test', 'gearforge-sam', WIDE);
+  const pat = await signIn({ width: 1440, height: 900 });
+  const phone = await signIn({ width: 390, height: 844 });
 
-  // 1. Kit and trip rows. The seeded trip has plain rows, badges, and rows with Edit under Trip only; the kit made here has a badge and a long weight.
-  const trip = Number(sql(`select id from forge.collection where household_id = ${household} and name = 'Superior Hiking Trail'`));
-  const heavy = addItem('CHECK lines heavyweight', 5789);
-  const bare = addItem('CHECK lines bare');
-  const kit = addList('kit', 'CHECK lines kit', [heavy, bare]);
-  for (const [page, width] of [[pat, '1440'], [phone, '390']]) {
-    await open(page, `/trips/${trip}`, 'Superior Hiking Trail');
-    const t = await numbers(page);
-    const kinds = (await page.getByRole('button', { name: 'Edit', exact: true }).count()) > 0 && (await page.getByText('no weight', { exact: true }).count()) > 0;
-    ok(`on a trip at ${width}, the quantities end in one place and the weights in another`, kinds && straight(t, 10, page === pat), JSON.stringify(t));
-    await open(page, `/kits/${kit}`, 'CHECK lines kit');
-    const k = await numbers(page);
-    ok(`and on a kit at ${width}`, straight(k, 2, page === pat), JSON.stringify(k));
-  }
+  // 1. The form.
+  await open(pat, '/gear/new', 'Add item');
+  ok('other types wait for a main type', (await main(pat).count()) === 1 && (await more(pat).count()) === 0);
+  await main(pat).selectOption({ label: 'Other' });
+  ok('gear of one type has no list of other types', (await others(pat)) === '' && (await pat.getByText('Other types', { exact: true }).count()) === 0);
+  ok('and only its own type\'s fields', (await field(pat, 'Length').count()) === 0);
+  ok('its main type isn\'t offered again', !(await more(pat).locator('option').allTextContents()).includes('Other') && (await more(pat).locator('option').allTextContents()).includes('Tarp'));
+  await field(pat, 'Name').fill('CHECK types shelter');
+  await more(pat).selectOption({ label: 'Tarp' });
+  await more(pat).selectOption({ label: 'Food' });
+  same('picking a type adds it, by name', await others(pat), 'Food,Tarp');
+  ok('adding a type leaves consumable alone', !(await field(pat, 'Consumable').isChecked()));
+  const labels = (await pat.locator('form label').allTextContents()).map(squash);
+  const at = ['Weight', 'Brand', 'Expires on', 'Length'].map((l) => labels.indexOf(l));
+  ok('the fields of all its types show once each, in their usual order', at.every((p, i) => p > 0 && (i === 0 || p > at[i - 1])) && new Set(labels).size === labels.length, labels.join('|'));
+  await field(pat, 'Length').fill('abc');
+  ok('a length that isn\'t a number holds Save back', await chip(pat, 'Add item').isDisabled());
+  await chip(pat, 'Remove type: Tarp').click();
+  ok('removing the type that offered it lets go of it', (await field(pat, 'Length').count()) === 0 && !(await chip(pat, 'Add item').isDisabled()) && (await others(pat)) === 'Food');
+  await chip(pat, 'Remove type: Food').click();
+  await more(pat).selectOption({ label: 'Tarp' });
+  await field(pat, 'Length').fill('10');
+  await save(pat, 'Add item');
+  const shelter = Number(sql(`select id from forge.item where household_id = ${household} and name = 'CHECK types shelter'`));
+  const length = lengthOf(shelter);
+  ok('both types and the other type\'s field are saved', typesOf(shelter) === 'OTHER,tarp' && Number(length) > 0, `${typesOf(shelter)} ${length}`);
+  await open(pat, `/gear/${shelter}`, 'CHECK types shelter');
+  ok('and are there on opening it again', (await mainName(pat)) === 'Other' && (await others(pat)) === 'Tarp' && (await field(pat, 'Length').inputValue()) === '10');
+  await main(pat).selectOption({ label: 'Tarp' });
+  ok('choosing the other type as the main one swaps them', (await mainName(pat)) === 'Tarp' && (await others(pat)) === 'Other' && (await field(pat, 'Length').inputValue()) === '10');
+  await save(pat, 'Save');
+  ok('and no value is lost', typesOf(shelter) === 'TARP,other' && lengthOf(shelter) === length, `${typesOf(shelter)} ${lengthOf(shelter)}`);
+  await open(pat, `/gear/${shelter}`, 'CHECK types shelter');
+  await main(pat).selectOption({ label: 'Food' });
+  same('any other choice replaces the main type', `${await mainName(pat)}|${await others(pat)}`, 'Food|Other');
+  await main(pat).selectOption({ label: 'Other' });
+  await save(pat, 'Save');
+  ok('the types left off are gone, with the field only they offered', typesOf(shelter) === 'OTHER,food' && lengthOf(shelter) === 'none', `${typesOf(shelter)} ${lengthOf(shelter)}`);
 
-  // 2. My gear's Weight column.
+  // A type an admin adds while this tab is open: the tab has the old list of types.
+  await open(pat, '/gear/new', 'Add item');
+  sql(`insert into forge.type (key, name) values ('check_types_new', 'CHECK types new')`);
+  const newer = addItem('CHECK types newer', ['tent', 'check_types_new']);
+  await pat.getByRole('link', { name: 'Back to gear' }).click();
+  await pat.getByRole('link', { name: 'CHECK types newer', exact: true }).click();
+  await main(pat).waitFor({ timeout: 10000 });
+  same('a type added since the tab was opened is on the form', await others(pat), 'CHECK types new');
+  await save(pat, 'Save');
+  same('and saving keeps it', typesOf(newer), 'TENT,check_types_new');
+
+  // The library fills in the main type.
+  await open(pat, '/gear/new', 'Add item');
+  await main(pat).selectOption({ label: 'Other' });
+  await more(pat).selectOption({ label: 'Tarp' });
+  await more(pat).selectOption({ label: 'Tent' });
+  await pat.getByRole('searchbox').fill('tarp');
+  await pat.getByRole('button', { name: /^Tarp, 10 x 10 ft/ }).click();
+  same('a library item sets the main type, with no swap', `${await mainName(pat)}|${await others(pat)}`, 'Tarp|Tent');
+  await chip(pat, 'Remove type: Tent').click();
+  await more(pat).selectOption({ label: 'Tent' });
+  const fromLibrary = pat.getByText('From the library:');
+  ok('changing the other types keeps the library item', (await fromLibrary.count()) === 1);
+  await main(pat).selectOption({ label: 'Tent' });
+  ok('and a swap lets go of it', (await fromLibrary.count()) === 0 && (await others(pat)) === 'Tarp');
+
+  // 2. The filter and the rows. Pat's own tent and tarp are in the sample data.
+  addItem('CHECK types both', ['tent', 'tarp', 'headlamp']);
+  addItem('CHECK types plain', ['tent']);
+  addItem('CHECK types twin', ['tent']);
+  addItem('CHECK types twin', ['tent', 'tarp']);
+  addItem('CHECK types pair', ['tent', 'tarp', 'food']);
+  addItem('CHECK types pair', ['tent', 'food', 'tarp']);
+  await open(pat, '/gear?type=tent&q=CHECK%20types%20p', 'My gear');
+  ok('a link with one type still works', (await chipsOn(pat)) === 'Tent' && (await names(pat)) === 'CHECK types plain', `${await chipsOn(pat)}: ${await names(pat)}`);
   await open(pat, '/gear', 'My gear');
-  const plain = await weights(pat);
-  ok('the Weight heading ends where the weights end', labelled(plain), JSON.stringify(plain));
-  await open(pat, '/gear?sort=weight&desc=1', 'My gear');
-  const sorted = await weights(pat);
-  ok('and when the list is sorted by weight', labelled(sorted), JSON.stringify(sorted));
-  await open(phone, '/gear', 'My gear');
-  const small = await weights(phone);
-  ok('on a phone every weight is on one line', small.oneLine && labelled(small), JSON.stringify(small));
+  ok('All is on when no type is', (await chipsOn(pat)) === 'All');
+  await chip(pat, 'Tarp').click();
+  await chip(pat, 'Headlamp').click();
+  await pat.waitForURL('**/gear?type=headlamp&type=tarp', { timeout: 10000 }).catch(() => {});
+  ok('two chips can be on, and both are in the address', (await chipsOn(pat)) === 'Headlamp,Tarp' && where(pat) === '/gear?type=headlamp&type=tarp', `${await chipsOn(pat)} ${where(pat)}`);
+  while ((await pat.locator('tbody button[aria-expanded="false"]').count()) > 0) await pat.locator('tbody button[aria-expanded="false"]').first().click();
+  same('the list is the gear of either type, each once', await names(pat), 'CHECK types both,CHECK types pair,CHECK types pair,CHECK types twin,Headlamp,Tarp');
+  same('a row says what else it is, by name', await typeCell(pat, 'CHECK types both'), 'also Headlamp, Tarp');
+  same('a row of one type says nothing more', await typeCell(pat, 'Tarp'), '');
+  await pat.reload();
+  await pat.getByRole('link', { name: 'CHECK types both', exact: true }).waitFor({ timeout: 10000 });
+  ok('a reload keeps the filter', (await chipsOn(pat)) === 'Headlamp,Tarp');
+  await pat.getByRole('link', { name: 'CHECK types both', exact: true }).click();
+  await pat.getByRole('heading', { level: 1, name: 'CHECK types both', exact: true }).waitFor({ timeout: 10000 });
+  const paged = squash(await pat.getByRole('main').textContent()).match(/1 of (\d+)/)?.[1];
+  await pat.getByRole('link', { name: /Next/ }).click();
+  await pat.getByRole('heading', { level: 1, name: 'CHECK types pair', exact: true }).waitFor({ timeout: 10000 });
+  await pat.getByRole('link', { name: /Previous/ }).click();
+  await pat.getByRole('heading', { level: 1, name: 'CHECK types both', exact: true }).waitFor({ timeout: 10000 });
+  await pat.getByRole('link', { name: 'Back to gear' }).click();
+  await pat.getByRole('table').waitFor({ timeout: 10000 });
+  ok('Previous, Next and the way back keep to it', paged === '6' && where(pat) === '/gear?type=headlamp&type=tarp', `${paged} ${where(pat)}`);
+  await chip(pat, 'Tarp').click();
+  await chip(pat, 'Headlamp').click();
+  ok('switching both off shows everything', (await chipsOn(pat)) === 'All' && (await pat.locator('tbody tr').count()) > 27);
+  const lines = (await pat.locator('tbody button[aria-expanded]').allTextContents()).map(squash).filter((t) => t.includes('CHECK types'));
+  ok('the same name folds only when every type matches', lines.length === 1 && lines[0].endsWith('CHECK types pair ×2') && (await pat.getByRole('link', { name: 'CHECK types twin', exact: true }).count()) === 2, lines.join('|'));
+  same('and the folded line says the types too', (await pat.locator('tbody tr').filter({ hasText: 'CHECK types pair ×2' }).locator('td').nth(1).locator('div').allTextContents()).map(squash).join('|'), 'also Food, Tarp');
 
-  // 3. Log it on a phone.
-  const care = Number(sql(`insert into gear.care_task (household_id, item_id, title, interval_days) values (${household}, ${heavy}, 'CHECK lines waterproofing', 1) returning id`));
-  sql(`insert into gear.item_event (item_id, kind, occurred_on, title, care_task_id) values (${heavy}, 'maintenance', '2026-01-01', 'CHECK lines waterproofing', ${care})`);
-  await open(phone, '/maintenance', 'Maintenance');
-  const logIt = phone.getByRole('button', { name: 'Log it: CHECK lines waterproofing, CHECK lines heavyweight', exact: true });
-  ok('on a phone Log it shows without scrolling the table', (await logIt.count()) === 1 && (await inCard(logIt)));
-  await logIt.click();
-  const form = phone.getByRole('form', { name: 'Log CHECK lines waterproofing' });
-  await form.waitFor({ timeout: 10000 });
-  const parts = [form.getByLabel('Done on'), form.getByLabel('Note'), form.getByRole('button', { name: 'Log', exact: true }), form.getByRole('button', { name: 'Cancel' })];
-  const inside = [];
-  for (const part of parts) inside.push(await inCard(part));
-  const note = (await form.getByLabel('Note').boundingBox())?.width ?? 0;
-  ok('and so does all of its form, with room to type a note', inside.every(Boolean) && note >= 140, `${inside.join(',')} ${note}`);
-  await form.getByRole('button', { name: 'Log', exact: true }).click();
-  await form.waitFor({ state: 'detached', timeout: 10000 });
-  ok('and logging it saves', sql(`select count(*) from gear.item_event where care_task_id = ${care}`) === '2');
-
-  // 4. The export, with an entry added, one deleted and one re-dated between its first and second batch. The total stays
-  // the same, and the deleted and re-dated ones are still unread, so an export by offset repeats entries and never notices.
-  const book = addItem('CHECK lines book');
-  sql(`insert into gear.item_event (item_id, kind, occurred_on, title) select ${book}, 'note', date '2024-01-01' + (n % 10), 'CHECK lines entry ' || n from generate_series(1, 1205) n order by n`);
-  const entry = (n) => `item_id = ${book} and title = 'CHECK lines entry ${n}'`;
-  const API = /\/rest\/v1\/rpc\/logbook_entries\?.*limit=1000/;
-  const exportCsv = async () => {
-    const button = pat.getByRole('button', { name: 'Download CSV' });
-    const file = pat.waitForEvent('download', { timeout: 20000 }).catch(() => null);
-    await button.click();
-    const stopped = pat.getByText('The export stopped early. Try again.', { exact: true }).waitFor({ timeout: 20000 }).then(() => null, () => null);
-    const got = await Promise.race([file, stopped]);
-    return got ? readFileSync(await got.path(), 'utf8').slice(1).split('\r\n').slice(1, -1).map((l) => l.split(',')).map((c) => ({ date: c[0], n: Number(c[4].split(' ').at(-1)) })) : null;
-  };
-  await open(pat, '/logbook?q=CHECK%20lines%20entry', 'Logbook');
-  await pat.getByText('1,205 entries', { exact: true }).waitFor({ timeout: 10000 });
-  let batches = 0;
-  await pat.route(API, async (route) => {
-    const response = await route.fetch();
-    if (++batches === 1) {
-      sql(`insert into gear.item_event (item_id, kind, occurred_on, title) values (${book}, 'note', '2024-01-10', 'CHECK lines entry 1206')`);
-      sql(`delete from gear.item_event where ${entry(1)}`);
-      sql(`update gear.item_event set occurred_on = '2024-02-01' where ${entry(10)}`);
-    }
-    await route.fulfill({ response });
-  });
-  const rows = (await exportCsv()) ?? [];
-  await pat.unroute(API);
-  const seen = new Set(rows.map((r) => r.n));
-  const untouched = Array.from({ length: 1205 }, (_, i) => i + 1).filter((n) => n !== 1 && n !== 10);
-  ok('entries changed between two batches repeat nothing in the export', batches > 1 && rows.length > 1000 && seen.size === rows.length, `${batches} ${rows.length} ${seen.size}`);
-  ok('and lose nothing that wasn\'t touched', untouched.every((n) => seen.has(n)), untouched.filter((n) => !seen.has(n)).slice(0, 5).join(','));
-  ok('the export is in the page\'s order: the date, then the newest entry', rows.length > 1000 && rows.every((r, i) => i === 0 || rows[i - 1].date > r.date || (rows[i - 1].date === r.date && rows[i - 1].n > r.n)));
-  for (const [what, change] of [
-    ['an empty batch when some are left', (response) => ({ response, body: '[]' })],
-    ['an answer without a count', (response) => ({ response, headers: Object.fromEntries(Object.entries(response.headers()).filter(([k]) => k !== 'content-range')) })],
-  ]) {
-    await open(pat, '/logbook?q=CHECK%20lines%20entry', 'Logbook');
-    await pat.route(API, async (route) => route.fulfill(change(await route.fetch())));
-    ok(`${what} stops the export, with no file`, (await exportCsv()) === null && (await pat.getByText('The export stopped early. Try again.', { exact: true }).count()) === 1);
-    await pat.unroute(API);
-  }
-
-  // 5. Pat's gear, shared with Sam through a kit and a trip.
-  const owned = addItem('CHECK lines owned', 100);
-  const needed = addItem('CHECK lines needed', 100);
+  const needed = addItem('CHECK types needed', ['stove', 'food']);
   sql(`insert into gear.item_need (item_id) values (${needed})`);
-  const shared = [addList('kit', 'CHECK lines shared kit', [owned, needed]), addList('trip', 'CHECK lines shared trip', [owned, needed])];
-  for (const id of shared) sql(`insert into forge.collection_share (collection_id, profile_id, role, shared_by) values (${id}, '${SAM}', 'viewer', '${PAT}')`);
-  const gotIt = (page) => page.getByRole('button', { name: /^Got it/ });
-  const markNeeded = (page) => page.getByRole('button', { name: 'Mark as still needed' });
-  await open(pat, `/gear/${owned}`, 'CHECK lines owned');
-  ok('its own household keeps Care, Photos and History, and Mark as still needed', (await cards(pat)) === 'Care,Photos,History' && (await markNeeded(pat).count()) === 1, await cards(pat));
-  await open(sam, `/gear/${owned}`, 'CHECK lines owned');
-  ok('someone it is shared with gets none of them', (await cards(sam)) === '' && (await markNeeded(sam).count()) === 0, await cards(sam));
-  await open(pat, `/gear/${needed}`, 'CHECK lines needed');
-  ok('its own household can say Got it on its page', (await gotIt(pat).count()) === 1 && (await pat.getByText('You still need this.', { exact: true }).count()) === 1);
-  await open(sam, `/gear/${needed}`, 'CHECK lines needed');
-  ok('someone it is shared with sees that it is needed, with no Got it', (await gotIt(sam).count()) === 0 && (await sam.getByText('Still needed.', { exact: true }).count()) === 1);
-  for (const [page, who, count] of [[pat, 'its own household', 1], [sam, 'someone it is shared with', 0]]) {
-    await open(page, '/gear?need=1&q=CHECK%20lines', 'My gear');
-    ok(`on My gear, ${who} sees ${count ? '' : 'no '}Got it`, (await page.getByRole('link', { name: 'CHECK lines needed' }).count()) === 1 && (await gotIt(page).count()) === count, String(await gotIt(page).count()));
-    await open(page, `/trips/${shared[1]}`, 'CHECK lines shared trip');
-    ok(`on a trip, ${who} sees ${count ? '' : 'no '}Got it`, (await page.getByText('need it', { exact: true }).count()) === 1 && (await gotIt(page).count()) === count, String(await gotIt(page).count()));
-  }
+  await open(pat, '/gear?type=tarp&type=tent', 'My gear');
+  await pat.getByRole('checkbox', { name: /^Still need/ }).check();
+  await pat.waitForURL('**/gear?need=1', { timeout: 10000 }).catch(() => {});
+  ok('Still need clears the types', where(pat) === '/gear?need=1' && (await chipsOn(pat)) === 'All' && (await names(pat)).includes('CHECK types needed'), `${where(pat)} ${await chipsOn(pat)}`);
+
+  // 3. On a phone.
+  await open(phone, '/gear', 'My gear');
+  const button = phone.getByRole('button', { name: /^Type: / });
+  ok('on a phone the chips wait behind a button', squash(await button.textContent()) === 'Type: all' && (await button.getAttribute('aria-expanded')) === 'false' && !(await chip(phone, 'Tarp').isVisible()));
+  await button.click();
+  await chip(phone, 'Tarp').click();
+  same('one type on is named', squash(await button.textContent()), 'Type: Tarp');
+  await chip(phone, 'Headlamp').click();
+  ok('two are counted, and the chips stay open', squash(await button.textContent()) === 'Type: 2 chosen' && (await chip(phone, 'Tarp').isVisible()) && (await button.getAttribute('aria-expanded')) === 'true');
+  ok('nothing scrolls the page sideways', await fits(phone));
+  await button.click();
+  ok('the button closes them, and the filter stays', !(await chip(phone, 'Tarp').isVisible()) && where(phone) === '/gear?type=headlamp&type=tarp', where(phone));
+  ok('from a tablet up there is no button', !(await pat.getByRole('button', { name: /^Type: / }).isVisible()));
+
+  // 4. Care.
+  const jacket = addItem('CHECK types jacket', ['clothing', 'rain_gear']);
+  const shell = addItem('CHECK types shell', ['rain_gear']);
+  await open(pat, `/gear/${jacket}`, 'CHECK types jacket');
+  const forWhom = pat.getByLabel('For', { exact: true });
+  const choices = async () => (await forWhom.locator('option').allTextContents()).map(squash).join('|');
+  const three = 'Only this item|Every Clothing item|Every Rain gear item';
+  same('a care task can be for this item or for either type, the main one first', await choices(), three);
+  await more(pat).selectOption({ label: 'Tent' });
+  same('a type not saved yet isn\'t among them', await choices(), three);
+  await save(pat, 'Save');
+  await open(pat, `/gear/${jacket}`, 'CHECK types jacket');
+  same('once it is saved, it is', await choices(), `${three}|Every Tent item`);
+  await field(pat, 'Task').fill('CHECK types waterproofing');
+  await forWhom.selectOption({ label: 'Every Rain gear item' });
+  await pat.getByRole('button', { name: 'Add care task' }).click();
+  const task = pat.getByRole('listitem', { name: 'CHECK types waterproofing' });
+  await task.waitFor({ timeout: 10000 });
+  ok('its badge names the task\'s type, not the main one', (await task.getByText('all Rain gear', { exact: true }).count()) === 1);
+  await pat.getByRole('button', { name: 'Delete care task: CHECK types waterproofing' }).click();
+  ok('and so does the warning when deleting it', squash(await pat.getByRole('alertdialog').textContent()).includes('It is removed from every Rain gear item.'));
+  await pat.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+  await open(pat, `/gear/${shell}`, 'CHECK types shell');
+  ok('it is on other gear of that type', (await task.count()) === 1 && (await task.getByText('all Rain gear', { exact: true }).count()) === 1);
+  ok('gear of one type keeps its checkbox', (await pat.getByLabel('For every Rain gear item').count()) === 1 && (await forWhom.count()) === 0);
+  await open(pat, `/gear/${jacket}`, 'CHECK types jacket');
+  await chip(pat, 'Remove type: Rain gear').click();
+  same('a type taken off and not saved is still among the choices', await choices(), `${three}|Every Tent item`);
+  await open(phone, `/gear/${jacket}`, 'CHECK types jacket');
+  await more(phone).selectOption({ label: 'Tarp' });
+  await main(phone).selectOption({ label: 'Tarp' });
+  await chip(phone, 'Remove type: Rain gear').click();
+  same('on a phone a type is added, swapped and removed the same way', `${await mainName(phone)}|${await others(phone)}`, 'Tarp|Clothing,Tent');
+  ok('and the item\'s page fits', await fits(phone));
+  await save(phone, 'Save');
+  same('and it saves', typesOf(jacket), 'TARP,clothing,tent');
+
+  // 5. Ready-made kits: a canoe trip calls for a tarp.
+  await open(pat, '/kits/start', 'Ready-made kits');
+  await pat.getByLabel('Canoe trip kit', { exact: true }).check();
+  await pat.getByRole('button', { name: 'Next: check off your gear' }).click();
+  await pat.getByRole('button', { name: 'Use something I have: Tarp, 10 x 10 ft' }).first().click();
+  const offered = (await pat.getByLabel('Use for Tarp, 10 x 10 ft').first().locator('option').allTextContents()).map(squash);
+  ok('a ready-made kit offers gear through its other type, and no gear of other types', offered.includes('Tarp') && offered.includes('CHECK types both') && !offered.includes('CHECK types plain'), offered.join('|'));
 } catch (err) {
-  ok('the check ran to the end', false, String(err?.message ?? err).split('\n')[0]);
+  ok('the check ran to the end', false, String(err?.message ?? err).split('\n').slice(0, 3).join(' '));
 } finally {
   await browser.close();
   server.close();
@@ -2161,12 +3420,31 @@ try {
 console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
-timeout 300 node /tmp/gf-checks/lines-check.mjs; echo "lines check exit $?"
-# expect: 23 PASS lines and no FAIL line, then "lines check exit 0"   (as Pat and Sam; it deletes what it adds)
-MB="$(git merge-base main HEAD)"; mkdir -p /tmp/gf-checks && for n in group-rules-check group-check; do git show "$MB:ralphloop/archive/task-v1.11.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > "/tmp/gf-checks/$n.mjs"; timeout 300 node --experimental-strip-types --no-warnings "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done
-# expect: two lines: "group-rules-check exit 0 8 0", "group-check exit 0 20 0"   (Task 31's two checks, from the archived plan)
-timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check robin-check library-admin-check setup-again-check; do git show "$(git merge-base main HEAD):ralphloop/archive/task-v1.10.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" -e "s/\(one\|again\|three\)\.waitForURL('\*\*\/gear'/\1.waitForURL('**\/kits\/start'/" -e "s/path(\(one\|again\|three\)) === '\/gear'/path(\1) === '\/kits\/start'/" -e "s#const hrefs = await pat\.locator('tbody tr td:first-child a')#await pat.getByRole('button', { name: 'CHECK twin ×2' }).click(); &#" -e "s#Object\.assign(shown, await page\.getByRole('row')\.evaluateAll((all) => Object\.fromEntries(all\.slice(1)\.map(#while (await page.locator('tbody button[aria-expanded=\"false\"]').count() > 0) await page.locator('tbody button[aria-expanded=\"false\"]').first().click(); Object.assign(shown, await page.getByRole('row').evaluateAll((all) => Object.fromEntries(all.slice(1).filter((r) => r.querySelector('a')).map(#" -e "s#(await page\.getByRole('row')\.count()) === promised + 1#(await (async () => { while (await page.locator('tbody button[aria-expanded=\"false\"]').count() > 0) await page.locator('tbody button[aria-expanded=\"false\"]').first().click(); return page.locator('tbody tr td:first-child a').count(); })()) === promised#" -e 's/offset=1000/id=lt\\./g' > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check robin-check library-admin-check setup-again-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
-# expect: twenty-one lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 11 0", "needs-check exit 0 32 0", "start-check exit 0 52 0", "robin-check exit 0 18 0", "library-admin-check exit 0 43 0", "setup-again-check exit 0 20 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main; the paging, start and robin checks pass only with D165's swaps, and the logbook check only with D170's)
+timeout 300 node /tmp/gf-checks/types-check.mjs; echo "types check exit $?"
+# expect: 50 PASS lines and no FAIL line, then "types check exit 0"   (as Pat; it deletes what it adds)
+cat > /tmp/gf-checks/v113.sed <<'EOF'
+s/getByLabel('Type')/getByLabel('Main type')/g
+s/field(pat, 'Type')/field(pat, 'Main type')/g
+s/phone\.getByLabel('Type', { exact: true })\./phone.getByLabel('Main type', { exact: true })./g
+s/'Type|Name|Location|Weight'/'Main type|Add another type|Name|Location|Weight'/
+s/\(form label')\.allTextContents())\.slice(0, \)4)/\15)/
+s/const type = phone\.getByLabel('Type', { exact: true });/const type = phone.getByRole('button', { name: \/^Type: \/ });/
+s/await type\.selectOption({ index: 1 });/await type.click(); await phone.locator('button[aria-pressed]').nth(1).click();/
+s/type\.locator('option:checked')\.textContent()/type.textContent()/g
+s/gpsType !== 'All types'/gpsType !== 'Type: all'/
+s/const options = await type\.locator('option')\.allTextContents();/await type.click(); const options = await phone.locator('button[aria-pressed]').allTextContents();/
+s/options\[0\] === 'All types'/options[0] === 'All'/
+s/await type\.selectOption({ label: 'Tent' });/await phone.getByRole('button', { name: 'Tent', exact: true }).click();/
+s/wide\.getByLabel('Type', { exact: true })/wide.getByRole('button', { name: \/^Type: \/ })/
+s/await type\.selectOption({ label: 'All types' });/await phone.getByRole('button', { name: 'All', exact: true }).click();/
+s/const stays = await type\.inputValue();/const stays = (await type.textContent()).replace('Type: ', ''); await type.click();/
+EOF
+wc -l < /tmp/gf-checks/v113.sed
+# expect: 15   (D177's swaps for the earlier checks below)
+MB="$(git merge-base main HEAD)"; for x in task-v1.11.md:group-rules-check task-v1.11.md:group-check task-v1.12.md:lines-check; do n="${x#*:}"; git show "$MB:ralphloop/archive/${x%%:*}" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/householdId: 1, source: null/householdId: 1, otherTypes: [], source: null/' > "/tmp/gf-checks/$n.mjs"; timeout 300 node --experimental-strip-types --no-warnings "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done
+# expect: three lines: "group-rules-check exit 0 8 0", "group-check exit 0 20 0", "lines-check exit 0 23 0"   (Task 31's and Task 32's checks, from the archived plans)
+timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check robin-check library-admin-check setup-again-check; do git show "$(git merge-base main HEAD):ralphloop/archive/task-v1.10.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" -e "s/\(one\|again\|three\)\.waitForURL('\*\*\/gear'/\1.waitForURL('**\/kits\/start'/" -e "s/path(\(one\|again\|three\)) === '\/gear'/path(\1) === '\/kits\/start'/" -e "s#const hrefs = await pat\.locator('tbody tr td:first-child a')#await pat.getByRole('button', { name: 'CHECK twin ×2' }).click(); &#" -e "s#Object\.assign(shown, await page\.getByRole('row')\.evaluateAll((all) => Object\.fromEntries(all\.slice(1)\.map(#while (await page.locator('tbody button[aria-expanded=\"false\"]').count() > 0) await page.locator('tbody button[aria-expanded=\"false\"]').first().click(); Object.assign(shown, await page.getByRole('row').evaluateAll((all) => Object.fromEntries(all.slice(1).filter((r) => r.querySelector('a')).map(#" -e "s#(await page\.getByRole('row')\.count()) === promised + 1#(await (async () => { while (await page.locator('tbody button[aria-expanded=\"false\"]').count() > 0) await page.locator('tbody button[aria-expanded=\"false\"]').first().click(); return page.locator('tbody tr td:first-child a').count(); })()) === promised#" -e 's/offset=1000/id=lt\\./g' -f /tmp/gf-checks/v113.sed > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check robin-check library-admin-check setup-again-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
+# expect: twenty-one lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 11 0", "needs-check exit 0 32 0", "start-check exit 0 52 0", "robin-check exit 0 18 0", "library-admin-check exit 0 43 0", "setup-again-check exit 0 20 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main; the paging, start and robin checks pass only with D165's swaps, the logbook check only with D170's, and those that use the gear form or the phone's type choices only with D177's)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%') || ',' || (select count(*) from forge.item where lower(name) like 'check %') || ',' || (select count(*) from forge.collection where name like 'CHECK %')"
 # expect: 6,14,0,0,0,0,0,0,0   (Robin's care tasks and events from the seed; nothing left by any check, lower-case names and kits included, so this block can run twice on one database)
 grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
@@ -2194,43 +3472,46 @@ git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git di
 # expect: LOOP AND CONFIG UNCHANGED
 git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
 # expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
-{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/components/ui/ListRow.tsx -e src/components/ui/Table.tsx -e src/pages/gear/LogCareForm.tsx -e src/pages/maintenance/MaintenancePage.tsx -e src/lib/logbook.ts -e src/lib/items.ts -e src/pages/gear/ItemFormPage.tsx -e src/pages/gear/GearListPage.tsx -e src/pages/trips/TripDetailPage.tsx; echo "unlisted files exit $?"
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e supabase/migrations/20261225000100_add_other_types.sql -e supabase/tests/03000_other_types.test.sql -e supabase/seed.sql -e src/lib/vocabulary.ts -e src/lib/items.ts -e src/lib/care.ts -e src/lib/kitStart.ts -e src/pages/gear/OtherTypes.tsx -e src/pages/gear/ItemFormPage.tsx -e src/pages/gear/ItemCare.tsx -e src/lib/gearFilter.ts -e src/pages/gear/GearListPage.tsx; echo "unlisted files exit $?"
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [x] **Step 5: Commit Task 32**
+- [ ] **Step 6: Commit Task 33**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
 ```bash
-git add src ralphloop/task.md
-git commit -m "Task 32: Line up number columns, read the CSV by id, and hide actions on others' gear"
+git add src supabase ralphloop/task.md
+git commit -m "Task 33: Gear with more than one type"
 ```
 
 **QC (for Shawn, in the browser):**
-- Open a trip on a wide screen: quantities and weights are two straight columns, badges sit just before them, and Edit doesn't push them. My gear's Weight heading ends right above its numbers.
-- On a phone (or a 390 px window), Maintenance shows Log it under each piece of gear; its form fits, with a full-width Note.
-- Logbook, Download CSV: same columns and order as before.
-- Your own gear's page still has Care, Photos and History. (Nobody can share gear in the app yet, so the shared case can't be seen by hand; the check covers it.)
+- As Robin, My gear: switch on the Clothing and Rain gear chips together. The Rain jacket shows once, with "also Clothing" under its type.
+- Open the Rain jacket: a main type, its other types with Remove, and "Add another type". Add Tent, and Length appears; remove it, and Length goes.
+- Choose Clothing as the main type: the two swap. Cancel, or save it.
+- On its Care card, "For" lists only this item, then each of its types.
+- On a phone (or a 390 px window), My gear has a "Type: all" button that opens the chips.
 
 ---
 
-## Self-Review Notes (v1.12)
+## Self-Review Notes (v1.13)
 
-**How the code was checked.** The nine files were written and run in a scratch copy of `main` (`5966d45`) on a throwaway database, and Task 32 was generated from those files. Then the committed plan was replayed there as the loop runs it: the files extracted from this document, and Step 4 run twice on one database. Everything matched both times except two word greps (two comments said "household", and the adversary report named a machine); the words were changed and those greps, the lint and the build run again.
+**How the code was checked.** The twelve files were written and run in a scratch copy of `main` (`1402534`) on a throwaway database, and Task 33 was generated from those files. Then the committed plan was replayed there as the loop runs it: Steps 1 to 4 by their own copy commands, each step committed, and Step 5 run twice on one database.
 
-**Break-tests: the lines check.** 20 changes, each built, the check seen to fail, and the change undone. List row: badges after the action; no kept place for the action; a narrow weight that wraps. Table: the arrow after the label; number cells that wrap. Maintenance page, `LogCareForm` and the export: each as on `main`. Export: an empty batch not refused; a missing count not refused; no final sort. Membership: everyone a member; nobody a member; and Care, Photos, History, Mark as still needed, and Got it on the item page, My gear and the trip, each shown to everyone.
+**Break-tests: the database.** 14 changes to the migration, each applied, `03000` seen to fail, and the change undone: the main key left out of the set; an unknown and a null type let through; only the main type offering traits; any trait accepted; every type marked main; the app's function dropping the other types; logging, and due dates, needing the main type; due dates in any household; the admin counting main types only; a suspended person, and someone never set up, let through; and `anon` allowed to call it, which `01000` tests 6 and 8 catch.
 
-**Two cases were sharpened by the break-tests.** Log it "without scrolling" first passed on `main`'s page because the names were short; the check now uses names as long as real ones. The first edits between batches made `main`'s export stop with an error; the ones used now keep the total the same, and `main`'s export then writes 1,205 rows with only 1,203 different entries and no error, which is the bug.
+**Break-tests: the pages.** 28 changes, each built, the types check seen to fail, and the change undone. Form: no swap; the old main type always kept; a library choice that swaps; the library item kept after a swap; a hidden field holding Save back; the main type's fields only; fields out of order; other types not saved, on a new item and on a change; the main type offered again; a type added since the tab was opened not loaded. My gear: Still need keeping the types; other types out of order; a filter by main type only, or needing every type; one chip at a time; one type in the address; folding whatever the other types are; the row hiding them; chips always open on a phone; the button always saying all. Care: the badge naming the main type; a task always for the main type; **For** on gear of one type; **For** listing types added, or dropping types removed, without saving; only the main type's tasks loaded. Kits: only the main type offered.
 
-**The earlier checks.** All 19 give the same results as after Task 31, except the logbook check's "comes back short" case, which looked for the offset the export no longer sends (D170).
+**Two rules are guarded twice.** A hidden field can't hold Save back because its mark is cleared and because only shown fields count; the break removed both. `anon` has no grant on the save functions, and the set-up check would refuse it anyway.
 
-**Reviews.** Codex plan adversary round 1: no findings. The two sharpened cases came after it; the gate reads them. Tier M, so no Opus round.
+**The earlier checks.** All 22 give the results they gave after Task 32, with the swaps D177 lists.
 
-**Task boundaries.** One task: small changes in files that share pages, and nothing later depends on them. No migration, so no ratify proof run.
+**Reviews.** Codex adversary round 1: no findings. Opus round 2 (Tier L): one High, a wrong expected result in Step 5 that would have stopped the loop on correct code, and two Low; all fixed, and the plan replayed again.
 
-**Order check.** `isMember` is written in Step 3 before the pages that read it, in the same step, so the gate never builds one without the other.
+**Task boundaries.** One task: the pages need the migration's new argument, and nothing else uses either (D175). A migration that replaces functions and a view is a kind of change this loop has built before, so there is no new ratify proof run.
 
-## Out of Scope (v1.12)
+**Order check.** The migration comes before the test, seed and pages that need it. The generated types gain the new argument in the gate after Step 1, before Step 3 uses it. Step 3's seven files need each other to build; Step 4's two use `itemTypes` from Step 3.
 
-As the spec lists: anything needing a migration (multi-select types, two database messages), Save, Archive and Delete on another household's item, the Logbook page's own paging, and Admin tables scrolling on a phone.
+## Out of Scope (v1.13)
+
+As the spec lists: several types on a library item, an "all of these types" filter, saved filters, several types in the Admin library's filter, people making their own types, changes to a type's fields, the two other database messages that say "GearForge", and any push to a hosted database.
