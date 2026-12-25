@@ -347,7 +347,7 @@ end;
 $$;
 ~~~
 
-- [ ] **Step 2: Test it, and give a sample item two types**
+- [x] **Step 2: Test it, and give a sample item two types**
 
 `seed.sql` changes in one place: Robin's Rain jacket is also Clothing.
 

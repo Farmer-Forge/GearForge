@@ -6,3 +6,11 @@
 - Checked: `gear.save_item` (5-arg) and `gear.save_item_with_location` (7-arg) exist and the old signatures are gone; both `security invoker`, `search_path=""`, execute granted to `authenticated` only (not anon). `gear.admin_list_types` is `security definer`, `search_path=""`, anon has no execute. Every `gear` table has RLS on. `gear.care_due` view now matches types through `forge.item_type`.
 - Regression: all 37 existing pgTAP files pass against the local DB (`pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql`, 1068 tests), so the 4-arg calls from the app still resolve through the new defaults.
 - Note for later steps: the save functions take `p_other_type_keys text[]` last, defaulting to `'{}'`. Steps 2 and 3 can call them with or without it.
+
+## Task 33, call 2
+
+- Step 2 (tests and seed): extracted `supabase/tests/03000_other_types.test.sql` (143 lines) and `supabase/seed.sql` (433 lines) from the plan with the step's command. The seed diff is the one change the step asks for: Robin's "Rain jacket" gets a second type, Clothing (not primary), in the Robin block.
+- Verified: `pg_prove -d "$DATABASE_URL" supabase/tests/0*.test.sql` passes on the local stack: 38 files, 1107 tests, including the 39 in `03000_other_types`. Running that one file alone fails with "function plan(integer) does not exist" because the pgTAP helpers load from the earlier files; the glob run is the one that counts.
+- Seed: `psql -v ON_ERROR_STOP=1 -1 -f supabase/seed.sql` exits 0 on the local DB. It did not exercise the new insert, because the Robin block returns early on an already-seeded DB (its guard checks for existing items). So the insert was run by hand in a rolled-back transaction against Robin's household: it adds Clothing next to rain_gear as expected. The local DB is unchanged.
+- Did not run `ralphloop/app-check.sh`: this step changes no file under `src/`.
+- Note for later steps: the loop's gate reset (`supabase db reset`) is the only true fresh-seed run; the Robin block's clothing insert has been checked by hand, not from a fresh seed.
