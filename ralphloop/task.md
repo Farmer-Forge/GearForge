@@ -381,7 +381,7 @@ export default function MaintenancePage() {
 }
 ~~~
 
-- [ ] **Step 2: Read the logbook export by id**
+- [x] **Step 2: Read the logbook export by id**
 
 Only `loadAllEntries` and `entriesQuery` change, and `countLogbook` goes; the page's own list and the CSV format stay as they are.
 

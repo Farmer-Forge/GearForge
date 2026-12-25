@@ -4,8 +4,8 @@ import { supabase } from './supabase.ts';
 
 // The logbook (spec 2026-12-12): every event on the household's gear, newest
 // first. Every read goes through gear.logbook_entries (a literal search); the
-// kind filter, the order and the range are applied to its result, all by
-// entriesQuery, so the count, the pages and the export can't disagree.
+// kind filter is applied to its result by entriesQuery, so the count, the
+// pages and the export can't disagree.
 export type LogbookFilter = { kind: EventKind | null; query: string };
 
 export type LogbookEntry = {
@@ -44,10 +44,10 @@ export function logbookParams(filter: LogbookFilter): URLSearchParams {
   return params;
 }
 
-function entriesQuery(filter: LogbookFilter, head = false) {
+function entriesQuery(filter: LogbookFilter) {
   const query = supabase
     .schema('gear')
-    .rpc('logbook_entries', { p_query: filter.query }, { count: 'exact', head })
+    .rpc('logbook_entries', { p_query: filter.query }, { count: 'exact' })
     .select(COLUMNS);
   return filter.kind === null ? query : query.eq('kind', filter.kind);
 }
@@ -98,33 +98,30 @@ export function loadLogbookPage(filter: LogbookFilter, offset: number): Promise<
   return loadRange(filter, offset, LOGBOOK_PAGE_SIZE);
 }
 
-export async function countLogbook(filter: LogbookFilter): Promise<number> {
-  const { error, count } = await entriesQuery(filter, true);
-  failOn(error);
-  if (count === null) throw new Error('The logbook could not be counted.');
-  return count;
-}
-
-// Every entry matching the filter: the exact count first, then batches of
-// 1,000, each starting after the rows that actually came back, so a server
-// that returns fewer rows per request only makes it slower. An empty or
-// failed batch before the count is reached, or a total that doesn't match,
-// stops it: it never returns part of the logbook.
+// Every entry matching the filter, for the export (spec 2026-12-24). It reads
+// batches by id, newest id first, each below the last one read: an id never
+// changes, so an entry added, deleted or re-dated meanwhile can't make the
+// next batch repeat or skip another. Each response counts what is left below
+// its cursor, so a server that returns fewer rows per request only makes it
+// slower. An empty batch when some are left, a missing count or a failed
+// request stops it: it never returns part of the logbook. The entries come
+// back in the page's order: the date, newest first, then the newest entry.
 export async function loadAllEntries(filter: LogbookFilter): Promise<LogbookEntry[]> {
-  const total = await countLogbook(filter);
   const entries: LogbookEntry[] = [];
-  while (entries.length < total) {
-    let batch: LogbookEntry[];
-    try {
-      batch = (await loadRange(filter, entries.length, EXPORT_BATCH_SIZE)).entries;
-    } catch {
-      throw new Error(EXPORT_STOPPED);
-    }
-    if (batch.length === 0) throw new Error(EXPORT_STOPPED);
+  let below: number | null = null;
+  for (;;) {
+    const query = entriesQuery(filter);
+    const { data, error, count } = await (below === null ? query : query.lt('id', below))
+      .order('id', { ascending: false })
+      .limit(EXPORT_BATCH_SIZE);
+    if (error || count === null) throw new Error(EXPORT_STOPPED);
+    const batch: LogbookEntry[] = ((data ?? []) as Row[]).map(toEntry);
     entries.push(...batch);
+    if (batch.length === count) break;
+    if (batch.length === 0) throw new Error(EXPORT_STOPPED);
+    below = batch[batch.length - 1].id;
   }
-  if (entries.length !== total) throw new Error(EXPORT_STOPPED);
-  return entries;
+  return entries.sort((a, b) => (a.occurredOn === b.occurredOn ? b.id - a.id : a.occurredOn < b.occurredOn ? 1 : -1));
 }
 
 // CSV (spec section 5). A text cell that a spreadsheet could read as a
