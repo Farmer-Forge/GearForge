@@ -126,7 +126,7 @@ export default function GearListPage() {
           {item.name}
         </Link>
         {kitNames.has(item.id) && <div className="text-xs text-gray-500">in {kitNames.get(item.id)?.join(', ')}</div>}
-        {item.isNeeded && (
+        {item.isNeeded && item.isMember && (
           <Button variant="ghost" aria-label={`Got it: ${item.name}`} disabled={getting !== null} onClick={() => void gotIt(item.id)}>
             Got it
           </Button>

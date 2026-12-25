@@ -353,10 +353,12 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
         {item && isNeeded && (
           <Alert tone="warning">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-semibold">You still need this.</span>
-              <Button variant="secondary" disabled={busy} onClick={() => setNeeded(item, false)}>
-                Got it
-              </Button>
+              <span className="font-semibold">{item.isMember ? 'You still need this.' : 'Still needed.'}</span>
+              {item.isMember && (
+                <Button variant="secondary" disabled={busy} onClick={() => setNeeded(item, false)}>
+                  Got it
+                </Button>
+              )}
             </div>
           </Alert>
         )}
@@ -418,7 +420,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
                   ? 'Archived gear is kept but hidden, and drops out of every kit and trip, past trips included.'
                   : 'This item is archived: it is hidden and is on no kit or trip.'}
               </p>
-              {item.isActive && !isNeeded && (
+              {item.isActive && !isNeeded && item.isMember && (
                 <p className="text-sm text-gray-500">Marking it as still needed takes its ticks off every trip, past trips included.</p>
               )}
               <div className="flex flex-wrap gap-2">
@@ -434,7 +436,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
                 >
                   {item.isActive ? 'Archive' : 'Unarchive'}
                 </Button>
-                {item.isActive && !isNeeded && (
+                {item.isActive && !isNeeded && item.isMember && (
                   <Button variant="secondary" disabled={busy} onClick={() => setNeeded(item, true)}>
                     Mark as still needed
                   </Button>
@@ -452,7 +454,8 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
             </div>
           </Card>
         )}
-        {item && !isNeeded && (
+        {/* Care, photos and history are for the gear's own people (D107). */}
+        {item?.isMember && !isNeeded && (
           <ItemCare
             itemId={item.id}
             typeId={item.typeId}
@@ -461,8 +464,8 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
             onLogged={() => setHistoryRefresh((k) => k + 1)}
           />
         )}
-        {item && !isNeeded && <ItemPhotos itemId={item.id} />}
-        {item && !isNeeded && <ItemHistory itemId={item.id} refresh={historyRefresh} onChange={() => setCareRefresh((k) => k + 1)} />}
+        {item?.isMember && !isNeeded && <ItemPhotos itemId={item.id} />}
+        {item?.isMember && !isNeeded && <ItemHistory itemId={item.id} refresh={historyRefresh} onChange={() => setCareRefresh((k) => k + 1)} />}
       </div>
       {item && (
         <ConfirmDialog

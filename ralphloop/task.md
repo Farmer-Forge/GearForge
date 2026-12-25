@@ -554,7 +554,7 @@ export function logbookFileName(today: string): string {
 }
 ~~~
 
-- [ ] **Step 3: Offer household-only actions to the household only**
+- [x] **Step 3: Offer household-only actions to the household only**
 
 `items.ts` comes first: the three pages read its new `isMember`.
 

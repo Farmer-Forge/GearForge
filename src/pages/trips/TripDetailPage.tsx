@@ -84,6 +84,8 @@ export default function TripDetailPage() {
 
   const { detail, items, kits, dates, kitNames } = state.data;
   const ownIds = new Set(detail.rows.filter((r) => r.viaId === detail.id).map((r) => r.itemId));
+  // Gear shared with the person, not their own: only its own people can say Got it.
+  const theirs = new Set(items.filter((i) => !i.isMember).map((i) => i.id));
   const childIds = new Set(detail.childKits.map((k) => k.id));
   const addableItems = items.filter((i) => i.isActive && !ownIds.has(i.id));
   // "+ Kit" offers only kits: a trip never sits inside another list.
@@ -225,14 +227,16 @@ export default function TripDetailPage() {
                           <ListRow
                             checkbox={
                               row.isNeeded ? (
-                                <Button
-                                  variant="ghost"
-                                  aria-label={`Got it: ${row.itemName}`}
-                                  disabled={busy}
-                                  onClick={() => void run(() => setItemNeeded(row.itemId, false))}
-                                >
-                                  Got it
-                                </Button>
+                                !theirs.has(row.itemId) && (
+                                  <Button
+                                    variant="ghost"
+                                    aria-label={`Got it: ${row.itemName}`}
+                                    disabled={busy}
+                                    onClick={() => void run(() => setItemNeeded(row.itemId, false))}
+                                  >
+                                    Got it
+                                  </Button>
+                                )
                               ) : (
                                 <Checkbox
                                   label=""
