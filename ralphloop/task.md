@@ -2043,7 +2043,7 @@ try {
 
   // 1. Kit and trip rows. The seeded trip has plain rows, badges, and rows with Edit under Trip only; the kit made here has a badge and a long weight.
   const trip = Number(sql(`select id from forge.collection where household_id = ${household} and name = 'Superior Hiking Trail'`));
-  const heavy = addItem('CHECK lines heavy', 5789);
+  const heavy = addItem('CHECK lines heavyweight', 5789);
   const bare = addItem('CHECK lines bare');
   const kit = addList('kit', 'CHECK lines kit', [heavy, bare]);
   for (const [page, width] of [[pat, '1440'], [phone, '390']]) {
@@ -2068,13 +2068,13 @@ try {
   ok('on a phone every weight is on one line', small.oneLine && labelled(small), JSON.stringify(small));
 
   // 3. Log it on a phone.
-  const care = Number(sql(`insert into gear.care_task (household_id, item_id, title, interval_days) values (${household}, ${heavy}, 'CHECK lines oil', 1) returning id`));
-  sql(`insert into gear.item_event (item_id, kind, occurred_on, title, care_task_id) values (${heavy}, 'maintenance', '2026-01-01', 'CHECK lines oil', ${care})`);
+  const care = Number(sql(`insert into gear.care_task (household_id, item_id, title, interval_days) values (${household}, ${heavy}, 'CHECK lines waterproofing', 1) returning id`));
+  sql(`insert into gear.item_event (item_id, kind, occurred_on, title, care_task_id) values (${heavy}, 'maintenance', '2026-01-01', 'CHECK lines waterproofing', ${care})`);
   await open(phone, '/maintenance', 'Maintenance');
-  const logIt = phone.getByRole('button', { name: 'Log it: CHECK lines oil, CHECK lines heavy', exact: true });
+  const logIt = phone.getByRole('button', { name: 'Log it: CHECK lines waterproofing, CHECK lines heavyweight', exact: true });
   ok('on a phone Log it shows without scrolling the table', (await logIt.count()) === 1 && (await inCard(logIt)));
   await logIt.click();
-  const form = phone.getByRole('form', { name: 'Log CHECK lines oil' });
+  const form = phone.getByRole('form', { name: 'Log CHECK lines waterproofing' });
   await form.waitFor({ timeout: 10000 });
   const parts = [form.getByLabel('Done on'), form.getByLabel('Note'), form.getByRole('button', { name: 'Log', exact: true }), form.getByRole('button', { name: 'Cancel' })];
   const inside = [];
@@ -2085,7 +2085,8 @@ try {
   await form.waitFor({ state: 'detached', timeout: 10000 });
   ok('and logging it saves', sql(`select count(*) from gear.item_event where care_task_id = ${care}`) === '2');
 
-  // 4. The export, with entries added, deleted and re-dated between its first and second batch.
+  // 4. The export, with an entry added, one deleted and one re-dated between its first and second batch. The total stays
+  // the same, and the deleted and re-dated ones are still unread, so an export by offset repeats entries and never notices.
   const book = addItem('CHECK lines book');
   sql(`insert into gear.item_event (item_id, kind, occurred_on, title) select ${book}, 'note', date '2024-01-01' + (n % 10), 'CHECK lines entry ' || n from generate_series(1, 1205) n order by n`);
   const entry = (n) => `item_id = ${book} and title = 'CHECK lines entry ${n}'`;
@@ -2104,16 +2105,16 @@ try {
   await pat.route(API, async (route) => {
     const response = await route.fetch();
     if (++batches === 1) {
-      sql(`insert into gear.item_event (item_id, kind, occurred_on, title) values (${book}, 'note', '2024-01-10', 'CHECK lines entry 1206'), (${book}, 'note', '2024-01-10', 'CHECK lines entry 1207'), (${book}, 'note', '2024-01-10', 'CHECK lines entry 1208')`);
-      sql(`delete from gear.item_event where ${entry(1200)}`);
-      sql(`update gear.item_event set occurred_on = '2024-02-01' where ${entry(3)}`);
+      sql(`insert into gear.item_event (item_id, kind, occurred_on, title) values (${book}, 'note', '2024-01-10', 'CHECK lines entry 1206')`);
+      sql(`delete from gear.item_event where ${entry(1)}`);
+      sql(`update gear.item_event set occurred_on = '2024-02-01' where ${entry(10)}`);
     }
     await route.fulfill({ response });
   });
   const rows = (await exportCsv()) ?? [];
   await pat.unroute(API);
   const seen = new Set(rows.map((r) => r.n));
-  const untouched = Array.from({ length: 1205 }, (_, i) => i + 1).filter((n) => n !== 3 && n !== 1200);
+  const untouched = Array.from({ length: 1205 }, (_, i) => i + 1).filter((n) => n !== 1 && n !== 10);
   ok('entries changed between two batches repeat nothing in the export', batches > 1 && rows.length > 1000 && seen.size === rows.length, `${batches} ${rows.length} ${seen.size}`);
   ok('and lose nothing that wasn\'t touched', untouched.every((n) => seen.has(n)), untouched.filter((n) => !seen.has(n)).slice(0, 5).join(','));
   ok('the export is in the page\'s order: the date, then the newest entry', rows.length > 1000 && rows.every((r, i) => i === 0 || rows[i - 1].date > r.date || (rows[i - 1].date === r.date && rows[i - 1].n > r.n)));
@@ -2215,3 +2216,21 @@ git commit -m "Task 32: Line up number columns, read the CSV by id, and hide act
 ---
 
 ## Self-Review Notes (v1.12)
+
+**How the code was checked.** The nine files were written and run in a scratch copy of `main` (`5966d45`) on a throwaway database, and Task 32 was generated from those files. Then the committed plan was replayed there as the loop runs it: the files extracted from this document, and Step 4 run twice on one database.
+
+**Break-tests: the lines check.** 20 changes, each built, the check seen to fail, and the change undone. List row: badges after the action; no kept place for the action; a narrow weight that wraps. Table: the arrow after the label; number cells that wrap. Maintenance page, `LogCareForm` and the export: each as on `main`. Export: an empty batch not refused; a missing count not refused; no final sort. Membership: everyone a member; nobody a member; and Care, Photos, History, Mark as still needed, and Got it on the item page, My gear and the trip, each shown to everyone.
+
+**Two cases were sharpened by the break-tests.** Log it "without scrolling" first passed on `main`'s page because the names were short; the check now uses names as long as real ones. The first edits between batches made `main`'s export stop with an error; the ones used now keep the total the same, and `main`'s export then writes 1,205 rows with only 1,203 different entries and no error, which is the bug.
+
+**The earlier checks.** All 19 give the same results as after Task 31, except the logbook check's "comes back short" case, which looked for the offset the export no longer sends (D170).
+
+**Reviews.** Codex plan adversary round 1: no findings. The two sharpened cases came after it; the gate reads them. Tier M, so no Opus round.
+
+**Task boundaries.** One task: small changes in files that share pages, and nothing later depends on them. No migration, so no ratify proof run.
+
+**Order check.** `isMember` is written in Step 3 before the pages that read it, in the same step, so the gate never builds one without the other.
+
+## Out of Scope (v1.12)
+
+As the spec lists: anything needing a migration (multi-select types, two database messages), Save, Archive and Delete on another household's item, the Logbook page's own paging, and Admin tables scrolling on a phone.
