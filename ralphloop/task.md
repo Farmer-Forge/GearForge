@@ -3153,7 +3153,7 @@ function NothingShown({ filter, neededCount }: { filter: GearFilter; neededCount
 }
 ~~~
 
-- [ ] **Step 5: Verify Task 33**
+- [x] **Step 5: Verify Task 33**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The types check adds gear and a care task named `CHECK types …` to Pat's gear and deletes them. The earlier browser checks are taken from the archived plans on `main`, with the swaps used so far and the ones D177 lists, and delete what they add. The line that runs nineteen of them takes several minutes: give it a time limit of 10 minutes or more, or run it in the background and read its output when it ends.
 

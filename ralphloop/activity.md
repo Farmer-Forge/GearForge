@@ -28,3 +28,18 @@
 - UI self-check (`docs/superpowers/style-task.md`): all nine greps print nothing on the two files. The imports they use (`itemTypes`, `itemText`, `itemWeight`, `GearItem`) exist in `src/lib/items.ts`.
 - Verified: `bash ralphloop/app-check.sh` exits 0: eslint clean, `tsc --noEmit` clean, `vite build` ok, console check 99 page loads with no console errors.
 - Note for Step 5: Step 5 is the verification step (pgTAP run, seed, and the app check). The local DB and the 1107 pgTAP tests were already green at call 2.
+
+## Task 33, call 5
+
+- Step 5 (verify): ran the step's command block as written (extracted from `ralphloop/task.md` and run with bash), with the app check line skipped because it had already passed at call 4 and nothing in `src/` changed since. Everything matched its "expect" line:
+  - The 12 files match the plan's "Create ... with exactly this content" blocks (`12 MATCH`).
+  - pgTAP: `Files=38, Tests=1107`, `Result: PASS`.
+  - Changed files on the branch: the migration, the test and `seed.sql` only.
+  - Privileges: `save_item` and `save_item_with_location` are invoker, callable by `authenticated` only; `admin_list_types` is definer, `authenticated` only; the trigger function has no callers; `gear.care_due` has `security_invoker=true`.
+  - `types-check.mjs` (as Pat, production build): 50 PASS, no FAIL.
+  - The 15 swaps in `v113.sed`, and the 3 earlier checks (`group-rules-check` 8, `group-check` 20, `lines-check` 23): all as expected.
+  - The 21 earlier browser checks: all exit codes and PASS counts as expected. `details-check` and `care-check` each have their one expected FAIL, as on main.
+  - Leftover-row count: `6,14,0,0,0,0,0,0,0`, so nothing from the checks was left behind.
+  - All the greps (private details, public schema, source URLs, UI words, name, service role, style self-check) print nothing, and the loop and config are unchanged. The `task.md` ticks-only and unlisted-files greps print nothing.
+- `bash ralphloop/app-check.sh`: `CONSOLE CHECK PASSED: 99 page loads, no console errors.`, exit 0.
+- Only `ralphloop/task.md` (this step's box) and this log changed in this step.
