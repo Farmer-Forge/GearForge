@@ -15,7 +15,7 @@ Three kinds of small defect are left from the v1.8 to v1.11 builds. All were con
 - Quantity and weight each form one straight column down a kit or trip, whatever badges or buttons a row has.
 - A number column's heading ends where its numbers end, and a weight never wraps.
 - "Log it" shows without sideways scrolling at 390 px.
-- The CSV holds every matching entry that existed when the export began and wasn't deleted or changed to no longer match during it, each once.
+- No entry is in the CSV twice, and every matching entry that was already saved when the export began, and that nobody edits or deletes while it runs, is in it. An entry added, edited or deleted while the export runs may be in the file or not: the export isn't a snapshot, and doesn't claim to be.
 - A person who isn't a member of an item's household isn't offered the household-only cards or the needed-state buttons.
 
 ## Design
@@ -26,7 +26,7 @@ Three kinds of small defect are left from the v1.8 to v1.11 builds. All were con
 
 **3. Maintenance (`MaintenancePage.tsx`):** "Log it" moves under the gear's name, as "Got it" already does on My gear, at every width. The empty last column goes. The form still opens in the button's place, in a width that fits a phone.
 
-**4. CSV export (`logbook.ts`):** each batch asks for the newest entries with an id below the last one read (`id < last`, by id, newest first), rather than at an offset. Ids never change, so a new, deleted or re-dated entry can't shift the rest. An entry logged after the export's first batch isn't in the file. The finished list is then sorted as the page shows it: by date, newest first, then by id, newest first. Each response carries the exact count of what is left; the export ends when a batch holds all of it. An empty batch when some are left, a missing count or a failed request stops the export with today's message, and no file is offered. The page's own list and "show more" are unchanged.
+**4. CSV export (`logbook.ts`):** each batch asks for the newest entries with an id below the last one read (`id < last`, by id, newest first), rather than at an offset. Ids never change, so a new, deleted or re-dated entry can't shift the rest, which is all the guarantee above needs. (An entry added meanwhile usually has a higher id than the cursor and is left out, but one whose transaction took its id earlier and commits late can be included. Both are allowed.) The finished list is then sorted as the page shows it: by date, newest first, then by id, newest first. Each response carries the exact count of what is left below its cursor, taken in the same statement as its rows; the export ends when a batch holds all of it. The count only tells a finished export from one cut short; it says nothing about the set that matched at the start. An empty batch when some are left, a missing count or a failed request stops the export with today's message, and no file is offered. The page's own list and "show more" are unchanged.
 
 **5. Someone else's gear:** `GearItem` gains `isMember`: true when the person belongs to the item's household. It comes from `forge.household_member`, whose existing read policy returns only the person's own households' rows. No policy or grant changes.
 - Item page: Care, Photos and History cards, "Mark as still needed" and "Got it" show only when `isMember`. A needed item that isn't theirs still says it is needed ("Still needed."), with no button.
@@ -47,7 +47,7 @@ Browser checks on the production build, as Pat (member) and Sam (another househo
 1. At 1440 px, on a kit and on a trip that have rows with no badge, with badges and with Edit, all quantities end at one x and all weights at one x. At 390 px the same holds for rows, and the page body doesn't scroll sideways.
 2. On My gear, the Weight heading's label ends within 1 px of the numbers, sorted and unsorted, and every weight is one line at 390 px.
 3. On Maintenance at 390 px, with a task due, "Log it" is wholly inside the visible card. It opens the form, wholly visible too, and logging works.
-4. An export of more than 1,000 entries, with an entry added, one deleted and one unread entry re-dated between two batches: no id twice, every untouched entry present, the re-dated one present, page order kept. An empty batch or a missing count gives the error and no file.
+4. An export of more than 1,000 entries, with an entry added, one deleted and one unread entry re-dated between two batches: no entry twice, every untouched entry present, page order kept. Whether the added, deleted and re-dated entries are in the file isn't checked, except that none is there twice. An empty batch or a missing count gives the error and no file.
 5. With a kit of Pat's shared to Sam, Sam opens an owned and a needed item of Pat's: no Care, Photos or History, no "Got it", no "Mark as still needed", on the item page and on My gear. Pat sees all of them. A trip of Pat's shared to Sam shows no "Got it" to Sam.
 6. The database suite is unchanged and passes, and the earlier browser checks pass apart from changes this spec causes, which the plan lists one by one.
 
