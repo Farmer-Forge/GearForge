@@ -952,7 +952,7 @@ Copy the files out of the plan with this command; don't type them.
 
 ```bash
 for p in src/lib/vocabulary.ts src/lib/items.ts src/lib/care.ts src/lib/kitStart.ts src/pages/gear/OtherTypes.tsx src/pages/gear/ItemFormPage.tsx src/pages/gear/ItemCare.tsx; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v t=33 -v p="$p" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' > "$p"; echo "$(wc -l < "$p") $p"; done
-# expect: 7 lines: "119 src/lib/vocabulary.ts", "247 src/lib/items.ts", "178 src/lib/care.ts", "320 src/lib/kitStart.ts", "53 src/pages/gear/OtherTypes.tsx", "512 src/pages/gear/ItemFormPage.tsx", "241 src/pages/gear/ItemCare.tsx"
+# expect: 7 lines: "119 src/lib/vocabulary.ts", "247 src/lib/items.ts", "178 src/lib/care.ts", "320 src/lib/kitStart.ts", "53 src/pages/gear/OtherTypes.tsx", "518 src/pages/gear/ItemFormPage.tsx", "241 src/pages/gear/ItemCare.tsx"
 ```
 
 Create `src/lib/vocabulary.ts` with exactly this content (overwrite the file that is there).
@@ -1943,6 +1943,7 @@ import { formatMaybeTypical } from '../../lib/weight.ts';
 import {
   CONSUMABLE_TYPE_KEYS,
   FIELD_GROUPS,
+  forgetVocabulary,
   loadVocabulary,
   traitsOf,
   type TraitDef,
@@ -2001,6 +2002,11 @@ export default function ItemFormPage() {
     ]);
     const isExisting = id !== null && Number.isInteger(id);
     const [item, items] = isExisting ? await Promise.all([loadItem(id), loadItems()]) : [null, []];
+    // A type an admin added since this tab loaded the types: load them again, or saving would drop it from the item.
+    if (item && itemTypes(item).some((t) => !vocabulary.types.some((v) => v.id === t.id))) {
+      forgetVocabulary();
+      return { vocabulary: await loadVocabulary(), locations, library, item, items };
+    }
     return { vocabulary, locations, library, item, items };
   }, [id]);
   const { state } = useLoad(load);
@@ -3161,7 +3167,7 @@ timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | grep -o
 git diff --name-status "$(git merge-base main HEAD)" -- supabase/ forge/ docs/ src/auth/ package.json package-lock.json CONTEXT.md; echo "end of list"
 # expect: four lines: "M supabase/seed.sql", "A supabase/migrations/20261225000100_add_other_types.sql" and "A supabase/tests/03000_other_types.test.sql" (in any order, a tab after the letter), then "end of list"   (no earlier migration or test, doc or package changes)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select string_agg(p.proname || ':' || p.prosecdef || ':' || has_function_privilege('authenticated', p.oid, 'execute') || ':' || has_function_privilege('anon', p.oid, 'execute'), ' ' order by p.proname collate \"C\") from pg_proc p where p.pronamespace = 'gear'::regnamespace and p.proname in ('save_item', 'save_item_with_location', 'admin_list_types', 'check_item_event_care_task')" -c "select reloptions::text from pg_class where oid = 'gear.care_due'::regclass"
-# expect: two lines: "admin_list_types:true:true:false check_item_event_care_task:false:true:false save_item:false:true:false save_item_with_location:false:true:false", then "{security_invoker=true}"   (who may call them, and that the view still reads as the caller)
+# expect: two lines: "admin_list_types:true:true:false check_item_event_care_task:false:false:false save_item:false:true:false save_item_with_location:false:true:false", then "{security_invoker=true}"   (who may call them (nobody calls the trigger function), and that the view still reads as the caller)
 mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/types-check.mjs <<'EOF'
 // Task 33 check: gear with more than one type (spec 2026-12-25): the form, the filter, the rows, the care form and ready-made kits, in the production build, as Pat, at 1440 and 390 px.
 import { createRequire } from 'node:module';
@@ -3184,7 +3190,8 @@ const made = { items: [] };
 const remember = () => writeFileSync(IDS, JSON.stringify(made));
 const drop = (ids) => {
   sql(`delete from gear.care_task where household_id = ${household} and title = 'CHECK types waterproofing'`);
-  sql(`delete from forge.item where household_id = ${household} and name = 'CHECK types shelter'`);
+  sql(`delete from forge.item where household_id = ${household} and name in ('CHECK types shelter', 'CHECK types newer')`);
+  sql(`delete from forge.type where key = 'check_types_new'`);
   if (ids.items.length > 0) sql(`delete from forge.item where household_id = ${household} and name like 'CHECK types %' and id in (${ids.items.map(Number).join(',')})`);
 };
 drop(existsSync(IDS) ? JSON.parse(readFileSync(IDS, 'utf8')) : made);
@@ -3272,6 +3279,17 @@ try {
   await save(pat, 'Save');
   ok('the types left off are gone, with the field only they offered', typesOf(shelter) === 'OTHER,food' && lengthOf(shelter) === 'none', `${typesOf(shelter)} ${lengthOf(shelter)}`);
 
+  // A type an admin adds while this tab is open: the tab has the old list of types.
+  await open(pat, '/gear/new', 'Add item');
+  sql(`insert into forge.type (key, name) values ('check_types_new', 'CHECK types new')`);
+  const newer = addItem('CHECK types newer', ['tent', 'check_types_new']);
+  await pat.getByRole('link', { name: 'Back to gear' }).click();
+  await pat.getByRole('link', { name: 'CHECK types newer', exact: true }).click();
+  await main(pat).waitFor({ timeout: 10000 });
+  same('a type added since the tab was opened is on the form', await others(pat), 'CHECK types new');
+  await save(pat, 'Save');
+  same('and saving keeps it', typesOf(newer), 'TENT,check_types_new');
+
   // The library fills in the main type.
   await open(pat, '/gear/new', 'Add item');
   await main(pat).selectOption({ label: 'Other' });
@@ -3314,6 +3332,8 @@ try {
   const paged = squash(await pat.getByRole('main').textContent()).match(/1 of (\d+)/)?.[1];
   await pat.getByRole('link', { name: /Next/ }).click();
   await pat.getByRole('heading', { level: 1, name: 'CHECK types pair', exact: true }).waitFor({ timeout: 10000 });
+  await pat.getByRole('link', { name: /Previous/ }).click();
+  await pat.getByRole('heading', { level: 1, name: 'CHECK types both', exact: true }).waitFor({ timeout: 10000 });
   await pat.getByRole('link', { name: 'Back to gear' }).click();
   await pat.getByRole('table').waitFor({ timeout: 10000 });
   ok('Previous, Next and the way back keep to it', paged === '6' && where(pat) === '/gear?type=headlamp&type=tarp', `${paged} ${where(pat)}`);
@@ -3323,6 +3343,13 @@ try {
   const lines = (await pat.locator('tbody button[aria-expanded]').allTextContents()).map(squash).filter((t) => t.includes('CHECK types'));
   ok('the same name folds only when every type matches', lines.length === 1 && lines[0].endsWith('CHECK types pair ×2') && (await pat.getByRole('link', { name: 'CHECK types twin', exact: true }).count()) === 2, lines.join('|'));
   same('and the folded line says the types too', (await pat.locator('tbody tr').filter({ hasText: 'CHECK types pair ×2' }).locator('td').nth(1).locator('div').allTextContents()).map(squash).join('|'), 'also Food, Tarp');
+
+  const needed = addItem('CHECK types needed', ['stove', 'food']);
+  sql(`insert into gear.item_need (item_id) values (${needed})`);
+  await open(pat, '/gear?type=tarp&type=tent', 'My gear');
+  await pat.getByRole('checkbox', { name: /^Still need/ }).check();
+  await pat.waitForURL('**/gear?need=1', { timeout: 10000 }).catch(() => {});
+  ok('Still need clears the types', where(pat) === '/gear?need=1' && (await chipsOn(pat)) === 'All' && (await names(pat)).includes('CHECK types needed'), `${where(pat)} ${await chipsOn(pat)}`);
 
   // 3. On a phone.
   await open(phone, '/gear', 'My gear');
@@ -3363,8 +3390,17 @@ try {
   await open(pat, `/gear/${shell}`, 'CHECK types shell');
   ok('it is on other gear of that type', (await task.count()) === 1 && (await task.getByText('all Rain gear', { exact: true }).count()) === 1);
   ok('gear of one type keeps its checkbox', (await pat.getByLabel('For every Rain gear item').count()) === 1 && (await forWhom.count()) === 0);
+  await open(pat, `/gear/${jacket}`, 'CHECK types jacket');
+  await chip(pat, 'Remove type: Rain gear').click();
+  same('a type taken off and not saved is still among the choices', await choices(), `${three}|Every Tent item`);
   await open(phone, `/gear/${jacket}`, 'CHECK types jacket');
-  ok('the item\'s page fits a phone', await fits(phone));
+  await more(phone).selectOption({ label: 'Tarp' });
+  await main(phone).selectOption({ label: 'Tarp' });
+  await chip(phone, 'Remove type: Rain gear').click();
+  same('on a phone a type is added, swapped and removed the same way', `${await mainName(phone)}|${await others(phone)}`, 'Tarp|Clothing,Tent');
+  ok('and the item\'s page fits', await fits(phone));
+  await save(phone, 'Save');
+  same('and it saves', typesOf(jacket), 'TARP,clothing,tent');
 
   // 5. Ready-made kits: a canoe trip calls for a tarp.
   await open(pat, '/kits/start', 'Ready-made kits');
@@ -3385,7 +3421,7 @@ console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 300 node /tmp/gf-checks/types-check.mjs; echo "types check exit $?"
-# expect: 44 PASS lines and no FAIL line, then "types check exit 0"   (as Pat; it deletes what it adds)
+# expect: 50 PASS lines and no FAIL line, then "types check exit 0"   (as Pat; it deletes what it adds)
 cat > /tmp/gf-checks/v113.sed <<'EOF'
 s/getByLabel('Type')/getByLabel('Main type')/g
 s/field(pat, 'Type')/field(pat, 'Main type')/g
@@ -3460,15 +3496,17 @@ git commit -m "Task 33: Gear with more than one type"
 
 ## Self-Review Notes (v1.13)
 
-**How the code was checked.** The twelve files were written and run in a scratch copy of `main` (`1402534`) on a throwaway database, and Task 33 was generated from those files. Then the committed plan was replayed there as the loop runs it: Steps 1 to 4 by their own copy commands, and Step 5 run twice on one database.
+**How the code was checked.** The twelve files were written and run in a scratch copy of `main` (`1402534`) on a throwaway database, and Task 33 was generated from those files. Then the committed plan was replayed there as the loop runs it: Steps 1 to 4 by their own copy commands, each step committed, and Step 5 run twice on one database.
 
 **Break-tests: the database.** 14 changes to the migration, each applied, `03000` seen to fail, and the change undone: the main key left out of the set; an unknown and a null type let through; only the main type offering traits; any trait accepted; every type marked main; the app's function dropping the other types; logging, and due dates, needing the main type; due dates in any household; the admin counting main types only; a suspended person, and someone never set up, let through; and `anon` allowed to call it, which `01000` tests 6 and 8 catch.
 
-**Break-tests: the pages.** 25 changes, each built, the types check seen to fail, and the change undone. Form: no swap; the old main type always kept; a library choice that swaps; the library item kept after a swap; a hidden field holding Save back; the main type's fields only; fields out of order; other types not saved, on a new item and on a change; the main type offered again. My gear: other types out of order; a filter by main type only, or needing every type; one chip at a time; one type in the address; folding whatever the other types are; the row hiding them; chips always open on a phone; the button always saying all. Care: the badge naming the main type; a task always for the main type; **For** on gear of one type; **For** listing unsaved types; only the main type's tasks loaded. Kits: only the main type offered.
+**Break-tests: the pages.** 28 changes, each built, the types check seen to fail, and the change undone. Form: no swap; the old main type always kept; a library choice that swaps; the library item kept after a swap; a hidden field holding Save back; the main type's fields only; fields out of order; other types not saved, on a new item and on a change; the main type offered again; a type added since the tab was opened not loaded. My gear: Still need keeping the types; other types out of order; a filter by main type only, or needing every type; one chip at a time; one type in the address; folding whatever the other types are; the row hiding them; chips always open on a phone; the button always saying all. Care: the badge naming the main type; a task always for the main type; **For** on gear of one type; **For** listing types added, or dropping types removed, without saving; only the main type's tasks loaded. Kits: only the main type offered.
 
 **Two rules are guarded twice.** A hidden field can't hold Save back because its mark is cleared and because only shown fields count; the break removed both. `anon` has no grant on the save functions, and the set-up check would refuse it anyway.
 
 **The earlier checks.** All 22 give the results they gave after Task 32, with the swaps D177 lists.
+
+**Reviews.** Codex adversary round 1: no findings. Opus round 2 (Tier L): one High, a wrong expected result in Step 5 that would have stopped the loop on correct code, and two Low; all fixed, and the plan replayed again.
 
 **Task boundaries.** One task: the pages need the migration's new argument, and nothing else uses either (D175). A migration that replaces functions and a view is a kind of change this loop has built before, so there is no new ratify proof run.
 
