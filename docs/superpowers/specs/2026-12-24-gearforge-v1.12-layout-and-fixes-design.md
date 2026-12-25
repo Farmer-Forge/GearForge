@@ -1,6 +1,6 @@
 # GearForge v1.12: columns that line up, a whole CSV, and no buttons that can't work
 
-Status: draft for the Codex gate (2026-12-24). The owner asked for this iteration in chat on 2026-12-24.
+Status: Codex gate `APPROVE` (2026-12-24, round 2); check 1's phone rule was made to agree with design 1 afterwards, with the plan. The owner asked for this iteration in chat on 2026-12-24.
 
 ## Why
 
@@ -24,7 +24,7 @@ Three kinds of small defect are left from the v1.8 to v1.11 builds. All were con
 
 **2. Tables (`Table.tsx`):** a sortable number heading shows its arrow before its label, so the label ends at the cell's edge. Only the visual order changes; the label still comes first in the document. Number cells and headings don't wrap.
 
-**3. Maintenance (`MaintenancePage.tsx`):** "Log it" moves under the gear's name, as "Got it" already does on My gear, at every width. The empty last column goes. The form still opens in the button's place, in a width that fits a phone.
+**3. Maintenance (`MaintenancePage.tsx`):** "Log it" moves under the gear's name, as "Got it" already does on My gear, at every width. The empty last column goes. The form still opens in the button's place, in a width that fits a phone, and its Note field (`LogCareForm.tsx`, used on the item page too) is never narrower than 144 px: it takes its own line instead.
 
 **4. CSV export (`logbook.ts`):** each batch asks for the newest entries with an id below the last one read (`id < last`, by id, newest first), rather than at an offset. Ids never change, so a new, deleted or re-dated entry can't shift the rest, which is all the guarantee above needs. (An entry added meanwhile usually has a higher id than the cursor and is left out, but one whose transaction took its id earlier and commits late can be included. Both are allowed.) The finished list is then sorted as the page shows it: by date, newest first, then by id, newest first. Each response carries the exact count of what is left below its cursor, taken in the same statement as its rows; the export ends when a batch holds all of it. The count only tells a finished export from one cut short; it says nothing about the set that matched at the start. An empty batch when some are left, a missing count or a failed request stops the export with today's message, and no file is offered. The page's own list and "show more" are unchanged.
 
@@ -44,7 +44,7 @@ Three kinds of small defect are left from the v1.8 to v1.11 builds. All were con
 ## Checking it
 
 Browser checks on the production build, as Pat (member) and Sam (another household):
-1. At 1440 px, on a kit and on a trip that have rows with no badge, with badges and with Edit, all quantities end at one x and all weights at one x. At 390 px the same holds for rows, and the page body doesn't scroll sideways.
+1. At 1440 px, on a kit and on a trip that have rows with no badge, with badges and with Edit, all quantities end at one x and all weights at one x. At 390 px the same holds inside each group (a row's action place exists there only when the row has one, so a group with Edit and a group without may differ; keeping it empty would leave names too narrow), and the page body doesn't scroll sideways.
 2. On My gear, the Weight heading's label ends within 1 px of the numbers, sorted and unsorted, and every weight is one line at 390 px.
 3. On Maintenance at 390 px, with a task due, "Log it" is wholly inside the visible card. It opens the form, wholly visible too, and logging works.
 4. An export of more than 1,000 entries, with an entry added, one deleted and one unread entry re-dated between two batches: no entry twice, every untouched entry present, page order kept. Whether the added, deleted and re-dated entries are in the file isn't checked, except that none is there twice. An empty batch or a missing count gives the error and no file.
