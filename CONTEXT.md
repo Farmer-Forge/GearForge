@@ -31,8 +31,16 @@ One piece of gear a person owns, such as a tent, a stove or a bag of food.
 _Avoid_: product, equipment, gear piece
 
 **Type**:
-The kind of thing an item is (tent, stove, food). Every item has one main type.
+A kind of thing an item is (tent, stove, food). Every item has one main type and can have other types; it is of each of them, so its fields, its care tasks and the type filter follow them all.
 _Avoid_: category, item type
+
+**Main type**:
+The one type that names an item where there is room for one, such as the logbook. A library item's type becomes the main type of the gear made from it.
+_Avoid_: primary type (outside code)
+
+**Other types**:
+The types an item is of beside its main one, shown as "also Tent, Tarp". In no order of their own, so they are shown by name.
+_Avoid_: secondary types, tags
 
 **Trait**:
 A named property an item or list entry can carry, such as weight, brand, or worn. Users see traits as an item's fields.
@@ -67,7 +75,7 @@ Something that happened to an item, on a date: maintenance, an inspection, a rep
 _Avoid_: log entry, record, activity
 
 **Care task**:
-What an item needs, such as re-applying DWR, with an optional interval in days ("as needed" without one). It is for one item, or for all gear of a type in the household. Doing it is an event tied to the task.
+What an item needs, such as re-applying DWR, with an optional interval in days ("as needed" without one). It is for one item, or for all gear of a type in the household, main type or not. Doing it is an event tied to the task.
 _Avoid_: reminder, chore, job
 
 **Due**:
