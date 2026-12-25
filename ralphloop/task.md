@@ -944,7 +944,7 @@ begin
 end $$;
 ~~~
 
-- [ ] **Step 3: Main type and other types on the gear form, and care for each type**
+- [x] **Step 3: Main type and other types on the gear form, and care for each type**
 
 The gate wrote the new argument into `database.types.ts` after Step 1. These seven files go in together: each needs another of them to build.
 

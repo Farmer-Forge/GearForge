@@ -66,13 +66,13 @@ export function isOverdue(due: CareDue, today = todayLocal()): boolean {
   return due.nextDueOn !== null && due.nextDueOn < today;
 }
 
-// The tasks that cover an item: its own, and its type's defaults in the
+// The tasks that cover an item: its own, and its types' defaults in the
 // item's household, by title. Someone in two households can read both
 // households' defaults, so a type task is kept only when care_due (which
 // applies the household rule) has a row for it on this item.
-export async function loadItemCare(itemId: number, typeId: number | null): Promise<{ tasks: CareTask[]; due: CareDue[] }> {
+export async function loadItemCare(itemId: number, typeIds: number[]): Promise<{ tasks: CareTask[]; due: CareDue[] }> {
   const gear = supabase.schema('gear');
-  const filter = typeId === null ? `item_id.eq.${itemId}` : `item_id.eq.${itemId},type_id.eq.${typeId}`;
+  const filter = typeIds.length === 0 ? `item_id.eq.${itemId}` : `item_id.eq.${itemId},type_id.in.(${typeIds.join(',')})`;
   const [tasks, due] = await Promise.all([
     gear.from('care_task').select(TASK_COLUMNS).or(filter).order('title').order('id'),
     gear.from('care_due').select('care_task_id, item_id, item_name, title, last_done_on, next_due_on').eq('item_id', itemId),
@@ -119,7 +119,7 @@ function blankToNull(text: string): string | null {
   return trimmed === '' ? null : trimmed;
 }
 
-// A task for this item, or (forType) a default for every item of its type.
+// A task for this item, or a default for every item of one of its types.
 // It starts today in the person's own calendar (the first interval counts from it).
 export async function addCareTask(draft: CareDraft, target: { itemId: number } | { typeId: number }): Promise<void> {
   const { error } = await supabase

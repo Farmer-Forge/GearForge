@@ -14,3 +14,10 @@
 - Seed: `psql -v ON_ERROR_STOP=1 -1 -f supabase/seed.sql` exits 0 on the local DB. It did not exercise the new insert, because the Robin block returns early on an already-seeded DB (its guard checks for existing items). So the insert was run by hand in a rolled-back transaction against Robin's household: it adds Clothing next to rain_gear as expected. The local DB is unchanged.
 - Did not run `ralphloop/app-check.sh`: this step changes no file under `src/`.
 - Note for later steps: the loop's gate reset (`supabase db reset`) is the only true fresh-seed run; the Robin block's clothing insert has been checked by hand, not from a fresh seed.
+
+## Task 33, call 3
+
+- Step 3 (pages): extracted the seven files from the plan with the step's command (line counts match: vocabulary 119, items 247, care 178, kitStart 320, OtherTypes 53, ItemFormPage 518, ItemCare 241). They are `src/lib/vocabulary.ts`, `src/lib/items.ts`, `src/lib/care.ts`, `src/lib/kitStart.ts`, `src/pages/gear/OtherTypes.tsx` (new), `src/pages/gear/ItemFormPage.tsx`, `src/pages/gear/ItemCare.tsx`. The step has no other edits.
+- UI self-check (`docs/superpowers/style-task.md`): read `Design.md`; all nine greps (arbitrary values, off-palette colours, soft shadows, hand-rolled buttons, hand-rolled checkboxes, window.confirm, Google fonts, inline styles) print nothing. `Design.md` already has the "Other types" entry and the care "For" select, so nothing was added to it or to `src/components/ui/`.
+- Verified: `bash ralphloop/app-check.sh` exits 0 (eslint clean, `tsc --noEmit` clean, `vite build` ok, console check: 99 page loads, no console errors). It takes a few minutes, so run it in the background.
+- Note for Step 4: the save calls take `p_other_type_keys` last (types were already in `database.types.ts`). `OtherTypes.tsx` is the Other types list under the main type select on the gear form.

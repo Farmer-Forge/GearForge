@@ -23,6 +23,7 @@ import {
   countItemEntries,
   createItem,
   deleteItem,
+  itemTypes,
   loadItem,
   loadItems,
   setItemArchived,
@@ -40,13 +41,17 @@ import { formatMaybeTypical } from '../../lib/weight.ts';
 import {
   CONSUMABLE_TYPE_KEYS,
   FIELD_GROUPS,
+  forgetVocabulary,
   loadVocabulary,
+  traitsOf,
   type TraitDef,
+  type TypeDef,
   type Vocabulary,
 } from '../../lib/vocabulary.ts';
 import ItemCare from './ItemCare.tsx';
 import ItemHistory from './ItemHistory.tsx';
 import ItemPhotos from './ItemPhotos.tsx';
+import OtherTypes from './OtherTypes.tsx';
 
 // One-line hints at the point of use, by trait key.
 const HINTS: Record<string, string> = {
@@ -95,6 +100,11 @@ export default function ItemFormPage() {
     ]);
     const isExisting = id !== null && Number.isInteger(id);
     const [item, items] = isExisting ? await Promise.all([loadItem(id), loadItems()]) : [null, []];
+    // A type an admin added since this tab loaded the types: load them again, or saving would drop it from the item.
+    if (item && itemTypes(item).some((t) => !vocabulary.types.some((v) => v.id === t.id))) {
+      forgetVocabulary();
+      return { vocabulary: await loadVocabulary(), locations, library, item, items };
+    }
     return { vocabulary, locations, library, item, items };
   }, [id]);
   const { state } = useLoad(load);
@@ -242,6 +252,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
   const { weightUnit } = useAccount();
   const navigate = useNavigate();
   const [typeId, setTypeId] = useState<number | null>(item?.typeId ?? null);
+  const [others, setOthers] = useState<TypeDef[]>(() => vocabulary.types.filter((t) => item?.otherTypes.some((o) => o.id === t.id)));
   const [name, setName] = useState(item?.name ?? '');
   const [isNeeded, setIsNeeded] = useState(item?.isNeeded ?? false);
   // A new item's library item (spec 2026-12-15).
@@ -262,6 +273,8 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
   const [historyRefresh, setHistoryRefresh] = useState(0);
 
   const type = vocabulary.types.find((t) => t.id === typeId) ?? null;
+  // The fields are those of all its types.
+  const traits = type === null ? [] : traitsOf([type, ...others]);
   const grouped = new Set(FIELD_GROUPS.flatMap((g) => g.keys));
   const field = (trait: TraitDef) => (
     <TraitField
@@ -273,21 +286,32 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
       onChange={(value, isValid) => setValue(trait.key, value, isValid)}
     />
   );
-  // Only the chosen type's fields count: a field the type doesn't offer isn't shown, so its mark can't hold Save back.
-  const canSave = type !== null && name.trim() !== '' && type.traits.every((t) => !invalid.has(t.key)) && !busy;
+  // Only the chosen types' fields count: a field none of them offers isn't shown, so its mark can't hold Save back.
+  const canSave = type !== null && name.trim() !== '' && traits.every((t) => !invalid.has(t.key)) && !busy;
 
+  // The main type and the others change together, so a field is judged by the types the item ends up with.
+  function setTypes(main: TypeDef | null, nextOthers: TypeDef[]) {
+    setTypeId(main?.id ?? null);
+    setOthers(nextOthers);
+    // A field no type offers any more disappears, and so does its invalid mark: shown again later, it starts empty and valid.
+    const offered = new Set(main === null ? [] : traitsOf([main, ...nextOthers]).map((t) => t.key));
+    setInvalid((s) => new Set([...s].filter((key) => offered.has(key))));
+  }
+
+  // Choosing a type the item already has as another type swaps the two: the
+  // old main type stays, as another type, and no field is lost.
   function chooseType(next: string) {
     const nextType = vocabulary.types.find((t) => String(t.id) === next) ?? null;
-    setTypeId(nextType?.id ?? null);
+    const isSwap = others.some((t) => t.id === nextType?.id);
+    const rest = others.filter((t) => t.id !== nextType?.id);
+    setTypes(nextType, isSwap && type !== null ? [...rest, type] : rest);
     // Another type of gear isn't that library item any more.
     if (chosen && chosen.typeId !== nextType?.id) setChosen(null);
-    // A field the new type doesn't offer disappears, and so does its invalid mark: shown again later, it starts empty and valid.
-    setInvalid((s) => new Set([...s].filter((key) => nextType?.traits.some((t) => t.key === key))));
     // The add form pre-ticks consumable for food, fuel and water.
     if (!item && nextType) setValues((v) => ({ ...v, consumable: CONSUMABLE_TYPE_KEYS.has(nextType.key) }));
   }
 
-  // A library item fills in the type, the name (unless one was typed) and
+  // A library item fills in the main type (replacing it, never a swap), the name (unless one was typed) and
   // consumable. Clearing it takes back the name it filled in, so the next
   // choice brings its own.
   function chooseLibraryItem(next: LibraryItem | null) {
@@ -298,8 +322,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
       setFilledName(next?.name ?? null);
     }
     if (!next) return;
-    chooseType(String(next.typeId));
-    setChosen(next);
+    setTypes(vocabulary.types.find((t) => t.id === next.typeId) ?? null, others.filter((t) => t.id !== next.typeId));
     setValue('consumable', next.isConsumable);
   }
 
@@ -338,7 +361,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
   function save() {
     if (!type) return;
     void run(async () => {
-      const draft = { name, type, values, locationId, libraryKey: chosen?.key ?? null };
+      const draft = { name, type, otherTypes: others, values, locationId, libraryKey: chosen?.key ?? null };
       if (item) await updateItem(item, draft);
       else await createItem(draft);
       navigate(listPath);
@@ -373,7 +396,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
             {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
             {!item && <LibrarySearch items={library} chosen={chosen} unit={weightUnit} onChoose={chooseLibraryItem} />}
             <Select
-              label="Type"
+              label="Main type"
               placeholder="Choose a type first"
               options={vocabulary.types.map((t) => ({ value: String(t.id), label: t.name }))}
               value={typeId === null ? '' : String(typeId)}
@@ -382,6 +405,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
             />
             {type && (
               <>
+                <OtherTypes types={vocabulary.types} mainId={type.id} others={others} onChange={(next) => setTypes(type, next)} />
                 <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
                 <Select
                   label="Location"
@@ -391,12 +415,12 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
                   help="Where it’s kept. Add locations on the Locations page."
                   onChange={(e) => setLocationId(e.target.value === '' ? null : Number(e.target.value))}
                 />
-                {type.traits.filter((t) => !grouped.has(t.key)).map(field)}
+                {traits.filter((t) => !grouped.has(t.key)).map(field)}
                 {FIELD_GROUPS.map((group) => {
-                  const traits = type.traits.filter((t) => group.keys.includes(t.key));
-                  return traits.length === 0 ? null : (
+                  const inGroup = traits.filter((t) => group.keys.includes(t.key));
+                  return inGroup.length === 0 ? null : (
                     <FieldGroup key={group.title} title={group.title}>
-                      {traits.map(field)}
+                      {inGroup.map(field)}
                     </FieldGroup>
                   );
                 })}
@@ -458,8 +482,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
         {item?.isMember && !isNeeded && (
           <ItemCare
             itemId={item.id}
-            typeId={item.typeId}
-            typeName={item.typeName}
+            types={itemTypes(item)}
             refresh={careRefresh}
             onLogged={() => setHistoryRefresh((k) => k + 1)}
           />
