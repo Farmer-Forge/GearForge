@@ -182,7 +182,7 @@ cells:      px-4 py-2 text-left, numeric cells text-right tabular-nums
 rows:       divide-y divide-dashed divide-gray-300, hover:bg-gray-50
 ```
 
-`Table.tsx` exports `Table`, `THead`, `TBody`, `Tr`, `Th`, `SortTh` and `Td`. `Th`, `SortTh` and `Td` take `numeric` to right-align. The table scrolls sideways inside its card at phone width; the page never does.
+`Table.tsx` exports `Table`, `THead`, `TBody`, `Tr`, `Th`, `SortTh` and `Td`. `Th`, `SortTh` and `Td` take `numeric` to right-align and keep the text on one line; on a numeric `SortTh` the arrow shows before the label (`flex-row-reverse`), so the label ends where the numbers do (v1.12). The table scrolls sideways inside its card at phone width; the page never does.
 
 **Sortable headers (`SortTh`, v1.2).** A column that sorts the table has `SortTh` in place of `Th`. Its label is a button in the header's own type (no padding, border or background), with an arrow after it:
 
@@ -200,14 +200,14 @@ One item on a kit or trip. A single line from `sm`:
 
 ```
 row:     flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-sm hover:bg-gray-50 sm:min-h-0 sm:flex-nowrap
-         [checkbox, trip only] [name] [quantity] [weight] [badges] [row action]
+         [checkbox, trip only] [name] [badges] [quantity] [weight] [row action]
 name:    min-w-0 flex-1 break-words text-gray-900 sm:truncate
 badges:  order-last flex w-full flex-wrap gap-2 empty:hidden sm:order-none sm:w-auto, plus pl-8 sm:pl-0 when the row has a checkbox
 ```
 
-Below `sm` a row is at least 44px tall, for a thumb. The name wraps rather than being cut short, and the badges take their own line under it, lined up with the name. From `sm` the name truncates and the badges sit before the row action. Quantity and weight are right-aligned and `tabular-nums`, in fixed-width columns (`w-10` and `w-20`), so the columns line up down the list. A group's rows sit in one `divide-y divide-dashed divide-gray-300` container.
+Below `sm` a row is at least 44px tall, for a thumb. The name wraps rather than being cut short, and the badges take their own line under it, lined up with the name. From `sm` the name truncates and the badges sit between it and the quantity. Quantity and weight are right-aligned and `tabular-nums`, in fixed-width columns that never shrink (`w-10` and `w-24`, the weight on one line), and the row action has a place of its own (`flex w-8 shrink-0 justify-end empty:hidden sm:empty:flex`) that a row without one keeps from `sm`, so the numbers line up down the list, across groups too (v1.12). A group's rows sit in one `divide-y divide-dashed divide-gray-300` container.
 
-**Gear still needed (v1.9)** can't be ticked: on a trip, its row has a ghost Button **Got it** where the checkbox would be, and the header's count leaves it out. My gear hides it until **Still need (n)** (a Checkbox beside Show archived) shows only that gear, each with **Got it** under its name, where a phone shows it without scrolling the table. On the item's own page, a warning Alert says "You still need this." with **Got it** (secondary) at its right.
+**Gear still needed (v1.9)** can't be ticked: on a trip, its row has a ghost Button **Got it** where the checkbox would be, and the header's count leaves it out. My gear hides it until **Still need (n)** (a Checkbox beside Show archived) shows only that gear, each with **Got it** under its name, where a phone shows it without scrolling the table. Only the gear's own household gets **Got it** and **Mark as still needed** (v1.12): on gear that reaches a person through a shared kit there is no button, and the item's page says "Still needed." and leaves out the Care, Photos and History cards. On the item's own page, a warning Alert says "You still need this." with **Got it** (secondary) at its right.
 
 **The kits an item is in (v1.9)** show under its name on My gear, `text-xs text-gray-500` ("in Kayak race kit"), because a ready-made first aid kit has bandages of its own.
 
@@ -266,7 +266,7 @@ form:     Group heading outside the form (as in Event history): "Add a care task
 
 **Log it** opens an inline form in its place (`LogCareForm`, the same on both pages): Done on (today), Note, Log (primary), Cancel (ghost). It logs a maintenance event titled with the task.
 
-**The Maintenance page** (`/maintenance`): an h2 section per group, **Overdue** then **Due in the next 30 days**, each a Table: Gear (a link), Care task, Due (overdue in text-warning-700 font-medium), Last done, and Log it. Nothing due: an Empty state.
+**The Maintenance page** (`/maintenance`): an h2 section per group, **Overdue** then **Due in the next 30 days**, each a Table: Gear (a link), Care task, Due (overdue in text-warning-700 font-medium) and Last done. **Log it** sits under the gear's name (v1.12), where a phone shows it without scrolling the table; its form opens there in a `w-72 sm:w-md` box. Nothing due: an Empty state.
 
 ### Photos (on a gear item's page)
 

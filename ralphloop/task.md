@@ -1,11 +1,11 @@
-# GearForge Implementation Plan (v1.11)
-Tier: M — one task, a new UI feature on one page (same-name rows on My gear fold into one line); no migration, RLS, grant, auth, Edge Function or loop change.
+# GearForge Implementation Plan (v1.12)
+Tier: M — one task over nine front-end files (list and table columns, the logbook export, what a shared item offers); no migration, RLS, grant, auth, Edge Function or loop change.
 
 > For the loop: `doloop.sh` makes one worker call per unchecked step, in order, inside Task N's own worktree, and opens one PR per task after the gate has passed after every ticked step and ratify has written `RATIFIED: Task N`. The gate is `supabase db reset` and `supabase test db`, the dev seed, `supabase gen types` into `src/lib/database.types.ts`, then `ralphloop/app-check.sh` (lint, typecheck, `vite build`, and a headless Chromium crawl of the build that fails on any console error).
-> **v1.11, the twelfth iteration (Task 31):** Tasks 1 to 30 are done and merged. Their plan and log are archived, byte for byte, in `ralphloop/archive/task-v1.10.md` and `ralphloop/archive/activity-v1.10.md`. Global Constraints and Review Focus 1 to 30 below are carried over from that file unchanged, so a "Task N" (N up to 30), a step, or a decision they cite means that file and its decisions files. When this plan merges, the only open boxes are the 4 in Task 31, so the loop starts at Task 31 Step 1. `doloop.sh` runs it on its own, and the planner merges it after its check and a Codex gate `APPROVE`, so `chain.sh` isn't used. Task 31 folds rows on My gear that are the same thing into one line, "Antihistamine ×3", that opens to the rows. Display only: no migration, test, seed or stored data changes. Decisions: `docs/superpowers/reviews/2026-12-24-architect-decisions.md` (D161 on).
-> Spec: `docs/superpowers/specs/2026-12-23-gearforge-gear-list-fold-design.md` (binding); the earlier specs are listed in `ralphloop/archive/task-v1.10.md`.
+> **v1.12, the thirteenth iteration (Task 32):** Tasks 1 to 31 are done and merged. Their plans and logs are archived, byte for byte, in `ralphloop/archive/` (`task-v1.10.md` for Tasks 1 to 30, `task-v1.11.md` for Task 31). Global Constraints and Review Focus 1 to 31 below are carried over unchanged, so a "Task N" (N up to 31), a step, or a decision they cite means those files and their decisions files. When this plan merges, the only open boxes are the 5 in Task 32, so the loop starts at Task 32 Step 1. `doloop.sh` runs it on its own; `chain.sh` isn't used. Decisions: `docs/superpowers/reviews/2026-12-25-architect-decisions.md` (D169 on).
+> Spec: `docs/superpowers/specs/2026-12-24-gearforge-v1.12-layout-and-fixes-design.md` (binding); the earlier specs are listed in `ralphloop/archive/task-v1.10.md`. `docs/superpowers/Design.md` already describes the result: the plan's PR updated it, and the task doesn't touch it.
 
-**Goal (v1.11):** On My gear, rows that are the same thing (the same name, with case and spaces at the ends ignored, the same type and the same needed state) show as one line with a count that opens to the rows. Nothing stored changes.
+**Goal (v1.12):** Quantities and weights line up on kits, trips and My gear, and Log it is within reach on a phone. The logbook CSV can't repeat or lose an entry, and a person isn't offered actions on another household's gear that the database refuses.
 
 ## Global Constraints
 
@@ -93,175 +93,1206 @@ Tier: M — one task, a new UI feature on one page (same-name rows on My gear fo
 30. **The library written around the admin check, Start over reaching someone else's gear or leaving half of it, or a wizard that offers an empty kit (Task 28, Task 29, Task 30):** every library write is a `gear.admin_*` function that starts with the admin check and then the paused check (`01000` tests 9 and 16 to 19); each refuses a non-admin, a paused admin and `anon`, and an admin's own direct insert into the library is still refused (`02800` tests 1 to 25). Names that differ only in case or spaces at the ends are refused by the functions and by both unique indexes, for a direct insert too (`02800` tests 107 and 108). A kit moved to another group goes last there whatever its id, and Up and Down work across the gap a removed line leaves (`02800`). Start over takes no argument and reads the household only from the caller's default; it refuses another member, a caller who isn't the owner, a caller with another membership and photo files still in Storage that the caller could remove, and a refused call changes nothing; `gear.admin_check_start_over()`, which the app asks before it removes any file, refuses the same way, so a refused start over never costs a photo (`02900`, and the setup-again check with a shared household's file); files no member can reach don't block it (`02900`). It deletes the household row, never the membership first, and another household's rows and files are untouched, row for row (`02900`). It queues on `forge.ensure_profile()`'s lock in both orders (Task 28's two-session check). The wizard offers a kit only when it, or an active small kit in it, holds an active library item: a new empty kit, one whose only gear is retired, and one whose only small kit is retired or holds only retired gear aren't offered, while one whose only content is an active small kit with gear is (the library admin check). Start over is on Profile for admins only, waits for START OVER typed exactly, and removes a file that has no row too (the setup-again check). Break-tested: see the v1.10 notes.
 
 31. **A folded line that hides gear, mixes needed gear with gear the person has, or changes what the list lets through (Task 31):** `groupSameName` runs after `filterItems`, so search, the type chips, Show archived, Still need and the sort are untouched, and `pageOf` still pages the rows themselves. Its key is the trimmed, lower-cased name, the type key and the needed state. The group rules check plants each rule (case, spaces at the ends, type, needed, archived folding in, rows apart in the sort, no type), and dropping any part of the key, or folding only neighbours, fails it (break-tested). In the browser, the group check opens and closes a line by mouse and keyboard, checks every member's own link and kit line, "Got it" on needed gear, the shared columns ("Varies", the total weight, the badges), and that a line stays open through Show archived; ten page breaks each fail it (Self-Review Notes). The three earlier checks that meet folded rows (paging, start and robin) open the lines first, by three named swaps in the regression line (D165); every other earlier check runs as Task 30 ran it.
+32. **An export that repeats, loses or cuts short, or a member who loses their cards (Task 32):** the export reads by id below the last one read, never by offset, and stops with an error on an empty batch, a missing count or a failed request; the lines check changes entries between two batches and plays both short answers. `isMember` comes from `forge.household_member` under its existing policy and only hides controls the database already refuses; the check opens the same gear as its household and as the person it is shared with. No migration, policy, grant or test changes.
 
-## Task 31: Fold same-name rows on My gear
+## Task 32: Columns that line up, a whole CSV, and no buttons that can't work
 
-Rows on My gear that are the same thing fold into one line with a count, "Antihistamine ×3", that opens to the rows (spec 2026-12-23). A first aid kit copied from the library holds its own bottle, so the same item shows once for each kit; those rows stay as they are, and only the list changes. Front-end only: no migration, test file or seed change.
+Three small repairs, front-end only (spec 2026-12-24): no migration, test file, seed or stored data change.
 
-**Files:** Replace `src/lib/gearFilter.ts` (`GearGroup` and `groupSameName` added at the end) and `src/pages/gear/GearListPage.tsx`.
+**Files:** Replace `src/components/ui/ListRow.tsx`, `src/components/ui/Table.tsx`, `src/pages/gear/LogCareForm.tsx`, `src/pages/maintenance/MaintenancePage.tsx`, `src/lib/logbook.ts`, `src/lib/items.ts`, `src/pages/gear/ItemFormPage.tsx`, `src/pages/gear/GearListPage.tsx`, `src/pages/trips/TripDetailPage.tsx`.
 
-**Interfaces:** Consumes: `GearItem` with `id`, `name`, `isActive`, `typeKey`, `typeName` and `isNeeded`, and `itemText`, `itemWeight`, `hasTypicalWeight`, `isConsumable`, `setItemNeeded` (`src/lib/items.ts`); `filterItems`, `filterQuery`, `filterParams`, `readFilter`, `shownItems`, `pageOf` (`src/lib/gearFilter.ts`, Tasks 12 and 14); `loadKitNames` (`src/lib/lists.ts`); `itemLocationPath` (`src/lib/locations.ts`, Task 16); `formatMaybeTypical` (`src/lib/weight.ts`); `Button` (its `ghost` variant), `Badge`, `Tr` and `Td`. Produces: `type GearGroup = { key: string; items: GearItem[] }` and `groupSameName(rows: GearItem[]): GearGroup[]` in `src/lib/gearFilter.ts`; nothing later uses them.
+**Interfaces:** Consumes: `gear.logbook_entries(p_query)` with its exact count (`src/lib/logbook.ts`, Task 19); `forge.household_member` (`household_id`, `profile_id`) under ForgeDB's policy "members read their household's members"; `allRows` (`src/lib/paged.ts`); `groupSameName` (`src/lib/gearFilter.ts`, Task 31); `LogCareForm`, `ItemCare`, `ItemPhotos`, `ItemHistory`. Produces: `GearItem.isMember: boolean` (`src/lib/items.ts`); `loadAllEntries(filter: LogbookFilter): Promise<LogbookEntry[]>` keeps its signature, and `countLogbook` is gone (only the export used it). Nothing later uses them.
 
-- [x] **Step 1: Write the folding into the gear filter**
+- [ ] **Step 1: Line up the number columns and bring Log it within reach**
 
-`gearFilter.ts` gains `GearGroup` and `groupSameName` at its end; everything above them is unchanged. The page doesn't call it until Step 2, and the gate after this step builds it unused.
+`ListRow` puts the badges before the quantity and keeps a place for the action; `Table` keeps numbers on one line and puts a number heading's arrow before its label; Maintenance shows Log it under the gear's name, and the form's Note field keeps a usable width.
 
-Create `src/lib/gearFilter.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+Create `src/components/ui/ListRow.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
 
-~~~ts
-import { itemText, itemWeight, type GearItem } from './items.ts';
+~~~tsx
+import type { ReactNode } from 'react';
 
-// The gear list's filter (spec 2026-11-21, section 3): a type chip, the name
-// search and "Show archived", and its sort (spec 2026-11-26): a column and a
-// direction. It lives in the address (?type=tent&q=pad&archived=1&sort=weight
-// &desc=1&need=1), so an item's page can page through exactly the list the person
-// came from, in the same order. No filter means all the active gear the person
-// has, by name; showNeeded ("Still need") shows what they still need instead.
-export type GearSort = 'name' | 'type' | 'brand' | 'weight';
-export type GearFilter = { typeKey: string | null; search: string; showArchived: boolean; showNeeded: boolean; sort: GearSort; desc: boolean };
+type ListRowProps = {
+  checkbox?: ReactNode;
+  name: string;
+  quantity: number;
+  weight: string;
+  badges?: ReactNode;
+  action?: ReactNode;
+};
 
-const SORTS: readonly GearSort[] = ['name', 'type', 'brand', 'weight'];
-
-function readSort(value: string | null): GearSort {
-  return SORTS.find((s) => s === value) ?? 'name';
-}
-
-export function readFilter(params: URLSearchParams): GearFilter {
-  const typeKey = params.get('type');
-  return {
-    typeKey: typeKey === null || typeKey === '' ? null : typeKey,
-    search: params.get('q') ?? '',
-    showArchived: params.get('archived') === '1',
-    showNeeded: params.get('need') === '1',
-    sort: readSort(params.get('sort')),
-    desc: params.get('desc') === '1',
-  };
-}
-
-export function filterParams(filter: GearFilter): URLSearchParams {
-  const params = new URLSearchParams();
-  if (filter.typeKey !== null) params.set('type', filter.typeKey);
-  if (filter.search !== '') params.set('q', filter.search);
-  if (filter.showArchived) params.set('archived', '1');
-  if (filter.showNeeded) params.set('need', '1');
-  if (filter.sort !== 'name') params.set('sort', filter.sort);
-  if (filter.desc) params.set('desc', '1');
-  return params;
-}
-
-// '' for no filter, otherwise '?…', to add to /gear or /gear/<id>.
-export function filterQuery(filter: GearFilter): string {
-  const query = filterParams(filter).toString();
-  return query === '' ? '' : `?${query}`;
-}
-
-// The gear "Show archived" and "Still need" let through; the type choices are
-// made from these.
-export function shownItems(items: GearItem[], filter: GearFilter): GearItem[] {
-  return items.filter((i) => (filter.showArchived || i.isActive) && i.isNeeded === filter.showNeeded);
-}
-
-// What a column sorts by: the type's name, the brand, or the weight in grams.
-// null is a blank (no type, no brand, no weight), which always goes last.
-function sortValue(item: GearItem, sort: GearSort): string | number | null {
-  if (sort === 'type') return item.typeName;
-  if (sort === 'brand') {
-    const brand = itemText(item, 'brand').trim();
-    return brand === '' ? null : brand;
-  }
-  return itemWeight(item);
-}
-
-function compareValues(a: string | number, b: string | number): number {
-  if (typeof a === 'number' && typeof b === 'number') return a - b;
-  return String(a).localeCompare(String(b), 'en', { sensitivity: 'base' });
-}
-
-// Name descending: the names in reverse, but items with the same name keep
-// their id order, like ties on any other column.
-function reverseByName(rows: GearItem[]): GearItem[] {
-  const groups: GearItem[][] = [];
-  for (const item of rows) {
-    const last = groups[groups.length - 1];
-    if (last !== undefined && last[0].name === item.name) last.push(item);
-    else groups.push([item]);
-  }
-  return groups.reverse().flat();
-}
-
-// The rows in the filter's sort. Rows come in the order loadItems() gives
-// (by name, then id). Any other column sorts by its value, blanks last in both
-// directions, and rows equal on it keep that order, in both directions, so the
-// order is always fully decided.
-function sortRows(rows: GearItem[], sort: GearSort, desc: boolean): GearItem[] {
-  if (sort === 'name') return desc ? reverseByName(rows) : rows;
-  const keyed = rows.map((item, index) => ({ item, index, value: sortValue(item, sort) }));
-  keyed.sort((a, b) => {
-    if (a.value === null || b.value === null) {
-      if (a.value === null && b.value === null) return a.index - b.index;
-      return a.value === null ? 1 : -1;
-    }
-    const c = compareValues(a.value, b.value);
-    if (c !== 0) return desc ? -c : c;
-    return a.index - b.index;
-  });
-  return keyed.map((k) => k.item);
-}
-
-// The rows the list shows: what the filter lets through, in its sort.
-export function filterItems(items: GearItem[], filter: GearFilter): GearItem[] {
-  const needle = filter.search.trim().toLowerCase();
-  const rows = shownItems(items, filter).filter(
-    (i) => (filter.typeKey === null || i.typeKey === filter.typeKey) && i.name.toLowerCase().includes(needle),
+// One item on a kit or trip (Design.md: List row). From sm, a single line:
+// the badges come before the quantity and the action has a place of its own
+// even when it is empty, so the numbers line up from row to row. Below sm, at least 44px tall for a thumb; the name wraps rather than being
+// cut short, and the badges take their own line under it.
+export default function ListRow({ checkbox, name, quantity, weight, badges, action }: ListRowProps) {
+  return (
+    <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-sm hover:bg-gray-50 sm:min-h-0 sm:flex-nowrap">
+      {checkbox}
+      <span className="min-w-0 flex-1 break-words text-gray-900 sm:truncate">{name}</span>
+      {badges && (
+        <span className={`order-last flex w-full flex-wrap gap-2 empty:hidden sm:order-none sm:w-auto ${checkbox ? 'pl-8 sm:pl-0' : ''}`}>
+          {badges}
+        </span>
+      )}
+      <span className="w-10 shrink-0 text-right tabular-nums">{quantity}</span>
+      <span className="w-24 shrink-0 whitespace-nowrap text-right tabular-nums">{weight}</span>
+      <span className="flex w-8 shrink-0 justify-end empty:hidden sm:empty:flex">{action}</span>
+    </div>
   );
-  return sortRows(rows, filter.sort, filter.desc);
-}
-
-// Where one item sits in the filtered list: its position (from 1), the total,
-// and its neighbours. null when the filter doesn't show it. No wrap-around.
-export type GearPage = { position: number; total: number; previousId: number | null; nextId: number | null };
-
-export function pageOf(items: GearItem[], filter: GearFilter, id: number): GearPage | null {
-  const rows = filterItems(items, filter);
-  const index = rows.findIndex((i) => i.id === id);
-  if (index < 0) return null;
-  return {
-    position: index + 1,
-    total: rows.length,
-    previousId: index > 0 ? rows[index - 1].id : null,
-    nextId: index < rows.length - 1 ? rows[index + 1].id : null,
-  };
-}
-
-// Rows that are the same thing, folded into one line on My gear (spec
-// 2026-12-23): the same name (case and spaces at the ends ignored), the same
-// type, and the same needed state, so gear still needed never hides among gear
-// the person has. Archived rows fold with active ones.
-export type GearGroup = { key: string; items: GearItem[] };
-
-function groupKey(item: GearItem): string {
-  return [item.name.trim().toLowerCase(), item.typeKey ?? '', item.isNeeded ? 'needed' : 'have'].join('\u0000');
-}
-
-// The rows filterItems() gives, in groups. Every row with the same key joins
-// one group, wherever it sits in the sorted list; the group sits where its
-// first row sits, and its rows keep their order. Paging (pageOf) still steps
-// through the rows themselves.
-export function groupSameName(rows: GearItem[]): GearGroup[] {
-  const groups = new Map<string, GearGroup>();
-  for (const item of rows) {
-    const key = groupKey(item);
-    const group = groups.get(key);
-    if (group) group.items.push(item);
-    else groups.set(key, { key, items: [item] });
-  }
-  return [...groups.values()];
 }
 ~~~
 
-- [x] **Step 2: Write My gear's folded lines**
+Create `src/components/ui/Table.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
 
-The rows come from `groupSameName(filterItems(...))`. A group of one is today's row, unchanged. A group of two or more is one line: its name is a ghost `Button` whose name is its visible text ("Antihistamine ×3", with the ▸ or ▾ hidden from screen readers) and whose `aria-expanded` says whether it is open; under it, the kits of all its rows, each once; then the shared type, a brand or location only when every row has the same one (else "Varies"), the total of the weights it has, and the badges. Opening it shows today's row for each piece of gear, indented, with its own link, kit line, "Got it" and badges. The open lines are kept by group key in the page's state, so a filter change keeps them open; they are not in the address.
+~~~tsx
+import type { ReactNode } from 'react';
+
+// Design.md: Table. A card holds the table, which scrolls sideways inside it
+// at phone width; the page never does.
+export function Table({ children }: { children: ReactNode }) {
+  return (
+    <div className="bg-card border-3 border-gray-900 rounded-xl shadow-block overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">{children}</table>
+      </div>
+    </div>
+  );
+}
+
+export function THead({ children }: { children: ReactNode }) {
+  return (
+    <thead className="bg-gray-900 text-cream text-xs font-extrabold uppercase tracking-wider">
+      <tr>{children}</tr>
+    </thead>
+  );
+}
+
+export function TBody({ children }: { children: ReactNode }) {
+  return <tbody className="divide-y divide-dashed divide-gray-300">{children}</tbody>;
+}
+
+export function Tr({ children }: { children: ReactNode }) {
+  return <tr className="hover:bg-gray-50">{children}</tr>;
+}
+
+export function Th({ children, numeric = false }: { children?: ReactNode; numeric?: boolean }) {
+  return <th className={numeric ? 'px-4 py-2.5 text-right whitespace-nowrap' : 'px-4 py-2.5 text-left'}>{children}</th>;
+}
+
+// How a column sorts the table now; null when another column does.
+export type SortDirection = 'ascending' | 'descending';
+
+// A header that sorts the table by its column (Design.md: Table, sortable
+// headers): the label is a button, and the sorted column shows ▲ or ▼ and
+// carries aria-sort. On a number column the arrow shows before the label, so
+// the label ends where the numbers do. The page decides what a click does. The header is ink,
+// so its focus ring is cream.
+export function SortTh({
+  children,
+  numeric = false,
+  sorted,
+  onSort,
+}: {
+  children: ReactNode;
+  numeric?: boolean;
+  sorted: SortDirection | null;
+  onSort: () => void;
+}) {
+  return (
+    <th aria-sort={sorted ?? undefined} className={numeric ? 'px-4 py-2.5 text-right whitespace-nowrap' : 'px-4 py-2.5 text-left'}>
+      <button
+        type="button"
+        onClick={onSort}
+        className={`inline-flex items-center gap-1 uppercase tracking-wider hover:text-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900 ${numeric ? 'flex-row-reverse' : ''}`}
+      >
+        {children}
+        <span aria-hidden="true" className={sorted === null ? 'invisible' : 'text-cream'}>
+          {sorted === 'descending' ? '▼' : '▲'}
+        </span>
+      </button>
+    </th>
+  );
+}
+
+export function Td({ children, numeric = false }: { children?: ReactNode; numeric?: boolean }) {
+  return <td className={numeric ? 'px-4 py-2 text-right whitespace-nowrap tabular-nums' : 'px-4 py-2 text-left'}>{children}</td>;
+}
+~~~
+
+Create `src/pages/gear/LogCareForm.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useState } from 'react';
+import Button from '../../components/ui/Button.tsx';
+import Input from '../../components/ui/Input.tsx';
+import { todayLocal } from '../../lib/dates.ts';
+
+type LogCareFormProps = {
+  title: string; // the care task's title, which names the form
+  busy: boolean;
+  onLog: (occurredOn: string, notes: string) => void;
+  onCancel: () => void;
+};
+
+// "Log it" on a care task (spec 2026-11-30, section 5): when it was done
+// (today unless changed) and an optional note. The item page and the
+// Maintenance page both use it (Design.md: Care tasks).
+export default function LogCareForm({ title, busy, onLog, onCancel }: LogCareFormProps) {
+  const [occurredOn, setOccurredOn] = useState(todayLocal);
+  const [notes, setNotes] = useState('');
+  return (
+    <form
+      className="mt-1 flex max-w-md flex-wrap items-end gap-2"
+      aria-label={`Log ${title}`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        onLog(occurredOn, notes);
+      }}
+    >
+      <div className="w-40">
+        <Input label="Done on" type="date" required value={occurredOn} onChange={(e) => setOccurredOn(e.target.value)} />
+      </div>
+      <div className="min-w-36 flex-1">
+        <Input label="Note" maxLength={4000} value={notes} onChange={(e) => setNotes(e.target.value)} />
+      </div>
+      <Button type="submit" variant="primary" disabled={busy || occurredOn === ''}>
+        Log
+      </Button>
+      <Button variant="ghost" onClick={onCancel}>
+        Cancel
+      </Button>
+    </form>
+  );
+}
+~~~
+
+Create `src/pages/maintenance/MaintenancePage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useState } from 'react';
+import { Link } from 'react-router';
+import Alert from '../../components/ui/Alert.tsx';
+import Button from '../../components/ui/Button.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
+import { isOverdue, loadDue, logCareDone, type CareDue } from '../../lib/care.ts';
+import { formatDate, todayLocal } from '../../lib/dates.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import LogCareForm from '../gear/LogCareForm.tsx';
+
+// The Maintenance page (spec 2026-11-30, section 5): what is overdue, then
+// what comes due in the next 30 days, across all of the person's gear, each
+// with Log it under its name, where a phone shows it without scrolling.
+const key = (d: CareDue) => `${d.careTaskId}-${d.itemId}`;
+
+export default function MaintenancePage() {
+  const { state, reload } = useLoad(loadDue);
+  const [logging, setLogging] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function log(due: CareDue, occurredOn: string, notes: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      await logCareDone(due, due.itemId, occurredOn, notes);
+      setLogging(null);
+      await reload();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status === 'error') return <Alert tone="danger">What's due couldn't be loaded: {state.error}</Alert>;
+  const today = todayLocal();
+  const overdue = state.data.filter((d) => isOverdue(d, today));
+  const soon = state.data.filter((d) => !isOverdue(d, today));
+
+  function section(title: string, rows: CareDue[]) {
+    if (rows.length === 0) return null;
+    const id = `maintenance-${title.toLowerCase().replace(/[^a-z]+/g, '-')}`;
+    return (
+      <section aria-labelledby={id} className="space-y-2">
+        <h2 id={id} className="font-display text-xl text-gray-900">
+          {title}
+        </h2>
+        <Table>
+          <THead>
+            <Th>Gear</Th>
+            <Th>Care task</Th>
+            <Th>Due</Th>
+            <Th>Last done</Th>
+          </THead>
+          <TBody>
+            {rows.map((d) => (
+              <Tr key={key(d)}>
+                <Td>
+                  <Link to={`/gear/${d.itemId}`} className="text-accent-600 hover:text-accent-700 hover:underline">
+                    {d.itemName}
+                  </Link>
+                  {logging === key(d) ? (
+                    <div className="w-72 sm:w-md">
+                      <LogCareForm title={d.title} busy={busy} onCancel={() => setLogging(null)} onLog={(on, notes) => void log(d, on, notes)} />
+                    </div>
+                  ) : (
+                    <div>
+                      <Button variant="ghost" aria-label={`Log it: ${d.title}, ${d.itemName}`} disabled={busy} onClick={() => setLogging(key(d))}>
+                        Log it
+                      </Button>
+                    </div>
+                  )}
+                </Td>
+                <Td>{d.title}</Td>
+                <Td>
+                  <span className={isOverdue(d, today) ? 'text-warning-700 font-medium tabular-nums' : 'tabular-nums'}>
+                    {d.nextDueOn ? formatDate(d.nextDueOn) : '—'}
+                  </span>
+                </Td>
+                <Td>{d.lastDoneOn ? formatDate(d.lastDoneOn) : 'Not done yet'}</Td>
+              </Tr>
+            ))}
+          </TBody>
+        </Table>
+      </section>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Maintenance" />
+      {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+      {state.data.length === 0 ? (
+        <EmptyState title="Nothing is due." description="Care tasks with an interval show here when they come due." />
+      ) : (
+        <>
+          {section('Overdue', overdue)}
+          {section('Due in the next 30 days', soon)}
+        </>
+      )}
+    </div>
+  );
+}
+~~~
+
+- [ ] **Step 2: Read the logbook export by id**
+
+Only `loadAllEntries` and `entriesQuery` change, and `countLogbook` goes; the page's own list and the CSV format stay as they are.
+
+Create `src/lib/logbook.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { failOn } from './errors.ts';
+import { EVENT_KINDS, KIND_LABELS, type EventKind } from './events.ts';
+import { supabase } from './supabase.ts';
+
+// The logbook (spec 2026-12-12): every event on the household's gear, newest
+// first. Every read goes through gear.logbook_entries (a literal search); the
+// kind filter is applied to its result by entriesQuery, so the count, the
+// pages and the export can't disagree.
+export type LogbookFilter = { kind: EventKind | null; query: string };
+
+export type LogbookEntry = {
+  id: number;
+  itemId: number;
+  itemName: string;
+  itemIsActive: boolean;
+  typeName: string | null;
+  kind: EventKind;
+  occurredOn: string; // 'YYYY-MM-DD'
+  title: string;
+  notes: string | null;
+  cost: number | null;
+  performedBy: string | null;
+};
+
+// The page shows the newest 100, then 100 more at a time; the export reads
+// 1,000 at a time (spec section 5).
+export const LOGBOOK_PAGE_SIZE = 100;
+export const EXPORT_BATCH_SIZE = 1000;
+
+export const EXPORT_STOPPED = 'The export stopped early. Try again.';
+
+const COLUMNS = 'id, item_id, item_name, item_is_active, type_name, kind, occurred_on, title, notes, cost, performed_by';
+
+// The filter lives in the address: ?kind=repair&q=zip.
+export function readLogbookFilter(params: URLSearchParams): LogbookFilter {
+  const kind = params.get('kind');
+  return { kind: EVENT_KINDS.find((k) => k === kind) ?? null, query: params.get('q') ?? '' };
+}
+
+export function logbookParams(filter: LogbookFilter): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filter.kind !== null) params.set('kind', filter.kind);
+  if (filter.query !== '') params.set('q', filter.query);
+  return params;
+}
+
+function entriesQuery(filter: LogbookFilter) {
+  const query = supabase
+    .schema('gear')
+    .rpc('logbook_entries', { p_query: filter.query }, { count: 'exact' })
+    .select(COLUMNS);
+  return filter.kind === null ? query : query.eq('kind', filter.kind);
+}
+
+type Row = {
+  id: number | null;
+  item_id: number | null;
+  item_name: string | null;
+  item_is_active: boolean | null;
+  type_name: string | null;
+  kind: string | null;
+  occurred_on: string | null;
+  title: string | null;
+  notes: string | null;
+  cost: number | null;
+  performed_by: string | null;
+};
+
+function toEntry(r: Row): LogbookEntry {
+  return {
+    id: r.id ?? 0,
+    itemId: r.item_id ?? 0,
+    itemName: r.item_name ?? '',
+    itemIsActive: r.item_is_active ?? true,
+    typeName: r.type_name,
+    kind: (r.kind ?? 'note') as EventKind,
+    occurredOn: r.occurred_on ?? '',
+    title: r.title ?? '',
+    notes: r.notes,
+    cost: r.cost,
+    performedBy: r.performed_by,
+  };
+}
+
+// One range of entries in the logbook's order (the date, newest first, then
+// the newest entry), with the exact count of every entry matching the filter.
+async function loadRange(filter: LogbookFilter, from: number, size: number): Promise<{ entries: LogbookEntry[]; total: number }> {
+  const { data, error, count } = await entriesQuery(filter)
+    .order('occurred_on', { ascending: false })
+    .order('id', { ascending: false })
+    .range(from, from + size - 1);
+  failOn(error);
+  return { entries: ((data ?? []) as Row[]).map(toEntry), total: count ?? 0 };
+}
+
+// The page: the newest 100 from offset, and how many match in all.
+export function loadLogbookPage(filter: LogbookFilter, offset: number): Promise<{ entries: LogbookEntry[]; total: number }> {
+  return loadRange(filter, offset, LOGBOOK_PAGE_SIZE);
+}
+
+// Every entry matching the filter, for the export (spec 2026-12-24). It reads
+// batches by id, newest id first, each below the last one read: an id never
+// changes, so an entry added, deleted or re-dated meanwhile can't make the
+// next batch repeat or skip another. Each response counts what is left below
+// its cursor, so a server that returns fewer rows per request only makes it
+// slower. An empty batch when some are left, a missing count or a failed
+// request stops it: it never returns part of the logbook. The entries come
+// back in the page's order: the date, newest first, then the newest entry.
+export async function loadAllEntries(filter: LogbookFilter): Promise<LogbookEntry[]> {
+  const entries: LogbookEntry[] = [];
+  let below: number | null = null;
+  for (;;) {
+    const query = entriesQuery(filter);
+    const { data, error, count } = await (below === null ? query : query.lt('id', below))
+      .order('id', { ascending: false })
+      .limit(EXPORT_BATCH_SIZE);
+    if (error || count === null) throw new Error(EXPORT_STOPPED);
+    const batch: LogbookEntry[] = ((data ?? []) as Row[]).map(toEntry);
+    entries.push(...batch);
+    if (batch.length === count) break;
+    if (batch.length === 0) throw new Error(EXPORT_STOPPED);
+    below = batch[batch.length - 1].id;
+  }
+  return entries.sort((a, b) => (a.occurredOn === b.occurredOn ? b.id - a.id : a.occurredOn < b.occurredOn ? 1 : -1));
+}
+
+// CSV (spec section 5). A text cell that a spreadsheet could read as a
+// formula gets a leading ' first; then RFC 4180 quoting. Numbers, dates and
+// yes/no are written as they are.
+const FORMULA_START = /^[=+\-@\t\r\n]/;
+
+export function guardText(text: string): string {
+  return FORMULA_START.test(text) ? `'${text}` : text;
+}
+
+export function csvField(text: string): string {
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+export const CSV_HEADER = ['Date', 'Gear', 'Type', 'Kind', 'What happened', 'Notes', 'Cost', 'Done by', 'Archived'];
+
+// UTF-8 with a byte-order mark (the Blob writes U+FEFF as EF BB BF), and
+// \r\n after every line.
+export function logbookCsv(entries: LogbookEntry[]): string {
+  const text = (value: string | null) => csvField(guardText(value ?? ''));
+  const lines = entries.map((e) =>
+    [
+      e.occurredOn,
+      text(e.itemName),
+      text(e.typeName),
+      text(KIND_LABELS[e.kind]),
+      text(e.title),
+      text(e.notes),
+      e.cost === null ? '' : e.cost.toFixed(2),
+      text(e.performedBy),
+      e.itemIsActive ? 'no' : 'yes',
+    ].join(','),
+  );
+  return `\uFEFF${[CSV_HEADER.join(','), ...lines].map((line) => `${line}\r\n`).join('')}`;
+}
+
+export function logbookFileName(today: string): string {
+  return `gearforge-logbook-${today}.csv`;
+}
+~~~
+
+- [ ] **Step 3: Offer household-only actions to the household only**
+
+`items.ts` comes first: the three pages read its new `isMember`.
+
+Create `src/lib/items.ts` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~ts
+import { errorCode, failOn } from './errors.ts';
+import { allRows } from './paged.ts';
+import { supabase } from './supabase.ts';
+import { loadVocabulary, type TypeDef } from './vocabulary.ts';
+
+// A piece of gear and its trait values, keyed by trait key (weight is grams).
+export type TraitValue = string | number | boolean;
+export type GearItem = {
+  id: number;
+  name: string;
+  isActive: boolean;
+  typeId: number | null;
+  typeKey: string | null;
+  typeName: string | null;
+  values: Record<string, TraitValue>;
+  householdId: number;
+  // True when the person belongs to the item's household. Gear that reaches them
+  // through a shared kit is someone else's: they can look at it, not change it.
+  isMember: boolean;
+  // The library item it came from or stands in for (spec 2026-12-15); null for
+  // gear typed in by hand.
+  source: ItemSource | null;
+  // True while the person still needs it: it is never ticked or in a total.
+  isNeeded: boolean;
+};
+
+// isSeparate: it belongs to one kit, such as a first aid kit's bandages, so no
+// other kit offers to share it.
+export type ItemSource = { key: string; name: string; weightG: number; isSeparate: boolean };
+
+// What the add and edit form saves: the name, the type, a value for each of
+// the type's traits (null or '' means none), and its location (null: none).
+export type ItemDraft = {
+  name: string;
+  type: TypeDef;
+  values: Record<string, TraitValue | null>;
+  locationId: number | null;
+  // The library item a new item comes from, if any; an existing one keeps its own.
+  libraryKey?: string | null;
+};
+
+const ITEM_COLUMNS =
+  'id, name, is_active, household_id, item_type(is_primary, type(id, key, name)), item_trait(value_text, value_num, value_bool, value_date, trait(key))';
+
+type ItemRow = {
+  id: number;
+  name: string;
+  is_active: boolean;
+  household_id: number;
+  item_type: { is_primary: boolean; type: { id: number; key: string; name: string } | null }[];
+  item_trait: {
+    value_text: string | null;
+    value_num: number | null;
+    value_bool: boolean | null;
+    value_date: string | null;
+    trait: { key: string } | null;
+  }[];
+};
+
+type SourceRow = { item_id: number; is_separate: boolean; library_item: { key: string; name: string; weight_g: number } | null };
+
+const SOURCE_COLUMNS = 'item_id, is_separate, library_item(key, name, weight_g)';
+
+function toGearItem(row: ItemRow, source: SourceRow | undefined, isNeeded: boolean, isMember: boolean): GearItem {
+  const primary = row.item_type.find((t) => t.is_primary)?.type ?? null;
+  const values: Record<string, TraitValue> = {};
+  for (const v of row.item_trait) {
+    const value = v.value_text ?? v.value_num ?? v.value_bool ?? v.value_date;
+    if (v.trait && value !== null) values[v.trait.key] = value;
+  }
+  return {
+    id: row.id,
+    name: row.name,
+    isActive: row.is_active,
+    typeId: primary?.id ?? null,
+    typeKey: primary?.key ?? null,
+    typeName: primary?.name ?? null,
+    values,
+    householdId: row.household_id,
+    isMember,
+    source: source?.library_item
+      ? {
+          key: source.library_item.key,
+          name: source.library_item.name,
+          weightG: Number(source.library_item.weight_g),
+          isSeparate: source.is_separate,
+        }
+      : null,
+    isNeeded,
+  };
+}
+
+// The weight rule (spec 2026-12-15, section 6), the same as in
+// gear.list_contents: the person's own weight, else the library item's typical
+// weight, else none.
+export function itemWeight(item: GearItem): number | null {
+  return typeof item.values.weight === 'number' ? item.values.weight : (item.source?.weightG ?? null);
+}
+
+export function hasTypicalWeight(item: GearItem): boolean {
+  return typeof item.values.weight !== 'number' && item.source !== null;
+}
+
+export function itemText(item: GearItem, key: string): string {
+  const value = item.values[key];
+  return typeof value === 'string' ? value : '';
+}
+
+export function isConsumable(item: GearItem): boolean {
+  return item.values.consumable === true;
+}
+
+// The households the person belongs to: row level security returns only those
+// households' membership rows.
+async function loadMyHouseholds(): Promise<Set<number>> {
+  const rows = await allRows((from, to) =>
+    supabase.schema('forge').from('household_member').select('household_id, profile_id').order('household_id').order('profile_id').range(from, to),
+  );
+  return new Set(rows.map((r) => r.household_id));
+}
+
+// Every item of the person's household, and any shared with them, by name, then by id, so two items
+// with the same name always come in the same order (paging relies on it).
+// Its library items and needs are in the gear schema, which one request can't
+// read together with forge, so they are fetched beside it.
+export async function loadItems(): Promise<GearItem[]> {
+  const gear = supabase.schema('gear');
+  const [items, sources, needs, mine] = await Promise.all([
+    allRows((from, to) => supabase.schema('forge').from('item').select(ITEM_COLUMNS).order('name').order('id').range(from, to)),
+    allRows((from, to) => gear.from('item_source').select(SOURCE_COLUMNS).order('item_id').range(from, to)),
+    allRows((from, to) => gear.from('item_need').select('item_id').order('item_id').range(from, to)),
+    loadMyHouseholds(),
+  ]);
+  const sourceOf = new Map((sources as SourceRow[]).map((s) => [s.item_id, s]));
+  const needed = new Set(needs.map((n) => n.item_id));
+  return (items as ItemRow[]).map((row) => toGearItem(row, sourceOf.get(row.id), needed.has(row.id), mine.has(row.household_id)));
+}
+
+export async function loadItem(id: number): Promise<GearItem | null> {
+  const gear = supabase.schema('gear');
+  const [item, source, need, mine] = await Promise.all([
+    supabase.schema('forge').from('item').select(ITEM_COLUMNS).eq('id', id).maybeSingle(),
+    gear.from('item_source').select(SOURCE_COLUMNS).eq('item_id', id).maybeSingle(),
+    gear.from('item_need').select('item_id').eq('item_id', id).maybeSingle(),
+    loadMyHouseholds(),
+  ]);
+  failOn(item.error);
+  failOn(source.error);
+  failOn(need.error);
+  if (!item.data) return null;
+  const row = item.data as ItemRow;
+  return toGearItem(row, (source.data as SourceRow | null) ?? undefined, need.data !== null, mine.has(row.household_id));
+}
+
+// The draft's values for the traits its type offers, without empty ones.
+function draftValues(draft: ItemDraft): Record<string, TraitValue> {
+  const values: Record<string, TraitValue> = {};
+  for (const trait of draft.type.traits) {
+    const value = draft.values[trait.key];
+    if (value !== null && value !== undefined && value !== '') values[trait.key] = value;
+  }
+  return values;
+}
+
+// p_location_id: null means no location. The generated types say number,
+// because a Postgres argument can't be marked not null.
+// One call, one transaction: gear.save_item_with_location writes the name,
+// the primary type and every trait value together (through gear.save_item),
+// then the item's one location, under the caller's row level security (a
+// false boolean is stored as no row). A new item goes to the person's default
+// household.
+export async function createItem(draft: ItemDraft): Promise<number> {
+  const { data, error } = await supabase.schema('gear').rpc('save_item_with_location', {
+    p_name: draft.name.trim(),
+    p_type_key: draft.type.key,
+    p_values: draftValues(draft),
+    p_location_id: draft.locationId as number,
+    p_library_item: draft.libraryKey ?? undefined,
+  });
+  failOn(error);
+  return data!;
+}
+
+export async function updateItem(item: GearItem, draft: ItemDraft): Promise<void> {
+  const { error } = await supabase.schema('gear').rpc('save_item_with_location', {
+    p_name: draft.name.trim(),
+    p_type_key: draft.type.key,
+    p_values: draftValues(draft),
+    p_location_id: draft.locationId as number,
+    p_item_id: item.id,
+  });
+  failOn(error);
+}
+
+export async function setItemArchived(id: number, isArchived: boolean): Promise<void> {
+  const { error } = await supabase.schema('forge').from('item').update({ is_active: !isArchived }).eq('id', id);
+  failOn(error);
+}
+
+// Got it (false), or Mark as still needed (true). Either way the database
+// takes its ticks off every list, so it starts unticked. Doing it twice, from
+// two tabs, is no error: it is already so.
+export async function setItemNeeded(id: number, isNeeded: boolean): Promise<void> {
+  const table = supabase.schema('gear').from('item_need');
+  const { error } = isNeeded ? await table.insert({ item_id: id }) : await table.delete().eq('item_id', id);
+  try {
+    failOn(error);
+  } catch (err) {
+    if (!(isNeeded && errorCode(err) === '23505')) throw err;
+  }
+}
+
+// How many kits and trips list the item directly (for the delete dialog).
+// Only kits and trips: the item's location is an item_collection row too.
+export async function countItemEntries(id: number): Promise<number> {
+  const vocabulary = await loadVocabulary();
+  const { count, error } = await supabase
+    .schema('forge')
+    .from('item_collection')
+    .select('item_id, collection!inner(collection_type_id)', { count: 'exact', head: true })
+    .eq('item_id', id)
+    .in('collection.collection_type_id', [vocabulary.listTypeIds.kit, vocabulary.listTypeIds.trip]);
+  failOn(error);
+  return count ?? 0;
+}
+
+// Deleting an item removes it from every kit and trip; the lists survive.
+export async function deleteItem(id: number): Promise<void> {
+  const { error } = await supabase.schema('forge').from('item').delete().eq('id', id);
+  failOn(error);
+}
+~~~
+
+Create `src/pages/gear/ItemFormPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
+
+~~~tsx
+import { useCallback, useId, useState, type ReactNode } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useAccount, type WeightUnit } from '../../auth/account.ts';
+import LibrarySearch from '../../components/gear/LibrarySearch.tsx';
+import Alert from '../../components/ui/Alert.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import Input from '../../components/ui/Input.tsx';
+import MeasureInput from '../../components/ui/MeasureInput.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Pager from '../../components/ui/Pager.tsx';
+import Select from '../../components/ui/Select.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import WeightInput from '../../components/ui/WeightInput.tsx';
+import { buttonClasses } from '../../components/ui/buttonStyles.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { filterQuery, pageOf, readFilter } from '../../lib/gearFilter.ts';
+import {
+  countItemEntries,
+  createItem,
+  deleteItem,
+  loadItem,
+  loadItems,
+  setItemArchived,
+  setItemNeeded,
+  updateItem,
+  type GearItem,
+  type TraitValue,
+} from '../../lib/items.ts';
+import { loadLibraryItems, type LibraryItem } from '../../lib/library.ts';
+import { loadLocations, locationOptions, type Locations } from '../../lib/locations.ts';
+import { amountToInput, cmToInput, inputToAmount, inputToCm, lengthInputUnit } from '../../lib/measure.ts';
+import { removeItemPhotoFiles } from '../../lib/photos.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
+import {
+  CONSUMABLE_TYPE_KEYS,
+  FIELD_GROUPS,
+  loadVocabulary,
+  type TraitDef,
+  type Vocabulary,
+} from '../../lib/vocabulary.ts';
+import ItemCare from './ItemCare.tsx';
+import ItemHistory from './ItemHistory.tsx';
+import ItemPhotos from './ItemPhotos.tsx';
+
+// One-line hints at the point of use, by trait key.
+const HINTS: Record<string, string> = {
+  weight: 'Leave it empty if you haven’t weighed it yet.',
+  consumable: 'Used up on a trip, like food or fuel. It counts toward consumable weight, not base weight.',
+  condition: 'How it is now. Archive it when it’s out of use for good.',
+  expires_on: 'For food, fuel, first aid and batteries.',
+  manual_url: 'A link to the manual or the maker’s product page.',
+};
+
+// The manual field's value as a link, only for a web address (http or https),
+// never anything else a browser would follow, such as a javascript: link.
+function webAddress(value: TraitValue | null): string | null {
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function Back({ listPath }: { listPath: string }) {
+  return (
+    <ButtonLink to={listPath} variant="ghost">
+      ← Back to gear
+    </ButtonLink>
+  );
+}
+
+export default function ItemFormPage() {
+  const { itemId } = useParams();
+  const id = itemId === undefined ? null : Number(itemId);
+  // The gear list's filter comes along in the address: Previous and Next
+  // page through exactly that list, and every way back returns to it.
+  const [params] = useSearchParams();
+  const filter = readFilter(params);
+  const query = filterQuery(filter);
+  const listPath = `/gear${query}`;
+  const load = useCallback(async () => {
+    const [vocabulary, locations, library] = await Promise.all([
+      loadVocabulary(),
+      loadLocations(),
+      // Only Add item searches the library.
+      id === null ? loadLibraryItems() : [],
+    ]);
+    const isExisting = id !== null && Number.isInteger(id);
+    const [item, items] = isExisting ? await Promise.all([loadItem(id), loadItems()]) : [null, []];
+    return { vocabulary, locations, library, item, items };
+  }, [id]);
+  const { state } = useLoad(load);
+
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status === 'error') return <Alert tone="danger">This item couldn't be loaded: {state.error}</Alert>;
+  if (id !== null && !state.data.item) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Item not found" back={<Back listPath={listPath} />} />
+        <EmptyState title="There's no such item in your gear." description="Go back to your gear list and pick one from there." />
+      </div>
+    );
+  }
+  const page = state.data.item ? pageOf(state.data.items, filter, state.data.item.id) : null;
+  const pager = page && (
+    <Pager
+      position={page.position}
+      total={page.total}
+      previousTo={page.previousId === null ? null : `/gear/${page.previousId}${query}`}
+      nextTo={page.nextId === null ? null : `/gear/${page.nextId}${query}`}
+    />
+  );
+  return (
+    <ItemForm
+      key={id ?? 'new'}
+      vocabulary={state.data.vocabulary}
+      locations={state.data.locations}
+      library={state.data.library}
+      item={state.data.item}
+      listPath={listPath}
+      pager={pager}
+    />
+  );
+}
+
+type FieldProps = {
+  trait: TraitDef;
+  value: TraitValue | null;
+  unit: WeightUnit;
+  // The library item's weight in grams, for an item that has one.
+  typicalWeight: number | null;
+  onChange: (value: TraitValue | null, isValid?: boolean) => void;
+};
+
+// One trait's field, chosen by its data type (spec: the type's fields appear
+// once it is chosen).
+function TraitField({ trait, value, unit, typicalWeight, onChange }: FieldProps) {
+  const hint = HINTS[trait.key];
+  if (trait.dataType === 'number' && trait.key === 'weight') {
+    return (
+      <WeightInput
+        label={trait.label}
+        unit={unit}
+        initialGrams={typeof value === 'number' ? value : null}
+        help={typicalWeight === null ? hint : `Typical: ${formatMaybeTypical(typicalWeight, unit, false)}. Leave it empty to use that.`}
+        onChange={({ grams, isValid }) => onChange(grams, isValid)}
+      />
+    );
+  }
+  if (trait.dataType === 'number' && (trait.key === 'length' || trait.unit !== null)) {
+    const isLength = trait.key === 'length';
+    const stored = typeof value === 'number' ? value : null;
+    return (
+      <MeasureInput
+        label={trait.label}
+        suffix={isLength ? lengthInputUnit(unit) : (trait.unit ?? '')}
+        initialText={isLength ? cmToInput(stored, unit) : amountToInput(stored)}
+        parse={(text) => (isLength ? inputToCm(text, unit) : inputToAmount(text))}
+        help={hint}
+        onChange={(next) => onChange(next.value, next.isValid)}
+      />
+    );
+  }
+  if (trait.dataType === 'option') {
+    return (
+      <Select
+        label={trait.label}
+        placeholder="—"
+        options={trait.options.map((o) => ({ value: o, label: o }))}
+        value={typeof value === 'string' ? value : ''}
+        help={hint}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    );
+  }
+  if (trait.dataType === 'boolean') {
+    return (
+      <div>
+        <Checkbox label={trait.label} checked={value === true} onChange={(e) => onChange(e.target.checked)} />
+        {hint && <p className="mt-1 text-sm text-gray-500">{hint}</p>}
+      </div>
+    );
+  }
+  const input = (
+    <Input
+      label={trait.label}
+      type={trait.dataType === 'number' ? 'number' : trait.dataType === 'date' ? 'date' : 'text'}
+      value={value === null || typeof value === 'boolean' ? '' : String(value)}
+      help={hint}
+      onChange={(e) => {
+        const text = e.target.value;
+        if (trait.dataType !== 'number') onChange(text);
+        else onChange(text.trim() === '' ? null : Number(text), text.trim() === '' || Number.isFinite(Number(text)));
+      }}
+    />
+  );
+  const href = trait.key === 'manual_url' ? webAddress(value) : null;
+  if (href === null) return input;
+  return (
+    <div className="space-y-1">
+      {input}
+      <a href={href} target="_blank" rel="noopener noreferrer" className={buttonClasses('ghost')}>
+        Open link
+      </a>
+    </div>
+  );
+}
+
+type GroupProps = { title: string; children: ReactNode };
+
+// One group of fields under its heading (Design.md: Layout, field groups).
+function FieldGroup({ title, children }: GroupProps) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="space-y-3 pt-1">
+      <h3 id={id} className="text-sm font-semibold text-gray-900">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+type ItemFormProps = {
+  vocabulary: Vocabulary;
+  locations: Locations;
+  library: LibraryItem[];
+  item: GearItem | null;
+  listPath: string;
+  pager: ReactNode;
+};
+
+function ItemForm({ vocabulary, locations, library, item, listPath, pager }: ItemFormProps) {
+  const { weightUnit } = useAccount();
+  const navigate = useNavigate();
+  const [typeId, setTypeId] = useState<number | null>(item?.typeId ?? null);
+  const [name, setName] = useState(item?.name ?? '');
+  const [isNeeded, setIsNeeded] = useState(item?.isNeeded ?? false);
+  // A new item's library item (spec 2026-12-15).
+  const [chosen, setChosen] = useState<LibraryItem | null>(null);
+  // The name the library filled in, to tell it from one the person typed.
+  const [filledName, setFilledName] = useState<string | null>(null);
+  const [values, setValues] = useState<Record<string, TraitValue | null>>(item?.values ?? {});
+  // The item's one location (spec 2026-11-28); a new item starts with none.
+  const [locationId, setLocationId] = useState<number | null>(item ? (locations.ofItem.get(item.id) ?? null) : null);
+  const [invalid, setInvalid] = useState<Set<string>>(new Set());
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState<number | null>(null);
+  // The Care card and the History card read each other's changes: logging a
+  // task adds an event, and changing an event can move a due date. Each
+  // reloads its data when the other bumps its count; neither is redrawn.
+  const [careRefresh, setCareRefresh] = useState(0);
+  const [historyRefresh, setHistoryRefresh] = useState(0);
+
+  const type = vocabulary.types.find((t) => t.id === typeId) ?? null;
+  const grouped = new Set(FIELD_GROUPS.flatMap((g) => g.keys));
+  const field = (trait: TraitDef) => (
+    <TraitField
+      key={trait.key}
+      trait={trait}
+      unit={weightUnit}
+      typicalWeight={item?.source?.weightG ?? chosen?.weightG ?? null}
+      value={values[trait.key] ?? null}
+      onChange={(value, isValid) => setValue(trait.key, value, isValid)}
+    />
+  );
+  // Only the chosen type's fields count: a field the type doesn't offer isn't shown, so its mark can't hold Save back.
+  const canSave = type !== null && name.trim() !== '' && type.traits.every((t) => !invalid.has(t.key)) && !busy;
+
+  function chooseType(next: string) {
+    const nextType = vocabulary.types.find((t) => String(t.id) === next) ?? null;
+    setTypeId(nextType?.id ?? null);
+    // Another type of gear isn't that library item any more.
+    if (chosen && chosen.typeId !== nextType?.id) setChosen(null);
+    // A field the new type doesn't offer disappears, and so does its invalid mark: shown again later, it starts empty and valid.
+    setInvalid((s) => new Set([...s].filter((key) => nextType?.traits.some((t) => t.key === key))));
+    // The add form pre-ticks consumable for food, fuel and water.
+    if (!item && nextType) setValues((v) => ({ ...v, consumable: CONSUMABLE_TYPE_KEYS.has(nextType.key) }));
+  }
+
+  // A library item fills in the type, the name (unless one was typed) and
+  // consumable. Clearing it takes back the name it filled in, so the next
+  // choice brings its own.
+  function chooseLibraryItem(next: LibraryItem | null) {
+    const isNameFilledIn = name.trim() === '' || name === filledName;
+    setChosen(next);
+    if (isNameFilledIn) {
+      setName(next?.name ?? '');
+      setFilledName(next?.name ?? null);
+    }
+    if (!next) return;
+    chooseType(String(next.typeId));
+    setChosen(next);
+    setValue('consumable', next.isConsumable);
+  }
+
+  function setValue(key: string, value: TraitValue | null, isValid = true) {
+    setValues((v) => ({ ...v, [key]: value }));
+    setInvalid((s) => {
+      const next = new Set(s);
+      if (isValid) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  // Got it, or Mark as still needed: the page stays, and what hangs on having
+  // it (care, photos and history) comes or goes. Nothing is loaded again, so
+  // what was typed and not saved stays.
+  function setNeeded(target: GearItem, next: boolean) {
+    void run(async () => {
+      await setItemNeeded(target.id, next);
+      setIsNeeded(next);
+      setBusy(false);
+    });
+  }
+
+  function save() {
+    if (!type) return;
+    void run(async () => {
+      const draft = { name, type, values, locationId, libraryKey: chosen?.key ?? null };
+      if (item) await updateItem(item, draft);
+      else await createItem(draft);
+      navigate(listPath);
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title={item ? item.name : 'Add item'} back={<Back listPath={listPath} />} />
+      {pager}
+      <div className="max-w-md space-y-4">
+        {item && isNeeded && (
+          <Alert tone="warning">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold">{item.isMember ? 'You still need this.' : 'Still needed.'}</span>
+              {item.isMember && (
+                <Button variant="secondary" disabled={busy} onClick={() => setNeeded(item, false)}>
+                  Got it
+                </Button>
+              )}
+            </div>
+          </Alert>
+        )}
+        <Card>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save();
+            }}
+          >
+            {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
+            {!item && <LibrarySearch items={library} chosen={chosen} unit={weightUnit} onChoose={chooseLibraryItem} />}
+            <Select
+              label="Type"
+              placeholder="Choose a type first"
+              options={vocabulary.types.map((t) => ({ value: String(t.id), label: t.name }))}
+              value={typeId === null ? '' : String(typeId)}
+              onChange={(e) => chooseType(e.target.value)}
+              help={type ? undefined : 'The type decides which fields the item has.'}
+            />
+            {type && (
+              <>
+                <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
+                <Select
+                  label="Location"
+                  placeholder="—"
+                  options={locationOptions(locations)}
+                  value={locationId === null ? '' : String(locationId)}
+                  help="Where it’s kept. Add locations on the Locations page."
+                  onChange={(e) => setLocationId(e.target.value === '' ? null : Number(e.target.value))}
+                />
+                {type.traits.filter((t) => !grouped.has(t.key)).map(field)}
+                {FIELD_GROUPS.map((group) => {
+                  const traits = type.traits.filter((t) => group.keys.includes(t.key));
+                  return traits.length === 0 ? null : (
+                    <FieldGroup key={group.title} title={group.title}>
+                      {traits.map(field)}
+                    </FieldGroup>
+                  );
+                })}
+              </>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" variant="primary" disabled={!canSave}>
+                {item ? 'Save' : 'Add item'}
+              </Button>
+              <ButtonLink to={listPath} variant="ghost">
+                Cancel
+              </ButtonLink>
+            </div>
+          </form>
+        </Card>
+        {item && (
+          <Card>
+            <div className="space-y-3">
+              <p className="text-sm text-gray-500">
+                {item.isActive
+                  ? 'Archived gear is kept but hidden, and drops out of every kit and trip, past trips included.'
+                  : 'This item is archived: it is hidden and is on no kit or trip.'}
+              </p>
+              {item.isActive && !isNeeded && item.isMember && (
+                <p className="text-sm text-gray-500">Marking it as still needed takes its ticks off every trip, past trips included.</p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      await setItemArchived(item.id, item.isActive);
+                      navigate(listPath);
+                    })
+                  }
+                >
+                  {item.isActive ? 'Archive' : 'Unarchive'}
+                </Button>
+                {item.isActive && !isNeeded && item.isMember && (
+                  <Button variant="secondary" disabled={busy} onClick={() => setNeeded(item, true)}>
+                    Mark as still needed
+                  </Button>
+                )}
+                <Button
+                  variant="danger"
+                  disabled={busy}
+                  onClick={() =>
+                    void countItemEntries(item.id).then(setConfirming, (err: unknown) => setError(errorMessage(err)))
+                  }
+                >
+                  Delete
+                </Button>
+              </div>
+            </div>
+          </Card>
+        )}
+        {/* Care, photos and history are for the gear's own people (D107). */}
+        {item?.isMember && !isNeeded && (
+          <ItemCare
+            itemId={item.id}
+            typeId={item.typeId}
+            typeName={item.typeName}
+            refresh={careRefresh}
+            onLogged={() => setHistoryRefresh((k) => k + 1)}
+          />
+        )}
+        {item?.isMember && !isNeeded && <ItemPhotos itemId={item.id} />}
+        {item?.isMember && !isNeeded && <ItemHistory itemId={item.id} refresh={historyRefresh} onChange={() => setCareRefresh((k) => k + 1)} />}
+      </div>
+      {item && (
+        <ConfirmDialog
+          open={confirming !== null}
+          title={`Delete ${item.name}?`}
+          confirmLabel="Delete"
+          busy={busy}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() =>
+            void run(async () => {
+              // Its photos' files first: Storage won't remove them once the item is gone.
+              await removeItemPhotoFiles(item.id);
+              await deleteItem(item.id);
+              navigate(listPath);
+            })
+          }
+        >
+          {confirming === 0
+            ? 'It isn’t on any kit or trip. This can’t be undone.'
+            : `It is on ${confirming} ${confirming === 1 ? 'kit or trip' : 'kits and trips'}, and will be removed from ${
+                confirming === 1 ? 'it' : 'them'
+              }. This can’t be undone.`}
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}
+~~~
 
 Create `src/pages/gear/GearListPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
 
@@ -394,7 +1425,7 @@ export default function GearListPage() {
           {item.name}
         </Link>
         {kitNames.has(item.id) && <div className="text-xs text-gray-500">in {kitNames.get(item.id)?.join(', ')}</div>}
-        {item.isNeeded && (
+        {item.isNeeded && item.isMember && (
           <Button variant="ghost" aria-label={`Got it: ${item.name}`} disabled={getting !== null} onClick={() => void gotIt(item.id)}>
             Got it
           </Button>
@@ -567,57 +1598,357 @@ function NothingShown({ filter, neededCount }: { filter: GearFilter; neededCount
 }
 ~~~
 
-- [x] **Step 3: Verify Task 31**
+Create `src/pages/trips/TripDetailPage.tsx` with exactly this content (overwrite it if a previous call left a partial copy).
 
-Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The group rules check runs `gearFilter.ts` on made-up items in Node (no database). The group check adds six pieces of gear named `CHECK bottle` (one of them `check bottle`) and two kits, `CHECK kit A` and `CHECK kit B`, to Pat's gear, and deletes them. The earlier browser checks are taken again from the archived plan on `main`, with the swaps Task 30 used and three more for folded lines (D165), and delete what they add.
+~~~tsx
+import { Fragment, useCallback, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { useAccount } from '../../auth/account.ts';
+import AddItemPanel from '../../components/lists/AddItemPanel.tsx';
+import AddKitPanel from '../../components/lists/AddKitPanel.tsx';
+import EntryBadges from '../../components/lists/EntryBadges.tsx';
+import EntryEditor from '../../components/lists/EntryEditor.tsx';
+import TripDatesForm from '../../components/lists/TripDatesForm.tsx';
+import Alert from '../../components/ui/Alert.tsx';
+import Badge from '../../components/ui/Badge.tsx';
+import Button from '../../components/ui/Button.tsx';
+import ButtonLink from '../../components/ui/ButtonLink.tsx';
+import Card from '../../components/ui/Card.tsx';
+import Checkbox from '../../components/ui/Checkbox.tsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
+import EmptyState from '../../components/ui/EmptyState.tsx';
+import GroupHeader from '../../components/ui/GroupHeader.tsx';
+import ListRow from '../../components/ui/ListRow.tsx';
+import PageHeader from '../../components/ui/PageHeader.tsx';
+import Spinner from '../../components/ui/Spinner.tsx';
+import WeightSummary from '../../components/ui/WeightSummary.tsx';
+import { formatDateRange } from '../../lib/dates.ts';
+import { errorMessage } from '../../lib/errors.ts';
+import { loadItems, setItemNeeded } from '../../lib/items.ts';
+import {
+  addEntry,
+  addKit,
+  deleteList,
+  groupRows,
+  loadKitNames,
+  loadList,
+  loadListRefs,
+  removeEntry,
+  removeKit,
+  setListArchived,
+  updateEntry,
+} from '../../lib/lists.ts';
+import { loadTripDates, saveTripDates, setTicked, tickRows } from '../../lib/trips.ts';
+import { useLoad } from '../../lib/useLoad.ts';
+import { formatMaybeTypical } from '../../lib/weight.ts';
+
+const BACK = (
+  <ButtonLink to="/trips" variant="ghost">
+    ← Back to trips
+  </ButtonLink>
+);
+
+// A trip: its kits (linked) and trip-only items, ticked off one at a time or a
+// kit's heading at once (gear still needed has Got it instead of a tick), with
+// the weight panel beside the list (above it on a phone).
+export default function TripDetailPage() {
+  const { tripId } = useParams();
+  const id = Number(tripId);
+  const { weightUnit } = useAccount();
+  const navigate = useNavigate();
+  const load = useCallback(async () => {
+    if (!Number.isInteger(id)) return null;
+    const [detail, items, kits, dates, kitNames] = await Promise.all([
+      loadList(id, 'trip'),
+      loadItems(),
+      loadListRefs('kit'),
+      loadTripDates([id]),
+      loadKitNames(),
+    ]);
+    return detail ? { detail, items, kits, dates: dates.get(id) ?? { start: null, end: null }, kitNames } : null;
+  }, [id]);
+  const { state, reload } = useLoad(load);
+  const [panel, setPanel] = useState<'item' | 'kit' | 'dates' | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status === 'error') return <Alert tone="danger">This trip couldn't be loaded: {state.error}</Alert>;
+  if (!state.data) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Trip not found" back={BACK} />
+        <EmptyState title="There's no such trip in your lists." description="Go back to your trips and pick one from there." />
+      </div>
+    );
+  }
+
+  const { detail, items, kits, dates, kitNames } = state.data;
+  const ownIds = new Set(detail.rows.filter((r) => r.viaId === detail.id).map((r) => r.itemId));
+  // Gear shared with the person, not their own: only its own people can say Got it.
+  const theirs = new Set(items.filter((i) => !i.isMember).map((i) => i.id));
+  const childIds = new Set(detail.childKits.map((k) => k.id));
+  const addableItems = items.filter((i) => i.isActive && !ownIds.has(i.id));
+  // "+ Kit" offers only kits: a trip never sits inside another list.
+  const addableKits = kits.filter((k) => k.isActive && !childIds.has(k.id));
+  const groups = groupRows(detail, 'Trip only', false);
+  // Only gear the person has can be packed.
+  const ownedRows = groups.flatMap((g) => g.rows).filter((r) => !r.isNeeded);
+  const packed = { ticked: ownedRows.filter((r) => r.checkedAt !== null).length, total: ownedRows.length };
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      await reload();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title={detail.name}
+        back={BACK}
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => setPanel(panel === 'kit' ? null : 'kit')}>
+              + Kit
+            </Button>
+            <Button variant="primary" onClick={() => setPanel(panel === 'item' ? null : 'item')}>
+              + Item
+            </Button>
+          </>
+        }
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-gray-500">{formatDateRange(dates.start, dates.end)}</span>
+        <Button variant="ghost" onClick={() => setPanel(panel === 'dates' ? null : 'dates')}>
+          {dates.start || dates.end ? 'Edit dates' : 'Set dates'}
+        </Button>
+      </div>
+      {!detail.isActive && <Alert tone="info">This trip is archived: it is hidden from your trips list.</Alert>}
+      {error && <Alert tone="danger">{error}</Alert>}
+      {panel === 'dates' && (
+        <Card>
+          <TripDatesForm
+            initial={dates}
+            submitLabel="Save dates"
+            busy={busy}
+            onCancel={() => setPanel(null)}
+            onSave={(next) =>
+              void run(async () => {
+                await saveTripDates(detail.id, next, dates);
+                setPanel(null);
+              })
+            }
+          />
+        </Card>
+      )}
+      <div className="space-y-4 lg:flex lg:items-start lg:gap-6 lg:space-y-0">
+        <div className="lg:order-last lg:w-80 lg:shrink-0">
+          <WeightSummary weight={detail.weight} unit={weightUnit} packed={packed} />
+        </div>
+        <div className="min-w-0 flex-1 space-y-4">
+          {panel === 'item' && (
+            <AddItemPanel
+              items={addableItems}
+              kitNames={kitNames}
+              busy={busy}
+              help="If the item is also in one of this trip's kits, this entry replaces the kit's on this trip only."
+              onCancel={() => setPanel(null)}
+              onAdd={(itemId, quantity, isWorn) =>
+                void run(async () => {
+                  await addEntry(detail.id, itemId, quantity, isWorn);
+                  setPanel(null);
+                })
+              }
+            />
+          )}
+          {panel === 'kit' && (
+            <AddKitPanel
+              kits={addableKits}
+              busy={busy}
+              onCancel={() => setPanel(null)}
+              onAdd={(kitId) =>
+                void run(async () => {
+                  await addKit(detail.id, kitId);
+                  setPanel(null);
+                })
+              }
+            />
+          )}
+          {groups.length === 0 ? (
+            <EmptyState title="Nothing on this trip yet." description="Add a kit, or a trip-only item, with the buttons above." />
+          ) : (
+            <Card flush>
+              {groups.map((group) => {
+                const owned = group.rows.filter((r) => !r.isNeeded);
+                const unticked = owned.filter((r) => r.checkedAt === null).map((r) => r.itemId);
+                const ticked = owned.length - unticked.length;
+                return (
+                  <Fragment key={group.viaId}>
+                    <GroupHeader
+                      title={
+                        group.isOwn ? (
+                          group.title
+                        ) : (
+                          <span className="inline-flex flex-wrap items-center gap-2">
+                            <Link to={`/kits/${group.viaId}`} className="text-accent-700 hover:text-gray-900 hover:underline">
+                              {group.title}
+                            </Link>
+                            {detail.childKits.some((k) => k.id === group.viaId && !k.isActive) && <Badge tone="neutral">archived</Badge>}
+                          </span>
+                        )
+                      }
+                      count={`${ticked}/${owned.length}`}
+                      actions={
+                        <>
+                          {owned.length > 0 && (
+                            <Button variant="ghost" disabled={busy || unticked.length === 0} onClick={() => void run(() => tickRows(detail.id, unticked))}>
+                              Tick all
+                            </Button>
+                          )}
+                          {group.isDirectKit && (
+                            <Button variant="ghost" disabled={busy} onClick={() => void run(() => removeKit(detail.id, group.viaId))}>
+                              Remove
+                            </Button>
+                          )}
+                        </>
+                      }
+                    />
+                    {group.rows.length === 0 && <p className="px-4 py-2 text-sm text-gray-500">No gear in this kit yet.</p>}
+                    <div className="divide-y divide-dashed divide-gray-300">
+                      {group.rows.map((row) => (
+                        <Fragment key={row.itemId}>
+                          <ListRow
+                            checkbox={
+                              row.isNeeded ? (
+                                !theirs.has(row.itemId) && (
+                                  <Button
+                                    variant="ghost"
+                                    aria-label={`Got it: ${row.itemName}`}
+                                    disabled={busy}
+                                    onClick={() => void run(() => setItemNeeded(row.itemId, false))}
+                                  >
+                                    Got it
+                                  </Button>
+                                )
+                              ) : (
+                                <Checkbox
+                                  label=""
+                                  aria-label={`Ticked: ${row.itemName}`}
+                                  checked={row.checkedAt !== null}
+                                  disabled={busy}
+                                  onChange={(e) => void run(() => setTicked(detail.id, row.itemId, e.target.checked))}
+                                />
+                              )
+                            }
+                            name={row.itemName}
+                            quantity={row.quantity}
+                            weight={formatMaybeTypical(row.lineWeightG, weightUnit, row.isTypicalWeight)}
+                            badges={<EntryBadges row={row} />}
+                            action={
+                              group.isOwn && (
+                                <Button variant="ghost" onClick={() => setEditing(editing === row.itemId ? null : row.itemId)}>
+                                  Edit
+                                </Button>
+                              )
+                            }
+                          />
+                          {group.isOwn && editing === row.itemId && (
+                            <EntryEditor
+                              initialQuantity={row.quantity}
+                              initialWorn={row.isWorn}
+                              busy={busy}
+                              onCancel={() => setEditing(null)}
+                              onSave={(quantity, isWorn) =>
+                                void run(async () => {
+                                  await updateEntry(detail.id, row, quantity, isWorn);
+                                  setEditing(null);
+                                })
+                              }
+                              onRemove={() =>
+                                void run(async () => {
+                                  await removeEntry(detail.id, row.itemId);
+                                  setEditing(null);
+                                })
+                              }
+                            />
+                          )}
+                        </Fragment>
+                      ))}
+                    </div>
+                  </Fragment>
+                );
+              })}
+            </Card>
+          )}
+        </div>
+      </div>
+      <Card>
+        <div className="space-y-3">
+          <p className="text-sm text-gray-500">
+            {detail.isActive
+              ? 'Archiving hides the trip from your trips list. Its kits, gear and ticks are kept.'
+              : 'Unarchive the trip to show it in your trips list again.'}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" disabled={busy} onClick={() => void run(() => setListArchived(detail.id, detail.isActive))}>
+              {detail.isActive ? 'Archive trip' : 'Unarchive trip'}
+            </Button>
+            <Button variant="danger" disabled={busy} onClick={() => setConfirming(true)}>
+              Delete trip
+            </Button>
+          </div>
+        </div>
+      </Card>
+      <ConfirmDialog
+        open={confirming}
+        title={`Delete ${detail.name}?`}
+        confirmLabel="Delete trip"
+        busy={busy}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => {
+          setBusy(true);
+          deleteList(detail.id).then(
+            () => navigate('/trips', { replace: true }),
+            (err: unknown) => {
+              setConfirming(false);
+              setBusy(false);
+              setError(errorMessage(err));
+            },
+          );
+        }}
+      >
+        Its ticks and trip-only entries go with it. Its kits and gear are kept. This can’t be undone.
+      </ConfirmDialog>
+    </div>
+  );
+}
+~~~
+
+- [ ] **Step 4: Verify Task 32**
+
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The lines check adds gear, two kits, a trip and logbook entries named `CHECK lines …` to Pat's gear, shares one kit and the trip with Sam, and deletes them all. The earlier browser checks are taken from the archived plans on `main`, with the swaps Task 31 used and the ones D170 lists, and delete what they add.
 
 ```bash
-plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/lib/gearFilter.ts src/pages/gear/GearListPage.tsx; do plan_match 31 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
-# expect: exactly one line: "2 MATCH"
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/components/ui/ListRow.tsx src/components/ui/Table.tsx src/pages/gear/LogCareForm.tsx src/pages/maintenance/MaintenancePage.tsx src/lib/logbook.ts src/lib/items.ts src/pages/gear/ItemFormPage.tsx src/pages/gear/GearListPage.tsx src/pages/trips/TripDetailPage.tsx; do plan_match 32 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "9 MATCH"
 timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
 # expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
 timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+|^Result: [A-Z]+'
-# expect: two lines: "Files=37, Tests=1068", then "Result: PASS"   (the same suite as after Task 30)
-git diff --quiet "$(git merge-base main HEAD)" -- supabase/ forge/ src/auth/ src/lib/items.ts src/lib/lists.ts src/components/ package.json package-lock.json && echo DATABASE COMPONENTS AND PACKAGES UNCHANGED
-# expect: DATABASE COMPONENTS AND PACKAGES UNCHANGED   (no migration, test, seed, data access, component or package changes)
-mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/group-rules-check.mjs <<'EOF'
-// Task 31 check: the folding rules the browser can't show, on made-up items, through the real gearFilter.ts.
-import { register } from 'node:module';
-// gearFilter.ts imports items.ts, which imports the Supabase client; this check needs neither, so the client is a stub.
-register('data:text/javascript,' + encodeURIComponent(
-  "export async function resolve(s, c, next) { if (s.endsWith('/supabase.ts')) return { url: 'data:text/javascript,export const supabase = {};', shortCircuit: true }; return next(s, c); }"));
-const { groupSameName } = await import(`${process.cwd()}/src/lib/gearFilter.ts`);
-const results = [];
-const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
-let next = 1;
-const item = (name, typeKey = 'first_aid', isNeeded = false, isActive = true) => ({ id: next++, name, isActive, typeId: 1, typeKey, typeName: typeKey, values: {}, householdId: 1, source: null, isNeeded });
-// Each group as its rows' ids, groups joined by |.
-const shape = (rows) => groupSameName(rows).map((g) => g.items.map((i) => i.id).join(',')).join('|');
-try {
-  const [a, b, c] = [item('Bottle'), item('bottle'), item('  BOTTLE  ')];
-  ok('case and spaces at the ends are ignored', shape([a, b, c]) === `${a.id},${b.id},${c.id}`, shape([a, b, c]));
-  const [d, e] = [item('Bottle', 'first_aid'), item('Bottle', 'other')];
-  ok('another type is another group', shape([d, e]) === `${d.id}|${e.id}`, shape([d, e]));
-  const [f, g] = [item('Bottle', 'first_aid', false), item('Bottle', 'first_aid', true)];
-  ok('a needed row never folds into one the person has', shape([f, g]) === `${f.id}|${g.id}`, shape([f, g]));
-  const [h, i] = [item('Bottle', 'first_aid', false, true), item('Bottle', 'first_aid', false, false)];
-  ok('an archived row folds with an active one', shape([h, i]) === `${h.id},${i.id}`, shape([h, i]));
-  const [j, k, l, m] = [item('Cup'), item('Bottle'), item('Cup'), item('Bottle')];
-  ok('rows apart in the sort still fold, the group where its first row is, rows in order', shape([j, k, l, m]) === `${j.id},${l.id}|${k.id},${m.id}`, shape([j, k, l, m]));
-  const [n, o] = [item('Bottle', null), item('Bottle', null)];
-  ok('two rows with no type fold together', shape([n, o]) === `${n.id},${o.id}`, shape([n, o]));
-  ok('a row alone is a group of one, and no rows are no groups', shape([n]) === `${n.id}` && groupSameName([]).length === 0, shape([n]));
-  ok('a group keeps the very objects it was given', groupSameName([a])[0].items[0] === a);
-} catch (err) {
-  ok('the check ran', false, String(err?.message ?? err).split('\n')[0]);
-}
-console.log(results.join('\n'));
-process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
-EOF
-timeout 60 node --experimental-strip-types --no-warnings /tmp/gf-checks/group-rules-check.mjs; echo "group rules check exit $?"
-# expect: 8 PASS lines and no FAIL line, then "group rules check exit 0"   (the folding rules, through the real gearFilter.ts)
-mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/group-check.mjs <<'EOF'
-// Task 31 check: on My gear, rows that are the same thing (name, case ignored, type and needed state) fold into one line, "×N", that opens to the rows, in the production build, as Pat.
+# expect: two lines: "Files=37, Tests=1068", then "Result: PASS"   (the same suite as after Task 31)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/ forge/ docs/ src/auth/ src/lib/lists.ts src/lib/gearFilter.ts package.json package-lock.json && echo DATABASE DOCS AND PACKAGES UNCHANGED
+# expect: DATABASE DOCS AND PACKAGES UNCHANGED   (no migration, test, seed, doc or package changes)
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/lines-check.mjs <<'EOF'
+// Task 32 check: number columns that line up, Log it within reach on a phone, an export nothing can shift, and no buttons on another household's gear (spec 2026-12-24), in the production build, as Pat, with Sam as the outsider.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -625,152 +1956,202 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const { serveSpa } = await import(`${process.cwd()}/ralphloop/serve-spa.mjs`);
 const PAT = '9ea70000-0000-4000-8000-000000000002';
-const sql = (q) => execFileSync('psql', [process.env.DATABASE_URL, '-X', '-q', '-t', '-A', '-c', q], { encoding: 'utf8' }).trim();
+const SAM = '9ea70000-0000-4000-8000-000000000003';
+const sql = (q) => execFileSync('psql', [process.env.DATABASE_URL, '-X', '-q', '-t', '-A', '-v', 'ON_ERROR_STOP=1', '-c', q], { encoding: 'utf8' }).trim();
 const results = [];
 const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
-const where = (page) => { const u = new URL(page.url()); return u.pathname + u.search; };
-const squash = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
-const household = sql(`select default_household_id from forge.profile_setting where profile_id = '${PAT}'`);
-// What this run makes, by id, kept in a file as it goes (D168): the end deletes exactly those rows, and a run that
-// stopped half way leaves the file, so the next run deletes that run's rows first. A row is deleted only if it has
-// one of those ids and still carries this check's name in Pat's household, so an id a database reset gave to
-// other gear is never touched.
-const IDS = '/tmp/gf-checks/group-check-ids.json';
-const made = { items: [], kits: [] };
+const household = Number(sql(`select default_household_id from forge.profile_setting where profile_id = '${PAT}'`));
+// What this run makes, by id, kept in a file as it goes (as in D168): the end deletes exactly those rows, and a run
+// that stopped half way is cleaned up by the next. A row goes only if it still carries this check's name in Pat's
+// household. An item's events and care tasks, and a list's entries and shares, go with it.
+const IDS = '/tmp/gf-checks/lines-check-ids.json';
+const made = { items: [], lists: [] };
 const remember = () => writeFileSync(IDS, JSON.stringify(made));
 const drop = (ids) => {
-  if (ids.items.length > 0) sql(`delete from forge.item where household_id = ${household} and lower(name) = 'check bottle' and id in (${ids.items.map(Number).join(',')})`);
-  if (ids.kits.length > 0) sql(`delete from forge.collection where household_id = ${household} and name in ('CHECK kit A', 'CHECK kit B') and id in (${ids.kits.map(Number).join(',')})`);
+  if (ids.items.length > 0) sql(`delete from forge.item where household_id = ${household} and name like 'CHECK lines %' and id in (${ids.items.map(Number).join(',')})`);
+  if (ids.lists.length > 0) sql(`delete from forge.collection where household_id = ${household} and name like 'CHECK lines %' and id in (${ids.lists.map(Number).join(',')})`);
 };
 if (existsSync(IDS)) {
   drop(JSON.parse(readFileSync(IDS, 'utf8')));
   rmSync(IDS);
 }
-// Six pieces of gear named CHECK bottle (one in lower case): three first aid that Pat has (a, b, c), one archived (d),
-// one of another type (e) and one Pat still needs (f). a and c are in CHECK kit A, b in CHECK kit B.
-const add = (name, type, brand, grams) => {
-  const id = sql(`insert into forge.item (household_id, name) values (${household}, '${name}') returning id`);
+const addItem = (name, grams = null) => {
+  const id = Number(sql(`insert into forge.item (household_id, name) values (${household}, '${name}') returning id`));
   made.items.push(id);
   remember();
-  sql(`insert into forge.item_type (item_id, type_id, is_primary) select ${id}, t.id, true from forge.type t where t.key = '${type}'`);
-  if (brand !== null) sql(`insert into forge.item_trait (item_id, trait_id, value_text) select ${id}, t.id, '${brand}' from forge.trait t where t.key = 'brand'`);
+  sql(`insert into forge.item_type (item_id, type_id, is_primary) select ${id}, t.id, true from forge.type t where t.key = 'other'`);
   if (grams !== null) sql(`insert into forge.item_trait (item_id, trait_id, value_num) select ${id}, t.id, ${grams} from forge.trait t where t.key = 'weight'`);
   return id;
 };
-let a, b, c, d, e, f;
-
-const rows = (page) => page.locator('tbody tr');
-const btn = (page) => page.getByRole('button', { name: /^check bottle ×\d+$/i });
-const group = (page) => page.locator('tbody').getByRole('button', { name: /^check bottle ×\d+$/i });
-const links = (page) => page.locator('tbody tr td:first-child a').evaluateAll((as) => as.map((x) => new URL(x.href).pathname));
-const cells = (row) => row.locator('td').allTextContents().then((all) => all.map(squash));
-// The number of rows once it is n (a click shows at once; this allows a moment), or what it is after 5 s.
-async function rowsBecome(page, n) {
-  let count = 0;
-  for (let i = 0; i < 25; i++) {
-    count = await rows(page).count();
-    if (count === n) break;
-    await page.waitForTimeout(200);
-  }
-  return count;
-}
-async function open(page, path) {
-  await page.goto(`${url}${path}`);
-  await page.getByRole('table').waitFor({ timeout: 10000 });
-}
+const addList = (kind, name, items) => {
+  const id = Number(sql(`insert into forge.collection (household_id, collection_type_id, name) select ${household}, id, '${name}' from forge.collection_type where key = '${kind}' returning id`));
+  made.lists.push(id);
+  remember();
+  for (const item of items) sql(`insert into forge.item_collection (item_id, collection_id, quantity) values (${item}, ${id}, 1)`);
+  return id;
+};
 const { server, url } = await serveSpa('dist');
 const browser = await chromium.launch();
+const WIDE = { width: 1440, height: 900 };
+const PHONE = { width: 390, height: 844 };
+async function signIn(email, secret, viewport) {
+  const page = await (await browser.newContext({ viewport })).newPage();
+  await page.goto(`${url}/sign-in`);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(secret);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).waitFor({ timeout: 10000 });
+  return page;
+}
+async function open(page, path, heading) {
+  await page.goto(`${url}${path}`);
+  await page.getByRole('heading', { level: 1, name: heading, exact: true }).waitFor({ timeout: 10000 });
+  await page.waitForLoadState('networkidle');
+}
+// Where the text of each list row's quantity and weight ends, and whether the weight is on one line, for each group of rows.
+const numbers = (page) => page.evaluate(() => {
+  const end = (e) => { const r = document.createRange(); r.selectNodeContents(e); return Math.round(r.getBoundingClientRect().right); };
+  const lines = (e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; };
+  const rows = [...document.querySelectorAll('div.min-h-11.flex-wrap')].map((row) => ({ group: row.parentElement, spans: [...row.querySelectorAll('span.tabular-nums')] })).filter((r) => r.spans.length === 2);
+  const groups = [...new Set(rows.map((r) => r.group))].map((g) => [...new Set(rows.filter((r) => r.group === g).map((r) => `${end(r.spans[0])}/${end(r.spans[1])}`))].join(' '));
+  return { rows: rows.length, groups, oneLine: rows.every((r) => lines(r.spans[1]) === 1), page: document.documentElement.scrollWidth <= document.documentElement.clientWidth };
+});
+// On a wide screen every row ends its numbers in the same places; on a phone every row of a group does.
+const straight = (n, atLeast, wide) => n.rows >= atLeast && n.groups.every((g) => !g.includes(' ')) && (!wide || new Set(n.groups).size === 1) && n.oneLine && n.page;
+// On My gear: where the Weight label and the weights end.
+const weights = (page) => page.evaluate(() => {
+  const box = (n) => { const r = document.createRange(); r.selectNodeContents(n); return r; };
+  const th = [...document.querySelectorAll('thead th')].find((e) => /weight/i.test(e.textContent));
+  const at = [...th.parentElement.children].indexOf(th);
+  const cells = [...document.querySelectorAll('tbody tr')].map((tr) => tr.children[at]);
+  return { label: Math.round(box(th.querySelector('button').firstChild).getBoundingClientRect().right), ends: [...new Set(cells.map((c) => Math.round(box(c).getBoundingClientRect().right)))],
+    oneLine: cells.every((c) => new Set([...box(c).getClientRects()].map((r) => Math.round(r.top))).size === 1), count: cells.length };
+});
+const labelled = (w) => w.count >= 27 && w.ends.length === 1 && Math.abs(w.label - w.ends[0]) <= 1;
+// Whether an element is wholly inside the card its table scrolls in, unscrolled.
+const inCard = (locator) => locator.evaluate((e) => {
+  const b = e.getBoundingClientRect();
+  const c = e.closest('.overflow-x-auto').getBoundingClientRect();
+  return e.closest('.overflow-x-auto').scrollLeft === 0 && b.left >= c.left && b.right <= c.right;
+});
+const HOUSEHOLD_CARDS = ['Care', 'Photos', 'History'];
+const cards = async (page) => (await page.getByRole('heading', { level: 2 }).allTextContents()).filter((t) => HOUSEHOLD_CARDS.includes(t)).join(',');
 try {
-  a = add('CHECK bottle', 'first_aid', 'Acme', 20);
-  b = add('CHECK bottle', 'first_aid', 'Acme', 30);
-  c = add('check bottle', 'first_aid', null, null);
-  d = add('CHECK bottle', 'first_aid', 'Acme', 40);
-  e = add('CHECK bottle', 'other', null, 10);
-  f = add('CHECK bottle', 'first_aid', null, 5);
-  sql(`update forge.item set is_active = false where id = ${d}`);
-  sql(`insert into gear.item_need (item_id) values (${f})`);
-  const kit = (name) => {
-    const id = sql(`insert into forge.collection (household_id, collection_type_id, name) select ${household}, id, '${name}' from forge.collection_type where key = 'kit' returning id`);
-    made.kits.push(id);
-    remember();
-    return id;
-  };
-  const kitA = kit('CHECK kit A');
-  const kitB = kit('CHECK kit B');
-  sql(`insert into forge.item_collection (item_id, collection_id, quantity) values (${a}, ${kitA}, 1), (${c}, ${kitA}, 1), (${b}, ${kitB}, 1)`);
-  const pat = await (await browser.newContext()).newPage();
-  await pat.goto(`${url}/sign-in`);
-  await pat.getByLabel('Email').fill('pat@gearforge.test');
-  await pat.getByLabel('Password').fill('gearforge-pat');
-  await pat.getByRole('button', { name: 'Sign in' }).click();
-  await pat.getByRole('table').waitFor({ timeout: 10000 });
-  ok('Pat\'s 27 seeded items stay a row each; only the bottles fold', (await rowsBecome(pat, 29)) === 29 && (await links(pat)).length === 28 &&
-    (await group(pat).count()) === 1 && (await pat.locator('tbody button[aria-expanded]').count()) === 1, `${await rows(pat).count()} ${(await links(pat)).length}`);
+  const pat = await signIn('pat@gearforge.test', 'gearforge-pat', WIDE);
+  const phone = await signIn('pat@gearforge.test', 'gearforge-pat', PHONE);
+  const sam = await signIn('sam@gearforge.test', 'gearforge-sam', WIDE);
 
-  await open(pat, '/gear?q=check%20bottle');
-  let count = await rowsBecome(pat, 2);
-  const line = rows(pat).filter({ has: btn(pat) });
-  ok('the three first aid bottles Pat has are one line, the other type its own row', count === 2 && (await group(pat).count()) === 1 &&
-    /^▸ check bottle ×3$/i.test(squash(await group(pat).textContent())), `${count} ${squash(await group(pat).textContent().catch(() => ''))}`);
-  ok('the line starts closed', (await group(pat).getAttribute('aria-expanded')) === 'false');
-  const shown = await cells(line);
-  ok('it names each kit once, in order', shown[0].endsWith('in CHECK kit A, CHECK kit B'), shown[0]);
-  ok('type is the shared one, brand says Varies, location the shared blank', shown[1] === 'First aid' && shown[2] === 'Varies' && shown[3] === '—', shown.slice(1, 4).join(' | '));
-  ok('weight is the total of those that have one (50 g)', shown[4] === '1.8 oz', shown[4]);
-  ok('it carries no weight, but not archived or consumable', shown[5] === 'no weight', shown[5]);
-  const other = rows(pat).filter({ hasNot: btn(pat) });
-  ok('a group of one is today\'s row: its own link, no button', (await links(pat)).join(',') === `/gear/${e}` &&
-    (await other.locator('button').count()) === 0 && (await cells(other))[1] === 'Other', (await links(pat)).join(','));
-
-  await group(pat).click();
-  count = await rowsBecome(pat, 5);
-  const hrefs = await links(pat);
-  ok('opening it shows its three rows, each with its own link', count === 5 && (await group(pat).getAttribute('aria-expanded')) === 'true' &&
-    [...hrefs].sort().join(',') === [`/gear/${a}`, `/gear/${b}`, `/gear/${c}`, `/gear/${e}`].sort().join(','), `${count} ${hrefs.join(',')}`);
-  const kitOf = async (id) => squash(await pat.locator(`tbody tr:has(a[href^="/gear/${id}?"]) td:first-child`).textContent());
-  ok('each row keeps its own kit line', (await kitOf(a)).endsWith('in CHECK kit A') && (await kitOf(b)).endsWith('in CHECK kit B') && (await kitOf(c)).endsWith('in CHECK kit A'),
-    `${await kitOf(a)} | ${await kitOf(b)} | ${await kitOf(c)}`);
-  ok('the rows come right under their line', (await rows(pat).nth(0).locator('button[aria-expanded]').count()) === 1 &&
-    (await rows(pat).nth(1).locator('a').count()) === 1 && (await rows(pat).nth(3).locator('a').count()) === 1, '');
-
-  await pat.getByRole('checkbox', { name: 'Show archived' }).check();
-  count = await rowsBecome(pat, 6);
-  ok('Show archived folds the archived bottle in, keeps the line open, and says 1 archived', count === 6 && /^▾ check bottle ×4$/i.test(squash(await group(pat).textContent())) &&
-    (await group(pat).getAttribute('aria-expanded')) === 'true' && (await cells(rows(pat).filter({ has: btn(pat) })))[5] === 'no weight1 archived', `${count} ${(await cells(rows(pat).filter({ has: btn(pat) })))[5]}`);
-  ok('and its weight joins the total (90 g)', (await cells(rows(pat).filter({ has: btn(pat) })))[4] === '3.2 oz', (await cells(rows(pat).filter({ has: btn(pat) })))[4]);
-  await pat.getByRole('checkbox', { name: 'Show archived' }).uncheck();
-  await rowsBecome(pat, 5);
-
-  await group(pat).press('Enter');
-  count = await rowsBecome(pat, 2);
-  ok('the keyboard closes it again', count === 2 && (await group(pat).getAttribute('aria-expanded')) === 'false', `${count}`);
-  await group(pat).press(' ');
-  count = await rowsBecome(pat, 5);
-  ok('and opens it', count === 5 && (await group(pat).getAttribute('aria-expanded')) === 'true', `${count}`);
-
-  await open(pat, '/gear?q=check%20bottle&type=first_aid&sort=weight&desc=1');
-  count = await rowsBecome(pat, 1);
-  ok('a type chip and a sort by weight keep the line whole', count === 1 && /^▸ check bottle ×3$/i.test(squash(await group(pat).textContent())), `${count}`);
-  for (const sort of ['type', 'brand']) {
-    await open(pat, `/gear?q=check%20bottle&sort=${sort}`);
-    count = await rowsBecome(pat, 2);
-    ok(`sorting by ${sort} keeps it one line`, count === 2 && (await group(pat).count()) === 1, `${count}`);
+  // 1. Kit and trip rows. The seeded trip has plain rows, badges, and rows with Edit under Trip only; the kit made here has a badge and a long weight.
+  const trip = Number(sql(`select id from forge.collection where household_id = ${household} and name = 'Superior Hiking Trail'`));
+  const heavy = addItem('CHECK lines heavyweight', 5789);
+  const bare = addItem('CHECK lines bare');
+  const kit = addList('kit', 'CHECK lines kit', [heavy, bare]);
+  for (const [page, width] of [[pat, '1440'], [phone, '390']]) {
+    await open(page, `/trips/${trip}`, 'Superior Hiking Trail');
+    const t = await numbers(page);
+    const kinds = (await page.getByRole('button', { name: 'Edit', exact: true }).count()) > 0 && (await page.getByText('no weight', { exact: true }).count()) > 0;
+    ok(`on a trip at ${width}, the quantities end in one place and the weights in another`, kinds && straight(t, 10, page === pat), JSON.stringify(t));
+    await open(page, `/kits/${kit}`, 'CHECK lines kit');
+    const k = await numbers(page);
+    ok(`and on a kit at ${width}`, straight(k, 2, page === pat), JSON.stringify(k));
   }
 
-  await open(pat, '/gear?q=check%20bottle&need=1');
-  count = await rowsBecome(pat, 1);
-  ok('Still need shows the needed bottle as its own row, never folded with the ones Pat has', count === 1 && (await group(pat).count()) === 0 &&
-    (await links(pat)).join(',') === `/gear/${f}` && (await pat.getByRole('button', { name: 'Got it: CHECK bottle' }).count()) === 1, `${count} ${(await links(pat)).join(',')}`);
+  // 2. My gear's Weight column.
+  await open(pat, '/gear', 'My gear');
+  const plain = await weights(pat);
+  ok('the Weight heading ends where the weights end', labelled(plain), JSON.stringify(plain));
+  await open(pat, '/gear?sort=weight&desc=1', 'My gear');
+  const sorted = await weights(pat);
+  ok('and when the list is sorted by weight', labelled(sorted), JSON.stringify(sorted));
+  await open(phone, '/gear', 'My gear');
+  const small = await weights(phone);
+  ok('on a phone every weight is on one line', small.oneLine && labelled(small), JSON.stringify(small));
 
-  await open(pat, '/gear?q=check%20bottle');
-  await group(pat).click();
-  await rowsBecome(pat, 5);
-  await pat.locator(`tbody a[href^="/gear/${b}?"]`).click();
-  await pat.getByRole('heading', { level: 1, name: 'CHECK bottle' }).waitFor({ timeout: 10000 });
-  const pager = squash(await pat.getByRole('group', { name: 'Previous and next' }).textContent({ timeout: 10000 }));
-  ok('a row\'s link opens its own item, and paging still counts every row', where(pat) === `/gear/${b}?q=check+bottle` && /\bof 4\b/.test(pager), `${where(pat)} ${pager}`);
+  // 3. Log it on a phone.
+  const care = Number(sql(`insert into gear.care_task (household_id, item_id, title, interval_days) values (${household}, ${heavy}, 'CHECK lines waterproofing', 1) returning id`));
+  sql(`insert into gear.item_event (item_id, kind, occurred_on, title, care_task_id) values (${heavy}, 'maintenance', '2026-01-01', 'CHECK lines waterproofing', ${care})`);
+  await open(phone, '/maintenance', 'Maintenance');
+  const logIt = phone.getByRole('button', { name: 'Log it: CHECK lines waterproofing, CHECK lines heavyweight', exact: true });
+  ok('on a phone Log it shows without scrolling the table', (await logIt.count()) === 1 && (await inCard(logIt)));
+  await logIt.click();
+  const form = phone.getByRole('form', { name: 'Log CHECK lines waterproofing' });
+  await form.waitFor({ timeout: 10000 });
+  const parts = [form.getByLabel('Done on'), form.getByLabel('Note'), form.getByRole('button', { name: 'Log', exact: true }), form.getByRole('button', { name: 'Cancel' })];
+  const inside = [];
+  for (const part of parts) inside.push(await inCard(part));
+  const note = (await form.getByLabel('Note').boundingBox())?.width ?? 0;
+  ok('and so does all of its form, with room to type a note', inside.every(Boolean) && note >= 140, `${inside.join(',')} ${note}`);
+  await form.getByRole('button', { name: 'Log', exact: true }).click();
+  await form.waitFor({ state: 'detached', timeout: 10000 });
+  ok('and logging it saves', sql(`select count(*) from gear.item_event where care_task_id = ${care}`) === '2');
+
+  // 4. The export, with an entry added, one deleted and one re-dated between its first and second batch. The total stays
+  // the same, and the deleted and re-dated ones are still unread, so an export by offset repeats entries and never notices.
+  const book = addItem('CHECK lines book');
+  sql(`insert into gear.item_event (item_id, kind, occurred_on, title) select ${book}, 'note', date '2024-01-01' + (n % 10), 'CHECK lines entry ' || n from generate_series(1, 1205) n order by n`);
+  const entry = (n) => `item_id = ${book} and title = 'CHECK lines entry ${n}'`;
+  const API = /\/rest\/v1\/rpc\/logbook_entries\?.*limit=1000/;
+  const exportCsv = async () => {
+    const button = pat.getByRole('button', { name: 'Download CSV' });
+    const file = pat.waitForEvent('download', { timeout: 20000 }).catch(() => null);
+    await button.click();
+    const stopped = pat.getByText('The export stopped early. Try again.', { exact: true }).waitFor({ timeout: 20000 }).then(() => null, () => null);
+    const got = await Promise.race([file, stopped]);
+    return got ? readFileSync(await got.path(), 'utf8').slice(1).split('\r\n').slice(1, -1).map((l) => l.split(',')).map((c) => ({ date: c[0], n: Number(c[4].split(' ').at(-1)) })) : null;
+  };
+  await open(pat, '/logbook?q=CHECK%20lines%20entry', 'Logbook');
+  await pat.getByText('1,205 entries', { exact: true }).waitFor({ timeout: 10000 });
+  let batches = 0;
+  await pat.route(API, async (route) => {
+    const response = await route.fetch();
+    if (++batches === 1) {
+      sql(`insert into gear.item_event (item_id, kind, occurred_on, title) values (${book}, 'note', '2024-01-10', 'CHECK lines entry 1206')`);
+      sql(`delete from gear.item_event where ${entry(1)}`);
+      sql(`update gear.item_event set occurred_on = '2024-02-01' where ${entry(10)}`);
+    }
+    await route.fulfill({ response });
+  });
+  const rows = (await exportCsv()) ?? [];
+  await pat.unroute(API);
+  const seen = new Set(rows.map((r) => r.n));
+  const untouched = Array.from({ length: 1205 }, (_, i) => i + 1).filter((n) => n !== 1 && n !== 10);
+  ok('entries changed between two batches repeat nothing in the export', batches > 1 && rows.length > 1000 && seen.size === rows.length, `${batches} ${rows.length} ${seen.size}`);
+  ok('and lose nothing that wasn\'t touched', untouched.every((n) => seen.has(n)), untouched.filter((n) => !seen.has(n)).slice(0, 5).join(','));
+  ok('the export is in the page\'s order: the date, then the newest entry', rows.length > 1000 && rows.every((r, i) => i === 0 || rows[i - 1].date > r.date || (rows[i - 1].date === r.date && rows[i - 1].n > r.n)));
+  for (const [what, change] of [
+    ['an empty batch when some are left', (response) => ({ response, body: '[]' })],
+    ['an answer without a count', (response) => ({ response, headers: Object.fromEntries(Object.entries(response.headers()).filter(([k]) => k !== 'content-range')) })],
+  ]) {
+    await open(pat, '/logbook?q=CHECK%20lines%20entry', 'Logbook');
+    await pat.route(API, async (route) => route.fulfill(change(await route.fetch())));
+    ok(`${what} stops the export, with no file`, (await exportCsv()) === null && (await pat.getByText('The export stopped early. Try again.', { exact: true }).count()) === 1);
+    await pat.unroute(API);
+  }
+
+  // 5. Pat's gear, shared with Sam through a kit and a trip.
+  const owned = addItem('CHECK lines owned', 100);
+  const needed = addItem('CHECK lines needed', 100);
+  sql(`insert into gear.item_need (item_id) values (${needed})`);
+  const shared = [addList('kit', 'CHECK lines shared kit', [owned, needed]), addList('trip', 'CHECK lines shared trip', [owned, needed])];
+  for (const id of shared) sql(`insert into forge.collection_share (collection_id, profile_id, role, shared_by) values (${id}, '${SAM}', 'viewer', '${PAT}')`);
+  const gotIt = (page) => page.getByRole('button', { name: /^Got it/ });
+  const markNeeded = (page) => page.getByRole('button', { name: 'Mark as still needed' });
+  await open(pat, `/gear/${owned}`, 'CHECK lines owned');
+  ok('its own household keeps Care, Photos and History, and Mark as still needed', (await cards(pat)) === 'Care,Photos,History' && (await markNeeded(pat).count()) === 1, await cards(pat));
+  await open(sam, `/gear/${owned}`, 'CHECK lines owned');
+  ok('someone it is shared with gets none of them', (await cards(sam)) === '' && (await markNeeded(sam).count()) === 0, await cards(sam));
+  await open(pat, `/gear/${needed}`, 'CHECK lines needed');
+  ok('its own household can say Got it on its page', (await gotIt(pat).count()) === 1 && (await pat.getByText('You still need this.', { exact: true }).count()) === 1);
+  await open(sam, `/gear/${needed}`, 'CHECK lines needed');
+  ok('someone it is shared with sees that it is needed, with no Got it', (await gotIt(sam).count()) === 0 && (await sam.getByText('Still needed.', { exact: true }).count()) === 1);
+  for (const [page, who, count] of [[pat, 'its own household', 1], [sam, 'someone it is shared with', 0]]) {
+    await open(page, '/gear?need=1&q=CHECK%20lines', 'My gear');
+    ok(`on My gear, ${who} sees ${count ? '' : 'no '}Got it`, (await page.getByRole('link', { name: 'CHECK lines needed' }).count()) === 1 && (await gotIt(page).count()) === count, String(await gotIt(page).count()));
+    await open(page, `/trips/${shared[1]}`, 'CHECK lines shared trip');
+    ok(`on a trip, ${who} sees ${count ? '' : 'no '}Got it`, (await page.getByText('need it', { exact: true }).count()) === 1 && (await gotIt(page).count()) === count, String(await gotIt(page).count()));
+  }
 } catch (err) {
-  ok('the check ran', false, err.message.split('\n')[0]);
+  ok('the check ran to the end', false, String(err?.message ?? err).split('\n')[0]);
 } finally {
   await browser.close();
   server.close();
@@ -780,10 +2161,12 @@ try {
 console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
-timeout 300 node /tmp/gf-checks/group-check.mjs; echo "group check exit $?"
-# expect: 20 PASS lines and no FAIL line, then "group check exit 0"   (as Pat; it deletes what it adds)
-timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check robin-check library-admin-check setup-again-check; do git show "$(git merge-base main HEAD):ralphloop/archive/task-v1.10.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" -e "s/\(one\|again\|three\)\.waitForURL('\*\*\/gear'/\1.waitForURL('**\/kits\/start'/" -e "s/path(\(one\|again\|three\)) === '\/gear'/path(\1) === '\/kits\/start'/" -e "s#const hrefs = await pat\.locator('tbody tr td:first-child a')#await pat.getByRole('button', { name: 'CHECK twin ×2' }).click(); &#" -e "s#Object\.assign(shown, await page\.getByRole('row')\.evaluateAll((all) => Object\.fromEntries(all\.slice(1)\.map(#while (await page.locator('tbody button[aria-expanded=\"false\"]').count() > 0) await page.locator('tbody button[aria-expanded=\"false\"]').first().click(); Object.assign(shown, await page.getByRole('row').evaluateAll((all) => Object.fromEntries(all.slice(1).filter((r) => r.querySelector('a')).map(#" -e "s#(await page\.getByRole('row')\.count()) === promised + 1#(await (async () => { while (await page.locator('tbody button[aria-expanded=\"false\"]').count() > 0) await page.locator('tbody button[aria-expanded=\"false\"]').first().click(); return page.locator('tbody tr td:first-child a').count(); })()) === promised#" > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check robin-check library-admin-check setup-again-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
-# expect: twenty-one lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 11 0", "needs-check exit 0 32 0", "start-check exit 0 52 0", "robin-check exit 0 18 0", "library-admin-check exit 0 43 0", "setup-again-check exit 0 20 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main; the paging, start and robin checks pass only with D165's swaps)
+timeout 300 node /tmp/gf-checks/lines-check.mjs; echo "lines check exit $?"
+# expect: 23 PASS lines and no FAIL line, then "lines check exit 0"   (as Pat and Sam; it deletes what it adds)
+MB="$(git merge-base main HEAD)"; mkdir -p /tmp/gf-checks && for n in group-rules-check group-check; do git show "$MB:ralphloop/archive/task-v1.11.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > "/tmp/gf-checks/$n.mjs"; timeout 300 node --experimental-strip-types --no-warnings "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done
+# expect: two lines: "group-rules-check exit 0 8 0", "group-check exit 0 20 0"   (Task 31's two checks, from the archived plan)
+timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check robin-check library-admin-check setup-again-check; do git show "$(git merge-base main HEAD):ralphloop/archive/task-v1.10.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" -e "s/\(one\|again\|three\)\.waitForURL('\*\*\/gear'/\1.waitForURL('**\/kits\/start'/" -e "s/path(\(one\|again\|three\)) === '\/gear'/path(\1) === '\/kits\/start'/" -e "s#const hrefs = await pat\.locator('tbody tr td:first-child a')#await pat.getByRole('button', { name: 'CHECK twin ×2' }).click(); &#" -e "s#Object\.assign(shown, await page\.getByRole('row')\.evaluateAll((all) => Object\.fromEntries(all\.slice(1)\.map(#while (await page.locator('tbody button[aria-expanded=\"false\"]').count() > 0) await page.locator('tbody button[aria-expanded=\"false\"]').first().click(); Object.assign(shown, await page.getByRole('row').evaluateAll((all) => Object.fromEntries(all.slice(1).filter((r) => r.querySelector('a')).map(#" -e "s#(await page\.getByRole('row')\.count()) === promised + 1#(await (async () => { while (await page.locator('tbody button[aria-expanded=\"false\"]').count() > 0) await page.locator('tbody button[aria-expanded=\"false\"]').first().click(); return page.locator('tbody tr td:first-child a').count(); })()) === promised#" -e 's/offset=1000/id=lt\\./g' > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check sort-check locations-check details-check events-check care-check logbook-check photos-check look-check phone-check needs-check start-check robin-check library-admin-check setup-again-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
+# expect: twenty-one lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "sort-check exit 0 20 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "care-check exit 1 25 1", "FAIL an item with no care tasks says so, and Care comes before History", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "look-check exit 0 29 0", "phone-check exit 0 11 0", "needs-check exit 0 32 0", "start-check exit 0 52 0", "robin-check exit 0 18 0", "library-admin-check exit 0 43 0", "setup-again-check exit 0 20 0"   (exit code, PASS count, FAIL count, and the one expected failure each of the details and care checks, as on main; the paging, start and robin checks pass only with D165's swaps, and the logbook check only with D170's)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%') || ',' || (select count(*) from forge.item where lower(name) like 'check %') || ',' || (select count(*) from forge.collection where name like 'CHECK %')"
 # expect: 6,14,0,0,0,0,0,0,0   (Robin's care tasks and events from the seed; nothing left by any check, lower-case names and kits included, so this block can run twice on one database)
 grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
@@ -811,55 +2194,43 @@ git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git di
 # expect: LOOP AND CONFIG UNCHANGED
 git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
 # expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
-{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/lib/gearFilter.ts -e src/pages/gear/GearListPage.tsx; echo "unlisted files exit $?"
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/components/ui/ListRow.tsx -e src/components/ui/Table.tsx -e src/pages/gear/LogCareForm.tsx -e src/pages/maintenance/MaintenancePage.tsx -e src/lib/logbook.ts -e src/lib/items.ts -e src/pages/gear/ItemFormPage.tsx -e src/pages/gear/GearListPage.tsx -e src/pages/trips/TripDetailPage.tsx; echo "unlisted files exit $?"
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [x] **Step 4: Commit Task 31**
+- [ ] **Step 5: Commit Task 32**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
 ```bash
 git add src ralphloop/task.md
-git commit -m "Task 31: Fold same-name rows on My gear into one line"
+git commit -m "Task 32: Line up number columns, read the CSV by id, and hide actions on others' gear"
 ```
 
 **QC (for Shawn, in the browser):**
-- On My gear, with gear set up from kits that hold first aid kits: Antihistamine shows once, "▸ Antihistamine ×3", with the first aid kits listed under it. River map, in two kits but one piece of gear, is a plain row as before.
-- Click the line, or Tab to it and press Enter: it shows ▾ and three indented rows, each with its own kit and link. Click again: it closes.
-- With a line open, tick Show archived: it stays open. Brand or Location say "Varies" when the rows differ; Weight is the total.
-- Tick Still need: what you still have to get is never folded into what you have.
+- Open a trip on a wide screen: quantities and weights are two straight columns, badges sit just before them, and Edit doesn't push them. My gear's Weight heading ends right above its numbers.
+- On a phone (or a 390 px window), Maintenance shows Log it under each piece of gear; its form fits, with a full-width Note.
+- Logbook, Download CSV: same columns and order as before.
+- Your own gear's page still has Care, Photos and History. (Nobody can share gear in the app yet, so the shared case can't be seen by hand; the check covers it.)
 
 ---
 
-## Self-Review Notes (v1.11)
+## Self-Review Notes (v1.12)
 
-*(Architect's draft, 2026-12-24. Plan v1.10 is archived byte for byte in `ralphloop/archive/task-v1.10.md`; Global Constraints and Review Focus 1 to 30 are carried over from it unchanged. New: the title, the header, the tier, Review Focus 31, Task 31 and these notes.)*
+**How the code was checked.** The nine files were written and run in a scratch copy of `main` (`5966d45`) on a throwaway database, and Task 32 was generated from those files. Then the committed plan was replayed there as the loop runs it: the files extracted from this document, and Step 4 run twice on one database. Everything matched both times except two word greps (two comments said "household", and the adversary report named a machine); the words were changed and those greps, the lint and the build run again.
 
-**How the code was checked.** Both files in Task 31 were written and run in a scratch copy of the repository at `main` (`06f92d2`, v1.10 complete), and the Task 31 section was generated from those files, so each block is the tested file byte for byte.
-- **On a throwaway Supabase stack** on the loop server (its own `project_id`, ports 55531 to 55538; the scratch copy refuses a Supabase command unless its configuration names that stack).
-- **The plan as the loop runs it:** this plan committed on a scratch `main` (the archive checked byte-identical to `main`'s `task.md`), a task branch, both files extracted from the plan, then Step 3 run in the worker image, twice, on one database without a reset between. Both runs gave exactly the expected results: 18 of 18 commands, including the group rules check (8 of 8), the group check (20 of 20), 1068 pgTAP tests, and the regression line (every earlier check as after Task 30, plus the setup-again check), with nothing left behind.
-- **Step 1 on its own** builds: `groupSameName` is exported and not yet called.
+**Break-tests: the lines check.** 20 changes, each built, the check seen to fail, and the change undone. List row: badges after the action; no kept place for the action; a narrow weight that wraps. Table: the arrow after the label; number cells that wrap. Maintenance page, `LogCareForm` and the export: each as on `main`. Export: an empty batch not refused; a missing count not refused; no final sort. Membership: everyone a member; nobody a member; and Care, Photos, History, Mark as still needed, and Got it on the item page, My gear and the trip, each shown to everyone.
 
-**Break-tests: the group rules check.** Each change was made in `gearFilter.ts`, the rules check rerun and seen to fail, and the change undone (failures out of 8): the name not lower-cased, 1; not trimmed, 1; the type left out of the key, 1; the needed state left out, 1; only neighbours folding, 1; archived rows kept apart, 1.
+**Two cases were sharpened by the break-tests.** Log it "without scrolling" first passed on `main`'s page because the names were short; the check now uses names as long as real ones. The first edits between batches made `main`'s export stop with an error; the ones used now keep the total the same, and `main`'s export then writes 1,205 rows with only 1,203 different entries and no error, which is the bug.
 
-**Break-tests: the group check.** Each change was built, the group check rerun and seen to fail, and the change undone (failures out of 20): the weight of the first row instead of the total, 2; a kit named once per row, 1; open rows without their links, 2; no `aria-expanded`, 7; "archived" instead of "1 archived", 1; the first row's brand instead of "Varies", 1; no "Got it", 1; a group of one folded too, 3; the open lines forgotten on a filter change, 3; no "no weight" badge on the line, 2.
+**The earlier checks.** All 19 give the same results as after Task 31, except the logbook check's "comes back short" case, which looked for the offset the export no longer sends (D170).
 
-**Why the needed state is in the key.** "Still need" and the gear a person has never share the list today (`shownItems`), so the browser can't show a needed row folding into one the person has. The rules check covers it on made-up rows, so a later filter change can't fold them without a failure.
+**Reviews.** Codex plan adversary round 1: no findings. The two sharpened cases came after it; the gate reads them. Tier M, so no Opus round.
 
-**The regression line.** Task 30's line, reading the archived plan, with the setup-again check added and three swaps (D165). Without them, on Task 31's app: the paging check's "two items with the same name are listed by id" fails (the two twins are one closed line), the start check's "and the number links to the list of them" counts 24 rows for 25 needed things (two first aid items fold), and the robin check stops when a closed line has no link. With them, each passes, and every other check gives Task 30's results, with the same one known failure each in the details and care checks.
+**Task boundaries.** One task: small changes in files that share pages, and nothing later depends on them. No migration, so no ratify proof run.
 
-**What the checks cover (spec "Checking it").**
-- Antihistamine-like rows once, "×3", with each kit once; a plain row unchanged: group check cases 2, 4 and 8.
-- Opening shows each row with its own kit and link, which opens its own item: cases 9 to 11 and 20.
-- Search, the type chip and every sort keep the group: cases 2 and 16 to 18 (name, weight, type, brand); Still need keeps needed gear apart: case 19, and the rules check.
-- Show archived folds an archived row in and says "1 archived": cases 12 and 13.
-- Different brands say "Varies", and the weight is the total: cases 5, 6 and 13.
-- The database suite and the earlier browser checks: Step 3's `pg_prove` line and the regression line.
-- Keyboard and `aria-expanded`: cases 3, 9, 14 and 15.
+**Order check.** `isMember` is written in Step 3 before the pages that read it, in the same step, so the gate never builds one without the other.
 
-**Cleanup (plan adversary F1, rounds 1 and 2; Codex gate round 1 on D168).** The group check first deleted its fixture names anywhere, then only in Pat's household; the gate ruled (D168) that it delete only what the run made. It now writes each id it makes to `/tmp/gf-checks/group-check-ids.json` as it goes, deletes exactly those rows (in Pat's household) at the end, and, if a run stopped half way and left the file, deletes that run's rows first. Its gear and kits are made inside the `try`, so a failure part way through setup still cleans up. Tested on the scratch stack: 20 of 20 twice with no file left; a `CHECK bottle` already in Pat's household survives a run; rows listed in a left-over file are deleted by the next run, which then passes 20 of 20. **Gate round 2:** a database reset between runs can give a left-over id to other gear, so a row is deleted only if it has a tracked id **and** still carries the check's name (`CHECK bottle` in any case, or `CHECK kit A` / `CHECK kit B`) in Pat's household. Tested: a left-over file naming Pat's seeded Headlamp and his first kit leaves both in place, and the run passes 20 of 20.
+## Out of Scope (v1.12)
 
-**Task boundaries.** One task: the two files change together and nothing else depends on them. No migration, test file or seed change, so no ratify proof run (Tier M).
-
-**Order check.** `groupSameName` comes in Step 1, before Step 2 uses it; the gate after Step 1 builds the app with it unused.
+As the spec lists: anything needing a migration (multi-select types, two database messages), Save, Archive and Delete on another household's item, the Logbook page's own paging, and Admin tables scrolling on a phone.
