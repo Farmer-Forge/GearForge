@@ -1,5 +1,6 @@
 import { todayLocal } from './dates.ts';
 import { failOn } from './errors.ts';
+import { allRows } from './paged.ts';
 import { supabase } from './supabase.ts';
 
 // Care tasks and what's due (spec 2026-11-30): what gear needs, for one item
@@ -13,6 +14,7 @@ export type CareTask = {
   intervalDays: number | null; // null: as needed
   itemId: number | null; // an item's own task
   typeId: number | null; // a default for every item of the type
+  householdId: number; // whose task it is: a default covers only this household's gear
 };
 
 export type CareDue = {
@@ -29,10 +31,10 @@ export type CareDraft = { title: string; instructions: string; intervalDays: num
 // "Due soon" is the next 30 days (spec section 5).
 export const DUE_SOON_DAYS = 30;
 
-const TASK_COLUMNS = 'id, title, instructions, interval_days, item_id, type_id';
+const TASK_COLUMNS = 'id, title, instructions, interval_days, item_id, type_id, household_id';
 
-function toTask(r: { id: number; title: string; instructions: string | null; interval_days: number | null; item_id: number | null; type_id: number | null }): CareTask {
-  return { id: r.id, title: r.title, instructions: r.instructions, intervalDays: r.interval_days, itemId: r.item_id, typeId: r.type_id };
+function toTask(r: { id: number; title: string; instructions: string | null; interval_days: number | null; item_id: number | null; type_id: number | null; household_id: number }): CareTask {
+  return { id: r.id, title: r.title, instructions: r.instructions, intervalDays: r.interval_days, itemId: r.item_id, typeId: r.type_id, householdId: r.household_id };
 }
 
 type DueRow = {
@@ -85,6 +87,13 @@ export async function loadItemCare(itemId: number, typeIds: number[]): Promise<{
   return { tasks: (tasks.data ?? []).map(toTask).filter(covers), due: dueRows };
 }
 
+// Every care task the person can read, for telling which suggestions they
+// have already.
+export async function loadCareTasks(): Promise<CareTask[]> {
+  const rows = await allRows((from, to) => supabase.schema('gear').from('care_task').select(TASK_COLUMNS).order('id').range(from, to));
+  return rows.map(toTask);
+}
+
 // Everything due by the end of the next 30 days, overdue included, soonest
 // first, on active gear (archived gear is never due on this list).
 export async function loadDue(): Promise<CareDue[]> {
@@ -119,19 +128,33 @@ function blankToNull(text: string): string | null {
   return trimmed === '' ? null : trimmed;
 }
 
-// A task for this item, or a default for every item of one of its types.
-// It starts today in the person's own calendar (the first interval counts from it).
-export async function addCareTask(draft: CareDraft, target: { itemId: number } | { typeId: number }): Promise<void> {
+// What a task is for: this item, or (a default) every item of a type. Without
+// a household it goes to the person's default one.
+export type CareTarget = ({ itemId: number } | { typeId: number }) & { householdId?: number };
+
+export async function addCareTask(draft: CareDraft, target: CareTarget): Promise<void> {
+  await addCareTasks([{ draft, target }]);
+}
+
+// Adds tasks in one save: all of them, or none. Each starts today in the
+// person's own calendar (the first interval counts from it).
+export async function addCareTasks(tasks: { draft: CareDraft; target: CareTarget }[]): Promise<void> {
   const { error } = await supabase
     .schema('gear')
     .from('care_task')
-    .insert({
-      ...('itemId' in target ? { item_id: target.itemId } : { type_id: target.typeId }),
-      title: draft.title.trim(),
-      instructions: blankToNull(draft.instructions),
-      interval_days: draft.intervalDays,
-      starts_on: todayLocal(),
-    });
+    .insert(
+      tasks.map(({ draft, target }) => ({
+        item_id: 'itemId' in target ? target.itemId : null,
+        type_id: 'typeId' in target ? target.typeId : null,
+        ...(target.householdId === undefined ? {} : { household_id: target.householdId }),
+        title: draft.title.trim(),
+        instructions: blankToNull(draft.instructions),
+        interval_days: draft.intervalDays,
+        starts_on: todayLocal(),
+      })),
+      // A row without a household takes the column's default, not null.
+      { defaultToNull: false },
+    );
   failOn(error);
 }
 

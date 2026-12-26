@@ -240,6 +240,15 @@ location:  li aria-label="<its path>"
 
 A path is the names from the top joined with " › " ("Garage › Shelf 2 › Blue bin"), and every picker lists locations by path. Deleting a location always asks first (Confirm dialog), saying what happens to its gear and to the locations inside it.
 
+### Starter choices (Common places on Locations, Suggested care on Maintenance)
+
+Typical entries to tick instead of typing, in a Card with a Section title, a line of help in `text-sm text-gray-500`, Checkboxes, and one Primary button that says how many it adds. The panel opens by itself while the page has nothing, and waits behind a Secondary button after ("Common places", "Suggested care (12)"), then with a ghost Cancel. What the person already has is never offered again: a place shows ticked, fixed and "(you have it)"; a suggestion is left out.
+
+- **Common places:** nothing ticked. `grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4`, a place with those inside it at `pl-7`. Ticking an inner place ticks its outer one; unticking the outer one unticks those inside.
+- **Suggested care:** all ticked, with Select all. Each has its interval, the gear it covers and its instructions under it at `pl-7 text-sm text-gray-500`.
+
+The lists are in `src/lib/starterPlaces.ts` and `src/lib/starterCare.ts`.
+
 ### Event history (on a gear item's page)
 
 The item's events in a Card under its form (v1.5):
@@ -279,7 +288,7 @@ form:     Group heading outside the form (as in Event history): "Add a care task
 
 **Log it** opens an inline form in its place (`LogCareForm`, the same on both pages): Done on (today), Note, Log (primary), Cancel (ghost). It logs a maintenance event titled with the task.
 
-**The Maintenance page** (`/maintenance`): an h2 section per group, **Overdue** then **Due in the next 30 days**, each a Table: Gear (a link), Care task, Due (overdue in text-warning-700 font-medium) and Last done. **Log it** sits under the gear's name (v1.12), where a phone shows it without scrolling the table; its form opens there in a `w-72 sm:w-md` box. Nothing due: an Empty state.
+**The Maintenance page** (`/maintenance`): an h2 section per group, **Overdue** then **Due in the next 30 days**, each a Table: Gear (a link), Care task, Due (overdue in text-warning-700 font-medium) and Last done. **Log it** sits under the gear's name (v1.12), where a phone shows it without scrolling the table; its form opens there in a `w-72 sm:w-md` box. Nothing due: an Empty state. Suggested care sits above them (Starter choices).
 
 ### Photos (on a gear item's page)
 
