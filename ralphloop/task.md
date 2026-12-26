@@ -95,7 +95,7 @@ Tier: L — it changes how people get into their account (auth): password reset 
 31. **A folded line that hides gear, mixes needed gear with gear the person has, or changes what the list lets through (Task 31):** `groupSameName` runs after `filterItems`, so search, the type chips, Show archived, Still need and the sort are untouched, and `pageOf` still pages the rows themselves. Its key is the trimmed, lower-cased name, the type key and the needed state. The group rules check plants each rule (case, spaces at the ends, type, needed, archived folding in, rows apart in the sort, no type), and dropping any part of the key, or folding only neighbours, fails it (break-tested). In the browser, the group check opens and closes a line by mouse and keyboard, checks every member's own link and kit line, "Got it" on needed gear, the shared columns ("Varies", the total weight, the badges), and that a line stays open through Show archived; ten page breaks each fail it (Self-Review Notes). The three earlier checks that meet folded rows (paging, start and robin) open the lines first, by three named swaps in the regression line (D165); every other earlier check runs as Task 30 ran it.
 32. **An export that repeats, loses or cuts short, or a member who loses their cards (Task 32):** the export reads by id below the last one read, never by offset, and stops with an error on an empty batch, a missing count or a failed request; the lines check changes entries between two batches and plays both short answers. `isMember` comes from `forge.household_member` under its existing policy and only hides controls the database already refuses; the check opens the same gear as its household and as the person it is shared with. No migration, policy, grant or test changes.
 33. **An item's types saved by the wrong person, a value none of them offers, a type task that reaches too far or counts twice, or a filter that hides why (Task 33):** the two save functions keep `security invoker`, the suspended and set-up checks and ForgeDB's policies; `03000` tries another household, a suspended person, someone never set up and a visitor, and holds each function to one signature. `gear.care_due` and the event trigger match any of the item's types with `exists`, inside the household rule; `03000` reads the view with no row level security too, and counts rows. The types check holds the form, the filter, the rows, the care form and the kits to the spec. Every rule was undone and seen to fail (Self-Review Notes). `gear.admin_list_types` is replaced with the same checks; no policy, table or `forge` object changes.
-34. **A reset that reveals who has an account, goes to the wrong site, or changes the wrong person's password (Task 34):** the page gives one answer for every email it could ask about, and asking makes no account. The link always comes back to this site, never to Campsites. A link that no longer works shows no form, even with someone else signed in on that browser, because the address is read before the client starts. A failed request never says a link is on its way. Sign-up tells everyone the same thing, including that no email comes to someone who already has an account. The reset check covers each; every one was break-tested.
+34. **A reset that reveals who has an account, goes to the wrong site, or changes the wrong person's password (Task 34):** the page gives one answer for every email it could ask about, and asking makes no account. The link always comes back to this site, never to Campsites. A link that no longer works shows no form, even with someone else signed in on that browser, because the page asks the client whether the link worked, and a session alone doesn't count: that covers a used link, one whose session is over, and one that couldn't be checked. A failed request never says a link is on its way. Sign-up tells everyone the same thing, including that no email comes to someone who already has an account. The reset check covers each; every one was break-tested.
 
 ## Task 34: Password reset, and what sign-up says
 
@@ -103,7 +103,7 @@ Spec 2026-12-26, section 4. Front end only.
 
 **Files:** Create `src/pages/ForgotPasswordPage.tsx`, `src/pages/ResetPasswordPage.tsx`. Replace `src/lib/supabase.ts`, `src/auth/session.tsx`, `src/App.tsx`, `src/pages/SignInPage.tsx`, `src/pages/SignUpPage.tsx`.
 
-**Interfaces:** Consumes: `inviteCode(params)` and `withInvite(path, code)` (`src/auth/invite.ts`); `errorMessage(err)` (`src/lib/errors.ts`); `useSession()` (`src/auth/session.tsx`). Produces: `openedFromBadLink: boolean` (`src/lib/supabase.ts`); `sendResetLink(email, redirectPath): Promise<string | null>` and `setNewPassword(secret): Promise<string | null>` (`src/auth/session.tsx`), each an error message or null; the public pages `/forgot-password` and `/reset-password`. Nothing later uses them yet.
+**Interfaces:** Consumes: `inviteCode(params)` and `withInvite(path, code)` (`src/auth/invite.ts`); `errorMessage(err)` (`src/lib/errors.ts`); `useSession()` (`src/auth/session.tsx`). Produces: `openedFromBadLink: Promise<boolean>` (`src/lib/supabase.ts`); `sendResetLink(email, redirectPath): Promise<string | null>` and `setNewPassword(secret): Promise<string | null>` (`src/auth/session.tsx`), each an error message or null; the public pages `/forgot-password` and `/reset-password`. Nothing later uses them yet.
 
 - [ ] **Step 1: Ask for a link, and set a new password**
 
@@ -113,7 +113,7 @@ Copy the files out of the plan with this command; don't type them.
 
 ```bash
 for p in src/lib/supabase.ts src/auth/session.tsx src/pages/ForgotPasswordPage.tsx src/pages/ResetPasswordPage.tsx src/App.tsx; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v t=34 -v p="$p" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' > "$p"; echo "$(wc -l < "$p") $p"; done
-# expect: 5 lines: "23 src/lib/supabase.ts", "70 src/auth/session.tsx", "64 src/pages/ForgotPasswordPage.tsx", "98 src/pages/ResetPasswordPage.tsx", "74 src/App.tsx"
+# expect: 5 lines: "21 src/lib/supabase.ts", "70 src/auth/session.tsx", "64 src/pages/ForgotPasswordPage.tsx", "110 src/pages/ResetPasswordPage.tsx", "74 src/App.tsx"
 ```
 
 Create `src/lib/supabase.ts` with exactly this content (overwrite the file if it is there).
@@ -131,17 +131,15 @@ if (!url || !anonKey) {
   throw new Error('VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY must be set in .env.local');
 }
 
-// True when this page was opened from an emailed link that no longer works:
-// Supabase then sends the person here with an error in the address, not a
-// session. Read before the client below starts, because the client reads the
-// address too and may tidy it.
-export const openedFromBadLink = [window.location.hash.slice(1), window.location.search.slice(1)].some((part) => {
-  const params = new URLSearchParams(part);
-  return params.has('error_code') || params.has('error_description');
-});
-
 // Default session storage (localStorage), which the loop's console check relies on.
 export const supabase = createClient<Database>(url, anonKey);
+
+// Whether this page was opened from an emailed link that didn't work: used,
+// expired, or never checked because the connection dropped. The client reads
+// the link as it starts, and initialize() gives that same result again. It
+// keeps whoever was signed in here before, so having a session doesn't mean
+// the link worked.
+export const openedFromBadLink: Promise<boolean> = supabase.auth.initialize().then(({ error }) => error !== null);
 ~~~
 
 Create `src/auth/session.tsx` with exactly this content (overwrite the file if it is there).
@@ -291,7 +289,7 @@ export default function ForgotPasswordPage() {
 Create `src/pages/ResetPasswordPage.tsx` with exactly this content (overwrite the file if it is there).
 
 ~~~tsx
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { inviteCode, withInvite } from '../auth/invite.ts';
 import { setNewPassword, useSession } from '../auth/session.tsx';
@@ -316,10 +314,22 @@ export default function ResetPasswordPage() {
   const [again, setAgain] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // null until the client has tried the link.
+  const [isBadLink, setIsBadLink] = useState<boolean | null>(null);
 
-  if (session === undefined) return <Spinner />;
+  useEffect(() => {
+    let active = true;
+    void openedFromBadLink.then((isBad) => {
+      if (active) setIsBadLink(isBad);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  if (openedFromBadLink || session === null) {
+  if (session === undefined || isBadLink === null) return <Spinner />;
+
+  if (isBadLink || session === null) {
     return (
       <div className="max-w-md space-y-4">
         <PageHeader title="Set a new password" />
@@ -801,7 +811,7 @@ try {
   await stranger.goto(first);
   ok('a link used twice says so, with no form', (await heading(stranger, 'Set a new password')) && (await status(stranger)) === BAD && (await field(stranger, 'New password').count()) === 0, at(stranger));
   await stranger.goto(`${url}/reset-password?invite=${INVITE}`);
-  ok('so does the page with nobody signed in', (await status(stranger)) === BAD && (await field(stranger, 'New password').count()) === 0);
+  ok('so does the page with nobody signed in', (await heading(stranger, 'Set a new password')) && (await status(stranger)) === BAD && (await field(stranger, 'New password').count()) === 0);
   same('a new link can be asked for, and the invite goes along', await link(stranger, 'Send a new link').getAttribute('href'), `/forgot-password?invite=${INVITE}`);
   const pat = await newPage();
   await pat.goto(`${url}/sign-in`);
@@ -811,6 +821,17 @@ try {
   await button(pat, 'Sign out').waitFor({ timeout: 5000 });
   await pat.goto(first);
   ok('a dead link never shows the form for someone else signed in here', (await heading(pat, 'Set a new password')) && (await status(pat)) === BAD && (await field(pat, 'New password').count()) === 0, at(pat));
+  // The address a good link lands on, opened again once its session is over, and then with the connection gone.
+  const part = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const old = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: '00000000-0000-4000-8000-000000000001', exp: Math.floor(Date.now() / 1000) + 3600 })}.c2ln`;
+  const stale = `${url}/reset-password#access_token=${old}&expires_in=3600&refresh_token=x&token_type=bearer&type=recovery`;
+  for (const [name, drop] of [['nor does an old link whose session is over', false], ['nor does a link that couldn\'t be checked', true]]) {
+    if (drop) await pat.route('**/auth/v1/user', (r) => r.abort());
+    await pat.goto('about:blank');
+    await pat.goto(stale);
+    ok(name, (await heading(pat, 'Set a new password')) && (await status(pat)) === BAD && (await field(pat, 'New password').count()) === 0, at(pat));
+  }
+  await pat.unroute('**/auth/v1/user');
   await pat.goto('about:blank');
   await pat.goto(`${url}/reset-password`);
   ok('someone signed in can open the page and gets their own form', (await field(pat, 'New password').waitFor({ timeout: 5000 }).then(() => true, () => false)) && (await pat.getByText('For pat@gearforge.test.', { exact: true }).count()) === 1);
@@ -857,7 +878,7 @@ console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 120 node /tmp/gf-checks/reset-check.mjs; echo "reset check exit $?"
-# expect: 26 PASS lines and no FAIL line, then "reset check exit 0"   (it makes its own accounts and invite, and deletes them)
+# expect: 28 PASS lines and no FAIL line, then "reset check exit 0"   (it makes its own accounts and invite, and deletes them)
 git show "$(git merge-base main HEAD):ralphloop/archive/task-v1.13.md" | awk 'index($0, "cat > /tmp/gf-checks/v113.sed <<") { f = 1; next } f && /^EOF$/ { exit } f' > /tmp/gf-checks/v113.sed; wc -l < /tmp/gf-checks/v113.sed
 # expect: 15   (the swaps Task 33 needed for the earlier checks below)
 MB="$(git merge-base main HEAD)"; for x in task-v1.11.md:group-rules-check task-v1.11.md:group-check task-v1.12.md:lines-check; do n="${x#*:}"; git show "$MB:ralphloop/archive/${x%%:*}" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/householdId: 1, source: null/householdId: 1, otherTypes: [], source: null/' > "/tmp/gf-checks/$n.mjs"; timeout 300 node --experimental-strip-types --no-warnings "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done
@@ -914,15 +935,15 @@ git commit -m "Task 34: Password reset, and what sign-up says"
 
 ## Self-Review Notes (v1.14)
 
-**How the code was checked.** The seven files were written and run in a scratch copy of `main` (`efb74db`) on a throwaway stack, and Task 34 was generated from those files. @@REPLAY@@
+**How the code was checked.** The seven files were written and run in a scratch copy of `main` (`efb74db`) on a throwaway stack, and Task 34 was generated from those files. Then the committed plan was replayed there as the loop runs it: Steps 1 and 2 by their own copy commands, each step committed, and Step 3 run twice on one database, with every line compared with its expected result.
 
-**Break-tests.** 13 changes, each built, the reset check seen to fail, and the change left out again: the bad link ignored; no address to come back to; the invite missing from the link; a 429 not told apart; a failed request shown as sent; two different passwords let through; Supabase's refusal ignored; the invite lost after saving; sign-in, and "Send a new link", dropping the invite; the old sign-up wording; the account not named on the form; Campsites not mentioned.
+**Break-tests.** 14 changes, each built, the reset check seen to fail, and the change left out again: the bad link ignored; the address looked at in place of the client's answer; no address to come back to; the invite missing from the link; a 429 not told apart; a failed request shown as sent; two different passwords let through; Supabase's refusal ignored; the invite lost after saving; sign-in, and "Send a new link", dropping the invite; the old sign-up wording; the account not named on the form; Campsites not mentioned.
 
 **The hosted project's answers.** The local stack doesn't ask people to confirm their email, and the hosted one does. So the planner ran the same build once on a stack with confirmation on and a local mail catcher: a new email got one mail, whose link opened setup with the invite; an email with an account got the stand-in answer (HTTP 200, no identities), no mail, and the same page; and the emailed reset link worked from the inbox to setup. This needs the phone setting to ask for confirmation too, as the hosted project's public settings show it does. With only the email one on, Supabase answers "User already registered", and the page shows that. The reset check gives the page those two answers itself (D186).
 
 **The earlier checks.** Nineteen of the 22 give the results they gave after Task 33. The sort, care and look checks don't, and give the very same lines on `main` without this change: the owner's walk-through changes (#65, #66) made them stale. They are left out here (D190).
 
-**Reviews.** @@REVIEWS@@
+**Reviews.** Codex adversary round 1: no findings. Opus round 2 (Tier L): one High, two specs already on `main` that the private-details grep refuses (D191; the planner's replay had found it too); one Med, an old link that could show the form for another account signed in there, now closed and checked in two cases; and two Low. All fixed, and the plan replayed again.
 
 **Task boundaries.** One task, front end only. Nothing in the database, the seed, the config or the packages changes. Auth pages are a kind of change this loop has built before (Tasks 3 and 10), so there is no new ratify proof run.
 

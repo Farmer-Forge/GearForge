@@ -1,6 +1,6 @@
 # GearForge: starter choices for Locations and Maintenance
 
-Owner's note 3 (`~/tongs/threads/2026-12-25-gearforge-owner-walkthrough.md`: "location and maintaince both need seed data") and his go: "run with the seed data for locations and maintenance". Built by Lisa on branch `starter-choices`, not through the loop. No database change.
+Owner's note 3 (the owner walk-through thread: "location and maintaince both need seed data") and his go: "run with the seed data for locations and maintenance". Built by the planner on branch `starter-choices`, not through the loop. No database change.
 
 ## The idea
 
@@ -23,7 +23,7 @@ Both pages start empty for a new person. Like the ready-made kits, they get typi
 
 ## Checks
 
-Lint, typecheck, build; the app check on Ralph. On a scratch stack, in a browser at 1440 and 390: both panels as a person with gear and none of these, with some, and with no gear; add, no duplicates on a second try, a failure half way; every type and library key in the list exists; no sideways scroll; no console errors.
+Lint, typecheck, build; the app check on the loop server. On a scratch stack, in a browser at 1440 and 390: both panels as a person with gear and none of these, with some, and with no gear; add, no duplicates on a second try, a failure half way; every type and library key in the list exists; no sideways scroll; no console errors.
 
 ## Out of scope
 
