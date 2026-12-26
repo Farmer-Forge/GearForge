@@ -105,7 +105,7 @@ Spec 2026-12-26, section 4. Front end only.
 
 **Interfaces:** Consumes: `inviteCode(params)` and `withInvite(path, code)` (`src/auth/invite.ts`); `errorMessage(err)` (`src/lib/errors.ts`); `useSession()` (`src/auth/session.tsx`). Produces: `openedFromBadLink: Promise<boolean>` (`src/lib/supabase.ts`); `sendResetLink(email, redirectPath): Promise<string | null>` and `setNewPassword(secret): Promise<string | null>` (`src/auth/session.tsx`), each an error message or null; the public pages `/forgot-password` and `/reset-password`. Nothing later uses them yet.
 
-- [ ] **Step 1: Ask for a link, and set a new password**
+- [x] **Step 1: Ask for a link, and set a new password**
 
 These five files go in together: the pages need the functions, and `App.tsx` needs the pages.
 

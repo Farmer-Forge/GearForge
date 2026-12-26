@@ -12,3 +12,10 @@ if (!url || !anonKey) {
 
 // Default session storage (localStorage), which the loop's console check relies on.
 export const supabase = createClient<Database>(url, anonKey);
+
+// Whether this page was opened from an emailed link that didn't work: used,
+// expired, or never checked because the connection dropped. The client reads
+// the link as it starts, and initialize() gives that same result again. It
+// keeps whoever was signed in here before, so having a session doesn't mean
+// the link worked.
+export const openedFromBadLink: Promise<boolean> = supabase.auth.initialize().then(({ error }) => error !== null);

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { errorMessage } from '../lib/errors.ts';
 import { supabase } from '../lib/supabase.ts';
 
 // undefined while supabase-js reads the stored session, null when signed out.
@@ -43,6 +44,25 @@ export async function signUp(
   });
   if (error) return { error: error.message, needsConfirmation: false };
   return { error: null, needsConfirmation: data.session === null };
+}
+
+// Asks Supabase to email a link for setting a new password. The link opens
+// redirectPath on this site: it is always sent, because the project's own
+// address is Campsites'. Nothing here says whether the email has an account.
+export async function sendResetLink(email: string, redirectPath: string): Promise<string | null> {
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: `${window.location.origin}${redirectPath}`,
+  });
+  if (!error) return null;
+  if (error.status === 429) return 'Too many tries. Wait a minute, then try again.';
+  return `The link couldn't be sent: ${errorMessage(error)}`;
+}
+
+// For the person signed in, which someone who opened a reset link is. Returns
+// an error message, or null.
+export async function setNewPassword(secret: string): Promise<string | null> {
+  const { error } = await supabase.auth.updateUser({ password: secret });
+  return error ? errorMessage(error) : null;
 }
 
 export async function signOut(): Promise<void> {
