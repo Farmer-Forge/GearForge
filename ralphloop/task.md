@@ -689,7 +689,7 @@ export default function SignUpPage() {
 }
 ~~~
 
-- [ ] **Step 3: Verify Task 34**
+- [x] **Step 3: Verify Task 34**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The reset check makes its own accounts and deletes them. The earlier browser checks are taken from the archived plans on `main`, with the swaps Task 33 used, and delete what they add. The line that runs sixteen of them takes several minutes: give it a time limit of 10 minutes or more, or run it in the background and read its output when it ends.
 
