@@ -33,8 +33,8 @@ export const STARTER_CARE: readonly StarterCare[] = [
     fits: isFirstAidKit,
   },
   {
-    title: 'Check the PFD and test that it floats',
-    instructions: 'Look for torn fabric, worn straps and broken buckles. Try it in shallow water. Replace it if it is damaged or floats low.',
+    title: 'Check the PFD',
+    instructions: 'Look for torn fabric, worn straps, broken buckles and foam that has gone hard or flat. For an inflatable one, check the cylinder and its date, and test it only the way its maker says. Replace it if it is damaged.',
     intervalDays: 365,
     typeKey: 'pfd',
   },
