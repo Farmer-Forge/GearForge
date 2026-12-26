@@ -21,11 +21,14 @@ import {
   type Location,
   type Locations,
 } from '../../lib/locations.ts';
+import { addPlaces, allPicks, hasPlace, type PlacePick } from '../../lib/starterPlaces.ts';
 import { useLoad } from '../../lib/useLoad.ts';
+import StarterPlaces from './StarterPlaces.tsx';
 
 // The Locations page (spec 2026-11-28, section 5): every location, nested,
 // each with the gear directly in it; add, rename, move and delete. Gear is
-// given a location on its own page.
+// given a location on its own page. Common places to tick (spec 2026-12-25,
+// starter choices) show while there are none, and wait behind a button after.
 type Editing = { id: number; mode: 'rename' | 'move' } | null;
 
 function plainError(err: unknown): string {
@@ -49,6 +52,7 @@ export default function LocationsPage() {
   const [deleting, setDeleting] = useState<Location | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [choosing, setChoosing] = useState(false);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -61,6 +65,21 @@ export default function LocationsPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  // A place that failed leaves the ones before it saved, so the list is read
+  // again either way.
+  async function addCommon(current: Locations, picks: PlacePick[]) {
+    setBusy(true);
+    setError(null);
+    try {
+      await addPlaces(current, picks);
+      setChoosing(false);
+    } catch (err) {
+      setError(plainError(err));
+    }
+    await reload();
+    setBusy(false);
   }
 
   if (state.status === 'loading') return <Spinner />;
@@ -102,7 +121,7 @@ export default function LocationsPage() {
       </div>
       {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
       {locations.list.length === 0 ? (
-        <EmptyState title="No locations yet." description="Add where you keep gear, like Garage, then Shelf 2 inside it." />
+        <EmptyState title="No locations yet." description="Tick some common places below, or add your own above, like Garage, then Shelf 2 inside it." />
       ) : (
         <Tree
           parentId={null}
@@ -125,6 +144,17 @@ export default function LocationsPage() {
             })
           }
           onDelete={setDeleting}
+        />
+      )}
+      {locations.list.length > 0 && !choosing && allPicks().some((p) => !hasPlace(locations, p)) && (
+        <Button onClick={() => setChoosing(true)}>Common places</Button>
+      )}
+      {(locations.list.length === 0 || choosing) && (
+        <StarterPlaces
+          locations={locations}
+          busy={busy}
+          onAdd={(picks) => void addCommon(locations, picks)}
+          onCancel={locations.list.length > 0 ? () => setChoosing(false) : undefined}
         />
       )}
       <ConfirmDialog

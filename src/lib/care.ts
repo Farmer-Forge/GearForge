@@ -1,5 +1,6 @@
 import { todayLocal } from './dates.ts';
 import { failOn } from './errors.ts';
+import { allRows } from './paged.ts';
 import { supabase } from './supabase.ts';
 
 // Care tasks and what's due (spec 2026-11-30): what gear needs, for one item
@@ -85,6 +86,13 @@ export async function loadItemCare(itemId: number, typeIds: number[]): Promise<{
   return { tasks: (tasks.data ?? []).map(toTask).filter(covers), due: dueRows };
 }
 
+// Every care task the person can read, for telling which suggestions they
+// have already.
+export async function loadCareTasks(): Promise<CareTask[]> {
+  const rows = await allRows((from, to) => supabase.schema('gear').from('care_task').select(TASK_COLUMNS).order('id').range(from, to));
+  return rows.map(toTask);
+}
+
 // Everything due by the end of the next 30 days, overdue included, soonest
 // first, on active gear (archived gear is never due on this list).
 export async function loadDue(): Promise<CareDue[]> {
@@ -119,19 +127,29 @@ function blankToNull(text: string): string | null {
   return trimmed === '' ? null : trimmed;
 }
 
-// A task for this item, or a default for every item of one of its types.
-// It starts today in the person's own calendar (the first interval counts from it).
-export async function addCareTask(draft: CareDraft, target: { itemId: number } | { typeId: number }): Promise<void> {
+// What a task is for: this item, or (a default) every item of a type.
+export type CareTarget = { itemId: number } | { typeId: number };
+
+export async function addCareTask(draft: CareDraft, target: CareTarget): Promise<void> {
+  await addCareTasks([{ draft, target }]);
+}
+
+// Adds tasks in one save: all of them, or none. Each starts today in the
+// person's own calendar (the first interval counts from it).
+export async function addCareTasks(tasks: { draft: CareDraft; target: CareTarget }[]): Promise<void> {
   const { error } = await supabase
     .schema('gear')
     .from('care_task')
-    .insert({
-      ...('itemId' in target ? { item_id: target.itemId } : { type_id: target.typeId }),
-      title: draft.title.trim(),
-      instructions: blankToNull(draft.instructions),
-      interval_days: draft.intervalDays,
-      starts_on: todayLocal(),
-    });
+    .insert(
+      tasks.map(({ draft, target }) => ({
+        item_id: 'itemId' in target ? target.itemId : null,
+        type_id: 'typeId' in target ? target.typeId : null,
+        title: draft.title.trim(),
+        instructions: blankToNull(draft.instructions),
+        interval_days: draft.intervalDays,
+        starts_on: todayLocal(),
+      })),
+    );
   failOn(error);
 }
 
