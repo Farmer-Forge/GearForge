@@ -105,7 +105,7 @@ Spec 2026-12-26, section 4. Front end only.
 
 **Interfaces:** Consumes: `inviteCode(params)` and `withInvite(path, code)` (`src/auth/invite.ts`); `errorMessage(err)` (`src/lib/errors.ts`); `useSession()` (`src/auth/session.tsx`). Produces: `openedFromBadLink: Promise<boolean>` (`src/lib/supabase.ts`); `sendResetLink(email, redirectPath): Promise<string | null>` and `setNewPassword(secret): Promise<string | null>` (`src/auth/session.tsx`), each an error message or null; the public pages `/forgot-password` and `/reset-password`. Nothing later uses them yet.
 
-- [ ] **Step 1: Ask for a link, and set a new password**
+- [x] **Step 1: Ask for a link, and set a new password**
 
 These five files go in together: the pages need the functions, and `App.tsx` needs the pages.
 
@@ -480,7 +480,7 @@ export default function App() {
 }
 ~~~
 
-- [ ] **Step 2: Link to it from sign-in, and say what sign-up really does**
+- [x] **Step 2: Link to it from sign-in, and say what sign-up really does**
 
 Copy the files out of the plan with this command; don't type them.
 
@@ -689,7 +689,7 @@ export default function SignUpPage() {
 }
 ~~~
 
-- [ ] **Step 3: Verify Task 34**
+- [x] **Step 3: Verify Task 34**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The reset check makes its own accounts and deletes them. The earlier browser checks are taken from the archived plans on `main`, with the swaps Task 33 used, and delete what they add. The line that runs sixteen of them takes several minutes: give it a time limit of 10 minutes or more, or run it in the background and read its output when it ends.
 
@@ -916,7 +916,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 34**
+- [x] **Step 4: Commit Task 34**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

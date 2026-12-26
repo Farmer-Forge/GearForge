@@ -11,6 +11,7 @@ import AdminTypesPage from './pages/admin/AdminTypesPage.tsx';
 import AdminUsersPage from './pages/admin/AdminUsersPage.tsx';
 import GearListPage from './pages/gear/GearListPage.tsx';
 import ItemFormPage from './pages/gear/ItemFormPage.tsx';
+import ForgotPasswordPage from './pages/ForgotPasswordPage.tsx';
 import HomePage from './pages/HomePage.tsx';
 import KitDetailPage from './pages/kits/KitDetailPage.tsx';
 import KitListPage from './pages/kits/KitListPage.tsx';
@@ -18,6 +19,7 @@ import NewKitPage from './pages/kits/NewKitPage.tsx';
 import StartKitsPage from './pages/kits/StartKitsPage.tsx';
 import NotFoundPage from './pages/NotFoundPage.tsx';
 import ProfilePage from './pages/ProfilePage.tsx';
+import ResetPasswordPage from './pages/ResetPasswordPage.tsx';
 import SetupAgainPage from './pages/SetupAgainPage.tsx';
 import SetupPage from './pages/SetupPage.tsx';
 import SignInPage from './pages/SignInPage.tsx';
@@ -36,6 +38,8 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/sign-in" element={<SignInPage />} />
         <Route path="/sign-up" element={<SignUpPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
       </Route>
       <Route element={<RequireAuth />}>
         <Route path="/setup" element={<SetupPage />} />
