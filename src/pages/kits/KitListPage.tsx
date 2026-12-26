@@ -6,7 +6,7 @@ import Badge from '../../components/ui/Badge.tsx';
 import ButtonLink from '../../components/ui/ButtonLink.tsx';
 import Checkbox from '../../components/ui/Checkbox.tsx';
 import EmptyState from '../../components/ui/EmptyState.tsx';
-import PageHeader from '../../components/ui/PageHeader.tsx';
+import MenuTitle from '../../components/ui/MenuTitle.tsx';
 import Spinner from '../../components/ui/Spinner.tsx';
 import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
 import { loadLists } from '../../lib/lists.ts';
@@ -33,27 +33,30 @@ export default function KitListPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Kits"
-        actions={
-          <>
-            {readyMade}
-            {newKit}
-          </>
-        }
-      />
+      <MenuTitle>Kits</MenuTitle>
       {state.status === 'loading' && <Spinner />}
       {state.status === 'error' && <Alert tone="danger">Your kits couldn't be loaded: {state.error}</Alert>}
       {state.status === 'ready' && state.data.length === 0 && (
         <EmptyState
           title="No kits yet."
           description="Start from ready-made kits, such as a backpacking kit or a vehicle kit, or make your own and add gear to it."
-          action={readyMade}
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              {readyMade}
+              {newKit}
+            </div>
+          }
         />
       )}
       {state.status === 'ready' && state.data.length > 0 && (
         <>
-          <Checkbox label="Show archived" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
+          <div className="flex flex-wrap items-center gap-2">
+            <Checkbox label="Show archived" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
+            <div className="ml-auto flex flex-wrap gap-2">
+              {readyMade}
+              {newKit}
+            </div>
+          </div>
           <Table>
             <THead>
               <Th>Name</Th>

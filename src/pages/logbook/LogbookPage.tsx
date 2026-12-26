@@ -7,7 +7,7 @@ import Chip from '../../components/ui/Chip.tsx';
 import EmptyState from '../../components/ui/EmptyState.tsx';
 import GroupHeader from '../../components/ui/GroupHeader.tsx';
 import Input from '../../components/ui/Input.tsx';
-import PageHeader from '../../components/ui/PageHeader.tsx';
+import MenuTitle from '../../components/ui/MenuTitle.tsx';
 import Spinner from '../../components/ui/Spinner.tsx';
 import { formatDate, todayLocal } from '../../lib/dates.ts';
 import { errorMessage } from '../../lib/errors.ts';
@@ -123,7 +123,7 @@ export default function LogbookPage() {
   }
 
   const actions = (
-    <>
+    <div className="ml-auto flex flex-wrap items-center gap-2">
       {first && (
         <span className="text-sm text-gray-500 tabular-nums">
           {total === 1 ? '1 entry' : `${total.toLocaleString('en-US')} entries`}
@@ -132,15 +132,18 @@ export default function LogbookPage() {
       <Button disabled={exporting || !first || total === 0} onClick={() => void download()}>
         {exporting ? 'Preparing…' : 'Download CSV'}
       </Button>
-    </>
+    </div>
   );
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Logbook" actions={actions} />
+      <MenuTitle>Logbook</MenuTitle>
       {exportError && <Alert tone="danger">{exportError}</Alert>}
-      <div className="w-full sm:w-64">
-        <Input label="Search gear, titles and notes" type="search" value={typed} onChange={(e) => setTyped(e.target.value)} />
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="w-full sm:w-64">
+          <Input label="Search gear, titles and notes" type="search" value={typed} onChange={(e) => setTyped(e.target.value)} />
+        </div>
+        {actions}
       </div>
       <div className="flex flex-wrap gap-2">
         <Chip selected={kind === null} onClick={() => setFilter({ kind: null })}>

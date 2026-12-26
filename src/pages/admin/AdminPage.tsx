@@ -5,7 +5,7 @@ import ButtonLink from '../../components/ui/ButtonLink.tsx';
 import Card from '../../components/ui/Card.tsx';
 import EmptyState from '../../components/ui/EmptyState.tsx';
 import Figures from '../../components/ui/Figures.tsx';
-import PageHeader from '../../components/ui/PageHeader.tsx';
+import MenuTitle from '../../components/ui/MenuTitle.tsx';
 import Spinner from '../../components/ui/Spinner.tsx';
 import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
 import { byLastActivity, loadAdminReport, loadAdminUsers } from '../../lib/admin.ts';
@@ -24,7 +24,7 @@ export default function AdminPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Admin" />
+      <MenuTitle>Admin</MenuTitle>
       <div className="flex flex-wrap gap-2">
         <ButtonLink to="/admin/users">Users</ButtonLink>
         <ButtonLink to="/admin/invites">Invites</ButtonLink>

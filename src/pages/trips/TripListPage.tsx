@@ -6,7 +6,7 @@ import Badge from '../../components/ui/Badge.tsx';
 import ButtonLink from '../../components/ui/ButtonLink.tsx';
 import Checkbox from '../../components/ui/Checkbox.tsx';
 import EmptyState from '../../components/ui/EmptyState.tsx';
-import PageHeader from '../../components/ui/PageHeader.tsx';
+import MenuTitle from '../../components/ui/MenuTitle.tsx';
 import Spinner from '../../components/ui/Spinner.tsx';
 import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
 import { formatDateRange } from '../../lib/dates.ts';
@@ -37,7 +37,7 @@ export default function TripListPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Trips" actions={newTrip} />
+      <MenuTitle>Trips</MenuTitle>
       {state.status === 'loading' && <Spinner />}
       {state.status === 'error' && <Alert tone="danger">Your trips couldn't be loaded: {state.error}</Alert>}
       {state.status === 'ready' && state.data.length === 0 && (
@@ -45,7 +45,10 @@ export default function TripListPage() {
       )}
       {state.status === 'ready' && state.data.length > 0 && (
         <>
-          <Checkbox label="Show archived" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
+          <div className="flex flex-wrap items-center gap-2">
+            <Checkbox label="Show archived" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
+            <div className="ml-auto">{newTrip}</div>
+          </div>
           <Table>
             <THead>
               <Th>Name</Th>

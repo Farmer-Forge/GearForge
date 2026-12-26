@@ -6,7 +6,7 @@ import Card from '../../components/ui/Card.tsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.tsx';
 import EmptyState from '../../components/ui/EmptyState.tsx';
 import Input from '../../components/ui/Input.tsx';
-import PageHeader from '../../components/ui/PageHeader.tsx';
+import MenuTitle from '../../components/ui/MenuTitle.tsx';
 import Select from '../../components/ui/Select.tsx';
 import Spinner from '../../components/ui/Spinner.tsx';
 import { errorCode, errorMessage } from '../../lib/errors.ts';
@@ -73,7 +73,7 @@ export default function LocationsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Locations" />
+      <MenuTitle>Locations</MenuTitle>
       <div className="max-w-md">
         <Card>
           <form

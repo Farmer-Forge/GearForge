@@ -9,7 +9,7 @@ import Checkbox from '../../components/ui/Checkbox.tsx';
 import Chip from '../../components/ui/Chip.tsx';
 import EmptyState from '../../components/ui/EmptyState.tsx';
 import Input from '../../components/ui/Input.tsx';
-import PageHeader from '../../components/ui/PageHeader.tsx';
+import MenuTitle from '../../components/ui/MenuTitle.tsx';
 import Spinner from '../../components/ui/Spinner.tsx';
 import { SortTh, TBody, THead, Table, Td, Th, Tr, type SortDirection } from '../../components/ui/Table.tsx';
 import {
@@ -211,7 +211,7 @@ export default function GearListPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="My gear" actions={addItem} />
+      <MenuTitle>My gear</MenuTitle>
       {state.status === 'loading' && <Spinner />}
       {state.status === 'error' && <Alert tone="danger">Your gear couldn't be loaded: {state.error}</Alert>}
       {state.status === 'ready' && items.length === 0 && (
@@ -219,9 +219,12 @@ export default function GearListPage() {
           title="No gear yet."
           description="Start from ready-made kits and tick off what you have, or add one item at a time."
           action={
-            <ButtonLink to="/kits/start" variant="secondary">
-              Ready-made kits
-            </ButtonLink>
+            <div className="flex flex-wrap justify-center gap-2">
+              <ButtonLink to="/kits/start" variant="secondary">
+                Ready-made kits
+              </ButtonLink>
+              {addItem}
+            </div>
           }
         />
       )}
@@ -239,6 +242,7 @@ export default function GearListPage() {
                 onChange={(e) => setFilter({ showNeeded: e.target.checked, typeKeys: [] })}
               />
             )}
+            <div className="ml-auto">{addItem}</div>
           </div>
           {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
           <div className="sm:hidden">
