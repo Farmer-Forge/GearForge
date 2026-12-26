@@ -306,7 +306,7 @@ Each file is turned into a JPEG of at most 2,048 px on its longer side, upright 
 The Logbook page (`/logbook`, v1.6): every event on the household's gear, newest first, laid out like Event history:
 
 ```
-header:   Page header "Logbook"; actions: the count (text-sm text-gray-500 tabular-nums, "1 entry", "1,213 entries"), then Download CSV
+header:   Menu page title "Logbook"; beside the search, at the right: the count (text-sm text-gray-500 tabular-nums, "1 entry", "1,213 entries"), then Download CSV
           (Button secondary; "Preparing…" and disabled while it builds; disabled when nothing matches)
 filters:  Input "Search gear, titles and notes" (type search, w-full sm:w-64), then Chips: All, then the eight kinds in the event form's order
 years:    a section per year (aria-label "<year>"): a Group header with the year, then ul divide-y divide-gray-200, aria-label "Entries in <year>"
@@ -446,7 +446,7 @@ Previous and Next are links (so the console check can follow them). At either en
 
 ### Page header (`PageHeader.tsx`)
 
-The top of every signed-in page:
+The top of every signed-in page that has no menu button of its own:
 
 ```
 [back: optional "← Back to …" ButtonLink ghost, mb-1]
@@ -455,6 +455,10 @@ flex flex-wrap items-center gap-2
 ```
 
 Props: `title`, `back` and `actions`. The page's one Primary action goes in `actions`.
+
+### Menu page title (`MenuTitle.tsx`)
+
+A page with its own menu button (My gear, Kits, Trips, Locations, Maintenance, Logbook, Profile, Admin) shows no title: the mustard pill already says where you are. Its h1 is `sr-only`, for screen readers, and it has no Page header. The page's actions sit at the right end of its first row of controls, in `ml-auto` (beside the search on My gear and Logbook, beside Show archived on Kits and Trips), or in the empty state when there is nothing to list.
 
 ### Nav (`Nav.tsx`): the Forge Outdoors header bar
 

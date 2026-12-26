@@ -3,14 +3,14 @@ import AccountForm from '../components/account/AccountForm.tsx';
 import StartOverCard from '../components/account/StartOverCard.tsx';
 import ButtonLink from '../components/ui/ButtonLink.tsx';
 import Card from '../components/ui/Card.tsx';
-import PageHeader from '../components/ui/PageHeader.tsx';
+import MenuTitle from '../components/ui/MenuTitle.tsx';
 
 export default function ProfilePage() {
   const account = useAccount();
 
   return (
     <div className="max-w-md space-y-4">
-      <PageHeader title="Profile" />
+      <MenuTitle>Profile</MenuTitle>
       <p className="text-sm text-gray-500">Signed in as {account.email}.</p>
       <Card>
         <AccountForm

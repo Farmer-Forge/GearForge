@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import Alert from '../../components/ui/Alert.tsx';
 import Button from '../../components/ui/Button.tsx';
 import EmptyState from '../../components/ui/EmptyState.tsx';
-import PageHeader from '../../components/ui/PageHeader.tsx';
+import MenuTitle from '../../components/ui/MenuTitle.tsx';
 import Spinner from '../../components/ui/Spinner.tsx';
 import { TBody, THead, Table, Td, Th, Tr } from '../../components/ui/Table.tsx';
 import { isOverdue, loadDue, logCareDone, type CareDue } from '../../lib/care.ts';
@@ -94,7 +94,7 @@ export default function MaintenancePage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Maintenance" />
+      <MenuTitle>Maintenance</MenuTitle>
       {error && <Alert tone="danger">Couldn't save: {error}</Alert>}
       {state.data.length === 0 ? (
         <EmptyState title="Nothing is due." description="Care tasks with an interval show here when they come due." />

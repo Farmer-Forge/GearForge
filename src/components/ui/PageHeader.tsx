@@ -6,7 +6,7 @@ type PageHeaderProps = {
   actions?: ReactNode;
 };
 
-// The top of every signed-in page (Design.md: Page header): an optional
+// The top of a page with no menu button of its own (Design.md: Page header): an optional
 // "← Back to …" link, the h1, and the page's actions on the same line.
 export default function PageHeader({ title, back, actions }: PageHeaderProps) {
   return (

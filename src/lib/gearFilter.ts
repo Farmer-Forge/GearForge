@@ -6,14 +6,15 @@ import { itemText, itemTypes, itemWeight, type GearItem } from './items.ts';
 // lives in the address (?type=tarp&type=tent&q=pad&archived=1&sort=weight
 // &desc=1&need=1), so an item's page can page through exactly the list the person
 // came from, in the same order. No filter means all the active gear the person
-// has, by name; showNeeded ("Still need") shows what they still need instead.
+// has, by type and by name within a type; showNeeded ("Still need") shows what
+// they still need instead.
 export type GearSort = 'name' | 'type' | 'brand' | 'weight';
 export type GearFilter = { typeKeys: readonly string[]; search: string; showArchived: boolean; showNeeded: boolean; sort: GearSort; desc: boolean };
 
 const SORTS: readonly GearSort[] = ['name', 'type', 'brand', 'weight'];
 
 function readSort(value: string | null): GearSort {
-  return SORTS.find((s) => s === value) ?? 'name';
+  return SORTS.find((s) => s === value) ?? 'type';
 }
 
 // Each type once, by key, so the same choice is always the same address.
@@ -43,7 +44,7 @@ export function filterParams(filter: GearFilter): URLSearchParams {
   if (filter.search !== '') params.set('q', filter.search);
   if (filter.showArchived) params.set('archived', '1');
   if (filter.showNeeded) params.set('need', '1');
-  if (filter.sort !== 'name') params.set('sort', filter.sort);
+  if (filter.sort !== 'type') params.set('sort', filter.sort);
   if (filter.desc) params.set('desc', '1');
   return params;
 }
