@@ -70,6 +70,9 @@ export default function SignInPage() {
             <ButtonLink to={withInvite('/sign-up', invite)} variant="ghost">
               Create an account instead
             </ButtonLink>
+            <ButtonLink to={withInvite('/forgot-password', invite)} variant="ghost">
+              Forgot your password?
+            </ButtonLink>
           </div>
         </form>
       </Card>

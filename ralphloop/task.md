@@ -480,7 +480,7 @@ export default function App() {
 }
 ~~~
 
-- [ ] **Step 2: Link to it from sign-in, and say what sign-up really does**
+- [x] **Step 2: Link to it from sign-in, and say what sign-up really does**
 
 Copy the files out of the plan with this command; don't type them.
 

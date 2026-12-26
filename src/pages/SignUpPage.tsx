@@ -59,10 +59,19 @@ export default function SignUpPage() {
       <Card>
         {confirm ? (
           <div className="space-y-3">
-            <Alert tone="success">Check your email for a link to confirm your account, then sign in.</Alert>
-            <ButtonLink to={withInvite('/sign-in', invite)} variant="secondary">
-              Sign in
-            </ButtonLink>
+            {/* The same for everyone: Supabase sends nothing to an email that already has an account, and doesn't say so. */}
+            <Alert tone="info">
+              If this email is new to Forge Outdoors, we've sent a link to confirm it. If you already have an account, from Campsites for
+              example, no email will come: sign in with that password.
+            </Alert>
+            <div className="flex flex-wrap items-center gap-2">
+              <ButtonLink to={withInvite('/sign-in', invite)} variant="secondary">
+                Sign in
+              </ButtonLink>
+              <ButtonLink to={withInvite('/forgot-password', invite)} variant="ghost">
+                Forgot your password?
+              </ButtonLink>
+            </div>
           </div>
         ) : (
           <form
