@@ -10,7 +10,7 @@ Both pages start empty for a new person. Like the ready-made kits, they get typi
 2. **Maintenance: Suggested care.** About 25 typical tasks, each with an interval and short instructions, offered only for active gear the person owns (not still needed, not shared from someone else). All are ticked at first.
    - Most are for a gear type and become the type's default, so they cover gear added later.
    - Where a type is too wide (every bandage is First aid), a suggestion names library items, and each such item gets its own task. The first aid kit also matches gear typed in by hand whose name has "first aid kit".
-   - A suggestion they have (same title, same type or item) isn't offered.
+   - A suggestion they have (same title, same type or item, in that household) isn't offered.
    - Adding is one save: all or none.
 3. Each panel opens by itself while the page has nothing, and waits behind a button after.
 
@@ -19,7 +19,7 @@ Both pages start empty for a new person. Like the ready-made kits, they get typi
 - **The lists live in the app's code,** not in the database: no migration on the shared project, and a wording fix is an ordinary deploy. The cost: an admin can't edit them in Admin. Moving them to the library tables later changes nothing for people, because what they added is their own.
 - **A purchase date counts.** Due dates count from the purchase date when there is one, as they do for any care task, so an old item can be overdue at once. The panel says so.
 - The care is general advice and says to follow the maker's instructions where they differ.
-- Type tasks go to the person's default household, as the care form's do today (a known open item for when a second household is possible).
+- **A suggested task goes to the household of the gear it covers,** so a type's default is one task per household with gear of that type. (The care form still uses the person's default household: a known open item.)
 
 ## Checks
 

@@ -52,7 +52,7 @@ export const STARTER_CARE: readonly StarterCare[] = [
   },
   {
     title: 'Check the stove for leaks and clean it',
-    instructions: 'Outdoors: check the hose and seals, brush soapy water on the connections and look for bubbles, clear the burner, then light it.',
+    instructions: 'Outdoors, away from flames: check the hose and seals, then brush soapy water on the connections and turn on the gas without lighting it. Bubbles mean a leak: turn it off and do not use the stove until it is fixed. If there is no leak, clear the burner and test it.',
     intervalDays: 180,
     typeKey: 'stove',
   },
@@ -198,7 +198,9 @@ export type CareSuggestion = {
 const sameTitle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 // The suggestions that fit the person's own active gear, without those they
-// have added (a task of the same title for the same type or item).
+// have added (a task of the same title for the same type or item). A task belongs
+// to the household of the gear it covers, so a type's default is one task for
+// each household with gear of it.
 export function suggestCare(items: GearItem[], tasks: CareTask[]): CareSuggestion[] {
   const mine = items.filter((i) => i.isActive && i.isMember && !i.isNeeded);
   return STARTER_CARE.flatMap((care) => {
@@ -208,15 +210,17 @@ export function suggestCare(items: GearItem[], tasks: CareTask[]): CareSuggestio
     let targets: CareTarget[];
     if ('typeKey' in care) {
       const type = mine.flatMap(itemTypes).find((t) => t.key === care.typeKey);
-      if (type === undefined || same.some((t) => t.typeId === type.id)) return [];
-      covered = mine.filter((i) => itemTypes(i).some((t) => t.id === type.id));
+      if (type === undefined) return [];
+      covered = mine.filter(
+        (i) => itemTypes(i).some((t) => t.id === type.id) && !same.some((t) => t.typeId === type.id && t.householdId === i.householdId),
+      );
       typeName = type.name;
-      targets = [{ typeId: type.id }];
+      targets = [...new Set(covered.map((i) => i.householdId))].map((householdId) => ({ typeId: type.id, householdId }));
     } else {
       covered = mine.filter((i) => care.fits(i) && !same.some((t) => t.itemId === i.id));
-      if (covered.length === 0) return [];
-      targets = covered.map((i) => ({ itemId: i.id }));
+      targets = covered.map((i) => ({ itemId: i.id, householdId: i.householdId }));
     }
+    if (covered.length === 0) return [];
     const itemNames = [...new Set(covered.map((i) => i.name))];
     return [{ title: care.title, instructions: care.instructions, intervalDays: care.intervalDays, typeName, itemNames, targets }];
   });

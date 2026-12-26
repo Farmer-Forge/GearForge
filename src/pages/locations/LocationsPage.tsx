@@ -68,9 +68,10 @@ export default function LocationsPage() {
   }
 
   // A place that failed leaves the ones before it saved, so the list is read
-  // again either way.
+  // again either way, and the panel stays open with the rest still ticked.
   async function addCommon(current: Locations, picks: PlacePick[]) {
     setBusy(true);
+    setChoosing(true);
     setError(null);
     try {
       await addPlaces(current, picks);

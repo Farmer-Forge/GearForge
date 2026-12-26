@@ -14,6 +14,7 @@ export type CareTask = {
   intervalDays: number | null; // null: as needed
   itemId: number | null; // an item's own task
   typeId: number | null; // a default for every item of the type
+  householdId: number; // whose task it is: a default covers only this household's gear
 };
 
 export type CareDue = {
@@ -30,10 +31,10 @@ export type CareDraft = { title: string; instructions: string; intervalDays: num
 // "Due soon" is the next 30 days (spec section 5).
 export const DUE_SOON_DAYS = 30;
 
-const TASK_COLUMNS = 'id, title, instructions, interval_days, item_id, type_id';
+const TASK_COLUMNS = 'id, title, instructions, interval_days, item_id, type_id, household_id';
 
-function toTask(r: { id: number; title: string; instructions: string | null; interval_days: number | null; item_id: number | null; type_id: number | null }): CareTask {
-  return { id: r.id, title: r.title, instructions: r.instructions, intervalDays: r.interval_days, itemId: r.item_id, typeId: r.type_id };
+function toTask(r: { id: number; title: string; instructions: string | null; interval_days: number | null; item_id: number | null; type_id: number | null; household_id: number }): CareTask {
+  return { id: r.id, title: r.title, instructions: r.instructions, intervalDays: r.interval_days, itemId: r.item_id, typeId: r.type_id, householdId: r.household_id };
 }
 
 type DueRow = {
@@ -127,8 +128,9 @@ function blankToNull(text: string): string | null {
   return trimmed === '' ? null : trimmed;
 }
 
-// What a task is for: this item, or (a default) every item of a type.
-export type CareTarget = { itemId: number } | { typeId: number };
+// What a task is for: this item, or (a default) every item of a type. Without
+// a household it goes to the person's default one.
+export type CareTarget = ({ itemId: number } | { typeId: number }) & { householdId?: number };
 
 export async function addCareTask(draft: CareDraft, target: CareTarget): Promise<void> {
   await addCareTasks([{ draft, target }]);
@@ -144,11 +146,14 @@ export async function addCareTasks(tasks: { draft: CareDraft; target: CareTarget
       tasks.map(({ draft, target }) => ({
         item_id: 'itemId' in target ? target.itemId : null,
         type_id: 'typeId' in target ? target.typeId : null,
+        ...(target.householdId === undefined ? {} : { household_id: target.householdId }),
         title: draft.title.trim(),
         instructions: blankToNull(draft.instructions),
         interval_days: draft.intervalDays,
         starts_on: todayLocal(),
       })),
+      // A row without a household takes the column's default, not null.
+      { defaultToNull: false },
     );
   failOn(error);
 }
