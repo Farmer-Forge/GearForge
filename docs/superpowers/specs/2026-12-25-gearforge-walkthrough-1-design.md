@@ -1,6 +1,6 @@
 # GearForge walk-through, round 1: sort by type, menu titles off, a real front page
 
-Owner's notes 2, 4 and 7 (`~/tongs/threads/2026-12-25-gearforge-owner-walkthrough.md`), and his go: "run with what you have". Small, display only, no database change. Lisa builds it herself on branch `walkthrough-1`, not through the loop.
+Owner's notes 2, 4 and 7 (the owner walk-through thread), and his go: "run with what you have". Small, display only, no database change. The planner builds it directly on branch `walkthrough-1`, not through the loop.
 
 ## What changes
 
@@ -15,7 +15,7 @@ Owner's notes 2, 4 and 7 (`~/tongs/threads/2026-12-25-gearforge-owner-walkthroug
 
 ## Checks
 
-- Lint, typecheck, build; the repo's app check on Ralph.
+- Lint, typecheck, build; the repo's app check on the loop server.
 - In a browser, as Pat, at 1440 and 390: the type order on My gear; `sort=name` works and survives a visit to an item and back; no visible title and exactly one h1 on each menu page; every moved action is there and works; no sideways scroll; no console errors. As a user with no gear: the empty states. Signed out: the front page and its links.
 
 ## Out of scope
