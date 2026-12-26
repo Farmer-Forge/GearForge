@@ -64,7 +64,7 @@ export const STARTER_CARE: readonly StarterCare[] = [
   },
   {
     title: 'Clean the water containers',
-    instructions: 'Wash with soap and warm water, rinse well, and dry them open.',
+    instructions: 'Wash with soap and warm water, sanitize them the way their maker says, rinse well, and dry them open.',
     intervalDays: 90,
     typeKey: 'water_container',
   },
@@ -177,8 +177,8 @@ export const STARTER_CARE: readonly StarterCare[] = [
     fits: fromLibrary('cooler_hard', 'cooler_soft'),
   },
   {
-    title: 'Clean and flush the drinking water hose',
-    instructions: 'Rinse it through, check the ends and washers, and store it drained with the ends joined.',
+    title: 'Clean and sanitize the drinking water hose',
+    instructions: 'Clean and sanitize it the way its maker says, then flush it with drinking water until no smell or taste is left. Check the ends and washers, and store it drained with the ends joined.',
     intervalDays: 180,
     fits: fromLibrary('fresh_water_hose'),
   },
