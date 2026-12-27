@@ -107,7 +107,7 @@ Spec 2026-12-26, section 5 (Database). One migration and its test.
 
 **Interfaces:** Consumes: `forge.household_member (household_id, profile_id)`; the `item-photos` bucket, whose files are named `<household_id>/<item_id>/<uuid>.jpg`. Produces: `gear.account_photo_files(p_profile_id uuid) returns setof text`, for `service_role` only. Campsites' `delete-account` and `admin-delete-account` call it; nothing in this repo does.
 
-- [ ] **Step 1: The migration**
+- [x] **Step 1: The migration**
 
 Copy the file out of the plan with this command; don't type it.
 
@@ -167,7 +167,7 @@ Check it applies, then rolls back (a run that was interrupted may have applied i
 # expect: only the line "migration exit 0"
 ```
 
-- [ ] **Step 2: Its test**
+- [x] **Step 2: Its test**
 
 Copy the file out of the plan with this command; don't type it.
 
@@ -293,7 +293,7 @@ timeout 60 pg_prove -d "$DATABASE_URL" supabase/tests/00000_test_helpers.test.sq
 # expect: two lines: "Files=2, Tests=23", then "Result: PASS"   (the helpers it needs, and its own 17)
 ```
 
-- [ ] **Step 3: Verify Task 35**
+- [x] **Step 3: Verify Task 35**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. This task changes no page, so the earlier browser checks aren't run.
 
@@ -332,7 +332,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 4: Commit Task 35**
+- [x] **Step 4: Commit Task 35**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
