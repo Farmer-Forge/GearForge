@@ -160,10 +160,10 @@ revoke execute on function gear.account_photo_files(uuid) from public, anon, aut
 grant execute on function gear.account_photo_files(uuid) to service_role;
 ~~~
 
-Check it applies, then rolls back:
+Check it applies, then rolls back (a run that was interrupted may have applied it already, so it is dropped first):
 
 ```bash
-{ echo 'begin;'; cat supabase/migrations/20261227000100_create_account_photo_files.sql; echo 'rollback;'; } | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q; echo "migration exit $?"
+{ echo 'begin; drop function if exists gear.account_photo_files(uuid);'; cat supabase/migrations/20261227000100_create_account_photo_files.sql; echo 'rollback;'; } | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q; echo "migration exit $?"
 # expect: only the line "migration exit 0"
 ```
 
@@ -288,8 +288,8 @@ rollback;
 ~~~
 
 ```bash
-timeout 60 pg_prove -d "$DATABASE_URL" supabase/tests/03100_account_photo_files.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+|^Result: [A-Z]+'
-# expect: two lines: "Files=1, Tests=17", then "Result: PASS"
+timeout 60 pg_prove -d "$DATABASE_URL" supabase/tests/00000_test_helpers.test.sql supabase/tests/03100_account_photo_files.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+|^Result: [A-Z]+'
+# expect: two lines: "Files=2, Tests=23", then "Result: PASS"   (the helpers it needs, and its own 17)
 ```
 
 - [ ] **Step 3: Verify Task 35**
