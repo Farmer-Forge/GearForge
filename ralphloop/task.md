@@ -163,7 +163,7 @@ grant execute on function gear.account_photo_files(uuid) to service_role;
 Check it applies, then rolls back (a run that was interrupted may have applied it already, so it is dropped first):
 
 ```bash
-{ echo 'begin; drop function if exists gear.account_photo_files(uuid);'; cat supabase/migrations/20261227000100_create_account_photo_files.sql; echo 'rollback;'; } | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q; echo "migration exit $?"
+{ echo 'begin; set local client_min_messages = warning; drop function if exists gear.account_photo_files(uuid);'; cat supabase/migrations/20261227000100_create_account_photo_files.sql; echo 'rollback;'; } | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q; echo "migration exit $?"
 # expect: only the line "migration exit 0"
 ```
 
@@ -173,7 +173,7 @@ Copy the file out of the plan with this command; don't type it.
 
 ```bash
 for p in supabase/tests/03100_account_photo_files.test.sql; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v t=35 -v p="$p" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' > "$p"; echo "$(wc -l < "$p") $p"; done
-# expect: 1 line: "106 supabase/tests/03100_account_photo_files.test.sql"
+# expect: 1 line: "107 supabase/tests/03100_account_photo_files.test.sql"
 ```
 
 Create `supabase/tests/03100_account_photo_files.test.sql` with exactly this content (overwrite the file if it is there).
@@ -224,7 +224,7 @@ insert into storage.objects (bucket_id, name) values
   ('item-photos', :'ada_hh' || '0/1/longer.jpg');
 
 create function pg_temp.files(p_who uuid) returns text language sql as $$
-  select coalesce(string_agg(f, '|'), 'none') from gear.account_photo_files(p_who) f
+  select coalesce(string_agg(f, '|' order by n), 'none') from gear.account_photo_files(p_who) with ordinality u(f, n)
 $$;
 create function pg_temp.sorted(variadic p_names text[]) returns text language sql as $$
   select string_agg(n, '|' order by n collate "C") from unnest(p_names) n
@@ -248,9 +248,10 @@ select is(pg_temp.files(:'pat'::uuid), :'pat_hh' || '/1/pat.jpg', 'once Pat is t
 select is(pg_temp.files(:'sam'::uuid), :'sam_hh' || '/1/sam.jpg', 'and Sam''s stay Sam''s');
 select tests.clear_authentication();
 
--- 8 to 10: at most 1,000 at a time, in name order, and the next ones after those are gone.
+-- 8 to 10: at most 1,000 at a time, in name order, and the next ones after
+-- those are gone. The last name goes in first, so the order isn't luck.
 insert into storage.objects (bucket_id, name)
-select 'item-photos', :'sam_hh' || '/2/' || lpad(n::text, 4, '0') || '.jpg' from generate_series(1, 1004) n;
+select 'item-photos', :'sam_hh' || '/2/' || lpad(n::text, 4, '0') || '.jpg' from generate_series(1004, 1, -1) n;
 select tests.authenticate_as_service_role();
 select is((select count(*)::int from gear.account_photo_files(:'sam'::uuid)), 1000, 'at most 1,000 names come back');
 select is((select max(f collate "C") from gear.account_photo_files(:'sam'::uuid) f), :'sam_hh' || '/2/0999.jpg', 'the first 1,000 in name order');
@@ -342,6 +343,8 @@ git commit -m "Task 35: The photo files that go with an account"
 
 **QC (for Shawn, in the browser):**
 - Nothing to see: no page changes.
+
+> **For whoever pushes this task's migration to the hosted project:** Campsites' `20261226231100` is older and wasn't live when this was written. It goes in an earlier push or in the same one; after this migration, the CLI would refuse it.
 
 ---
 
@@ -889,7 +892,7 @@ git commit -m "Task 36: Delete account"
 
 **The real functions.** The two Edge Functions live in Campsites' repo, so the loop's stack doesn't have them and Task 36's check answers in their place. The planner ran the real ones, with the photo helper this feature needs, on the scratch stack, against Task 35's migration: no token and the public key get 401; a non-admin gets 403 from the admin function; no files; 1,130 files; a member of a shared household gives up only their own files; Storage refusing a removal gives 500 and leaves the account and its files, and a second run finishes; without the migration, 500 and nothing gone; an admin deletes someone, files included; a bystander keeps everything. Supabase then answers `user_not_found`, which is what the page looks for.
 
-**Break-tests.** The migration, 10 changes, each caught by `03100`: other members ignored; the folder matched without its slash; any bucket; no limit; the wrong order; `authenticated` allowed; `anon` allowed; `service_role` refused; `security definer`; only files with a photo row. The page, 18 changes, each built and caught by the delete check: the button on without DELETE, on for any case, or on while running; a refusal believed done; a lost answer not looked into; any session error taken for a deleted account; the session ended before the move to the home page (it shows sign-in on the way); the session not ended; ended everywhere; someone else's session ended; no message; the message always there; an invite or a kit draft left behind; shown to admins; Campsites not mentioned; a failure not shown; stuck after a failure.
+**Break-tests.** The migration, 11 changes, each caught by `03100`: other members ignored; the folder matched without its slash; any bucket; no limit; the wrong order; no order at all; `authenticated` allowed; `anon` allowed; `service_role` refused; `security definer`; only files with a photo row. The page, 18 changes, each built and caught by the delete check: the button on without DELETE, on for any case, or on while running; a refusal believed done; a lost answer not looked into; any session error taken for a deleted account; the session ended before the move to the home page (it shows sign-in on the way); the session not ended; ended everywhere; someone else's session ended; no message; the message always there; an invite or a kit draft left behind; shown to admins; Campsites not mentioned; a failure not shown; stuck after a failure.
 
 **The earlier checks.** The same nineteen as Task 34, with the same results, plus Task 34's own reset check. The sort, care and look checks are still left out (D190). Task 35 runs none of them: it changes no page.
 
