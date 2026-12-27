@@ -12,3 +12,8 @@ Resolved: the review file was reworded on main (PR #70) and main was merged into
 
 ## Task 35, call 4
 Step 3 rerun in full after the main merge: 2 MATCH, app check exit 0 (100 page loads, no console errors), Files=39/Tests=1124 PASS, grants line correct, 401 and 403, file list (changed files as expected; git prints the types file first), private-details grep now exit 1, and every other grep and the loop/config/task.md/unlisted-files checks as expected. Step 4 (commit) is next.
+
+## Task 35, call 5
+Step 4: working tree was clean; checkpoint commits already hold the migration, test 03100 and database.types.ts (confirmed via git diff main --stat). Nothing to commit, as expected.
+
+TASK 35 COMPLETE
