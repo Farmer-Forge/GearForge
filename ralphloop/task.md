@@ -107,7 +107,7 @@ Spec 2026-12-26, section 5 (Database). One migration and its test.
 
 **Interfaces:** Consumes: `forge.household_member (household_id, profile_id)`; the `item-photos` bucket, whose files are named `<household_id>/<item_id>/<uuid>.jpg`. Produces: `gear.account_photo_files(p_profile_id uuid) returns setof text`, for `service_role` only. Campsites' `delete-account` and `admin-delete-account` call it; nothing in this repo does.
 
-- [ ] **Step 1: The migration**
+- [x] **Step 1: The migration**
 
 Copy the file out of the plan with this command; don't type it.
 

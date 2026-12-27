@@ -1229,6 +1229,7 @@ export type Database = {
       }
     }
     Functions: {
+      account_photo_files: { Args: { p_profile_id: string }; Returns: string[] }
       admin_add_kit_entry: {
         Args: {
           p_is_worn: boolean
