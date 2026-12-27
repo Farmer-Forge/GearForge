@@ -31,7 +31,7 @@ Status: describes commit e0982c2 (Codex, round 2). F3 rebutted: the household al
 - **Severity:** Low
 - **For:** architect can fix
 - **Where:** Task 35, Steps 1–3; Task 36, Step 2
-- **Failure:** The supplied SQL check output says `NOT RUN: Ralph is running a loop`, so the plan’s SQL and shell snippets have not received the requested snippet checks.
+- **Failure:** The supplied SQL check output says `NOT RUN` (it took the server for busy with a loop), so the plan’s SQL and shell snippets have not received the requested snippet checks.
 - **Fix:** Next round, provide `adversary-sql-check.sh --run-sql` and `--run-sh` output covering the plan’s SQL and shell snippets.
 - **Evidence:** confirmed (`2026-12-27-gearforge-v1.15-sql-r2.txt` says `NOT RUN`)
 
@@ -43,7 +43,7 @@ Status: describes commit e0982c2 (Codex, round 2). F3 rebutted: the household al
 | 2 Interfaces | clean |
 | 3 Dark code | F4 |
 | 4 Verification | F1 fixed; F3 |
-| 5 Snippets | F2; not run: supplied SQL check output says Ralph was running a loop |
+| 5 Snippets | F2; not run: supplied SQL check output says the server was busy with a loop |
 | 6 Loop fit | clean |
 | 7 Defaults and retro | N/A: no project-default or retro files were supplied |
 | 8 Blast radius | F4; account deletion affects shared `auth.users` and Gear household cascades as specified |
