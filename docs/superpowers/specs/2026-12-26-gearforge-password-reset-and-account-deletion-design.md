@@ -79,7 +79,9 @@ The owner's own second test user is the exception: a plus address (`name+test@â€
 
 ### Database (GearForge repo, one migration)
 
-`gear.account_photo_files(p_profile_id uuid) returns setof text`, `security definer`, empty `search_path`, execute granted to `service_role` only (revoked from `public`, `anon` and `authenticated`).
+`gear.account_photo_files(p_profile_id uuid) returns setof text`, `security invoker`, empty `search_path`, execute granted to `service_role` only (revoked from `public`, `anon` and `authenticated`).
+
+*Changed 2026-12-27, with plan v1.15 (D192): this said `security definer`. `service_role` can read both tables itself, so the function needs no rights of its owner's.*
 
 It returns up to 1,000 names of `item-photos` files under `<household_id>/`, in name order, for each household where this person is the **only** member. It returns files with no `item_photo` row too. It never returns a file from a household with another member. Someone never set up in Gear gets none.
 

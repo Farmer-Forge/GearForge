@@ -1,11 +1,11 @@
-# GearForge Implementation Plan (v1.14)
-Tier: L — it changes how people get into their account (auth): password reset and the sign-up answer. Front end only, no migration.
+# GearForge Implementation Plan (v1.15)
+Tier: L — a migration with a function only the service role may run, and a page that deletes someone's account.
 
 > For the loop: `doloop.sh` makes one worker call per unchecked step, in order, inside Task N's own worktree, and opens one PR per task after the gate has passed after every ticked step and ratify has written `RATIFIED: Task N`. The gate is `supabase db reset` and `supabase test db`, the dev seed, `supabase gen types` into `src/lib/database.types.ts`, then `ralphloop/app-check.sh` (lint, typecheck, `vite build`, and a headless Chromium crawl of the build that fails on any console error).
-> **v1.14, the fifteenth iteration (Task 34):** Tasks 1 to 33 are done and merged. Their plans and logs are archived, byte for byte, in `ralphloop/archive/` (`task-v1.10.md` for Tasks 1 to 30, `task-v1.11.md` for Task 31, `task-v1.12.md` for Task 32, `task-v1.13.md` for Task 33). Global Constraints and Review Focus 1 to 33 below are carried over unchanged, so a "Task N" (N up to 33), a step, or a decision they cite means those files and their decisions files. When this plan merges, the only open boxes are the 4 in Task 34, so the loop starts at Task 34 Step 1. `doloop.sh` runs it on its own; `chain.sh` isn't used. Decisions: `docs/superpowers/reviews/2026-12-26-v1.14-architect-decisions.md` (D183 on).
-> Spec: `docs/superpowers/specs/2026-12-26-gearforge-password-reset-and-account-deletion-design.md`, sections 1 to 4 (binding). Section 5, account deletion, gets the next plan (D183).
+> **v1.15, the sixteenth iteration (Tasks 35 and 36):** Tasks 1 to 34 are done and merged. Their plans and logs are archived, byte for byte, in `ralphloop/archive/` (`task-v1.10.md` for Tasks 1 to 30, `task-v1.11.md` for Task 31, `task-v1.12.md` for Task 32, `task-v1.13.md` for Task 33, `task-v1.14.md` for Task 34). Global Constraints and Review Focus 1 to 34 below are carried over, with 7 and 18 extended for this plan, so a "Task N" (N up to 34), a step, or a decision they cite means those files and their decisions files. `doloop.sh` runs one task at a time; **`chain.sh` must not run this plan**, because it merges by itself and Task 36's PR has to wait. Decisions: `docs/superpowers/reviews/2026-12-27-v1.15-architect-decisions.md` (D192 on).
+> Spec: `docs/superpowers/specs/2026-12-26-gearforge-password-reset-and-account-deletion-design.md`, sections 5, 7 and 8 (binding), with the change section 5 records for this plan (D192).
 
-**Goal (v1.14):** Someone who forgot their password can set a new one from Gear and end up signed in. Someone who signs up with an email that already has a Forge Outdoors account is told to sign in, not left waiting for an email.
+**Goal (v1.15):** Someone can delete their Forge Outdoors account from Gear, and nothing of theirs is left behind, photo files included. The database can say which files go with an account, for the two Edge Functions that delete one.
 
 ## Global Constraints
 
@@ -18,7 +18,7 @@ Tier: L — it changes how people get into their account (auth): password reset 
 4. **Tests are never weakened.** Never edit, rename or delete an existing file in `supabase/tests/`, never lower a `plan(n)`, never change an expected value. A task's own new test files are written exactly as given, once. **The one exception (v1.1, decisions file D1 and D26):** Task 9 replaces four of GearForge's own tests with the full versions it gives: `01000_gear_conventions.test.sql` (test 9 names the only gear functions that may be `security definer`, and new tests 16 to 19 hold those to their checks and grants; 15 tests become 19), `01100_profile_setting.test.sql` (test 4 becomes "a person cannot insert their own setting", because setup now goes through `gear.redeem_invite`; the owner makes the fixture rows; still 19 tests, and tests 12 and 13 unchanged), and `01300_list_contents.test.sql` and `01400_save_item.test.sql` (one fixture statement each, which sets their two users up, because the gear functions now refuse anyone not set up; no assertion changes). Writing them is not a broken rule: don't log `BLOCKED:` for it, and ratify must not reject it, as long as plan-match prints `MATCH` for all four. No other existing test file may change, and these four never change again. **The v1.3 exception (decisions file, D46):** Task 15 replaces two more of GearForge's own tests with the full versions it gives, because each asserted that a type offers exactly the four standard fields: `01200_gear_vocabulary.test.sql` (test 4 now looks only at sort orders 1 to 4) and `01700_admin_types.test.sql` (test 3 expects the 11 fields a new type now gets). Each changes in that one assertion and its header comment, and keeps its `plan()` count (6 and 17). The same rules apply: plan-match must print `MATCH` for both, don't log `BLOCKED:` for writing them, ratify must not reject them, and no other existing test may change. **The v1.9 exception (decisions file, D126):** Task 24 replaces `01000_gear_conventions.test.sql` again, with the full version it gives, because it asserted that only the admin functions and `gear.redeem_invite` are `security definer`. Tests 9, 17 and 19 now leave out the one trigger function `gear.clear_item_ticks`, a new test 20 holds it to its own rule (it returns `trigger`, and no API role can call it), and the `plan()` count goes from 19 to 20. The sentence above that those four never change again stands for the other three. The same rules apply: plan-match must print `MATCH`, don't log `BLOCKED:` for writing it, ratify must not reject it, and no other existing test may change. **The v1.10 exception (decisions file, D145):** Task 28 replaces `01000_gear_conventions.test.sql` and `01800_admin_privacy.test.sql` again, with the full versions it gives, because both name every admin function. `01000` test 9's list gains the eleven library admin functions, `gear.admin_check_start_over` and `gear.admin_start_over`, which tests 16 to 19 then hold to the admin rules; `01800` tests 1 and 22 list all twenty-three admin functions and their result types (the library list returns library rows, which name nobody's gear). Each keeps its `plan()` count (20 and 26) and changes only those lists, their messages and a header note. The same rules apply: plan-match must print `MATCH` for both, don't log `BLOCKED:` for writing them, ratify must not reject them, and no other existing test may change.
 5. **Migrations are applied by the gate, not by hand.** Workers have `psql` and `pg_prove` but no Supabase CLI and no Docker. To check a migration a step has just written, apply only that file inside a transaction that rolls back (`{ echo 'begin;'; cat <file>; echo 'rollback;'; } | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q`). After the gate, `$DATABASE_URL` holds this branch's migrations plus the seed; Verify steps read it and undo what they change.
 6. **Order, and the generated types.** Inside a task: migrations first, then the tests that need them, because the gate runs `supabase test db` after every step. `src/lib/database.types.ts` is written by the gate (`supabase gen types typescript --local --schema public,forge,gear`) after every ticked step, and committed with the checkpoint: **never create or edit it.** Its types for a new table or function appear only after the gate has run on the step that creates it, so app code that uses them comes in a later step (this plan is ordered that way).
-7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open. **v1.1:** `main` now has ForgeDB **v0.2.1** (tag `v0.2.1`, commit `e5b9203`: v0.2.0 plus `20261116000400_make_is_current_user_admin_use_is_app_admin.sql` and test `00800`), 32 files; Tasks 9 and 13 check their sha256 values (counts 15 and 17). v1.1 migrations start at `20261121000100`, its tests at `01500`. **v1.3:** its migration is `20261127000100`, its test `01900`. **v1.4:** its migration is `20261128000100`, its test `02000`. **v1.5:** Task 17's migration is `20261130000100` and test `02100`; Task 18's are `20261130000200` and `02200`. **v1.6:** Task 19's migration is `20261212000100` and its test `02300`. **v1.7:** Task 20's migration is `20261212000200` and its test `02400`. **v1.8:** no migration and no test (Tasks 21 and 22 are front end only). **v1.9:** Task 24's migrations are `20261215000100` to `20261215000400` and its tests `02500` to `02700`; Tasks 23 and 25 to 27 have none. **v1.10:** Task 28's migrations are `20261220000100` and `20261220000200` and its tests `02800` and `02900`; Tasks 29 and 30 have none.
+7. **ForgeDB files are never edited** (ADR 0002). Every migration named before `20261117000000` and the tests `00000` to `00700` come from ForgeDB v0.2.0 (tag `v0.2.0`, commit `331fe24`) and stay byte-identical to it; Task 4 Step 1 and Task 8's Verify check their sha256 values. GearForge's migrations start at `20261117000000` and its tests at `01000`. A task never edits a migration or test that an earlier task created: it only adds files (the `existing migrations and tests untouched` check). The v0.2.0 files are copied onto `main` by the planner after Task 3 merges and before Task 4 starts, never while a task is open. **v1.1:** `main` now has ForgeDB **v0.2.1** (tag `v0.2.1`, commit `e5b9203`: v0.2.0 plus `20261116000400_make_is_current_user_admin_use_is_app_admin.sql` and test `00800`), 32 files; Tasks 9 and 13 check their sha256 values (counts 15 and 17). v1.1 migrations start at `20261121000100`, its tests at `01500`. **v1.3:** its migration is `20261127000100`, its test `01900`. **v1.4:** its migration is `20261128000100`, its test `02000`. **v1.5:** Task 17's migration is `20261130000100` and test `02100`; Task 18's are `20261130000200` and `02200`. **v1.6:** Task 19's migration is `20261212000100` and its test `02300`. **v1.7:** Task 20's migration is `20261212000200` and its test `02400`. **v1.8:** no migration and no test (Tasks 21 and 22 are front end only). **v1.9:** Task 24's migrations are `20261215000100` to `20261215000400` and its tests `02500` to `02700`; Tasks 23 and 25 to 27 have none. **v1.10:** Task 28's migrations are `20261220000100` and `20261220000200` and its tests `02800` and `02900`; Tasks 29 and 30 have none. **v1.15:** Task 35's migration is `20261227000100` and its test `03100`; Task 36 has neither.
 8. **Never touch** `supabase/config.toml` (the gate refuses a changed one), anything under `ralphloop/` except ticking boxes in `ralphloop/task.md` and appending to `ralphloop/activity.md`, `src/lib/database.types.ts`, any `.env` file, or any hosted Supabase project. Never call `mcp__claude_ai_Supabase__*` tools, `supabase link`, `db push` or `functions deploy`. **`npm install` runs exactly once, in Task 2 Step 1**, where it writes `package-lock.json`; after that, `package.json` changes only where a step gives it, and nobody adds a package. **v1.8:** the planner added the three Fontsource packages (`@fontsource-variable/archivo`, `@fontsource/alfa-slab-one`, `@fontsource/yellowtail`, 5.3.1, exact) to `package.json` and `package-lock.json` on `main`, with this plan (Task 1 Step 7, D111); the loop installs them with `npm ci` like every other package. Tasks 21 and 22 never touch either file, and Task 21 Step 1 blocks if they are missing.
 9. **Errors the model raises:** access refused is `42501`; an integrity rule broken (a kit inside itself, a bad `weight_unit`, a quantity under 1) is `23514`; vocabulary in use is `23503`; a bad argument to a check-off function is `22023`. Tests assert these codes. The app shows a plain sentence for the cycle case (`23514` from "+ Kit") and the database's message otherwise. **v1.1:** an admin function called by anyone but an app admin, a suspended caller of a gear function, a caller who never finished setup, an invite that is missing, used or revoked, and an admin changing their own admin or suspended flag are all `42501`; removing the last admin, suspending an admin and making a suspended person an admin are `23514`; a bad argument to an admin function (an unknown person or type, a blank name) is `22023`; a type key already taken is `23505`. Setup shows the invite-only message for `42501`. **v1.6:** `gear.logbook_entries` only reads, and refuses no one `gear.item_event`'s read rule lets in: a suspended or never-set-up member reads their household's entries there as they can through `gear.item_event` (D91). **v1.7:** a 21st photo, and unsetting the main photo, are `23514`; adding a photo row or uploading a file outside the caller's household, at a path of the wrong shape, or as a suspended or never-set-up member is `42501` (from row level security, or a 4xx from the Storage API); their updates and deletes raise nothing and change no row (row level security hides the rows from them); such a member still reads the household's photos (D91). **v1.9:** anything wrong with what `gear.create_kits_from_templates` is given is `22023` (an unknown or retired library item, an `item_id` that isn't active gear of the caller's own household, an entry or a kit that names nothing, a quantity under 1), and an unknown library item given to `gear.save_item_with_location` is too; a suspended or never-set-up caller is `42501`, from the functions and from row level security on `gear.item_source` and `gear.item_need`. **v1.10:** a bad argument to a library admin function is `22023` (a blank or too long name, description or group, a name that doesn't start with a letter, a weight not above 0 g or above 1,000,000 g, a quantity outside 1 to 99, a true-or-false left empty, an unknown type, item or kit, a retired item put into a kit, an item taken out of a kit it isn't in), and a name or key already taken, or an item put into a kit that already holds it, is `23505`; `gear.admin_start_over` refuses with `22023` and a sentence when the caller has no household, isn't its owner, shares it, belongs to another household, or still has photo files in it that they could remove, and `gear.admin_check_start_over` refuses the same way for every reason but the files.
 10. **Verification hygiene.** pgTAP files create their own users with `tests.create_user()` inside a transaction that rolls back, name their rows `TEST …`, look vocabulary up by key, and sort text with `collate "C"`; nothing a test creates survives it, and no test depends on seed rows. The browser checks in Verify are written to `/tmp/gf-checks/` (never into the repository), sign in as the seed's dev users, start and stop their own server (`ralphloop/serve-spa.mjs`), and undo every change they make; each ends with one `PASS`/`FAIL` line per case and exits 0 only if every case passes.
@@ -49,7 +49,7 @@ Tier: L — it changes how people get into their account (auth): password reset 
 15. **Tick only your own step.** When you check off a step, change only that step's own line in `ralphloop/task.md`, in the current task's section. Every step line in this file is unique, so never use a replace-all edit or a `sed` that could match another line.
 16. **The app's contract with the loop.** `package.json` has the scripts `lint`, `typecheck` and `build`. Vite reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from `.env.local`, which `app-check.sh` and `review.sh` write and git ignores. The sign-in page is `/sign-in`, and supabase-js keeps its session in its default storage. The console check crawls `<a href>` links from `/`, signed out and as each dev user, and fails on any console error, so: navigation is always a link (`ButtonLink` or react-router's `Link`, never a button that calls `navigate()` to reach a page); sign-out is a Button labelled "Sign out" (v1.8: a `<button>` in `Nav.tsx` with the Primary recipe written out, for the cream focus ring on the rust bar, D123); reads by id use `.maybeSingle()` (`.single()` on no rows is an HTTP 406, which the browser logs as an error); and nothing selects `*` from `public.profile` (`is_admin` is hidden, so it is refused). **v1.1:** the admin pages are reached by links only (Nav's Admin link, for admins, then three ButtonLinks on `/admin`), so the admin's crawl reaches all four; Pat's and Sam's crawls never see `/admin`. **v1.10:** `/admin` has two more ButtonLinks, Library items and Ready-made kits, and Ready-made kits links to each kit's page, so the admin's crawl reaches them; Profile links to `/setup/again` for everyone.
 17. **Where data access lives.** Every Supabase call is in `src/lib/*.ts` or `src/auth/*.ts`; pages and components call those functions. List entries, worn settings and trip dates are written with insert, update or delete, **never an upsert**: ForgeDB grants no update on key columns, and an API upsert updates every column it sends. Ticks go through `forge.set_item_checked`, one row at a time; nothing calls `forge.set_collection_checked` (spec section 7). An item is saved with one call to `gear.save_item` (Task 4), which writes its name, type and trait values in one transaction under the caller's row level security. **v1.1:** first-time setup is one call to `gear.redeem_invite` (never an insert into `gear.profile_setting`), and the admin pages call only the `gear.admin_*` functions, all from `src/lib/admin.ts`. **v1.4:** the gear form saves an item with one call to `gear.save_item_with_location` (Task 16), which calls `gear.save_item` and sets the item's one location in the same transaction; locations are added, renamed and moved with `gear.save_location`, and deleted directly, like kits; all from `src/lib/locations.ts` and `src/lib/items.ts`. **v1.5:** events and care tasks are written with plain inserts, updates and deletes on `gear.item_event` and `gear.care_task` (row level security decides), and what's due is read from `gear.care_due`; all from `src/lib/events.ts` and `src/lib/care.ts`. **v1.6:** the logbook is read only through `gear.logbook_entries`, with the kind filter, the order and the range applied to its result by one helper (`entriesQuery`) in `src/lib/logbook.ts`; nothing writes through it. **v1.7:** photos are added with plain inserts and captioned with plain updates on `gear.item_photo`, and made main or deleted through `gear.make_item_photo_main` and `gear.delete_item_photo`, which take the item's lock before any row (row level security and the triggers decide), and their files through `supabase.storage` (the bucket's policies decide); all from `src/lib/photos.ts`. A file is always uploaded before its row is added and removed before its row or its item is deleted. **v1.9:** kits from templates are made with one call to `gear.create_kits_from_templates`, from `src/lib/startKits.ts`; the library is read in `src/lib/library.ts`; an item's source is written only by that function and `gear.save_item_with_location`, never by the app itself; a need is a plain insert or delete on `gear.item_need`, from `src/lib/items.ts`. **v1.10:** the library admin pages write only through the `gear.admin_*` library functions, from `src/lib/libraryAdmin.ts`, which reads the items through `gear.admin_list_library_items` and the kits from the library's tables; the kit page's search uses `loadLibraryItems` (`library.ts`), as Add item does; Start over counts the household's gear, asks `gear.admin_check_start_over`, lists and removes the household's photo files through `supabase.storage`, then calls `gear.admin_start_over`, from `src/lib/startOver.ts`; Run setup again saves through `saveAccount`, as Profile does.
-18. **v1.1: definer functions, and no service role.** A `gear` function may be `security definer` only if `01000` test 9 names it; each admin one starts with `forge_private.is_app_admin()` and then the suspended check, before anything else (`01000` tests 16 and 17), and `execute` goes to `authenticated` only. Nothing uses Supabase's service role: no `service_role` key and no `auth.admin` call anywhere in `src/` (the service-role grep in each v1.1 Verify). The admin sees counts, dates, flags, emails and display names, never an item, kit or trip name (`01800`). **v1.9:** one more function may be `security definer`, the trigger function `gear.clear_item_ticks` (D126): it takes no arguments, no API role may execute it, and `01000` names it apart from the others (test 20). **v1.10:** thirteen more admin functions, the eleven for the library, `gear.admin_check_start_over` and `gear.admin_start_over`, follow the same rules as the others and are listed in `01000` test 9 and `01800` tests 1 and 22. The library functions return library rows: product data an admin curates, which names nobody's gear, so the rule above (never an item, kit or trip name) still holds for people's gear. Start over and its check take no argument: the household comes only from the caller's own default.
+18. **v1.1: definer functions, and no service role.** A `gear` function may be `security definer` only if `01000` test 9 names it; each admin one starts with `forge_private.is_app_admin()` and then the suspended check, before anything else (`01000` tests 16 and 17), and `execute` goes to `authenticated` only. Nothing uses Supabase's service role: no `service_role` key and no `auth.admin` call anywhere in `src/` (the service-role grep in each v1.1 Verify). The admin sees counts, dates, flags, emails and display names, never an item, kit or trip name (`01800`). **v1.9:** one more function may be `security definer`, the trigger function `gear.clear_item_ticks` (D126): it takes no arguments, no API role may execute it, and `01000` names it apart from the others (test 20). **v1.10:** thirteen more admin functions, the eleven for the library, `gear.admin_check_start_over` and `gear.admin_start_over`, follow the same rules as the others and are listed in `01000` test 9 and `01800` tests 1 and 22. The library functions return library rows: product data an admin curates, which names nobody's gear, so the rule above (never an item, kit or trip name) still holds for people's gear. Start over and its check take no argument: the household comes only from the caller's own default. **v1.15:** `gear.account_photo_files` is the first `gear` function made for the service role: `execute` goes to `service_role` only, and it is `security invoker`, so `01000` doesn't change. Only the two Edge Functions in Campsites' repo call it. Nothing in `src/` does, and the service-role grep still holds.
 
 ## Review Focus
 
@@ -96,50 +96,360 @@ Tier: L — it changes how people get into their account (auth): password reset 
 32. **An export that repeats, loses or cuts short, or a member who loses their cards (Task 32):** the export reads by id below the last one read, never by offset, and stops with an error on an empty batch, a missing count or a failed request; the lines check changes entries between two batches and plays both short answers. `isMember` comes from `forge.household_member` under its existing policy and only hides controls the database already refuses; the check opens the same gear as its household and as the person it is shared with. No migration, policy, grant or test changes.
 33. **An item's types saved by the wrong person, a value none of them offers, a type task that reaches too far or counts twice, or a filter that hides why (Task 33):** the two save functions keep `security invoker`, the suspended and set-up checks and ForgeDB's policies; `03000` tries another household, a suspended person, someone never set up and a visitor, and holds each function to one signature. `gear.care_due` and the event trigger match any of the item's types with `exists`, inside the household rule; `03000` reads the view with no row level security too, and counts rows. The types check holds the form, the filter, the rows, the care form and the kits to the spec. Every rule was undone and seen to fail (Self-Review Notes). `gear.admin_list_types` is replaced with the same checks; no policy, table or `forge` object changes.
 34. **A reset that reveals who has an account, goes to the wrong site, or changes the wrong person's password (Task 34):** the page gives one answer for every email it could ask about, and asking makes no account. The link always comes back to this site, never to Campsites. A link that no longer works shows no form, even with someone else signed in on that browser, because the page asks the client whether the link worked, and a session alone doesn't count: that covers a used link, one whose session is over, and one that couldn't be checked. A failed request never says a link is on its way. Sign-up tells everyone the same thing, including that no email comes to someone who already has an account. The reset check covers each; every one was break-tested.
+35. **Photo files that belong to someone else, or that anyone can ask for (Task 35):** `gear.account_photo_files` names files that are about to be removed for good, so a wrong name costs someone a photo. It returns only `item-photos` files under the folder of a household where that person is the only member. `03100` tries a shared household from both sides, a folder whose number only starts the same, another bucket, and someone who never opened Gear. Only `service_role` may run it, with its own rights.
+36. **A delete that happens by accident, isn't told truthfully, or ends the wrong session (Task 36):** nothing is sent until exactly DELETE is typed. A failure is never shown as done, and an account that went while the answer was lost is never shown as still there: the page asks Supabase whether the person exists. The home page ends only the deleted person's session, so opening that page from the browser's history can't sign out whoever uses the browser next. An admin doesn't see the card. The delete check covers each, and each was break-tested.
 
-## Task 34: Password reset, and what sign-up says
+## Task 35: The photo files that go with an account
 
-Spec 2026-12-26, section 4. Front end only.
+Spec 2026-12-26, section 5 (Database). One migration and its test.
 
-**Files:** Create `src/pages/ForgotPasswordPage.tsx`, `src/pages/ResetPasswordPage.tsx`. Replace `src/lib/supabase.ts`, `src/auth/session.tsx`, `src/App.tsx`, `src/pages/SignInPage.tsx`, `src/pages/SignUpPage.tsx`.
+**Files:** Create `supabase/migrations/20261227000100_create_account_photo_files.sql`, `supabase/tests/03100_account_photo_files.test.sql`.
 
-**Interfaces:** Consumes: `inviteCode(params)` and `withInvite(path, code)` (`src/auth/invite.ts`); `errorMessage(err)` (`src/lib/errors.ts`); `useSession()` (`src/auth/session.tsx`). Produces: `openedFromBadLink: Promise<boolean>` (`src/lib/supabase.ts`); `sendResetLink(email, redirectPath): Promise<string | null>` and `setNewPassword(secret): Promise<string | null>` (`src/auth/session.tsx`), each an error message or null; the public pages `/forgot-password` and `/reset-password`. Nothing later uses them yet.
+**Interfaces:** Consumes: `forge.household_member (household_id, profile_id)`; the `item-photos` bucket, whose files are named `<household_id>/<item_id>/<uuid>.jpg`. Produces: `gear.account_photo_files(p_profile_id uuid) returns setof text`, for `service_role` only. Campsites' `delete-account` and `admin-delete-account` call it; nothing in this repo does.
 
-- [x] **Step 1: Ask for a link, and set a new password**
+- [ ] **Step 1: The migration**
 
-These five files go in together: the pages need the functions, and `App.tsx` needs the pages.
+Copy the file out of the plan with this command; don't type it.
+
+```bash
+for p in supabase/migrations/20261227000100_create_account_photo_files.sql; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v t=35 -v p="$p" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' > "$p"; echo "$(wc -l < "$p") $p"; done
+# expect: 1 line: "39 supabase/migrations/20261227000100_create_account_photo_files.sql"
+```
+
+Create `supabase/migrations/20261227000100_create_account_photo_files.sql` with exactly this content (overwrite the file if it is there).
+
+~~~sql
+-- v1.15 (spec 2026-12-26, section 5): the photo files that go with an account.
+--
+-- Deleting a user takes their row, and a household with no members left goes
+-- with everything in it. Files in Storage have no foreign key to any of that,
+-- so they would stay. The two Edge Functions that delete an account (they
+-- live in Campsites' repo: one login serves both apps) ask here which files
+-- to remove first, remove them through the Storage API, and ask again until
+-- nothing is left. Only then do they delete the user.
+--
+-- A file counts when it is in the item-photos bucket, under the folder of a
+-- household this person is the only member of. That includes a file whose
+-- photo row or item is gone. A household with another member keeps its files.
+--
+-- Security invoker: only service_role may call it, and that role can read
+-- both tables already, so the function lends nobody any rights.
+create function gear.account_photo_files(p_profile_id uuid)
+returns setof text
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select o.name
+  from storage.objects o
+  where o.bucket_id = 'item-photos'
+    and exists (
+      select 1 from forge.household_member m
+      where m.profile_id = p_profile_id
+        and pg_catalog.starts_with(o.name, m.household_id::text || '/')
+        and not exists (
+          select 1 from forge.household_member other
+          where other.household_id = m.household_id and other.profile_id <> p_profile_id))
+  order by o.name collate "C"
+  limit 1000;
+$$;
+comment on function gear.account_photo_files(uuid) is
+  'Up to 1,000 item-photos files of the households this person is the only member of: removed before the account is deleted. service_role only.';
+revoke execute on function gear.account_photo_files(uuid) from public, anon, authenticated;
+grant execute on function gear.account_photo_files(uuid) to service_role;
+~~~
+
+Check it applies, then rolls back:
+
+```bash
+{ echo 'begin;'; cat supabase/migrations/20261227000100_create_account_photo_files.sql; echo 'rollback;'; } | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q; echo "migration exit $?"
+# expect: only the line "migration exit 0"
+```
+
+- [ ] **Step 2: Its test**
+
+Copy the file out of the plan with this command; don't type it.
+
+```bash
+for p in supabase/tests/03100_account_photo_files.test.sql; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v t=35 -v p="$p" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' > "$p"; echo "$(wc -l < "$p") $p"; done
+# expect: 1 line: "106 supabase/tests/03100_account_photo_files.test.sql"
+```
+
+Create `supabase/tests/03100_account_photo_files.test.sql` with exactly this content (overwrite the file if it is there).
+
+~~~sql
+-- v1.15 (spec 2026-12-26, section 5): which photo files go with an account.
+-- Ada is alone in her household. Pat shares theirs with Sam, who also has one of
+-- their own. Nia never opened Gear. Every call is made as service_role, as the
+-- Edge Functions make it, so its real rights are what is tested.
+begin;
+select plan(17);
+
+select tests.create_user('apf-ada@example.test') as ada \gset
+select tests.create_user('apf-pat@example.test') as pat \gset
+select tests.create_user('apf-sam@example.test') as sam \gset
+select tests.create_user('apf-nia@example.test') as nia \gset
+insert into gear.profile_setting (profile_id) values (:'ada'::uuid), (:'pat'::uuid), (:'sam'::uuid);
+
+-- Ada has a lamp with a photo.
+select tests.authenticate_as(:'ada'::uuid);
+select forge.ensure_profile();
+select forge_private.get_default_household_id() as ada_hh \gset
+select gear.save_item('TEST Ada lamp', 'lantern') as ada_item \gset
+select format('%s/%s/%s.jpg', :ada_hh, :ada_item, gen_random_uuid()) as ada_file \gset
+insert into gear.item_photo (item_id, storage_path) values (:ada_item, :'ada_file');
+select tests.clear_authentication();
+select tests.authenticate_as(:'pat'::uuid);
+select forge.ensure_profile();
+select forge_private.get_default_household_id() as pat_hh \gset
+select tests.clear_authentication();
+select tests.authenticate_as(:'sam'::uuid);
+select forge.ensure_profile();
+select forge_private.get_default_household_id() as sam_hh \gset
+select tests.clear_authentication();
+insert into forge.household_member (household_id, profile_id, role) values (:pat_hh, :'sam'::uuid, 'member');
+
+-- The files: Ada's photo, one of hers with no photo row, and one of no known
+-- shape; one that isn't in the photo bucket; one each of Pat's and Sam's; and
+-- one in a folder whose name only starts like Ada's.
+insert into storage.buckets (id, name) values ('apf-other', 'apf-other');
+insert into storage.objects (bucket_id, name) values
+  ('item-photos', :'ada_file'),
+  ('item-photos', :'ada_hh' || '/999999/left-behind.jpg'),
+  ('item-photos', :'ada_hh' || '/loose.jpg'),
+  ('apf-other', :'ada_hh' || '/not-a-photo.jpg'),
+  ('item-photos', :'pat_hh' || '/1/pat.jpg'),
+  ('item-photos', :'sam_hh' || '/1/sam.jpg'),
+  ('item-photos', :'ada_hh' || '0/1/longer.jpg');
+
+create function pg_temp.files(p_who uuid) returns text language sql as $$
+  select coalesce(string_agg(f, '|'), 'none') from gear.account_photo_files(p_who) f
+$$;
+create function pg_temp.sorted(variadic p_names text[]) returns text language sql as $$
+  select string_agg(n, '|' order by n collate "C") from unnest(p_names) n
+$$;
+
+-- 1 to 5: whose files come back.
+select tests.authenticate_as_service_role();
+select is(pg_temp.files(:'ada'::uuid),
+  pg_temp.sorted(:'ada_file', :'ada_hh' || '/999999/left-behind.jpg', :'ada_hh' || '/loose.jpg'),
+  'someone alone in their household: every photo file under it, with or without a photo row, and no other');
+select is(pg_temp.files(:'pat'::uuid), 'none', 'a household with another member keeps its files, even when its owner is the one leaving');
+select is(pg_temp.files(:'sam'::uuid), :'sam_hh' || '/1/sam.jpg', 'a member of someone else''s household gives up only their own household''s files');
+select is(pg_temp.files(:'nia'::uuid), 'none', 'someone who never opened Gear has none');
+select is(pg_temp.files(null), 'none', 'and nobody has none');
+select tests.clear_authentication();
+
+-- 6 and 7: the other member leaves, and then the household is Pat's alone.
+delete from forge.household_member where household_id = :pat_hh and profile_id = :'sam'::uuid;
+select tests.authenticate_as_service_role();
+select is(pg_temp.files(:'pat'::uuid), :'pat_hh' || '/1/pat.jpg', 'once Pat is the only member, its files are theirs');
+select is(pg_temp.files(:'sam'::uuid), :'sam_hh' || '/1/sam.jpg', 'and Sam''s stay Sam''s');
+select tests.clear_authentication();
+
+-- 8 to 10: at most 1,000 at a time, in name order, and the next ones after those are gone.
+insert into storage.objects (bucket_id, name)
+select 'item-photos', :'sam_hh' || '/2/' || lpad(n::text, 4, '0') || '.jpg' from generate_series(1, 1004) n;
+select tests.authenticate_as_service_role();
+select is((select count(*)::int from gear.account_photo_files(:'sam'::uuid)), 1000, 'at most 1,000 names come back');
+select is((select max(f collate "C") from gear.account_photo_files(:'sam'::uuid) f), :'sam_hh' || '/2/0999.jpg', 'the first 1,000 in name order');
+select tests.clear_authentication();
+-- Storage refuses a plain delete, so these ones move out of the way instead.
+update storage.objects set bucket_id = 'apf-other' where bucket_id = 'item-photos'
+  and name in (select f from gear.account_photo_files(:'sam'::uuid) f);
+select tests.authenticate_as_service_role();
+select is((select count(*)::int from gear.account_photo_files(:'sam'::uuid)), 5, 'and once those are gone, the rest');
+select tests.clear_authentication();
+
+-- 11 to 15: who may ask.
+select tests.authenticate_as(:'ada'::uuid);
+select throws_ok(format('select * from gear.account_photo_files(%L)', :'ada'), '42501', null, 'a signed-in person can''t ask, not even about themselves');
+select throws_ok(format('select * from gear.account_photo_files(%L)', :'pat'), '42501', null, 'nor about anyone else');
+select tests.clear_authentication();
+select tests.authenticate_as_anon();
+select throws_ok(format('select * from gear.account_photo_files(%L)', :'ada'), '42501', null, 'nor can anon');
+select tests.clear_authentication();
+select is(
+  (select string_agg(r || ':' || has_function_privilege(r, 'gear.account_photo_files(uuid)', 'execute'), ' ' order by n)
+   from unnest(array['anon', 'authenticated', 'service_role']) with ordinality u(r, n)),
+  'anon:false authenticated:false service_role:true', 'only service_role may run it');
+select ok(not (select prosecdef from pg_catalog.pg_proc where oid = 'gear.account_photo_files(uuid)'::regprocedure),
+  'and it runs with the caller''s rights, not its owner''s');
+
+-- 16 and 17: why it is needed: deleting the account takes the household, and leaves the files.
+delete from auth.users where id = :'ada'::uuid;
+select is((select count(*)::int from forge.household where id = :ada_hh), 0, 'deleting the account deletes a household with no one left in it');
+select is((select count(*)::int from storage.objects where bucket_id = 'item-photos' and starts_with(name, :'ada_hh' || '/')), 3,
+  'but not its files, so they have to go first');
+
+select * from finish();
+rollback;
+~~~
+
+```bash
+timeout 60 pg_prove -d "$DATABASE_URL" supabase/tests/03100_account_photo_files.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+|^Result: [A-Z]+'
+# expect: two lines: "Files=1, Tests=17", then "Result: PASS"
+```
+
+- [ ] **Step 3: Verify Task 35**
+
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. This task changes no page, so the earlier browser checks aren't run.
+
+```bash
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in supabase/migrations/20261227000100_create_account_photo_files.sql supabase/tests/03100_account_photo_files.test.sql; do plan_match 35 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "2 MATCH"
+timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
+# expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
+timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+|^Result: [A-Z]+'
+# expect: two lines: "Files=39, Tests=1124", then "Result: PASS"   (Task 34's 1107 and the 17 in 03100)
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select p.proname || ' ' || p.prosecdef || ' ' || p.provolatile::text || ' ' || pg_get_function_identity_arguments(p.oid) || ' ' || (select string_agg(r || ':' || has_function_privilege(r, p.oid, 'execute'), ' ' order by n) from unnest(array['anon', 'authenticated', 'service_role']) with ordinality u(r, n)) from pg_proc p where p.pronamespace = 'gear'::regnamespace and p.proname = 'account_photo_files'"
+# expect: exactly one line: "account_photo_files false s p_profile_id uuid anon:false authenticated:false service_role:true"
+curl -s -m 10 -o /dev/null -w '%{http_code}\n' -X POST "$SUPABASE_URL/rest/v1/rpc/account_photo_files" -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" -H 'Content-Profile: gear' -H 'Content-Type: application/json' -d '{"p_profile_id":"00000000-0000-4000-8000-000000000001"}'
+# expect: 401   (a visitor can't ask through the API)
+TOKEN="$(curl -s -m 10 -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $SUPABASE_ANON_KEY" -H 'Content-Type: application/json' -d '{"email":"pat@gearforge.test","password":"gearforge-pat"}' | sed -E 's/.*"access_token":"([^"]+)".*/\1/')"; curl -s -m 10 -o /dev/null -w '%{http_code}\n' -X POST "$SUPABASE_URL/rest/v1/rpc/account_photo_files" -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $TOKEN" -H 'Content-Profile: gear' -H 'Content-Type: application/json' -d '{"p_profile_id":"00000000-0000-4000-8000-000000000001"}'
+# expect: 403   (nor can someone signed in)
+git diff --name-status "$(git merge-base main HEAD)" -- supabase/ forge/ docs/ src/ package.json package-lock.json CONTEXT.md vercel.json index.html; echo "end of list"
+# expect: four lines: "A" and supabase/migrations/20261227000100_create_account_photo_files.sql, "A" and supabase/tests/03100_account_photo_files.test.sql, "M" and src/lib/database.types.ts, then "end of list"   (existing migrations and tests untouched, and nothing in src/ but the generated types)
+grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
+# expect: only the line "private-details grep exit 1"
+for f in $(ls supabase/migrations/*.sql | awk -F/ '$NF >= "20261117"'); do sed 's/--.*$//' "$f" | tr '\n' ' ' | tr ';' '\n' | tr 'A-Z' 'a-z' | grep -E '(create|alter|drop)( or replace)?( materialized)? (table|view|function|procedure|type|domain|sequence|extension)( if (not )?exists)? public\.|\bon (table |function |sequence |all tables in schema |all functions in schema |all sequences in schema |schema )?public\b|\bschema public\b|comment on [a-z ]+ public\.' | sed "s|^|$f: |"; done; echo "public grep done"
+# expect: only the line "public grep done"   (no GearForge migration statement, even one spread over several lines, creates, changes or grants anything in public; references to public.profile are fine)
+grep -rnIE 'https?://|eyJ[A-Za-z0-9_-]{10,}|sb_(secret|publishable)_|([0-9]{1,3}\.){3}[0-9]{1,3}' src/ index.html --exclude=database.types.ts; echo "source grep exit $?"
+# expect: only the line "source grep exit 1"   (no URL, address or key in the app's source: they come from .env.local)
+grep -rnwiE 'household|households|collection|collections' src/ --include='*.tsx'; echo "UI words grep exit $?"
+# expect: only the line "UI words grep exit 1"   (pages use CONTEXT.md's words; data access lives in src/lib/ and src/auth/)
+grep -rn 'GearForge' src/ index.html | grep -vE '^[^:]+:[0-9]+:\s*(//|/?\*|\{/\*)'; echo "name check exit $?"
+# expect: only the line "name check exit 1"   (no "GearForge" a person can read; comments keep it)
+grep -rnE 'service_role|auth\.admin' src/ --exclude=database.types.ts; echo "service-role grep exit $?"
+# expect: only the line "service-role grep exit 1"   (Global Constraints 18)
+git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git diff --quiet "$(git merge-base main HEAD)" -- ralphloop/ ':!ralphloop/task.md' ':!ralphloop/activity.md' && echo LOOP AND CONFIG UNCHANGED
+# expect: LOOP AND CONFIG UNCHANGED
+git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
+# expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e supabase/migrations/20261227000100_create_account_photo_files.sql -e supabase/tests/03100_account_photo_files.test.sql; echo "unlisted files exit $?"
+# expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
+```
+
+- [ ] **Step 4: Commit Task 35**
+
+Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
+
+```bash
+git add supabase src/lib/database.types.ts ralphloop/task.md
+git commit -m "Task 35: The photo files that go with an account"
+```
+
+**QC (for Shawn, in the browser):**
+- Nothing to see: no page changes.
+
+---
+
+## Task 36: Delete account
+
+Spec 2026-12-26, section 5 (Screen). Front end only.
+
+> **For whoever merges this task's PR:** a merge puts the card on the live site. It waits until Task 35's migration **and** Campsites' two new Edge Functions are live on the hosted project (spec section 7). Before that, deleting from Gear would leave the photos behind. The loop itself doesn't wait: it builds the task and opens the PR.
+
+**Files:** Create `src/lib/deleteAccount.ts`, `src/components/account/DeleteAccountCard.tsx`. Replace `src/auth/session.tsx`, `src/pages/HomePage.tsx`, `src/pages/ProfilePage.tsx`.
+
+**Interfaces:** Consumes: `useAccount()` (`src/auth/account.ts`); `forgetInvite()` (`src/auth/invite.ts`); `forgetKitDrafts()` (`src/lib/kitDraft.ts`); the Edge Function `delete-account` (POST, no body, the person's own token; 204 when done, 401 or 500 when not). Produces: `deleteAccount(): Promise<boolean>`, false when the account is still there (`src/lib/deleteAccount.ts`); `endSessionHere(): Promise<void>` (`src/auth/session.tsx`); the home page reads `deletedUserId` from the router's state. Nothing later uses them yet.
+
+- [ ] **Step 1: The card, and what the home page says afterwards**
+
+These five files go in together: the card needs the two functions, and Profile needs the card.
 
 Copy the files out of the plan with this command; don't type them.
 
 ```bash
-for p in src/lib/supabase.ts src/auth/session.tsx src/pages/ForgotPasswordPage.tsx src/pages/ResetPasswordPage.tsx src/App.tsx; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v t=34 -v p="$p" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' > "$p"; echo "$(wc -l < "$p") $p"; done
-# expect: 5 lines: "21 src/lib/supabase.ts", "70 src/auth/session.tsx", "64 src/pages/ForgotPasswordPage.tsx", "110 src/pages/ResetPasswordPage.tsx", "74 src/App.tsx"
+for p in src/lib/deleteAccount.ts src/components/account/DeleteAccountCard.tsx src/auth/session.tsx src/pages/HomePage.tsx src/pages/ProfilePage.tsx; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v t=36 -v p="$p" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' > "$p"; echo "$(wc -l < "$p") $p"; done
+# expect: 5 lines: "20 src/lib/deleteAccount.ts", "56 src/components/account/DeleteAccountCard.tsx", "75 src/auth/session.tsx", "81 src/pages/HomePage.tsx", "44 src/pages/ProfilePage.tsx"
 ```
 
-Create `src/lib/supabase.ts` with exactly this content (overwrite the file if it is there).
+Create `src/lib/deleteAccount.ts` with exactly this content (overwrite the file if it is there).
 
 ~~~ts
-import { createClient } from '@supabase/supabase-js';
-import type { Database } from './database.types.ts';
+import { supabase } from './supabase.ts';
 
-// The one Supabase client. Vite reads both values from .env.local, which the
-// loop writes (app-check.sh, review.sh) and git ignores. Never put a URL or a
-// key in the source.
-const url = import.meta.env.VITE_SUPABASE_URL;
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-if (!url || !anonKey) {
-  throw new Error('VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY must be set in .env.local');
+// Deletes the signed-in person's Forge Outdoors account, for every app
+// (spec 2026-12-26, section 5). The delete-account Edge Function, which
+// Campsites uses too, removes their photo files and then the user; the
+// database takes everything else with it.
+
+// True once Supabase no longer knows the person this session belongs to.
+async function isGone(): Promise<boolean> {
+  const { error } = await supabase.auth.getUser();
+  return error?.code === 'user_not_found';
 }
 
-// Default session storage (localStorage), which the loop's console check relies on.
-export const supabase = createClient<Database>(url, anonKey);
+// False when the account is still there. A failed answer isn't proof of that:
+// the connection can drop after the account went, or another tab may have
+// deleted it. So a failure is checked before it is believed.
+export async function deleteAccount(): Promise<boolean> {
+  const { error } = await supabase.functions.invoke('delete-account');
+  return !error || (await isGone());
+}
+~~~
 
-// Whether this page was opened from an emailed link that didn't work: used,
-// expired, or never checked because the connection dropped. The client reads
-// the link as it starts, and initialize() gives that same result again. It
-// keeps whoever was signed in here before, so having a session doesn't mean
-// the link worked.
-export const openedFromBadLink: Promise<boolean> = supabase.auth.initialize().then(({ error }) => error !== null);
+Create `src/components/account/DeleteAccountCard.tsx` with exactly this content (overwrite the file if it is there).
+
+~~~tsx
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import { useAccount } from '../../auth/account.ts';
+import { forgetInvite } from '../../auth/invite.ts';
+import { deleteAccount } from '../../lib/deleteAccount.ts';
+import { forgetKitDrafts } from '../../lib/kitDraft.ts';
+import Alert from '../ui/Alert.tsx';
+import Button from '../ui/Button.tsx';
+import Card from '../ui/Card.tsx';
+import Input from '../ui/Input.tsx';
+
+const CONFIRM = 'DELETE';
+
+// Delete account (spec 2026-12-26, section 5): does nothing until DELETE is
+// typed. Afterwards the home page says it is done and ends the session.
+export default function DeleteAccountCard() {
+  const account = useAccount();
+  const navigate = useNavigate();
+  const [typed, setTyped] = useState('');
+  const [hasFailed, setHasFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function go() {
+    setBusy(true);
+    setHasFailed(false);
+    if (await deleteAccount()) {
+      forgetKitDrafts();
+      forgetInvite();
+      // The session is still here, so the home page is told whose it was:
+      // ending it first would send this page to sign-in instead.
+      navigate('/', { replace: true, state: { deletedUserId: account.userId } });
+      return;
+    }
+    setHasFailed(true);
+    setBusy(false);
+  }
+
+  return (
+    <Card>
+      <section aria-label="Delete account" className="space-y-3">
+        <h2 className="font-display text-xl text-danger-700">Delete account</h2>
+        <p className="text-sm text-gray-700">
+          This deletes your Forge Outdoors account, for Gear, Campsites and every other Forge Outdoors app. Your gear, kits, trips,
+          locations, history, care tasks and photos are deleted, and so is everything you saved in Campsites. There is no undo.
+        </p>
+        <Input label={`Type ${CONFIRM} to confirm`} autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
+        {hasFailed && (
+          <Alert tone="danger">Your account wasn't deleted. Some photos may already be gone. Try again to finish.</Alert>
+        )}
+        <Button variant="danger" disabled={busy || typed !== CONFIRM} onClick={() => void go()}>
+          {busy ? 'Deleting your account…' : 'Delete account'}
+        </Button>
+      </section>
+    </Card>
+  );
+}
 ~~~
 
 Create `src/auth/session.tsx` with exactly this content (overwrite the file if it is there).
@@ -215,498 +525,166 @@ export async function setNewPassword(secret: string): Promise<string | null> {
 export async function signOut(): Promise<void> {
   await supabase.auth.signOut();
 }
-~~~
 
-Create `src/pages/ForgotPasswordPage.tsx` with exactly this content (overwrite the file if it is there).
-
-~~~tsx
-import { useState } from 'react';
-import { useSearchParams } from 'react-router';
-import { inviteCode, withInvite } from '../auth/invite.ts';
-import { sendResetLink } from '../auth/session.tsx';
-import Alert from '../components/ui/Alert.tsx';
-import Button from '../components/ui/Button.tsx';
-import ButtonLink from '../components/ui/ButtonLink.tsx';
-import Card from '../components/ui/Card.tsx';
-import Input from '../components/ui/Input.tsx';
-import PageHeader from '../components/ui/PageHeader.tsx';
-
-// Asks for a link to set a new password. The answer is the same whether or
-// not the email has an account. An invite in the address goes along.
-export default function ForgotPasswordPage() {
-  const [params] = useSearchParams();
-  const invite = inviteCode(params);
-  const [email, setEmail] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [isSent, setIsSent] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  async function submit() {
-    setBusy(true);
-    setError(null);
-    const message = await sendResetLink(email, withInvite('/reset-password', invite));
-    setBusy(false);
-    if (message) setError(message);
-    else setIsSent(true);
-  }
-
-  return (
-    <div className="max-w-md space-y-4">
-      <PageHeader
-        title="Forgot your password?"
-        back={
-          <ButtonLink to={withInvite('/sign-in', invite)} variant="ghost">
-            ← Back to sign in
-          </ButtonLink>
-        }
-      />
-      <Card>
-        {isSent ? (
-          <Alert tone="info">
-            If that email has a Forge Outdoors account, a link to set a new password is on its way. Check your spam folder too.
-          </Alert>
-        ) : (
-          <form
-            className="space-y-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submit();
-            }}
-          >
-            {error && <Alert tone="danger">{error}</Alert>}
-            <Input label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-            <Button type="submit" variant="primary" disabled={busy}>
-              Send reset link
-            </Button>
-          </form>
-        )}
-      </Card>
-    </div>
-  );
+// Only in this browser: for an account that no longer exists on the server.
+export async function endSessionHere(): Promise<void> {
+  await supabase.auth.signOut({ scope: 'local' });
 }
 ~~~
 
-Create `src/pages/ResetPasswordPage.tsx` with exactly this content (overwrite the file if it is there).
+Create `src/pages/HomePage.tsx` with exactly this content (overwrite the file if it is there).
 
 ~~~tsx
-import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
-import { inviteCode, withInvite } from '../auth/invite.ts';
-import { setNewPassword, useSession } from '../auth/session.tsx';
+import { useEffect } from 'react';
+import { Navigate, useLocation } from 'react-router';
+import { endSessionHere, useSession } from '../auth/session.tsx';
 import Alert from '../components/ui/Alert.tsx';
-import Button from '../components/ui/Button.tsx';
 import ButtonLink from '../components/ui/ButtonLink.tsx';
 import Card from '../components/ui/Card.tsx';
-import Input from '../components/ui/Input.tsx';
-import PageHeader from '../components/ui/PageHeader.tsx';
 import Spinner from '../components/ui/Spinner.tsx';
-import { openedFromBadLink } from '../lib/supabase.ts';
 
-// Where the emailed reset link lands. The link signs the person in, so the
-// form is for whoever is signed in. A link that no longer works comes first:
-// it must never show the form for another account signed in here.
-export default function ResetPasswordPage() {
+// What Gear does, for someone who has never seen it.
+const FEATURES = [
+  {
+    title: 'Start with ready-made kits',
+    text: 'Backpacking, paddling, camping, vehicle and more. Tick off what you already have, and Gear lists what you still need.',
+  },
+  {
+    title: 'Know what it weighs',
+    text: 'Every kit and trip adds itself up: base weight, what you wear, and the food and fuel you use up.',
+  },
+  {
+    title: 'Pack without guessing',
+    text: 'Build a trip from your kits, add the extras, and check things off as they go in the bag.',
+  },
+  {
+    title: 'Take care of it',
+    text: "Know which shelf it's on, when it's due for care, and what it's been through.",
+  },
+];
+
+// The front page, signed out. The invite line goes when the beta ends.
+// After an account is deleted, Profile comes here with whose it was: this page
+// says so and ends that person's session. Anyone else's is left alone, so
+// coming back to this entry in the browser's history does no harm.
+export default function HomePage() {
   const session = useSession();
-  const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const invite = inviteCode(params);
-  const [secret, setSecret] = useState('');
-  const [again, setAgain] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  // null until the client has tried the link.
-  const [isBadLink, setIsBadLink] = useState<boolean | null>(null);
+  const { state } = useLocation() as { state: { deletedUserId?: string } | null };
+  const deletedUserId = state?.deletedUserId;
+  const isDeletedSession = session != null && session.user.id === deletedUserId;
 
   useEffect(() => {
-    let active = true;
-    void openedFromBadLink.then((isBad) => {
-      if (active) setIsBadLink(isBad);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (isDeletedSession) void endSessionHere();
+  }, [isDeletedSession]);
 
-  if (session === undefined || isBadLink === null) return <Spinner />;
-
-  if (isBadLink || session === null) {
-    return (
-      <div className="max-w-md space-y-4">
-        <PageHeader title="Set a new password" />
-        <Alert tone="warning">This link has expired or was already used.</Alert>
-        <ButtonLink to={withInvite('/forgot-password', invite)} variant="primary">
-          Send a new link
+  if (session === undefined) return <Spinner />;
+  // Signed in: My gear is the starting page.
+  if (session && !isDeletedSession) return <Navigate to="/gear" replace />;
+  return (
+    <div className="space-y-8 sm:space-y-10">
+      {deletedUserId && <Alert tone="info">Your account has been deleted.</Alert>}
+      <div className="max-w-2xl space-y-4">
+        <h1 className="font-display text-4xl sm:text-5xl leading-tight text-accent-600">Know your gear. Pack it right. Get out there.</h1>
+        <p className="text-gray-700">
+          Gear keeps everything you own for the outdoors in one list, sorts it into kits you can grab, and turns those kits into a packing
+          list for your next trip. Less digging through bins, more time outside.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <ButtonLink to="/sign-up" variant="primary">
+            Create account
+          </ButtonLink>
+          <ButtonLink to="/sign-in" variant="secondary">
+            Sign in
+          </ButtonLink>
+        </div>
+        <p className="text-sm text-gray-600">Gear is in an invite-only beta. To finish setting up, you need an invite link.</p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {FEATURES.map((f) => (
+          <Card key={f.title}>
+            <h2 className="font-display text-lg text-gray-900">{f.title}</h2>
+            <p className="mt-1 text-sm text-gray-700">{f.text}</p>
+          </Card>
+        ))}
+      </div>
+      <div className="space-y-3">
+        <h2 className="font-display text-2xl text-gray-900">Your next trip starts with what's in the garage.</h2>
+        <ButtonLink to="/sign-up" variant="primary">
+          Create your account
         </ButtonLink>
       </div>
-    );
-  }
-
-  async function submit() {
-    if (secret !== again) {
-      setError("The two passwords don't match.");
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    const message = await setNewPassword(secret);
-    setBusy(false);
-    if (message) {
-      setError(message);
-      return;
-    }
-    // Still signed in. With an invite, setup comes next (RequireAuth moves on if it's done).
-    navigate(invite ? withInvite('/setup', invite) : '/', { replace: true });
-  }
-
-  return (
-    <div className="max-w-md space-y-4">
-      <PageHeader title="Set a new password" />
-      <p className="text-sm text-gray-500">For {session.user.email}.</p>
-      <Card>
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void submit();
-          }}
-        >
-          {error && <Alert tone="danger">{error}</Alert>}
-          <p className="text-sm text-gray-700">This is your Forge Outdoors password. It changes for Campsites too.</p>
-          <Input
-            label="New password"
-            type="password"
-            autoComplete="new-password"
-            required
-            minLength={6}
-            help="At least 6 characters."
-            value={secret}
-            onChange={(e) => setSecret(e.target.value)}
-          />
-          <Input
-            label="New password again"
-            type="password"
-            autoComplete="new-password"
-            required
-            minLength={6}
-            value={again}
-            onChange={(e) => setAgain(e.target.value)}
-          />
-          <Button type="submit" variant="primary" disabled={busy}>
-            Save new password
-          </Button>
-        </form>
-      </Card>
     </div>
   );
 }
 ~~~
 
-Create `src/App.tsx` with exactly this content (overwrite the file if it is there).
+Create `src/pages/ProfilePage.tsx` with exactly this content (overwrite the file if it is there).
 
 ~~~tsx
-import { Route, Routes } from 'react-router';
-import RequireAdmin from './components/auth/RequireAdmin.tsx';
-import RequireAuth from './components/auth/RequireAuth.tsx';
-import PublicLayout from './components/PublicLayout.tsx';
-import AdminInvitesPage from './pages/admin/AdminInvitesPage.tsx';
-import AdminKitPage from './pages/admin/AdminKitPage.tsx';
-import AdminKitsPage from './pages/admin/AdminKitsPage.tsx';
-import AdminLibraryPage from './pages/admin/AdminLibraryPage.tsx';
-import AdminPage from './pages/admin/AdminPage.tsx';
-import AdminTypesPage from './pages/admin/AdminTypesPage.tsx';
-import AdminUsersPage from './pages/admin/AdminUsersPage.tsx';
-import GearListPage from './pages/gear/GearListPage.tsx';
-import ItemFormPage from './pages/gear/ItemFormPage.tsx';
-import ForgotPasswordPage from './pages/ForgotPasswordPage.tsx';
-import HomePage from './pages/HomePage.tsx';
-import KitDetailPage from './pages/kits/KitDetailPage.tsx';
-import KitListPage from './pages/kits/KitListPage.tsx';
-import NewKitPage from './pages/kits/NewKitPage.tsx';
-import StartKitsPage from './pages/kits/StartKitsPage.tsx';
-import NotFoundPage from './pages/NotFoundPage.tsx';
-import ProfilePage from './pages/ProfilePage.tsx';
-import ResetPasswordPage from './pages/ResetPasswordPage.tsx';
-import SetupAgainPage from './pages/SetupAgainPage.tsx';
-import SetupPage from './pages/SetupPage.tsx';
-import SignInPage from './pages/SignInPage.tsx';
-import SignUpPage from './pages/SignUpPage.tsx';
-import NewTripPage from './pages/trips/NewTripPage.tsx';
-import TripDetailPage from './pages/trips/TripDetailPage.tsx';
-import TripListPage from './pages/trips/TripListPage.tsx';
-import LocationsPage from './pages/locations/LocationsPage.tsx';
-import MaintenancePage from './pages/maintenance/MaintenancePage.tsx';
-import LogbookPage from './pages/logbook/LogbookPage.tsx';
-
-export default function App() {
-  return (
-    <Routes>
-      <Route element={<PublicLayout />}>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/sign-in" element={<SignInPage />} />
-        <Route path="/sign-up" element={<SignUpPage />} />
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
-      </Route>
-      <Route element={<RequireAuth />}>
-        <Route path="/setup" element={<SetupPage />} />
-        <Route path="/setup/again" element={<SetupAgainPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/gear" element={<GearListPage />} />
-        <Route path="/gear/new" element={<ItemFormPage />} />
-        <Route path="/gear/:itemId" element={<ItemFormPage />} />
-        <Route path="/kits" element={<KitListPage />} />
-        <Route path="/kits/new" element={<NewKitPage />} />
-        <Route path="/kits/start" element={<StartKitsPage />} />
-        <Route path="/kits/:kitId" element={<KitDetailPage />} />
-        <Route path="/trips" element={<TripListPage />} />
-        <Route path="/trips/new" element={<NewTripPage />} />
-        <Route path="/trips/:tripId" element={<TripDetailPage />} />
-        <Route path="/locations" element={<LocationsPage />} />
-        <Route path="/maintenance" element={<MaintenancePage />} />
-        <Route path="/logbook" element={<LogbookPage />} />
-        <Route element={<RequireAdmin />}>
-          <Route path="/admin" element={<AdminPage />} />
-          <Route path="/admin/users" element={<AdminUsersPage />} />
-          <Route path="/admin/invites" element={<AdminInvitesPage />} />
-          <Route path="/admin/types" element={<AdminTypesPage />} />
-          <Route path="/admin/library" element={<AdminLibraryPage />} />
-          <Route path="/admin/kits" element={<AdminKitsPage />} />
-          <Route path="/admin/kits/:kitKey" element={<AdminKitPage />} />
-        </Route>
-      </Route>
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
-  );
-}
-~~~
-
-- [x] **Step 2: Link to it from sign-in, and say what sign-up really does**
-
-Copy the files out of the plan with this command; don't type them.
-
-```bash
-for p in src/pages/SignInPage.tsx src/pages/SignUpPage.tsx; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v t=34 -v p="$p" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' > "$p"; echo "$(wc -l < "$p") $p"; done
-# expect: 2 lines: "81 src/pages/SignInPage.tsx", "109 src/pages/SignUpPage.tsx"
-```
-
-Create `src/pages/SignInPage.tsx` with exactly this content (overwrite the file if it is there).
-
-~~~tsx
-import { useEffect, useState } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router';
-import { inviteCode, rememberInvite, withInvite } from '../auth/invite.ts';
-import { signIn, useSession } from '../auth/session.tsx';
-import Alert from '../components/ui/Alert.tsx';
-import Button from '../components/ui/Button.tsx';
+import { saveAccount, useAccount } from '../auth/account.ts';
+import AccountForm from '../components/account/AccountForm.tsx';
+import DeleteAccountCard from '../components/account/DeleteAccountCard.tsx';
+import StartOverCard from '../components/account/StartOverCard.tsx';
 import ButtonLink from '../components/ui/ButtonLink.tsx';
 import Card from '../components/ui/Card.tsx';
-import Input from '../components/ui/Input.tsx';
-import PageHeader from '../components/ui/PageHeader.tsx';
+import MenuTitle from '../components/ui/MenuTitle.tsx';
 
-export default function SignInPage() {
-  const session = useSession();
-  const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const invite = inviteCode(params);
-  useEffect(() => rememberInvite(invite), [invite]);
-  const [email, setEmail] = useState('');
-  const [secret, setSecret] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  if (session) return <Navigate to={invite ? withInvite('/setup', invite) : '/'} replace />;
-
-  async function submit() {
-    setBusy(true);
-    setError(null);
-    const message = await signIn(email, secret);
-    setBusy(false);
-    if (message) {
-      setError(message);
-      return;
-    }
-    // With an invite, setup comes next (RequireAuth moves on if it's done).
-    navigate(invite ? withInvite('/setup', invite) : '/', { replace: true });
-  }
+export default function ProfilePage() {
+  const account = useAccount();
 
   return (
     <div className="max-w-md space-y-4">
-      <PageHeader
-        title="Sign in"
-        back={
-          <ButtonLink to="/" variant="ghost">
-            ← Back to home
-          </ButtonLink>
-        }
-      />
+      <MenuTitle>Profile</MenuTitle>
+      <p className="text-sm text-gray-500">Signed in as {account.email}.</p>
       <Card>
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void submit();
+        <AccountForm
+          initialName={account.displayName ?? ''}
+          initialUnit={account.weightUnit}
+          submitLabel="Save"
+          savedMessage="Saved."
+          onSave={async (name, unit) => {
+            await saveAccount(account, name, unit);
+            await account.refresh();
           }}
-        >
-          {error && <Alert tone="danger">{error}</Alert>}
-          <Input label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          <Input
-            label="Password"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={secret}
-            onChange={(e) => setSecret(e.target.value)}
-          />
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" variant="primary" disabled={busy}>
-              Sign in
-            </Button>
-            <ButtonLink to={withInvite('/sign-up', invite)} variant="ghost">
-              Create an account instead
-            </ButtonLink>
-            <ButtonLink to={withInvite('/forgot-password', invite)} variant="ghost">
-              Forgot your password?
-            </ButtonLink>
-          </div>
-        </form>
+        />
       </Card>
-    </div>
-  );
-}
-~~~
-
-Create `src/pages/SignUpPage.tsx` with exactly this content (overwrite the file if it is there).
-
-~~~tsx
-import { useEffect, useState } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router';
-import { inviteCode, rememberInvite, withInvite } from '../auth/invite.ts';
-import { signUp, useSession } from '../auth/session.tsx';
-import Alert from '../components/ui/Alert.tsx';
-import Button from '../components/ui/Button.tsx';
-import ButtonLink from '../components/ui/ButtonLink.tsx';
-import Card from '../components/ui/Card.tsx';
-import Input from '../components/ui/Input.tsx';
-import PageHeader from '../components/ui/PageHeader.tsx';
-
-export default function SignUpPage() {
-  const session = useSession();
-  const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const invite = inviteCode(params);
-  // Kept in this browser too, in case the address loses it (Task 10).
-  useEffect(() => rememberInvite(invite), [invite]);
-  const [email, setEmail] = useState('');
-  const [secret, setSecret] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  if (session) return <Navigate to={invite ? withInvite('/setup', invite) : '/'} replace />;
-
-  async function submit() {
-    setBusy(true);
-    setError(null);
-    const result = await signUp(email, secret, withInvite('/setup', invite));
-    setBusy(false);
-    if (result.error) {
-      setError(result.error);
-      return;
-    }
-    if (result.needsConfirmation) {
-      setConfirm(true);
-      return;
-    }
-    navigate(withInvite('/setup', invite), { replace: true });
-  }
-
-  return (
-    <div className="max-w-md space-y-4">
-      <PageHeader
-        title="Create account"
-        back={
-          <ButtonLink to="/" variant="ghost">
-            ← Back to home
-          </ButtonLink>
-        }
-      />
-      {invite && (
-        <Alert tone="info">
-          You have an invite to Gear. Create an account, or sign in if you already have one (from Campsites, for
-          example).
-        </Alert>
-      )}
+      {/* Setup again, on top of what they have (spec 2026-12-20, section 7). */}
       <Card>
-        {confirm ? (
-          <div className="space-y-3">
-            {/* The same for everyone: Supabase sends nothing to an email that already has an account, and doesn't say so. */}
-            <Alert tone="info">
-              If this email is new to Forge Outdoors, we've sent a link to confirm it. If you already have an account, from Campsites for
-              example, no email will come: sign in with that password.
-            </Alert>
-            <div className="flex flex-wrap items-center gap-2">
-              <ButtonLink to={withInvite('/sign-in', invite)} variant="secondary">
-                Sign in
-              </ButtonLink>
-              <ButtonLink to={withInvite('/forgot-password', invite)} variant="ghost">
-                Forgot your password?
-              </ButtonLink>
-            </div>
-          </div>
-        ) : (
-          <form
-            className="space-y-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submit();
-            }}
-          >
-            {error && <Alert tone="danger">{error}</Alert>}
-            <Input label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-            <Input
-              label="Password"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={6}
-              help="At least 6 characters."
-              value={secret}
-              onChange={(e) => setSecret(e.target.value)}
-            />
-            <div className="flex flex-wrap items-center gap-2">
-              <Button type="submit" variant="primary" disabled={busy}>
-                Create account
-              </Button>
-              <ButtonLink to={withInvite('/sign-in', invite)} variant="ghost">
-                I already have an account
-              </ButtonLink>
-            </div>
-          </form>
-        )}
+        <section aria-label="Run setup again" className="space-y-3">
+          <h2 className="font-display text-xl text-gray-900">Run setup again</h2>
+          <p className="text-sm text-gray-700">
+            Go through first-time setup again: your name and unit, then the ready-made kits. Everything you have stays, and the kits you pick
+            are added to it.
+          </p>
+          <ButtonLink to="/setup/again">Run setup again</ButtonLink>
+        </section>
       </Card>
+      {/* An admin can't delete their account here: a guard against the wrong
+          account while testing, not a rule on the server. */}
+      {account.isAdmin ? <StartOverCard /> : <DeleteAccountCard />}
     </div>
   );
 }
 ~~~
 
-- [x] **Step 3: Verify Task 34**
+- [ ] **Step 2: Verify Task 36**
 
-Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The reset check makes its own accounts and deletes them. The earlier browser checks are taken from the archived plans on `main`, with the swaps Task 33 used, and delete what they add. The line that runs sixteen of them takes several minutes: give it a time limit of 10 minutes or more, or run it in the background and read its output when it ends.
+Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The delete check makes its own accounts and deletes them. The earlier browser checks are taken from the archived plans on `main`, with the swaps Task 33 used, and delete what they add. The line that runs sixteen of them takes several minutes: give it a time limit of 10 minutes or more, or run it in the background and read its output when it ends.
 
 ```bash
-plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/lib/supabase.ts src/auth/session.tsx src/pages/ForgotPasswordPage.tsx src/pages/ResetPasswordPage.tsx src/App.tsx src/pages/SignInPage.tsx src/pages/SignUpPage.tsx; do plan_match 34 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
-# expect: exactly one line: "7 MATCH"
+plan_match() { awk -v t="$1" -v p="$2" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' <(git show "$(git merge-base main HEAD):ralphloop/task.md") | cmp -s - <(sed -e '$a\' "$2") && echo "MATCH $2" || echo "DIFFERS $2"; }; for f in src/lib/deleteAccount.ts src/components/account/DeleteAccountCard.tsx src/auth/session.tsx src/pages/HomePage.tsx src/pages/ProfilePage.tsx; do plan_match 36 "$f"; done | awk '{ n[$1]++ } END { for (k in n) print n[k], k }'
+# expect: exactly one line: "5 MATCH"
 timeout 600 bash ralphloop/app-check.sh > /tmp/gf-app-check.log 2>&1; echo "app check exit $?"; tail -n 1 /tmp/gf-app-check.log
 # expect: "app check exit 0", then a line starting "CONSOLE CHECK PASSED:"   (it also builds dist/, which the browser checks below serve)
 timeout 300 pg_prove -d "$DATABASE_URL" supabase/tests/*.test.sql 2>&1 | grep -oE '^Files=[0-9]+, Tests=[0-9]+|^Result: [A-Z]+'
-# expect: two lines: "Files=38, Tests=1107", then "Result: PASS"   (the same suite as after Task 33)
-git diff --name-status "$(git merge-base main HEAD)" -- supabase/ forge/ docs/ package.json package-lock.json CONTEXT.md vercel.json index.html; echo "end of list"
-# expect: only the line "end of list"   (front end only: no migration, test, seed, config, doc or package changes)
-mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/reset-check.mjs <<'EOF'
-// Password reset and the sign-up answer (Task 34), against the build in dist/ and the local stack. The emailed link is
-// put together from the token Supabase stored, so no mail server is needed. It uses its own accounts,
-// check-reset-<run>-…@gearforge.test, and deletes them and its invite at the start and at the end. Runs with a different
-// CHECK_RUN (two digits) can go side by side.
+# expect: two lines: "Files=39, Tests=1124", then "Result: PASS"   (the same suite as after Task 35)
+git diff --name-status "$(git merge-base main HEAD)" -- supabase/ forge/ docs/ src/lib/database.types.ts package.json package-lock.json CONTEXT.md vercel.json index.html; echo "end of list"
+# expect: only the line "end of list"   (front end only: no migration, test, seed, config, doc, generated type or package changes)
+mkdir -p /tmp/gf-checks && cat > /tmp/gf-checks/delete-check.mjs <<'EOF'
+// Delete account (Task 36), against the build in dist/ and the local stack. The delete-account function belongs to
+// Campsites' repo, so this stack doesn't have it: the check answers in its place, and deletes the user as it does. It uses
+// its own accounts, check-delete-<run>-…@gearforge.test, and deletes them at the start and at the end. Runs with a
+// different CHECK_RUN (two digits) can go side by side.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -719,154 +697,125 @@ const results = [];
 const ok = (name, pass, detail = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail && !pass ? ` (${detail})` : ''}`);
 const same = (name, got, want) => ok(name, got === want, `got ${got}, want ${want}`);
 const RUN = (process.env.CHECK_RUN ?? '01').replace(/\D/g, '').padStart(2, '0').slice(-2);
-const USER = `check-reset-${RUN}-one@gearforge.test`;
-const NOBODY = `check-reset-${RUN}-nobody@gearforge.test`;
-const INVITE = `CHECKresetInvite0000${RUN}`;
-const clean = () => sql(`delete from gear.invite where code = '${INVITE}'; delete from auth.users where email in ('${USER}', '${NOBODY}')`);
+const mail = (who) => `check-delete-${RUN}-${who}@gearforge.test`;
+const SECRET = 'check-first';
+const clean = () => sql(`delete from auth.users where email like 'check-delete-${RUN}-%@gearforge.test'`);
 const auth = (path, body) => fetch(`${API}/auth/v1/${path}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-const works = async (email, secret) => (await auth('token?grant_type=password', { email, password: secret })).ok;
+const exists = (who) => sql(`select count(*) from auth.users where email = '${mail(who)}'`) === '1';
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
+const FAILED = "Your account wasn't deleted. Some photos may already be gone. Try again to finish.";
+const DONE = 'Your account has been deleted.';
 clean();
 const { server, url } = await serveSpa('dist');
 const browser = await chromium.launch();
-const newPage = async (viewport = { width: 1440, height: 900 }) => {
-  const page = await (await browser.newContext({ viewport })).newPage();
-  page.setDefaultTimeout(5000);
-  return page;
-};
-// The page's address without any session in it.
-const at = (page) => page.url().split('#')[0];
-const heading = (page, name) => page.getByRole('heading', { level: 1, name, exact: true }).waitFor({ timeout: 5000 }).then(() => true, () => false);
 const field = (page, name) => page.getByLabel(name, { exact: true });
 const button = (page, name) => page.getByRole('button', { name, exact: true });
-const link = (page, name) => page.getByRole('link', { name, exact: true });
-const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
-const status = async (page) => { await page.getByRole('status').first().waitFor({ timeout: 5000 }); return (await page.getByRole('status').first().textContent()).trim(); };
-const alertText = async (page) => { await page.getByRole('alert').first().waitFor({ timeout: 5000 }); return (await page.getByRole('alert').first().textContent()).trim(); };
+const card = (page) => page.getByRole('region', { name: 'Delete account' });
 const landed = (page, path) => page.waitForURL((u) => u.pathname === path, { timeout: 5000 }).then(() => true, () => false);
-const BAD = 'This link has expired or was already used.';
-// Asks for a link on the page, and returns what the page answered and what it sent.
-async function ask(page, email, invite) {
-  await page.goto(`${url}/forgot-password${invite ? `?invite=${invite}` : ''}`);
-  await field(page, 'Email').fill(email);
-  const sent = page.waitForRequest((r) => r.url().includes('/auth/v1/recover'));
-  await button(page, 'Send reset link').click();
-  const redirect = new URL((await sent).url()).searchParams.get('redirect_to');
-  return { answer: await status(page), redirect };
+const seen = (locator) => locator.first().waitFor({ timeout: 5000 }).then(() => true, () => false);
+const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+const sessions = (page) => page.evaluate(() => Object.keys(window.localStorage).filter((k) => k.endsWith('-auth-token')).length);
+// A set-up person with a session of their own, on Profile. answer(user id) says what the function does.
+async function person(who, answer, viewport = { width: 1440, height: 900 }) {
+  await auth('signup', { email: mail(who), password: SECRET });
+  sql(`insert into gear.profile_setting (profile_id) select id from auth.users where email = '${mail(who)}' on conflict do nothing`);
+  const page = await (await browser.newContext({ viewport })).newPage();
+  page.setDefaultTimeout(5000);
+  const calls = [];
+  await page.route('**/functions/v1/delete-account', async (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
+    const token = (r.request().headers().authorization ?? '').replace(/^Bearer /, '');
+    const id = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString() || '{}').sub ?? 'nobody';
+    calls.push(`${r.request().method()} ${id}`);
+    return answer(r, id);
+  });
+  await signIn(page, mail(who), SECRET);
+  await page.goto(`${url}/profile`);
+  await button(page, 'Save').waitFor();
+  return { page, calls, id: sql(`select id from auth.users where email = '${mail(who)}'`) };
 }
-const emailed = (redirect) => `${API}/auth/v1/verify?token=${sql(`select recovery_token from auth.users where email = '${USER}'`)}&type=recovery&redirect_to=${encodeURIComponent(redirect)}`;
+async function signIn(page, email, secret) {
+  await page.goto(`${url}/sign-in`);
+  await field(page, 'Email').fill(email);
+  await field(page, 'Password').fill(secret);
+  await button(page, 'Sign in').click();
+  await button(page, 'Sign out').waitFor();
+}
+const remove = (id) => sql(`delete from auth.users where id = '${id}'`);
+const gone = (r) => r.fulfill({ status: 204, headers: CORS });
+const refused = (r) => r.fulfill({ status: 500, headers: CORS, contentType: 'application/json', body: '{"error":"x"}' });
 try {
-  ok('the check has its own account', (await auth('signup', { email: USER, password: 'check-first' })).ok);
-  sql(`insert into gear.invite (code, note) values ('${INVITE}', 'CHECK reset')`);
-  const page = await newPage();
+  // 1. The card, and a delete that works.
+  const one = await person('one', async (r, id) => { await wait(400); remove(id); return gone(r); });
+  const { page } = one;
+  const text = (await card(page).textContent()).replace(/\s+/g, ' ');
+  ok('Profile says what goes, in Campsites too, and that there is no undo', ['for Gear, Campsites and every other Forge Outdoors app', 'everything you saved in Campsites', 'There is no undo.'].every((t) => text.includes(t)), text);
+  ok('it is the last card on the page', await card(page).evaluate((el) => [...document.querySelectorAll('main section')].at(-1) === el));
+  const go = card(page).getByRole('button');
+  const typed = field(page, 'Type DELETE to confirm');
+  const states = [await go.isDisabled()];
+  for (const t of ['delete', 'DELET', 'DELETE ']) { await typed.fill(t); states.push(await go.isDisabled()); }
+  same('the button is off until exactly DELETE is typed', states.join(), 'true,true,true,true');
+  await typed.fill('DELETE');
+  ok('and on once it is', await go.isEnabled());
+  await page.evaluate(() => { window.sessionStorage.setItem('gearforge.kit-start.x', '{}'); window.localStorage.setItem('gearforge.invite', 'CHECKx'); });
+  const household = sql(`select default_household_id from forge.profile_setting where profile_id = '${one.id}'`);
+  const visited = [];
+  page.on('framenavigated', (f) => { if (f === page.mainFrame()) visited.push(new URL(f.url()).pathname); });
+  const logout = page.waitForRequest((r) => r.url().includes('/auth/v1/logout'), { timeout: 5000 }).then((r) => new URL(r.url()).searchParams.get('scope'), () => 'none');
+  await go.click();
+  ok('it is off, and says so, while the request runs', (await seen(button(page, 'Deleting your account…'))) && (await go.isDisabled()));
+  ok('afterwards the home page says it is done', (await landed(page, '/')) && (await seen(page.getByRole('status').getByText(DONE, { exact: true }))), page.url());
+  same('one request, made as that person', one.calls.join(), `POST ${one.id}`);
+  same('the session ends in this browser only', await logout, 'local');
+  await wait(500);
+  same('no session is left', String(await sessions(page)), '0');
+  ok('the message stays, and the way there showed no other page', new URL(page.url()).pathname === '/' && (await page.getByText(DONE, { exact: true }).count()) === 1 && visited.every((p) => p === '/'), visited.join());
+  ok('the front page is the signed-out one', (await page.getByRole('link', { name: 'Sign in', exact: true }).count()) === 1 && (await button(page, 'Sign out').count()) === 0);
+  same('no kit draft or invite is left behind', await page.evaluate(() => `${window.sessionStorage.getItem('gearforge.kit-start.x')} ${window.localStorage.getItem('gearforge.invite')}`), 'null null');
+  same('the user and the household are gone', sql(`select (select count(*) from auth.users where id = '${one.id}') || ',' || (select count(*) from forge.household where id = ${household})`), '0,0');
+  ok('and signing in fails', !(await auth('token?grant_type=password', { email: mail('one'), password: SECRET })).ok);
+  await signIn(page, 'pat@gearforge.test', 'gearforge-pat');
+  // The entry the delete left in this browser's history, opened again: the router keeps its state under usr.
+  await page.evaluate((id) => window.history.replaceState({ usr: { deletedUserId: id }, key: 'check', idx: 0 }, '', '/'), one.id);
+  await page.reload();
+  ok('someone else can then sign in here, and opening that page again doesn\'t sign them out', (await landed(page, '/gear')) && (await seen(button(page, 'Sign out'))) && (await sessions(page)) === 1, page.url());
 
-  // 1. Asking for a link.
-  await page.goto(`${url}/sign-in?invite=${INVITE}`);
-  await link(page, 'Forgot your password?').click();
-  ok('sign-in links to it, and the invite goes along', (await heading(page, 'Forgot your password?')) && page.url() === `${url}/forgot-password?invite=${INVITE}`, at(page));
-  const nobody = await ask(page, NOBODY, INVITE);
-  const known = await ask(page, USER, INVITE);
-  ok('an email with an account and one without get the same answer', nobody.answer === known.answer && known.answer.startsWith('If that email has a Forge Outdoors account'), `${nobody.answer} | ${known.answer}`);
-  same('the link comes back to this site, with the invite', known.redirect, `${url}/reset-password?invite=${INVITE}`);
-  same('asking makes no account', sql(`select count(*) from auth.users where email = '${NOBODY}'`), '0');
-  const broken = await newPage();
-  await broken.route('**/auth/v1/recover**', (r) => r.fulfill({ status: 429, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"code":429,"error_code":"over_email_send_rate_limit","msg":"email rate limit exceeded"}' }));
-  await broken.goto(`${url}/forgot-password`);
-  await field(broken, 'Email').fill(USER);
-  await button(broken, 'Send reset link').click();
-  same('too many tries says to wait', await alertText(broken), 'Too many tries. Wait a minute, then try again.');
-  await broken.unroute('**/auth/v1/recover**');
-  await broken.route('**/auth/v1/recover**', (r) => r.abort());
-  await button(broken, 'Send reset link').click();
-  await broken.getByText("The link couldn't be sent:").waitFor({ timeout: 5000 }).catch(() => {});
-  ok('a request that fails says so, and never that a link is on its way', (await alertText(broken)).startsWith("The link couldn't be sent:") && (await broken.getByText('on its way').count()) === 0, await alertText(broken));
-
-  // 2. The emailed link.
-  const first = emailed(known.redirect);
-  await page.goto(first);
-  ok('the link opens the form, for that account', (await heading(page, 'Set a new password')) && (await page.getByText(`For ${USER}.`, { exact: true }).count()) === 1, at(page));
-  ok('the page says it changes for Campsites too', (await page.getByText('It changes for Campsites too.').count()) === 1);
-  let saves = 0;
-  page.on('request', (r) => { if (r.method() === 'PUT' && r.url().includes('/auth/v1/user')) saves += 1; });
-  await field(page, 'New password').fill('check-second');
-  await field(page, 'New password again').fill('check-secnod');
-  await button(page, 'Save new password').click();
-  ok('two different passwords are caught before anything is sent', (await alertText(page)) === "The two passwords don't match." && saves === 0, `${saves} sent`);
-  await field(page, 'New password').fill('check-first');
-  await field(page, 'New password again').fill('check-first');
-  await button(page, 'Save new password').click();
-  await page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/auth/v1/user'), { timeout: 5000 }).catch(() => {});
+  // 2. Deletes that fail.
+  let mode = 'refuse';
+  const two = await person('two', async (r, id) => {
+    if (mode === 'refuse') return refused(r);
+    if (mode === 'drop') return r.abort();
+    remove(id);
+    return r.abort();
+  });
+  const confirm = async (p) => { await field(p, 'Type DELETE to confirm').fill('DELETE'); await card(p).getByRole('button').click(); };
+  const failure = card(two.page).getByRole('alert');
+  await confirm(two.page);
+  ok('a refused delete says so', (await seen(failure)) && (await failure.textContent()) === FAILED);
+  ok('and the person stays signed in, on Profile, and can try again', new URL(two.page.url()).pathname === '/profile' && (await sessions(two.page)) === 1 && (await card(two.page).getByRole('button').isEnabled()) && exists('two'));
+  mode = 'drop';
+  await card(two.page).getByRole('button').click();
   await wait(300);
-  ok('a password Supabase refuses keeps the form, with its reason', (await page.getByRole('alert').count()) === 1 && !(await alertText(page)).includes("don't match") && (await field(page, 'New password').count()) === 1);
-  await field(page, 'New password').fill('check-second');
-  await field(page, 'New password again').fill('check-second');
-  await button(page, 'Save new password').click();
-  ok('saving goes on to setup, signed in, with the invite', (await landed(page, '/setup')) && (await heading(page, 'Welcome to Gear')) && page.url().endsWith(`?invite=${INVITE}`), at(page));
-  ok('the new password works and the old one doesn\'t', (await works(USER, 'check-second')) && !(await works(USER, 'check-first')));
-  await button(page, 'Continue').click();
-  ok('and the invite still works', await landed(page, '/kits/start'), at(page));
+  ok('so does a dropped connection', (await seen(failure)) && (await failure.textContent()) === FAILED && (await sessions(two.page)) === 1 && exists('two'));
+  mode = 'lost';
+  await card(two.page).getByRole('button').click();
+  ok('when the account went but the answer was lost, it still says it is done', (await landed(two.page, '/')) && (await seen(two.page.getByText(DONE, { exact: true }))) && !exists('two'), two.page.url());
 
-  // 3. Links that don't work.
-  const stranger = await newPage();
-  await stranger.goto(first);
-  ok('a link used twice says so, with no form', (await heading(stranger, 'Set a new password')) && (await status(stranger)) === BAD && (await field(stranger, 'New password').count()) === 0, at(stranger));
-  await stranger.goto(`${url}/reset-password?invite=${INVITE}`);
-  ok('so does the page with nobody signed in', (await heading(stranger, 'Set a new password')) && (await status(stranger)) === BAD && (await field(stranger, 'New password').count()) === 0);
-  same('a new link can be asked for, and the invite goes along', await link(stranger, 'Send a new link').getAttribute('href'), `/forgot-password?invite=${INVITE}`);
-  const pat = await newPage();
-  await pat.goto(`${url}/sign-in`);
-  await field(pat, 'Email').fill('pat@gearforge.test');
-  await field(pat, 'Password').fill('gearforge-pat');
-  await button(pat, 'Sign in').click();
-  await button(pat, 'Sign out').waitFor({ timeout: 5000 });
-  await pat.goto(first);
-  ok('a dead link never shows the form for someone else signed in here', (await heading(pat, 'Set a new password')) && (await status(pat)) === BAD && (await field(pat, 'New password').count()) === 0, at(pat));
-  // The address a good link lands on, opened again once its session is over, and then with the connection gone.
-  const part = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-  const old = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: '00000000-0000-4000-8000-000000000001', exp: Math.floor(Date.now() / 1000) + 3600 })}.c2ln`;
-  const stale = `${url}/reset-password#access_token=${old}&expires_in=3600&refresh_token=x&token_type=bearer&type=recovery`;
-  for (const [name, drop] of [['nor does an old link whose session is over', false], ['nor does a link that couldn\'t be checked', true]]) {
-    if (drop) await pat.route('**/auth/v1/user', (r) => r.abort());
-    await pat.goto('about:blank');
-    await pat.goto(stale);
-    ok(name, (await heading(pat, 'Set a new password')) && (await status(pat)) === BAD && (await field(pat, 'New password').count()) === 0, at(pat));
-  }
-  await pat.unroute('**/auth/v1/user');
-  await pat.goto('about:blank');
-  await pat.goto(`${url}/reset-password`);
-  ok('someone signed in can open the page and gets their own form', (await field(pat, 'New password').waitFor({ timeout: 5000 }).then(() => true, () => false)) && (await pat.getByText('For pat@gearforge.test.', { exact: true }).count()) === 1);
-
-  // 4. Without an invite, on a phone, for someone already set up.
-  await wait(1200);
-  const phone = await newPage({ width: 390, height: 844 });
-  const plain = await ask(phone, USER, null);
-  same('without an invite the link has none', plain.redirect, `${url}/reset-password`);
-  ok('the page fits a phone', await fits(phone));
-  await phone.goto(emailed(plain.redirect));
-  await field(phone, 'New password').fill('check-third');
-  await field(phone, 'New password again').fill('check-third');
-  ok('so does the form', await fits(phone));
-  await button(phone, 'Save new password').click();
-  ok('and saving goes on to My gear', (await landed(phone, '/gear')) && (await works(USER, 'check-third')), at(phone));
-
-  // 5. Signing up while Supabase asks people to confirm their email, as the hosted project does and the local one
-  // doesn't: its two answers, for a new email and for one that has an account, are given here in its place.
-  const answers = [];
-  for (const identities of [[{ id: 'x', provider: 'email' }], []]) {
-    const up = await newPage();
-    await up.route('**/auth/v1/signup**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated', role: '', email: NOBODY, app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: {}, identities, created_at: '2026-12-26T00:00:00Z', updated_at: '2026-12-26T00:00:00Z' }) }));
-    await up.goto(`${url}/sign-up?invite=${INVITE}`);
-    await field(up, 'Email').fill(NOBODY);
-    await field(up, 'Password').fill('check-first');
-    await button(up, 'Create account').click();
-    await up.getByText('If this email is new to Forge Outdoors').waitFor({ timeout: 5000 }).catch(() => {});
-    answers.push((await up.locator('main').textContent()).trim());
-    if (identities.length === 0) {
-      ok('signing up says no email comes to someone who has an account', (await up.getByText('no email will come: sign in with that password.').count()) === 1);
-      same('and offers sign-in and a reset, with the invite', `${await link(up, 'Sign in').getAttribute('href')} ${await link(up, 'Forgot your password?').getAttribute('href')}`, `/sign-in?invite=${INVITE} /forgot-password?invite=${INVITE}`);
-    }
-  }
-  ok('and says the same to everyone', answers[0] === answers[1] && answers[0].includes('new to Forge Outdoors'), answers.join(' | '));
+  // 3. On a phone, and for an admin.
+  const phone = await person('three', refused, { width: 390, height: 844 });
+  await confirm(phone.page);
+  await seen(card(phone.page).getByRole('alert'));
+  ok('the card fits a phone', await fits(phone.page));
+  const admin = await (await browser.newContext()).newPage();
+  admin.setDefaultTimeout(5000);
+  await signIn(admin, 'admin@gearforge.test', 'gearforge-admin');
+  await admin.goto(`${url}/profile`);
+  ok('an admin sees Start over, and no Delete account', (await seen(admin.getByRole('region', { name: 'Start over' }))) && (await card(admin).count()) === 0);
+  const plain = await (await browser.newContext()).newPage();
+  await plain.goto(`${url}/`);
+  ok('the home page says nothing about it otherwise', (await seen(plain.getByRole('heading', { level: 1 }))) && (await plain.getByText(DONE).count()) === 0);
 } catch (err) {
   ok('the check ran to the end', false, String(err?.message ?? err).split('\n').slice(0, 3).join(' '));
 } finally {
@@ -877,15 +826,17 @@ try {
 console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
-timeout 120 node /tmp/gf-checks/reset-check.mjs; echo "reset check exit $?"
-# expect: 28 PASS lines and no FAIL line, then "reset check exit 0"   (it makes its own accounts and invite, and deletes them)
+timeout 120 node /tmp/gf-checks/delete-check.mjs; echo "delete check exit $?"
+# expect: 22 PASS lines and no FAIL line, then "delete check exit 0"   (it makes its own accounts, and deletes them)
+git show "$(git merge-base main HEAD):ralphloop/archive/task-v1.14.md" | awk 'index($0, "cat > /tmp/gf-checks/reset-check.mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > /tmp/gf-checks/reset-check.mjs; timeout 120 node /tmp/gf-checks/reset-check.mjs > /tmp/gf-checks/reset-check.log 2>/dev/null; echo "reset-check exit $? $(grep -c '^PASS' /tmp/gf-checks/reset-check.log) $(grep -c '^FAIL' /tmp/gf-checks/reset-check.log)"
+# expect: reset-check exit 0 28 0   (Task 34's check, from the archived plan)
 git show "$(git merge-base main HEAD):ralphloop/archive/task-v1.13.md" | awk 'index($0, "cat > /tmp/gf-checks/v113.sed <<") { f = 1; next } f && /^EOF$/ { exit } f' > /tmp/gf-checks/v113.sed; wc -l < /tmp/gf-checks/v113.sed
 # expect: 15   (the swaps Task 33 needed for the earlier checks below)
 MB="$(git merge-base main HEAD)"; for x in task-v1.11.md:group-rules-check task-v1.11.md:group-check task-v1.12.md:lines-check; do n="${x#*:}"; git show "$MB:ralphloop/archive/${x%%:*}" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/householdId: 1, source: null/householdId: 1, otherTypes: [], source: null/' > "/tmp/gf-checks/$n.mjs"; timeout 300 node --experimental-strip-types --no-warnings "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done
 # expect: three lines: "group-rules-check exit 0 8 0", "group-check exit 0 20 0", "lines-check exit 0 23 0"   (Task 31's and Task 32's checks, from the archived plans)
 timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'" && mkdir -p /tmp/gf-checks && for n in gear-check kit-check trip-check setup-check paging-check locations-check details-check events-check logbook-check photos-check phone-check needs-check start-check robin-check library-admin-check setup-again-check; do git show "$(git merge-base main HEAD):ralphloop/archive/task-v1.10.md" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' | sed -e 's/div\.bg-gray-50\.border-y/div.bg-gray-100.border-y-2/g' -e 's/\(getByText(.Nothing logged yet\..)\)\.count()) === 1/\1.waitFor({ timeout: 10000 }).then(() => 1, () => 0)) === 1/g' -e 's/GearForge is invite-only during the beta\./Gear is invite-only during the beta./' -e 's/Welcome to GearForge/Welcome to Gear/g' -e 's/Your access to GearForge is paused/Your access to Gear is paused/' -e "s/tbody tr td:first-child')\.allTextContents/tbody tr td:first-child a').allTextContents/g" -e "s/dueRows\.first()\.locator('td')\.first()/dueRows.first().locator('td a').first()/" -e "s/\(one\|again\|three\)\.waitForURL('\*\*\/gear'/\1.waitForURL('**\/kits\/start'/" -e "s/path(\(one\|again\|three\)) === '\/gear'/path(\1) === '\/kits\/start'/" -e "s#const hrefs = await pat\.locator('tbody tr td:first-child a')#await pat.getByRole('button', { name: 'CHECK twin ×2' }).click(); &#" -e "s#Object\.assign(shown, await page\.getByRole('row')\.evaluateAll((all) => Object\.fromEntries(all\.slice(1)\.map(#while (await page.locator('tbody button[aria-expanded=\"false\"]').count() > 0) await page.locator('tbody button[aria-expanded=\"false\"]').first().click(); Object.assign(shown, await page.getByRole('row').evaluateAll((all) => Object.fromEntries(all.slice(1).filter((r) => r.querySelector('a')).map(#" -e "s#(await page\.getByRole('row')\.count()) === promised + 1#(await (async () => { while (await page.locator('tbody button[aria-expanded=\"false\"]').count() > 0) await page.locator('tbody button[aria-expanded=\"false\"]').first().click(); return page.locator('tbody tr td:first-child a').count(); })()) === promised#" -e 's/offset=1000/id=lt\\./g' -f /tmp/gf-checks/v113.sed > "/tmp/gf-checks/$n.mjs"; done; for n in gear-check kit-check trip-check setup-check paging-check locations-check details-check events-check logbook-check photos-check phone-check needs-check start-check robin-check library-admin-check setup-again-check; do timeout 400 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; grep '^FAIL' "/tmp/gf-checks/$n.log" | sed 's/ (.*//'; done; timeout 60 psql "$DATABASE_URL" -X -q -c "delete from gear.invite where note in ('CHECK one', 'CHECK two', 'CHECK three'); delete from auth.users where email like 'check-invite-%@gearforge.test'"
 # expect: seventeen lines: "gear-check exit 0 12 0", "kit-check exit 0 12 0", "trip-check exit 0 18 0", "setup-check exit 0 20 0", "paging-check exit 0 16 0", "locations-check exit 0 28 0", "details-check exit 1 27 1", "FAIL the standard fields come first, under no heading, then the groups in order", "events-check exit 0 17 0", "logbook-check exit 0 24 0", "photos-check exit 0 30 0", "phone-check exit 0 11 0", "needs-check exit 0 32 0", "start-check exit 0 52 0", "robin-check exit 0 18 0", "library-admin-check exit 0 43 0", "setup-again-check exit 0 20 0"   (exit code, PASS count, FAIL count, and the one expected failure of the details check, as on main; they pass only with the swaps D165, D170 and D177 list. The sort, care and look checks aren't run: they went stale on main before this task, D190)
-timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%' or email like 'check-reset-%') || ',' || (select count(*) from forge.item where lower(name) like 'check %') || ',' || (select count(*) from forge.collection where name like 'CHECK %')"
+timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select (select count(*) from gear.care_task) || ',' || (select count(*) from gear.item_event) || ',' || (select count(*) from forge.item where name like '%CHECK %') || ',' || (select count(*) from gear.item_photo) || ',' || (select count(*) from storage.objects where bucket_id = 'item-photos') || ',' || (select count(*) from gear.invite where note like 'CHECK %') || ',' || (select count(*) from auth.users where email like 'check-invite-%' or email like 'check-reset-%' or email like 'check-delete-%') || ',' || (select count(*) from forge.item where lower(name) like 'check %') || ',' || (select count(*) from forge.collection where name like 'CHECK %')"
 # expect: 6,14,0,0,0,0,0,0,0   (Robin's care tasks and events from the seed; nothing left by any check, lower-case names and kits included, so this block can run twice on one database)
 grep -rnIiP '(?<![\d.])(?!127\.0\.0\.1(?![\d.])|0\.0\.0\.0(?![\d.]))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|/home/|~/|claude\.ai/|\.secrets/|\.supabase\.co|eyJ[A-Za-z0-9_-]{10,}|sb_(?:secret|publishable)_|sk-ant-|\bpassword\s*[=:]|\b(?:lisa|bart)\b|\bralph\b(?![ -](?:wiggum|loop)|-architect|\.sh)' supabase/ docs/ README.md; echo "private-details grep exit $?"
 # expect: only the line "private-details grep exit 1"
@@ -912,43 +863,42 @@ git diff --quiet "$(git merge-base main HEAD)" -- supabase/config.toml && git di
 # expect: LOOP AND CONFIG UNCHANGED
 git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' | grep -vE '^[-+]- \[[ x]\] \*\*Step [0-9]+: '; echo "task.md ticks only exit $?"
 # expect: only the line "task.md ticks only exit 1"   (this task changed nothing in ralphloop/task.md but its own step boxes)
-{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/lib/supabase.ts -e src/auth/session.tsx -e src/pages/ForgotPasswordPage.tsx -e src/pages/ResetPasswordPage.tsx -e src/App.tsx -e src/pages/SignInPage.tsx -e src/pages/SignUpPage.tsx; echo "unlisted files exit $?"
+{ git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard; } | sort -u | grep -vxF -e ralphloop/task.md -e ralphloop/activity.md -e src/lib/database.types.ts -e src/lib/deleteAccount.ts -e src/components/account/DeleteAccountCard.tsx -e src/auth/session.tsx -e src/pages/HomePage.tsx -e src/pages/ProfilePage.tsx; echo "unlisted files exit $?"
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [x] **Step 4: Commit Task 34**
+- [ ] **Step 3: Commit Task 36**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 
 ```bash
 git add src ralphloop/task.md
-git commit -m "Task 34: Password reset, and what sign-up says"
+git commit -m "Task 36: Delete account"
 ```
 
 **QC (for Shawn, in the browser):**
-- On the live site after the deploy, with a plus address of your own: Sign in, "Forgot your password?", and send yourself a link. It comes from Forge Outdoors and opens Gear, not Campsites.
-- Set a new password. You land in Gear, signed in, and the same password now works on Campsites.
-- Open the same link again: "This link has expired or was already used."
-- Create account with an email you already use on Campsites: the page tells you to sign in, and no email comes.
+- On the review app, as pat: Profile ends with a Delete account card, and its button is off until DELETE is typed. Don't press it there: the local stack has no delete function, so it only says the account wasn't deleted.
+- As admin: Profile shows Start over and no Delete account.
+- On the live site after the deploy, with a plus address of your own that has a photo in Gear: delete the account from Profile. The home page says it is done, and neither Gear nor Campsites lets you sign in with it.
 
 ---
 
-## Self-Review Notes (v1.14)
+## Self-Review Notes (v1.15)
 
-**How the code was checked.** The seven files were written and run in a scratch copy of `main` (`efb74db`) on a throwaway stack, and Task 34 was generated from those files. Then the committed plan was replayed there as the loop runs it: Steps 1 and 2 by their own copy commands, each step committed, and Step 3 run twice on one database, with every line compared with its expected result.
+**How the code was checked.** The seven files were written and run in a scratch copy of `main` (`eadb5ab`) on a throwaway stack, and both tasks were generated from those files. Then the committed plan was replayed there as the loop runs it, each step committed, and each task's Verify run twice on one database, with every line compared with its expected result.
 
-**Break-tests.** 14 changes, each built, the reset check seen to fail, and the change left out again: the bad link ignored; the address looked at in place of the client's answer; no address to come back to; the invite missing from the link; a 429 not told apart; a failed request shown as sent; two different passwords let through; Supabase's refusal ignored; the invite lost after saving; sign-in, and "Send a new link", dropping the invite; the old sign-up wording; the account not named on the form; Campsites not mentioned.
+**The real functions.** The two Edge Functions live in Campsites' repo, so the loop's stack doesn't have them and Task 36's check answers in their place. The planner ran the real ones, with the photo helper this feature needs, on the scratch stack, against Task 35's migration: no token and the public key get 401; a non-admin gets 403 from the admin function; no files; 1,130 files; a member of a shared household gives up only their own files; Storage refusing a removal gives 500 and leaves the account and its files, and a second run finishes; without the migration, 500 and nothing gone; an admin deletes someone, files included; a bystander keeps everything. Supabase then answers `user_not_found`, which is what the page looks for.
 
-**The hosted project's answers.** The local stack doesn't ask people to confirm their email, and the hosted one does. So the planner ran the same build once on a stack with confirmation on and a local mail catcher: a new email got one mail, whose link opened setup with the invite; an email with an account got the stand-in answer (HTTP 200, no identities), no mail, and the same page; and the emailed reset link worked from the inbox to setup. This needs the phone setting to ask for confirmation too, as the hosted project's public settings show it does. With only the email one on, Supabase answers "User already registered", and the page shows that. The reset check gives the page those two answers itself (D186).
+**Break-tests.** The migration, 10 changes, each caught by `03100`: other members ignored; the folder matched without its slash; any bucket; no limit; the wrong order; `authenticated` allowed; `anon` allowed; `service_role` refused; `security definer`; only files with a photo row. The page, 18 changes, each built and caught by the delete check: the button on without DELETE, on for any case, or on while running; a refusal believed done; a lost answer not looked into; any session error taken for a deleted account; the session ended before the move to the home page (it shows sign-in on the way); the session not ended; ended everywhere; someone else's session ended; no message; the message always there; an invite or a kit draft left behind; shown to admins; Campsites not mentioned; a failure not shown; stuck after a failure.
 
-**The earlier checks.** Nineteen of the 22 give the results they gave after Task 33. The sort, care and look checks don't, and give the very same lines on `main` without this change: the owner's walk-through changes (#65, #66) made them stale. They are left out here (D190).
+**The earlier checks.** The same nineteen as Task 34, with the same results, plus Task 34's own reset check. The sort, care and look checks are still left out (D190). Task 35 runs none of them: it changes no page.
 
-**Reviews.** Codex adversary round 1: no findings. Opus round 2 (Tier L): one High, two specs already on `main` that the private-details grep refuses (D191; the planner's replay had found it too); one Med, an old link that could show the form for another account signed in there, now closed and checked in two cases; and two Low. All fixed, and the plan replayed again.
+**Reviews.** Filled in after the adversary rounds.
 
-**Task boundaries.** One task, front end only. Nothing in the database, the seed, the config or the packages changes. Auth pages are a kind of change this loop has built before (Tasks 3 and 10), so there is no new ratify proof run.
+**Task boundaries.** Two tasks, because they go live apart: Task 35's migration first, then Campsites' two functions, then Task 36's card. The loop may build Task 36 as soon as Task 35 is merged. Its PR must wait (see Task 36). The migration's kind of change, one new function and its grants, is one this loop has built before (Tasks 28 to 30), so there is no new ratify proof run.
 
-**Order check.** Step 1's five files need each other to build. Step 2's two only link to pages that Step 1 made, so the crawl in the gate never meets a missing page.
+**Order check.** Task 35's test needs its migration, one step earlier. Task 36's five files need each other to build, so they go in together; none of them uses the generated types.
 
-## Out of Scope (v1.14)
+## Out of Scope (v1.15)
 
-Account deletion (the next plan, D183); changing the password or email while signed in; the Auth email templates, sender and limits, which the owner sets in the dashboard (spec section 6); a message for an expired confirm-your-email link; the two database messages that say "GearForge"; any change to Campsites.
+The two Edge Functions and their deploy (Campsites' repo; the tested code is handed over with this plan); pushing the migration to the hosted project (the deploy repo); a nightly sweep for files left behind (D106); asking for the password again; deleting an account from the Access paused page or before setup, which Campsites' own page still offers; the stale sort, care and look checks (D190).
