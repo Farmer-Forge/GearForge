@@ -33,3 +33,8 @@ Step 1: copied the five files from the plan (line counts 20/56/75/81/44 as expec
 
 ## Task 36, call 2
 Step 2: ran every Verify command (extracted to a script). All matched expected: 5 MATCH, app check exit 0, Files=39/Tests=1124 PASS, delete check 22 PASS, reset/group/lines and the 16 older checks as expected (details-check has its one known failure), leftovers 6,14,0,0,0,0,0,0,0, every grep clean, loop/config/task.md/unlisted checks clean. Note: the full verify takes several minutes; run it detached. Step 3 (commit) is next.
+
+## Task 36, call 3
+Step 3: working tree was clean; checkpoint commits already hold all five src files (session.tsx, DeleteAccountCard.tsx, deleteAccount.ts, HomePage.tsx, ProfilePage.tsx) per git log main..HEAD --stat. Nothing to commit, as expected.
+
+TASK 36 COMPLETE
