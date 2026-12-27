@@ -896,7 +896,7 @@ git commit -m "Task 36: Delete account"
 
 **The earlier checks.** The same nineteen as Task 34, with the same results, plus Task 34's own reset check. The sort, care and look checks are still left out (D190). Task 35 runs none of them: it changes no page.
 
-**Reviews.** Filled in after the adversary rounds.
+**Reviews.** Codex adversary round 1: one Med, the test didn't hold the function to its name order, and one Low; both fixed. Round 2: one High, rebutted (it missed the file that sorts first; the test passes on a real database), one Med, two members of a shared household leaving at the same moment, put to the gate as D201, and one Low. The planner's own replay found two step checks that depended on what had run before; both fixed.
 
 **Task boundaries.** Two tasks, because they go live apart: Task 35's migration first, then Campsites' two functions, then Task 36's card. The loop may build Task 36 as soon as Task 35 is merged. Its PR must wait (see Task 36). The migration's kind of change, one new function and its grants, is one this loop has built before (Tasks 28 to 30), so there is no new ratify proof run.
 
