@@ -167,7 +167,7 @@ Check it applies, then rolls back (a run that was interrupted may have applied i
 # expect: only the line "migration exit 0"
 ```
 
-- [ ] **Step 2: Its test**
+- [x] **Step 2: Its test**
 
 Copy the file out of the plan with this command; don't type it.
 
