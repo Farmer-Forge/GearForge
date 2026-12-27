@@ -38,3 +38,23 @@ Step 2: ran every Verify command (extracted to a script). All matched expected: 
 Step 3: working tree was clean; checkpoint commits already hold all five src files (session.tsx, DeleteAccountCard.tsx, deleteAccount.ts, HomePage.tsx, ProfilePage.tsx) per git log main..HEAD --stat. Nothing to commit, as expected.
 
 TASK 36 COMPLETE
+
+## Task 36, ratify
+What I ran: the whole Verify block of Task 36 as written, from the worktree root (a copy of the plan's bash block run under a 25-minute timeout). Every line gave exactly its expected result: 5 MATCH (all five files match the plan byte for byte); app check exit 0 with "CONSOLE CHECK PASSED: 100 page loads, no console errors."; pg_prove Files=39, Tests=1124, Result: PASS; no changes under supabase/, forge/, docs/, generated types, package files, CONTEXT.md, vercel.json or index.html; delete check 22 PASS, 0 FAIL, exit 0; reset-check 0 28 0; v113.sed 15 lines; group-rules 0 8 0, group 0 20 0, lines 0 23 0; the seventeen earlier checks exactly as expected, including the one failure the plan expects (details-check exit 1 27 1, D190); leftovers 6,14,0,0,0,0,0,0,0; the private-details, public-schema, source, UI-words, name, service-role and style greps all clean; LOOP AND CONFIG UNCHANGED; task.md only has its step boxes ticked; no files outside the list.
+
+Diff review: six files. Five are the plan's full-file copies (confirmed by cmp) and the sixth is ralphloop/task.md with the three step boxes ticked. There's no migration, test, config, generated-type or package change. Nothing goes into the public schema, there are no URLs or keys, no console handling is silenced, and the UI uses only src/components/ui (Card, Input, Alert, Button) and design tokens.
+
+What I tried to break (my own Playwright script against dist/, using my own check-delete-77-* account, deleted afterwards):
+- Pressing Enter in the confirmation field with DELETE typed sends nothing (no form; 0 calls).
+- "DELETE" plus a zero-width space keeps the button off. The delete check covers lower case, partial text and a trailing space.
+- After a successful delete, Back leads to /sign-in with no message and no session.
+- The admin card is hidden only in the UI. The spec and the code comment both say this is deliberate, not a rule on the server.
+- Ending the wrong session through the history state: the delete check covers it (pat signs in, the entry is reopened, pat stays signed in). A page can only set history state on its own origin, so this isn't a way in for an attacker.
+
+Notes for whoever merges (not defects):
+- Clicking the button twice from JavaScript in the same tick (element.click() twice) sends two requests, because busy is React state. A real double-click is stopped by the disabled re-render, and the function is idempotent anyway.
+- During the delete flow the browser logs one console error, "Failed to load resource: 403". It comes from GoTrue's local logout (or getUser) for a user who no longer exists. This is how the server answers, it is outside the console crawl's scope, and the plan's design (endSessionHere, isGone) expects it.
+- As the task says, the merge must wait until Task 35's migration and Campsites' delete-account and admin Edge Functions are live on the hosted project. The local stack has no delete-account function, so on the review app the card only says the account wasn't deleted.
+
+Database: everything I created was deleted (0 check-* users left). Nothing in the repository was changed by me; ralphloop/activity.md was already modified before I started.
+RATIFIED: Task 36
