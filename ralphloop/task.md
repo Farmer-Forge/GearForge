@@ -293,7 +293,7 @@ timeout 60 pg_prove -d "$DATABASE_URL" supabase/tests/00000_test_helpers.test.sq
 # expect: two lines: "Files=2, Tests=23", then "Result: PASS"   (the helpers it needs, and its own 17)
 ```
 
-- [ ] **Step 3: Verify Task 35**
+- [x] **Step 3: Verify Task 35**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. This task changes no page, so the earlier browser checks aren't run.
 
