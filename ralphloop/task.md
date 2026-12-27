@@ -358,7 +358,7 @@ Spec 2026-12-26, section 5 (Screen). Front end only.
 
 **Interfaces:** Consumes: `useAccount()` (`src/auth/account.ts`); `forgetInvite()` (`src/auth/invite.ts`); `forgetKitDrafts()` (`src/lib/kitDraft.ts`); the Edge Function `delete-account` (POST, no body, the person's own token; 204 when done, 401 or 500 when not). Produces: `deleteAccount(): Promise<boolean>`, false when the account is still there (`src/lib/deleteAccount.ts`); `endSessionHere(): Promise<void>` (`src/auth/session.tsx`); the home page reads `deletedUserId` from the router's state. Nothing later uses them yet.
 
-- [ ] **Step 1: The card, and what the home page says afterwards**
+- [x] **Step 1: The card, and what the home page says afterwards**
 
 These five files go in together: the card needs the two functions, and Profile needs the card.
 

@@ -27,3 +27,6 @@ Diff review: there are four files. The new migration and the new test are verbat
 
 For the person merging: this task changes no page. The plan's own note applies: Campsites' migration 20261226231100 has to reach the hosted project before or together with this one.
 RATIFIED: Task 35
+
+## Task 36, call 1
+Step 1: copied the five files from the plan (line counts 20/56/75/81/44 as expected). bash ralphloop/app-check.sh exit 0, CONSOLE CHECK PASSED: 100 page loads. Step 2 (verify) is next.

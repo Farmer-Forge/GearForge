@@ -1,5 +1,6 @@
 import { saveAccount, useAccount } from '../auth/account.ts';
 import AccountForm from '../components/account/AccountForm.tsx';
+import DeleteAccountCard from '../components/account/DeleteAccountCard.tsx';
 import StartOverCard from '../components/account/StartOverCard.tsx';
 import ButtonLink from '../components/ui/ButtonLink.tsx';
 import Card from '../components/ui/Card.tsx';
@@ -35,7 +36,9 @@ export default function ProfilePage() {
           <ButtonLink to="/setup/again">Run setup again</ButtonLink>
         </section>
       </Card>
-      {account.isAdmin && <StartOverCard />}
+      {/* An admin can't delete their account here: a guard against the wrong
+          account while testing, not a rule on the server. */}
+      {account.isAdmin ? <StartOverCard /> : <DeleteAccountCard />}
     </div>
   );
 }

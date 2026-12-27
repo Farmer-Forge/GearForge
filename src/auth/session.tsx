@@ -68,3 +68,8 @@ export async function setNewPassword(secret: string): Promise<string | null> {
 export async function signOut(): Promise<void> {
   await supabase.auth.signOut();
 }
+
+// Only in this browser: for an account that no longer exists on the server.
+export async function endSessionHere(): Promise<void> {
+  await supabase.auth.signOut({ scope: 'local' });
+}
