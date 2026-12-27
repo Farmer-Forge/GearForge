@@ -358,7 +358,7 @@ Spec 2026-12-26, section 5 (Screen). Front end only.
 
 **Interfaces:** Consumes: `useAccount()` (`src/auth/account.ts`); `forgetInvite()` (`src/auth/invite.ts`); `forgetKitDrafts()` (`src/lib/kitDraft.ts`); the Edge Function `delete-account` (POST, no body, the person's own token; 204 when done, 401 or 500 when not). Produces: `deleteAccount(): Promise<boolean>`, false when the account is still there (`src/lib/deleteAccount.ts`); `endSessionHere(): Promise<void>` (`src/auth/session.tsx`); the home page reads `deletedUserId` from the router's state. Nothing later uses them yet.
 
-- [ ] **Step 1: The card, and what the home page says afterwards**
+- [x] **Step 1: The card, and what the home page says afterwards**
 
 These five files go in together: the card needs the two functions, and Profile needs the card.
 
@@ -670,7 +670,7 @@ export default function ProfilePage() {
 }
 ~~~
 
-- [ ] **Step 2: Verify Task 36**
+- [x] **Step 2: Verify Task 36**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The delete check makes its own accounts and deletes them. The earlier browser checks are taken from the archived plans on `main`, with the swaps Task 33 used, and delete what they add. The line that runs sixteen of them takes several minutes: give it a time limit of 10 minutes or more, or run it in the background and read its output when it ends.
 
@@ -870,7 +870,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 3: Commit Task 36**
+- [x] **Step 3: Commit Task 36**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

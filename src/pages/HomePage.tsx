@@ -1,5 +1,7 @@
-import { Navigate } from 'react-router';
-import { useSession } from '../auth/session.tsx';
+import { useEffect } from 'react';
+import { Navigate, useLocation } from 'react-router';
+import { endSessionHere, useSession } from '../auth/session.tsx';
+import Alert from '../components/ui/Alert.tsx';
 import ButtonLink from '../components/ui/ButtonLink.tsx';
 import Card from '../components/ui/Card.tsx';
 import Spinner from '../components/ui/Spinner.tsx';
@@ -25,13 +27,25 @@ const FEATURES = [
 ];
 
 // The front page, signed out. The invite line goes when the beta ends.
+// After an account is deleted, Profile comes here with whose it was: this page
+// says so and ends that person's session. Anyone else's is left alone, so
+// coming back to this entry in the browser's history does no harm.
 export default function HomePage() {
   const session = useSession();
+  const { state } = useLocation() as { state: { deletedUserId?: string } | null };
+  const deletedUserId = state?.deletedUserId;
+  const isDeletedSession = session != null && session.user.id === deletedUserId;
+
+  useEffect(() => {
+    if (isDeletedSession) void endSessionHere();
+  }, [isDeletedSession]);
+
   if (session === undefined) return <Spinner />;
   // Signed in: My gear is the starting page.
-  if (session) return <Navigate to="/gear" replace />;
+  if (session && !isDeletedSession) return <Navigate to="/gear" replace />;
   return (
     <div className="space-y-8 sm:space-y-10">
+      {deletedUserId && <Alert tone="info">Your account has been deleted.</Alert>}
       <div className="max-w-2xl space-y-4">
         <h1 className="font-display text-4xl sm:text-5xl leading-tight text-accent-600">Know your gear. Pack it right. Get out there.</h1>
         <p className="text-gray-700">
