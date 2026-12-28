@@ -118,7 +118,7 @@ secondary: bg-card text-gray-900 border-gray-900 hover:bg-gray-100
 danger:    bg-transparent text-danger-700 border-danger-700 hover:bg-danger-50
 ghost:     text-sm font-bold text-accent-700 hover:text-gray-900 hover:underline (no padding, border or background)
 all but ghost: rounded-full border-2 px-4 py-2 text-sm font-bold
-all:       inline-flex items-center disabled:opacity-50 disabled:cursor-not-allowed, the ink ring
+all:       inline-flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed, the ink ring
 ```
 
 Use Primary for the one main action on a screen, Secondary for everything else, Danger for destructive actions (delete, remove), and Ghost for low-emphasis ones (cancel, "tick all"). A disabled button isn't pressed, so it never moves.
