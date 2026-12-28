@@ -17,6 +17,7 @@ import GroupHeader from '../../components/ui/GroupHeader.tsx';
 import ListRow from '../../components/ui/ListRow.tsx';
 import PageHeader from '../../components/ui/PageHeader.tsx';
 import Spinner from '../../components/ui/Spinner.tsx';
+import AddButtons from '../../components/lists/AddButtons.tsx';
 import WeightSummary from '../../components/ui/WeightSummary.tsx';
 import { errorCode, errorMessage } from '../../lib/errors.ts';
 import { loadItems } from '../../lib/items.ts';
@@ -106,24 +107,20 @@ export default function KitDetailPage() {
         title={detail.name}
         back={BACK}
         actions={
-          <>
-            <Button variant="ghost" onClick={() => setPanel(panel === 'name' ? null : 'name')}>
-              Rename
-            </Button>
-            <Button variant="secondary" onClick={() => setPanel(panel === 'kit' ? null : 'kit')}>
-              + Kit
-            </Button>
-            <Button variant="primary" onClick={() => setPanel(panel === 'item' ? null : 'item')}>
-              + Item
-            </Button>
-          </>
+          <Button variant="ghost" onClick={() => setPanel(panel === 'name' ? null : 'name')}>
+            Rename
+          </Button>
         }
       />
       {!detail.isActive && <Alert tone="info">This kit is archived: it is hidden, and drops out of every trip that uses it.</Alert>}
       {error && <Alert tone="danger">{error}</Alert>}
       <div className="space-y-4 lg:flex lg:items-start lg:gap-6 lg:space-y-0">
-        <div className="lg:order-last lg:w-80 lg:shrink-0">
+        <div className="space-y-4 lg:order-last lg:w-80 lg:shrink-0">
           <WeightSummary weight={detail.weight} unit={weightUnit} />
+          <AddButtons
+            onKit={() => setPanel(panel === 'kit' ? null : 'kit')}
+            onItem={() => setPanel(panel === 'item' ? null : 'item')}
+          />
         </div>
         <div className="min-w-0 flex-1 space-y-4">
           {panel === 'name' && (
@@ -167,7 +164,7 @@ export default function KitDetailPage() {
             />
           )}
           {groups.length === 0 ? (
-            <EmptyState title="This kit is empty." description="Add an item or another kit with the buttons above." />
+            <EmptyState title="This kit is empty." description="Add an item or another kit with + Item or + Kit." />
           ) : (
             <Card flush>
               {groups.map((group) => (

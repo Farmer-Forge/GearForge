@@ -18,6 +18,7 @@ import GroupHeader from '../../components/ui/GroupHeader.tsx';
 import ListRow from '../../components/ui/ListRow.tsx';
 import PageHeader from '../../components/ui/PageHeader.tsx';
 import Spinner from '../../components/ui/Spinner.tsx';
+import AddButtons from '../../components/lists/AddButtons.tsx';
 import WeightSummary from '../../components/ui/WeightSummary.tsx';
 import { formatDateRange } from '../../lib/dates.ts';
 import { errorMessage } from '../../lib/errors.ts';
@@ -113,16 +114,6 @@ export default function TripDetailPage() {
       <PageHeader
         title={detail.name}
         back={BACK}
-        actions={
-          <>
-            <Button variant="secondary" onClick={() => setPanel(panel === 'kit' ? null : 'kit')}>
-              + Kit
-            </Button>
-            <Button variant="primary" onClick={() => setPanel(panel === 'item' ? null : 'item')}>
-              + Item
-            </Button>
-          </>
-        }
       />
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-gray-500">{formatDateRange(dates.start, dates.end)}</span>
@@ -149,8 +140,12 @@ export default function TripDetailPage() {
         </Card>
       )}
       <div className="space-y-4 lg:flex lg:items-start lg:gap-6 lg:space-y-0">
-        <div className="lg:order-last lg:w-80 lg:shrink-0">
+        <div className="space-y-4 lg:order-last lg:w-80 lg:shrink-0">
           <WeightSummary weight={detail.weight} unit={weightUnit} packed={packed} />
+          <AddButtons
+            onKit={() => setPanel(panel === 'kit' ? null : 'kit')}
+            onItem={() => setPanel(panel === 'item' ? null : 'item')}
+          />
         </div>
         <div className="min-w-0 flex-1 space-y-4">
           {panel === 'item' && (
@@ -182,7 +177,7 @@ export default function TripDetailPage() {
             />
           )}
           {groups.length === 0 ? (
-            <EmptyState title="Nothing on this trip yet." description="Add a kit, or a trip-only item, with the buttons above." />
+            <EmptyState title="Nothing on this trip yet." description="Add a kit, or a trip-only item, with + Kit or + Item." />
           ) : (
             <Card flush>
               {groups.map((group) => {

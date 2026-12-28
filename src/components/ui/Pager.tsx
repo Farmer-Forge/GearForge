@@ -2,6 +2,7 @@ import Button from './Button.tsx';
 import ButtonLink from './ButtonLink.tsx';
 
 type PagerProps = {
+  label: string;
   position: number;
   total: number;
   previousTo: string | null;
@@ -11,9 +12,9 @@ type PagerProps = {
 // "← Previous · 3 of 27 · Next →" (Design.md: Pager). Previous and Next are
 // links, so every page stays reachable by <a href>; at either end the button
 // is shown disabled instead. No wrap-around.
-export default function Pager({ position, total, previousTo, nextTo }: PagerProps) {
+export default function Pager({ label, position, total, previousTo, nextTo }: PagerProps) {
   return (
-    <div role="group" aria-label="Previous and next" className="flex flex-wrap items-center gap-2 text-sm">
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2 text-sm">
       {previousTo ? (
         <ButtonLink to={previousTo} variant="ghost">
           ← Previous
