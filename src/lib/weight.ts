@@ -78,6 +78,7 @@ export function inputToGrams(text: WeightText, unit: WeightUnit): number | null 
   const small = boxToNumber(text.small, unit, 'small');
   if (big === 'invalid' || small === 'invalid') return 'invalid';
   if (big === null && small === null) return null;
-  if (unit === 'metric') return Math.round((big ?? 0) * 1000 + (small ?? 0));
-  return Math.round(((big ?? 0) * 16 + (small ?? 0)) * GRAMS_PER_OUNCE);
+  const grams = unit === 'metric' ? (big ?? 0) * 1000 + (small ?? 0) : ((big ?? 0) * 16 + (small ?? 0)) * GRAMS_PER_OUNCE;
+  // Hundreds of digits are more than a number holds.
+  return Number.isFinite(grams) ? Math.round(grams) : 'invalid';
 }
