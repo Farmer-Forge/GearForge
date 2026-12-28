@@ -155,7 +155,9 @@ add:      Select "Add another type", the types the item doesn't have; picking on
 
 ### WeightInput (`WeightInput.tsx`)
 
-A number field with the user's unit shown at its right edge (`g`, or `oz`, in `text-gray-500`; the field's `pr-8` keeps its text clear of it). The user types in their unit; the component reports **grams** (an integer) to its parent. Same field classes as Input. Empty means "no weight", or, for gear from the library, its typical weight; the help line says which. In ounces, pounds work too ("3 lb 4 oz", v1.9).
+Two number fields side by side (`flex gap-2`, each `min-w-0 flex-1`) under one label: pounds and ounces, or kilograms and grams, by the user's unit setting. Each shows its unit at its right edge (`lb`, `oz`, `kg` or `g`, in `text-gray-500`; the field's `pr-8` keeps its text clear of it). The component adds the two up and reports **grams** (an integer) to its parent. A box may repeat its own unit ("68 lb"). Same field classes as Input. Both empty means "no weight", or, for gear from the library, its typical weight; the help line says which.
+
+The pair is a `role="group"` named by the label; each box has its own name ("Weight in pounds") and the help or error line as its description.
 
 ### MeasureInput (`MeasureInput.tsx`)
 
@@ -444,14 +446,14 @@ Every delete confirms first and says what else is affected ("Delete Cook kit? It
 
 ### Pager (`Pager.tsx`)
 
-Previous and next through a list, above an item's form (v1.1): "← Previous · 3 of 27 · Next →".
+Previous and next through a list, above an item's form (v1.1) and again at the very end of its page: "← Previous · 3 of 27 · Next →".
 
 ```
 flex flex-wrap items-center gap-2 text-sm
   [← Previous: ButtonLink ghost] [· text-gray-500] [3 of 27: text-gray-500 tabular-nums] [·] [Next →: ButtonLink ghost]
 ```
 
-Previous and Next are links (so the console check can follow them). At either end that one is a disabled ghost Button instead: no wrap-around. The links keep the list's filter in the address, so paging follows the list the person came from.
+Previous and Next are links (so the console check can follow them). At either end that one is a disabled ghost Button instead: no wrap-around. The links keep the list's filter in the address, so paging follows the list the person came from. Prop `label` names each group for screen readers: "Previous and next", and "Previous and next, bottom of page".
 
 ### Page header (`PageHeader.tsx`)
 
@@ -463,7 +465,7 @@ flex flex-wrap items-center gap-2
   [h1: flex-1 font-display text-3xl sm:text-4xl leading-tight text-accent-600] [actions: flex flex-wrap items-center gap-2]
 ```
 
-Props: `title`, `back` and `actions`. The page's one Primary action goes in `actions`.
+Props: `title`, `back` and `actions`. The page's one Primary action goes in `actions`, except on a kit or trip, where it is under the weight panel (Layout).
 
 ### Menu page title (`MenuTitle.tsx`)
 
@@ -518,11 +520,11 @@ A Card whose h2 is `text-danger-700`. It says what is deleted (with the counts) 
 
 ## Layout
 
-- **Every page:** the header bar, then the page container with the h1 at the top, and the page's main action (a Primary button) on the same line as the h1, at the right.
+- **Every page:** the header bar, then the page container with the h1 at the top, and the page's main action (a Primary button) on the same line as the h1, at the right (on a kit or trip, under the weight panel).
 - **Forms and settings:** single column, `max-w-md`.
 - **Field groups on a form:** fields that belong together (on the gear form: Purchase and condition, Expiry, Size and material) sit after the main fields in a `<section aria-labelledby>` with a Group heading (h3, Typography) and `space-y-3 pt-1`. A group with no fields shows no heading.
 - **Lists (gear, kits, trips):** full container width, a Table, or List rows in a flush Card.
-- **A kit or trip:** from `lg`, two columns (`lg:flex lg:items-start lg:gap-6`): the add panels, the empty state and the list on the left (`min-w-0 flex-1 space-y-4`), the weight panel on the right (`lg:order-last lg:w-80 lg:shrink-0`). Below `lg` the panel comes first and the list follows. The trip's date form sits above the columns, and the archive card below them.
+- **A kit or trip:** from `lg`, two columns (`lg:flex lg:items-start lg:gap-6`): the add panels, the empty state and the list on the left (`min-w-0 flex-1 space-y-4`), the weight panel on the right (`space-y-4 lg:order-last lg:w-80 lg:shrink-0`), with "+ Kit" and "+ Item" under it, sharing its width (`AddButtons.tsx`). Below `lg` the panel and its buttons come first and the list follows. The trip's date form sits above the columns, and the archive card below them.
 - **Phone width:** everything stacks to one column. A table scrolls inside its card, the nav pills scroll in their row, and the page body never scrolls sideways.
 
 ## What not to do

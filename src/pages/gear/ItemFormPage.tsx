@@ -120,8 +120,9 @@ export default function ItemFormPage() {
     );
   }
   const page = state.data.item ? pageOf(state.data.items, filter, state.data.item.id) : null;
-  const pager = page && (
+  const pager = (label: string) => page && (
     <Pager
+      label={label}
       position={page.position}
       total={page.total}
       previousTo={page.previousId === null ? null : `/gear/${page.previousId}${query}`}
@@ -245,7 +246,8 @@ type ItemFormProps = {
   library: LibraryItem[];
   item: GearItem | null;
   listPath: string;
-  pager: ReactNode;
+  // Previous and Next, shown above the form and again at the end of the page.
+  pager: (label: string) => ReactNode;
 };
 
 function ItemForm({ vocabulary, locations, library, item, listPath, pager }: ItemFormProps) {
@@ -371,7 +373,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
   return (
     <div className="space-y-4">
       <PageHeader title={item ? item.name : 'Add item'} back={<Back listPath={listPath} />} />
-      {pager}
+      {pager('Previous and next')}
       <div className="max-w-md space-y-4">
         {item && isNeeded && (
           <Alert tone="warning">
@@ -490,6 +492,7 @@ function ItemForm({ vocabulary, locations, library, item, listPath, pager }: Ite
         {item?.isMember && !isNeeded && <ItemPhotos itemId={item.id} />}
         {item?.isMember && !isNeeded && <ItemHistory itemId={item.id} refresh={historyRefresh} onChange={() => setCareRefresh((k) => k + 1)} />}
       </div>
+      {pager('Previous and next, bottom of page')}
       {item && (
         <ConfirmDialog
           open={confirming !== null}
