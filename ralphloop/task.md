@@ -109,7 +109,7 @@ Spec section 3 (Database). One migration, its test, and the two tests that list 
 
 **Interfaces:** Consumes: `forge.profile_setting (profile_id, created_at)`; `gear.profile_setting (profile_id)`; `public.profile (id, display_name, is_admin)`; `forge_private.is_app_admin()`; `gear.is_caller_suspended()`. Produces: `gear.admin_waiting_people()` returning `(profile_id uuid, email text, display_name text, signed_up_at timestamptz, first_opened_at timestamptz, last_sign_in_at timestamptz)`, and its generated types. Task 38 uses both.
 
-- [ ] **Step 1: The function and its tests**
+- [x] **Step 1: The function and its tests**
 
 These four files go in together: with the migration alone, `01000` and `01800` fail, because they name every admin function (D204).
 
