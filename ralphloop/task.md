@@ -1113,7 +1113,7 @@ export default function AdminUsersPage() {
 }
 ~~~
 
-- [ ] **Step 2: Verify Task 38**
+- [x] **Step 2: Verify Task 38**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The waiting check makes its own accounts and invite, and deletes them. The earlier browser checks come from the archived plans on `main` and delete what they add. Run these lines one after another, never side by side: some of the checks count rows.
 
