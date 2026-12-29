@@ -603,7 +603,7 @@ Check the migration applies, then rolls back (a run that was interrupted may hav
 # expect: only the line "migration exit 0"
 ```
 
-- [ ] **Step 2: Verify Task 37**
+- [x] **Step 2: Verify Task 37**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. This task changes no page, so no browser check runs.
 
