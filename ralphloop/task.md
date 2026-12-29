@@ -109,7 +109,7 @@ Spec section 3 (Database). One migration, its test, and the two tests that list 
 
 **Interfaces:** Consumes: `forge.profile_setting (profile_id, created_at)`; `gear.profile_setting (profile_id)`; `public.profile (id, display_name, is_admin)`; `forge_private.is_app_admin()`; `gear.is_caller_suspended()`. Produces: `gear.admin_waiting_people()` returning `(profile_id uuid, email text, display_name text, signed_up_at timestamptz, first_opened_at timestamptz, last_sign_in_at timestamptz)`, and its generated types. Task 38 uses both.
 
-- [ ] **Step 1: The function and its tests**
+- [x] **Step 1: The function and its tests**
 
 These four files go in together: with the migration alone, `01000` and `01800` fail, because they name every admin function (D204).
 
@@ -603,7 +603,7 @@ Check the migration applies, then rolls back (a run that was interrupted may hav
 # expect: only the line "migration exit 0"
 ```
 
-- [ ] **Step 2: Verify Task 37**
+- [x] **Step 2: Verify Task 37**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. This task changes no page, so no browser check runs.
 
@@ -646,7 +646,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 3: Commit Task 37**
+- [x] **Step 3: Commit Task 37**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

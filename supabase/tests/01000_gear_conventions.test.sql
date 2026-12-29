@@ -15,6 +15,7 @@
 -- functions, gear.admin_check_start_over and gear.admin_start_over join the
 -- list in test 9. They are
 -- admin functions, so tests 16 to 19 hold them to the same rules.
+-- v1.16 (spec 2026-12-28, section 3): gear.admin_waiting_people joins them.
 begin;
 select plan(20);
 
@@ -39,7 +40,9 @@ insert into definer_allowed values
   ('admin_add_kit_entry'), ('admin_add_kit_template'), ('admin_add_library_item'), ('admin_check_start_over'), ('admin_list_library_items'),
   ('admin_move_kit_entry'), ('admin_remove_kit_entry'), ('admin_set_kit_template_active'),
   ('admin_set_library_item_active'), ('admin_start_over'), ('admin_update_kit_entry'),
-  ('admin_update_kit_template'), ('admin_update_library_item');
+  ('admin_update_kit_template'), ('admin_update_library_item'),
+  -- v1.16: the people waiting for an invite.
+  ('admin_waiting_people');
 -- The only one of them that is a trigger function (v1.9).
 create temporary table definer_trigger (proname text primary key);
 insert into definer_trigger values ('clear_item_ticks');

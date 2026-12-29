@@ -4,11 +4,13 @@
 -- declares (an added column fails it), and on the rows themselves, with
 -- names planted in Pat's gear, kit and trip.
 -- v1.10 (spec 2026-12-20): thirteen more admin functions, for the library and
--- Start over. Tests 1 and 22 list them too; 02800 and 02900 test their
+-- Start over. Tests 1 and 24 list them too; 02800 and 02900 test their
 -- refusals. They return library rows (product data that names nobody's
 -- gear), counts, keys, the caller's own household id and nothing.
+-- v1.16 (spec 2026-12-28): admin_waiting_people, the people who stopped at
+-- the invite. It returns who they are and three dates.
 begin;
-select plan(26);
+select plan(28);
 
 select tests.create_user('ap-ada@example.test') as ada \gset
 select tests.create_user('ap-pat@example.test') as pat \gset
@@ -24,8 +26,8 @@ select is(
         'admin_move_kit_entry', 'admin_remove_kit_entry', 'admin_rename_type', 'admin_report', 'admin_revoke_invite',
         'admin_set_admin', 'admin_set_kit_template_active', 'admin_set_library_item_active', 'admin_set_suspended',
         'admin_start_over', 'admin_update_kit_entry', 'admin_update_kit_template', 'admin_update_library_item',
-        'admin_users'],
-  'the admin functions are the ten this file tests and the thirteen 02800 and 02900 test');
+        'admin_users', 'admin_waiting_people'],
+  'the admin functions are the eleven this file tests and the thirteen 02800 and 02900 test');
 
 -- Each refuses a signed-in non-admin.
 select tests.authenticate_as(:'pat'::uuid);
@@ -39,6 +41,7 @@ select throws_ok($$select gear.admin_revoke_invite(1)$$, '42501', null, 'non-adm
 select throws_ok(format($$select gear.admin_set_admin(%L, true)$$, :'pat'), '42501', null, 'non-admin: admin_set_admin');
 select throws_ok(format($$select gear.admin_set_suspended(%L, true)$$, :'ada'), '42501', null, 'non-admin: admin_set_suspended');
 select throws_ok($$select * from gear.admin_users()$$, '42501', null, 'non-admin: admin_users');
+select throws_ok($$select * from gear.admin_waiting_people()$$, '42501', null, 'non-admin: admin_waiting_people');
 select tests.clear_authentication();
 
 -- And anon.
@@ -53,6 +56,7 @@ select throws_ok($$select gear.admin_revoke_invite(1)$$, '42501', null, 'anon: a
 select throws_ok(format($$select gear.admin_set_admin(%L, true)$$, :'pat'), '42501', null, 'anon: admin_set_admin');
 select throws_ok(format($$select gear.admin_set_suspended(%L, true)$$, :'pat'), '42501', null, 'anon: admin_set_suspended');
 select throws_ok($$select * from gear.admin_users()$$, '42501', null, 'anon: admin_users');
+select throws_ok($$select * from gear.admin_waiting_people()$$, '42501', null, 'anon: admin_waiting_people');
 select tests.clear_authentication();
 
 -- Privacy, on the declared result columns: only these, for every admin function.
@@ -82,7 +86,8 @@ select is(
     'admin_update_kit_entry: void',
     'admin_update_kit_template: void',
     'admin_update_library_item: void',
-    'admin_users: TABLE(profile_id uuid, email text, display_name text, is_admin boolean, is_suspended boolean, created_at timestamp with time zone, last_sign_in_at timestamp with time zone, item_count integer, kit_count integer, trip_count integer, last_change_at timestamp with time zone)'
+    'admin_users: TABLE(profile_id uuid, email text, display_name text, is_admin boolean, is_suspended boolean, created_at timestamp with time zone, last_sign_in_at timestamp with time zone, item_count integer, kit_count integer, trip_count integer, last_change_at timestamp with time zone)',
+    'admin_waiting_people: TABLE(profile_id uuid, email text, display_name text, signed_up_at timestamp with time zone, first_opened_at timestamp with time zone, last_sign_in_at timestamp with time zone)'
   ],
   'admin functions return only counts, dates, flags, emails, display names, invites, type names and library rows: no item, kit or trip name');
 

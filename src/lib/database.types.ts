@@ -1385,6 +1385,17 @@ export type Database = {
           trip_count: number
         }[]
       }
+      admin_waiting_people: {
+        Args: never
+        Returns: {
+          display_name: string
+          email: string
+          first_opened_at: string
+          last_sign_in_at: string
+          profile_id: string
+          signed_up_at: string
+        }[]
+      }
       create_kits_from_templates: {
         Args: { p_items: Json; p_kits: Json; p_request_id: string }
         Returns: {
