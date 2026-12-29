@@ -49,7 +49,7 @@ Tier: L — a migration with a `security definer` function that reads people's e
 15. **Tick only your own step.** When you check off a step, change only that step's own line in `ralphloop/task.md`, in the current task's section. Every step line in this file is unique, so never use a replace-all edit or a `sed` that could match another line.
 16. **The app's contract with the loop.** `package.json` has the scripts `lint`, `typecheck` and `build`. Vite reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from `.env.local`, which `app-check.sh` and `review.sh` write and git ignores. The sign-in page is `/sign-in`, and supabase-js keeps its session in its default storage. The console check crawls `<a href>` links from `/`, signed out and as each dev user, and fails on any console error, so: navigation is always a link (`ButtonLink` or react-router's `Link`, never a button that calls `navigate()` to reach a page); sign-out is a Button labelled "Sign out" (v1.8: a `<button>` in `Nav.tsx` with the Primary recipe written out, for the cream focus ring on the rust bar, D123); reads by id use `.maybeSingle()` (`.single()` on no rows is an HTTP 406, which the browser logs as an error); and nothing selects `*` from `public.profile` (`is_admin` is hidden, so it is refused). **v1.1:** the admin pages are reached by links only (Nav's Admin link, for admins, then three ButtonLinks on `/admin`), so the admin's crawl reaches all four; Pat's and Sam's crawls never see `/admin`. **v1.10:** `/admin` has two more ButtonLinks, Library items and Ready-made kits, and Ready-made kits links to each kit's page, so the admin's crawl reaches them; Profile links to `/setup/again` for everyone.
 17. **Where data access lives.** Every Supabase call is in `src/lib/*.ts` or `src/auth/*.ts`; pages and components call those functions. List entries, worn settings and trip dates are written with insert, update or delete, **never an upsert**: ForgeDB grants no update on key columns, and an API upsert updates every column it sends. Ticks go through `forge.set_item_checked`, one row at a time; nothing calls `forge.set_collection_checked` (spec section 7). An item is saved with one call to `gear.save_item` (Task 4), which writes its name, type and trait values in one transaction under the caller's row level security. **v1.1:** first-time setup is one call to `gear.redeem_invite` (never an insert into `gear.profile_setting`), and the admin pages call only the `gear.admin_*` functions, all from `src/lib/admin.ts`. **v1.4:** the gear form saves an item with one call to `gear.save_item_with_location` (Task 16), which calls `gear.save_item` and sets the item's one location in the same transaction; locations are added, renamed and moved with `gear.save_location`, and deleted directly, like kits; all from `src/lib/locations.ts` and `src/lib/items.ts`. **v1.5:** events and care tasks are written with plain inserts, updates and deletes on `gear.item_event` and `gear.care_task` (row level security decides), and what's due is read from `gear.care_due`; all from `src/lib/events.ts` and `src/lib/care.ts`. **v1.6:** the logbook is read only through `gear.logbook_entries`, with the kind filter, the order and the range applied to its result by one helper (`entriesQuery`) in `src/lib/logbook.ts`; nothing writes through it. **v1.7:** photos are added with plain inserts and captioned with plain updates on `gear.item_photo`, and made main or deleted through `gear.make_item_photo_main` and `gear.delete_item_photo`, which take the item's lock before any row (row level security and the triggers decide), and their files through `supabase.storage` (the bucket's policies decide); all from `src/lib/photos.ts`. A file is always uploaded before its row is added and removed before its row or its item is deleted. **v1.9:** kits from templates are made with one call to `gear.create_kits_from_templates`, from `src/lib/startKits.ts`; the library is read in `src/lib/library.ts`; an item's source is written only by that function and `gear.save_item_with_location`, never by the app itself; a need is a plain insert or delete on `gear.item_need`, from `src/lib/items.ts`. **v1.10:** the library admin pages write only through the `gear.admin_*` library functions, from `src/lib/libraryAdmin.ts`, which reads the items through `gear.admin_list_library_items` and the kits from the library's tables; the kit page's search uses `loadLibraryItems` (`library.ts`), as Add item does; Start over counts the household's gear, asks `gear.admin_check_start_over`, lists and removes the household's photo files through `supabase.storage`, then calls `gear.admin_start_over`, from `src/lib/startOver.ts`; Run setup again saves through `saveAccount`, as Profile does.
-18. **v1.1: definer functions, and no service role.** A `gear` function may be `security definer` only if `01000` test 9 names it; each admin one starts with `forge_private.is_app_admin()` and then the suspended check, before anything else (`01000` tests 16 and 17), and `execute` goes to `authenticated` only. Nothing uses Supabase's service role: no `service_role` key and no `auth.admin` call anywhere in `src/` (the service-role grep in each v1.1 Verify). The admin sees counts, dates, flags, emails and display names, never an item, kit or trip name (`01800`). **v1.9:** one more function may be `security definer`, the trigger function `gear.clear_item_ticks` (D126): it takes no arguments, no API role may execute it, and `01000` names it apart from the others (test 20). **v1.10:** thirteen more admin functions, the eleven for the library, `gear.admin_check_start_over` and `gear.admin_start_over`, follow the same rules as the others and are listed in `01000` test 9 and `01800` tests 1 and 22. The library functions return library rows: product data an admin curates, which names nobody's gear, so the rule above (never an item, kit or trip name) still holds for people's gear. Start over and its check take no argument: the household comes only from the caller's own default. **v1.15:** `gear.account_photo_files` is the first `gear` function made for the service role: `execute` goes to `service_role` only, and it is `security invoker`, so `01000` doesn't change. Only the two Edge Functions in Campsites' repo call it. Nothing in `src/` does, and the service-role grep still holds. **v1.16:** `gear.admin_waiting_people` joins the admin functions, with the same two checks first and the same grants.
+18. **v1.1: definer functions, and no service role.** A `gear` function may be `security definer` only if `01000` test 9 names it; each admin one starts with `forge_private.is_app_admin()` and then the suspended check, before anything else (`01000` tests 16 and 17), and `execute` goes to `authenticated` only. Nothing uses Supabase's service role: no `service_role` key and no `auth.admin` call anywhere in `src/` (the service-role grep in each v1.1 Verify). The admin sees counts, dates, flags, emails and display names, never an item, kit or trip name (`01800`). **v1.9:** one more function may be `security definer`, the trigger function `gear.clear_item_ticks` (D126): it takes no arguments, no API role may execute it, and `01000` names it apart from the others (test 20). **v1.10:** thirteen more admin functions, the eleven for the library, `gear.admin_check_start_over` and `gear.admin_start_over`, follow the same rules as the others and are listed in `01000` test 9 and `01800` tests 1 and 22. The library functions return library rows: product data an admin curates, which names nobody's gear, so the rule above (never an item, kit or trip name) still holds for people's gear. Start over and its check take no argument: the household comes only from the caller's own default. **v1.15:** `gear.account_photo_files` is the first `gear` function made for the service role: `execute` goes to `service_role` only, and it is `security invoker`, so `01000` doesn't change. Only the two Edge Functions in Campsites' repo call it. Nothing in `src/` does, and the service-role grep still holds. **v1.16:** `gear.admin_waiting_people` joins the admin functions, with the same two checks first and the same grants. In `01800` its two refusals move the later tests by two: what was test 22 (the columns) is now 24, here and in Review Focus 13 and 16, and tests 23 to 25 are now 25 to 27.
 
 ## Review Focus
 
@@ -658,13 +658,15 @@ git commit -m "Task 37: The people waiting for an invite, in the database"
 **QC (for Shawn, in the browser):**
 - Nothing to see: no page changes.
 
+> **For whoever pushes this task's migration to the hosted project:** both apps share one migration history, and the CLI refuses a version older than the newest one there. `20261229000100` goes out before, or in the same push as, any Campsites migration with a later stamp. Read the hosted list just before the push.
+
 ---
 
 ## Task 38: Waiting for an invite, on the Users page
 
 Spec section 3 (Page). Front end only.
 
-> **For whoever merges this task's PR:** a merge puts the section on the live site. It waits until Task 37's migration is live on the hosted project (spec section 5); before that, the Users page would show an error above the list. The loop itself doesn't wait: it builds the task and opens the PR.
+> **For whoever merges this task's PR:** a merge puts the section on the live site. It waits until Task 37's migration is live on the hosted project (spec section 5); before that, the Users page would show an error above the list. The loop itself doesn't wait: it builds the task and opens the PR, and the PR's text says to merge it. So as soon as it opens, make it a draft and comment "Hold: waits for `20261229000100` on the hosted project". The hold ends when the hosted migration list shows `20261229000100`.
 
 **Files:** Create `src/components/admin/WaitingPeople.tsx`. Replace `src/lib/admin.ts`, `src/pages/admin/AdminUsersPage.tsx`.
 
@@ -678,7 +680,7 @@ Copy the files out of the plan with this command; don't type them.
 
 ```bash
 for p in src/lib/admin.ts src/components/admin/WaitingPeople.tsx src/pages/admin/AdminUsersPage.tsx; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v t=38 -v p="$p" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' > "$p"; echo "$(wc -l < "$p") $p"; done
-# expect: 3 lines: "193 src/lib/admin.ts", "51 src/components/admin/WaitingPeople.tsx", "169 src/pages/admin/AdminUsersPage.tsx"
+# expect: 3 lines: "195 src/lib/admin.ts", "51 src/components/admin/WaitingPeople.tsx", "169 src/pages/admin/AdminUsersPage.tsx"
 ```
 
 Create `src/lib/admin.ts` with exactly this content (overwrite the file if it is there).
@@ -767,13 +769,15 @@ export async function loadAdminUsers(): Promise<AdminUser[]> {
 }
 
 // Everyone stopped at the invite, the newest first. Admins aren't in it.
+// Anyone can sign up and give themselves a blank name, so a blank one counts
+// as none: the page then shows the email.
 export async function loadWaitingPeople(): Promise<WaitingPerson[]> {
   const { data, error } = await gear().rpc('admin_waiting_people');
   failOn(error);
   return (data ?? []).map((p) => ({
     profileId: p.profile_id,
     email: p.email,
-    displayName: (p.display_name as string | null) ?? null,
+    displayName: (p.display_name as string | null)?.trim() || null,
     signedUpAt: p.signed_up_at,
     firstOpenedAt: p.first_opened_at,
     lastSignInAt: (p.last_sign_in_at as string | null) ?? null,
@@ -1197,6 +1201,10 @@ try {
     return (await seen(row)) && (await ada.getByText(mail('cam')).count()) === 0;
   })());
 
+  sql(`update public.profile set display_name = '  ' where id = (select id from auth.users where email = '${mail('wes')}')`);
+  await openUsers(ada);
+  const blank = (await seen(row)) ? await row.getByRole('cell').first().locator('div').allTextContents() : [];
+  ok('a blank name shows as the email', blank.join('|') === mail('wes'), blank.join('|'));
   sql(`update public.profile set display_name = 'CHECK Wes' where id = (select id from auth.users where email = '${mail('wes')}')`);
   await openUsers(ada);
   const who = (await seen(row)) ? await row.getByRole('cell').first().locator('div').allTextContents() : [];
@@ -1242,7 +1250,7 @@ console.log(results.join('\n'));
 process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 EOF
 timeout 120 node /tmp/gf-checks/waiting-check.mjs; echo "waiting check exit $?"
-# expect: 14 PASS lines and no FAIL line, then "waiting check exit 0"
+# expect: 15 PASS lines and no FAIL line, then "waiting check exit 0"
 git show "$(git merge-base main HEAD):ralphloop/archive/task-v1.13.md" | awk 'index($0, "cat > /tmp/gf-checks/v113.sed <<") { f = 1; next } f && /^EOF$/ { exit } f' > /tmp/gf-checks/v113.sed; wc -l < /tmp/gf-checks/v113.sed
 # expect: 15   (the swaps Task 33 needed for the earlier checks below)
 MB="$(git merge-base main HEAD)"; for x in task-v1.14.md:reset-check task-v1.15.md:delete-check; do n="${x#*:}"; git show "$MB:ralphloop/archive/${x%%:*}" | awk -v n="$n" 'index($0, "cat > /tmp/gf-checks/" n ".mjs <<") { f = 1; next } f && /^EOF$/ { exit } f' > "/tmp/gf-checks/$n.mjs"; timeout 120 node "/tmp/gf-checks/$n.mjs" > "/tmp/gf-checks/$n.log" 2>/dev/null; echo "$n exit $? $(grep -c '^PASS' "/tmp/gf-checks/$n.log") $(grep -c '^FAIL' "/tmp/gf-checks/$n.log")"; done
@@ -1300,9 +1308,11 @@ git commit -m "Task 38: Waiting for an invite, on the Users page"
 
 **How the code was checked.** The seven files were written and run in a scratch copy of `main` (`32bda55`) on a throwaway stack, and both tasks were generated from those files. Then the committed plan was replayed there as the loop runs it, each step committed, and each task's Verify run twice on one database, with every line compared with its expected result. The one line that differs there is the private-details grep, which finds the scratch stack's own `supabase/.temp/`; a worker's worktree has no such folder.
 
-**Break-tests.** The function, 16 changes, each caught by `01000`, `01800` or `03300`: no admin check; no paused check; the two swapped; admins listed; people already set up listed; everyone with a login listed; oldest first; no tie-break; two dates swapped; no name; `anon` allowed; `PUBLIC` allowed; `authenticated` refused; `security invoker`; no `search_path`; one more column. The page, 8 changes, each built and caught by the waiting check, with an unchanged copy that passes: the section below the user list; its error hidden; an empty section shown; the email missing under a name; two dates swapped; the link to the wrong page; the section waiting for the user list; a button in the section.
+**Break-tests.** The function, 16 changes, each caught by `01000`, `01800` or `03300`: no admin check; no paused check; the two swapped; admins listed; people already set up listed; everyone with a login listed; oldest first; no tie-break; two dates swapped; no name; `anon` allowed; `PUBLIC` allowed; `authenticated` refused; `security invoker`; no `search_path`; one more column. The page, 9 changes, each built and caught by the waiting check, with an unchanged copy that passes: the section below the user list; its error hidden; an empty section shown; the email missing under a name; two dates swapped; the link to the wrong page; the section waiting for the user list; a blank name kept; a button in the section.
 
 **The earlier checks.** Five run (D208). The admin check hadn't run since v1.10 and needs three swaps: setup now leads to the ready-made kits (two), and a new type gets eleven traits, not four. The library admin check fails the same way on plain `main` (its form has more than one weight box since #74), so it is left out.
+
+**Reviews.** Codex adversary round 1: no findings. An Opus round followed, as the tier asks: four Low, all fixed. A blank name hid who was waiting (now shown as the email, with a check); two carried-over rules named `01800` test numbers that move; the hold on Task 38's PR and the order of the hosted push are now spelled out.
 
 **Task boundaries.** Two tasks, because they go live apart: the migration first, then the page. The loop may build Task 38 as soon as Task 37 is merged; its PR must wait (see Task 38). One new admin function and its grants is a kind of change this loop has built before (Tasks 9 and 28 to 30), so there is no new ratify proof run.
 
