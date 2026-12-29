@@ -1298,4 +1298,16 @@ git commit -m "Task 38: Waiting for an invite, on the Users page"
 
 ## Self-Review Notes (v1.16)
 
-@@
+**How the code was checked.** The seven files were written and run in a scratch copy of `main` (`32bda55`) on a throwaway stack, and both tasks were generated from those files. Then the committed plan was replayed there as the loop runs it, each step committed, and each task's Verify run twice on one database, with every line compared with its expected result. The one line that differs there is the private-details grep, which finds the scratch stack's own `supabase/.temp/`; a worker's worktree has no such folder.
+
+**Break-tests.** The function, 16 changes, each caught by `01000`, `01800` or `03300`: no admin check; no paused check; the two swapped; admins listed; people already set up listed; everyone with a login listed; oldest first; no tie-break; two dates swapped; no name; `anon` allowed; `PUBLIC` allowed; `authenticated` refused; `security invoker`; no `search_path`; one more column. The page, 8 changes, each built and caught by the waiting check, with an unchanged copy that passes: the section below the user list; its error hidden; an empty section shown; the email missing under a name; two dates swapped; the link to the wrong page; the section waiting for the user list; a button in the section.
+
+**The earlier checks.** Five run (D208). The admin check hadn't run since v1.10 and needs three swaps: setup now leads to the ready-made kits (two), and a new type gets eleven traits, not four. The library admin check fails the same way on plain `main` (its form has more than one weight box since #74), so it is left out.
+
+**Task boundaries.** Two tasks, because they go live apart: the migration first, then the page. The loop may build Task 38 as soon as Task 37 is merged; its PR must wait (see Task 38). One new admin function and its grants is a kind of change this loop has built before (Tasks 9 and 28 to 30), so there is no new ratify proof run.
+
+**Order check.** Task 37's four files need each other for the suite to pass (D204). Task 38's three files need each other to build, and the generated types Task 37's gate writes.
+
+## Out of Scope (v1.16)
+
+Recording which apps a person uses (a later plan); making or emailing an invite from the list; who may sign up; people who never confirmed their email or never signed in; pushing the migration to the hosted project (the deploy repo); the stale library admin, sort, care and look checks.
