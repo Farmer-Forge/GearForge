@@ -5,3 +5,8 @@ Step 1: copied the 4 files from the plan with the given command (42/203/116/95 l
 
 ## Task 37, call 2
 Step 2: ran every verify command; all gave the expected output (4 MATCH, app check passed, Files=41 Tests=1155 PASS, privileges, 401/403/200, diffs and greps clean).
+
+## Task 37, call 3
+Step 3: git commit said nothing to commit; the migration, three tests and types are already in git log main..HEAD --stat via checkpoints. Step done.
+
+TASK 37 COMPLETE
