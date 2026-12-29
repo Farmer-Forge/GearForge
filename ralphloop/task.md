@@ -672,7 +672,7 @@ Spec section 3 (Page). Front end only.
 
 **Interfaces:** Consumes: `gear.admin_waiting_people()` and its generated types (Task 37); `useLoad` (`src/lib/useLoad.ts`); `formatDay` (`src/lib/dates.ts`); the UI components. Produces: `WaitingPerson` and `loadWaitingPeople(): Promise<WaitingPerson[]>` (`src/lib/admin.ts`); `WaitingPeople` (`src/components/admin/WaitingPeople.tsx`). Nothing later uses them yet.
 
-- [ ] **Step 1: The section**
+- [x] **Step 1: The section**
 
 These three files go in together: the section needs the load function, and the page needs the section.
 

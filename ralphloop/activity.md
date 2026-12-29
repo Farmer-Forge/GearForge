@@ -41,3 +41,6 @@ Diff review:
 For the person merging: this is backend only, with nothing to see in the browser. Per the plan's note, push 20261229000100 to the hosted project before, or in the same push as, any Campsites migration with a later timestamp.
 
 RATIFIED: Task 37
+
+## Task 38, call 1
+Step 1: copied the three files out of the plan with the given command (195/51/169 lines). app-check passed (lint, typecheck, build, console check: 100 page loads, no errors).
