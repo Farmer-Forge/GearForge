@@ -48,3 +48,8 @@ Step 1: copied the three files out of the plan with the given command (195/51/16
 ## Task 38, call 2
 Step 2: ran every verify command. 3 MATCH; app-check exit 0 (console check passed); pg_prove Files=41 Tests=1155 PASS; no diff in supabase/docs/types/package files; waiting check 15 PASS 0 FAIL; reset-check 28/0, delete-check 22/0; admin/setup/setup-again checks 20/0 each; leftovers 0,0,0,1,0; private/source/UI-words/name/service-role greps, style self-check, config/loop, ticks-only and unlisted-files checks all clean.
 Note: the waiting-check heredoc starts on the `mkdir -p ... && cat > ...` line, so extract it by matching "cat > /tmp/gf-checks/waiting-check.mjs <<" (an anchored pattern gives an empty file that "passes").
+
+## Task 38, call 3
+Step 3 (Commit): `git commit` had nothing to commit. WaitingPeople.tsx, admin.ts and AdminUsersPage.tsx are already in the checkpoint commit 99b171c (seen in `git log main..HEAD --stat`). Ticked the step.
+
+TASK 38 COMPLETE
