@@ -12,7 +12,7 @@ Loop instructions for every step that writes SQL: a migration, a seed, a functio
 ForgeDB tracks **physical things owned by groups of people: what they have, where it is, how it's grouped, and whether it's been checked.** It is generic. Only the vocabulary loaded on top of it is domain-specific.
 
 ```
-auth.users ─ public.profile                          (profile 1:1 auth.users)
+auth.users ─ public.profile ─< public.profile_app     (profile 1:1 auth.users; profile_app: which apps a person uses)
 forge.household ─< household_member >─ profile       profile_setting: a profile's default household
 
 type ─< type_trait >─ trait ─< trait_option          vocabulary: global to the project
@@ -37,7 +37,7 @@ household ─< collection >─ collection_type           a collection is owned b
 
 - [ ] Is there a table for this already? Extend it (a column, or a row of vocabulary data) instead of making a parallel table.
 - [ ] Is it a kind of thing that code or admins branch on? Then it is a row in a `type`-style table, not a new table.
-- [ ] Which schema is it for? **`public`** holds only `profile` (Supabase's shared identity). **`forge`** holds the model. **`forge_private`** holds helper functions the API must not reach.
+- [ ] Which schema is it for? **`public`** holds only `profile` (Supabase's shared identity) and `profile_app` (which apps each person uses). **`forge`** holds the model. **`forge_private`** holds helper functions the API must not reach.
 - [ ] Who may read it and who may write it? Write the policy together with the table, never later.
 
 ## Names
@@ -83,13 +83,13 @@ household ─< collection >─ collection_type           a collection is owned b
   - **block** when the parent is shared vocabulary that must not vanish under its users;
   - **set null** for audit columns, so deleting an account never deletes data.
 - [ ] **Columns users may not change** (`key`, `household_id`, audit columns, `profile.is_admin`) are kept out of `grant update (…)`. Read access to a column a user mustn't see (`is_admin`) is left out of the column grant too.
-- [ ] **Grants are explicit.** `public` tables get Supabase's default grants, so `public.profile` revokes everything from `anon` and then grants only the listed columns to `authenticated`. `forge` gives `usage` to `authenticated` and `service_role`, nothing to `anon`. `forge_private` gives `usage` and `execute` to `authenticated` (RLS policies run as the caller) and is never in `[api] schemas`, so the API can't call it.
+- [ ] **Grants are explicit.** `public` tables get Supabase's default grants, so `public.profile` revokes everything from `anon` and then grants only the listed columns to `authenticated`, and `public.profile_app` grants `anon` and `authenticated` nothing. `forge` gives `usage` to `authenticated` and `service_role`, nothing to `anon`. `forge_private` gives `usage` and `execute` to `authenticated` (RLS policies run as the caller) and is never in `[api] schemas`, so the API can't call it.
 
 ## Functions and access
 
 - [ ] **Every function sets `set search_path = ''`** and schema-qualifies every name it uses (`forge.item`, `auth.uid()`, `pg_catalog.now()` where it matters).
 - [ ] **`execute` is revoked from `public`, then granted** to `authenticated` only where the API needs it.
-- [ ] **Every `security definer` function begins with an explicit authorization check,** before it reads or writes anything. *Why:* definer functions run as their owner, so the check is the only thing standing between the caller and every row. `ensure_profile()`, `create_household()` and `collection_contents()` are definer functions that ordinary users call.
+- [ ] **Every `security definer` function begins with an explicit authorization check,** before it reads or writes anything. *Why:* definer functions run as their owner, so the check is the only thing standing between the caller and every row. `ensure_profile()`, `create_household()` and `collection_contents()` are definer functions that ordinary users call. The one kind that needs no check is a function no API role may execute (a trigger function, or `forge_private.record_app_use()`): it says so in a comment, and a test holds it to it.
 - [ ] **Policy helpers** live in `forge_private`, are `security definer` and `stable`, and answer one question each (`is_household_member`, `can_read_collection`, `can_check_collection`, `can_read_item`, `can_see_profile`, `is_app_admin`). Check household membership first, so the common case skips recursion.
 - [ ] **Triggers that judge other rows are `security definer`** (the same-household checks), so they see the real rows, not only what the caller's RLS lets them see.
 - [ ] **Two writers racing must not be able to break a rule:** take `pg_advisory_xact_lock` on the household before a check that spans rows (cycles), and lock the household row before the last-owner check.
@@ -138,12 +138,12 @@ household ─< collection >─ collection_type           a collection is owned b
 
 ## GearForge additions
 
-Everything above is copied from ForgeDB `v0.1.0` and applies here unchanged. GearForge adds four rules:
+Everything above is copied from ForgeDB `v0.3.0` and applies here unchanged. GearForge adds four rules:
 
 - **The `gear` schema holds everything GearForge-specific.** It's in `[api] schemas`, with `usage` for `authenticated` and `service_role` only. Tables and functions there follow every rule above: singular names, RLS on, `search_path = ''`, commented and indexed foreign keys, server-side times.
-- **Nothing in `public`.** GearForge shares a hosted project with other apps (ADR 0003). The only `public` object it uses is ForgeDB's `public.profile`.
+- **Nothing in `public`.** GearForge shares a hosted project with other apps (ADR 0003). The only `public` objects it uses are ForgeDB's `public.profile` and `public.profile_app`.
 - **ForgeDB files are never edited.** Every file in `supabase/migrations/` and `supabase/tests/` that came from a ForgeDB tag stays byte-identical to that tag. A change the model needs goes into ForgeDB as a new release (ADR 0002).
-- **Migration order:** every GearForge migration sorts after every ForgeDB migration in the repo (spec section 9).
+- **Migration order:** a GearForge migration sorts after every ForgeDB migration it uses. Up to v0.2.1 ForgeDB's files all came first; from v0.3.0 they are named later than GearForge's older ones, because the shared hosted project refuses a version older than its newest.
 
 ### Self-check additions for `gear` SQL
 
