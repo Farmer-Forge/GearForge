@@ -33,6 +33,8 @@ Admins already see email, name and dates. New to them: that a Gear user also use
 
 A merge to `main` deploys. Task 39 is merged and its migration pushed with the owner's go, together with Campsites' part; Task 40's page is merged after that, with a preview and another go. Before the push, Task 40's page would log an error and show dashes, but nothing would break.
 
+**The gap, accepted:** the backfill runs once, at the push, and nothing calls `record_use()` until Task 40's page is live. Someone who first opens Gear in between has no `gear` row until their next visit, and then gets that later date. If they opened Campsites in between, "started in" can name the wrong app. The gap is kept short (hours or a few days, with a handful of sign-ups), and closing it would need another hosted push. (D220)
+
 ## 6. Out of scope
 
 Campsites' own part (its own repo); when someone last used an app; filtering or sorting by app; `public.users`.

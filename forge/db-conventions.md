@@ -75,9 +75,9 @@ household ─< collection >─ collection_type           a collection is owned b
 
 ## Every table
 
-- [ ] **`created_at timestamptz not null default now()`** on every table.
+- [ ] **`created_at timestamptz not null default now()`** on every table, except `public.profile_app`, whose `first_used_at` does that job.
 - [ ] **`updated_at timestamptz not null default now()`** plus a `<table>_touch_updated_at` trigger on every user-edited table: `profile`, `household`, `item`, `collection`, `item_trait`, `collection_trait`.
-- [ ] **RLS enabled on every table**, no exceptions, with `authenticated` policies only. `anon` gets nothing.
+- [ ] **RLS enabled on every table**, no exceptions, with `authenticated` policies only. `anon` gets nothing. `public.profile_app` has no policies on purpose: no API role reads or writes it.
 - [ ] **Every foreign key has a comment** saying why it cascades, blocks or unlinks:
   - **cascade** when the child means nothing without its parent (`item` → `item_trait`, `household` → `item`);
   - **block** when the parent is shared vocabulary that must not vanish under its users;
@@ -124,10 +124,10 @@ household ─< collection >─ collection_type           a collection is owned b
 ## Self-check before marking a SQL step done
 
 - [ ] No table name is plural, and no foreign key column is a short form (`parent_id`, `group_id`).
-- [ ] Every table has a household owner (or is `profile` or vocabulary), `created_at`, RLS enabled and its policies; user-edited tables also have `updated_at` and the touch trigger.
+- [ ] Every table has a household owner (or is `profile`, `profile_app` or vocabulary), `created_at` (`profile_app` has `first_used_at` instead), RLS enabled and its policies (none on `profile_app`); user-edited tables also have `updated_at` and the touch trigger.
 - [ ] Every boolean starts with `is_` or `has_`, and every timestamp ends in `_at`.
 - [ ] Every foreign key has a comment saying why it cascades, blocks or unlinks.
-- [ ] Every function sets `search_path = ''`, qualifies its names, has `execute` revoked from `public`, and (if `security definer`) starts with an authorization check.
+- [ ] Every function sets `search_path = ''`, qualifies its names, has `execute` revoked from `public`, and (if `security definer`) starts with an authorization check, or is one no API role may execute.
 - [ ] Vocabulary is referred to by `key` in seeds, tests and parameters.
 - [ ] The attack test for each new rule exists and was run as the unprivileged user.
 - [ ] No existing test was edited, weakened or removed.
