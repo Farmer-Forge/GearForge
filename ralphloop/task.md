@@ -672,7 +672,7 @@ Spec section 3 (Page). Front end only.
 
 **Interfaces:** Consumes: `gear.admin_waiting_people()` and its generated types (Task 37); `useLoad` (`src/lib/useLoad.ts`); `formatDay` (`src/lib/dates.ts`); the UI components. Produces: `WaitingPerson` and `loadWaitingPeople(): Promise<WaitingPerson[]>` (`src/lib/admin.ts`); `WaitingPeople` (`src/components/admin/WaitingPeople.tsx`). Nothing later uses them yet.
 
-- [ ] **Step 1: The section**
+- [x] **Step 1: The section**
 
 These three files go in together: the section needs the load function, and the page needs the section.
 
@@ -1113,7 +1113,7 @@ export default function AdminUsersPage() {
 }
 ~~~
 
-- [ ] **Step 2: Verify Task 38**
+- [x] **Step 2: Verify Task 38**
 
 Run each command from the worktree root. Every one must give exactly the expected result; if one doesn't, follow Global Constraints 3. The waiting check makes its own accounts and invite, and deletes them. The earlier browser checks come from the archived plans on `main` and delete what they add. Run these lines one after another, never side by side: some of the checks count rows.
 
@@ -1288,7 +1288,7 @@ git diff -U0 "$(git merge-base main HEAD)" -- ralphloop/task.md | grep -E '^[-+]
 # expect: only the line "unlisted files exit 1"   (this task changed only the files its Files line lists, plus its boxes, its log and the generated types)
 ```
 
-- [ ] **Step 3: Commit Task 38**
+- [x] **Step 3: Commit Task 38**
 
 Checkpoint commits usually hold these files already; then `git commit` says "nothing to commit", which is expected. Confirm each file appears in `git log main..HEAD --stat`.
 

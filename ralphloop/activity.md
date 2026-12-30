@@ -41,3 +41,28 @@ Diff review:
 For the person merging: this is backend only, with nothing to see in the browser. Per the plan's note, push 20261229000100 to the hosted project before, or in the same push as, any Campsites migration with a later timestamp.
 
 RATIFIED: Task 37
+
+## Task 38, call 1
+Step 1: copied the three files out of the plan with the given command (195/51/169 lines). app-check passed (lint, typecheck, build, console check: 100 page loads, no errors).
+
+## Task 38, call 2
+Step 2: ran every verify command. 3 MATCH; app-check exit 0 (console check passed); pg_prove Files=41 Tests=1155 PASS; no diff in supabase/docs/types/package files; waiting check 15 PASS 0 FAIL; reset-check 28/0, delete-check 22/0; admin/setup/setup-again checks 20/0 each; leftovers 0,0,0,1,0; private/source/UI-words/name/service-role greps, style self-check, config/loop, ticks-only and unlisted-files checks all clean.
+Note: the waiting-check heredoc starts on the `mkdir -p ... && cat > ...` line, so extract it by matching "cat > /tmp/gf-checks/waiting-check.mjs <<" (an anchored pattern gives an empty file that "passes").
+
+## Task 38, call 3
+Step 3 (Commit): `git commit` had nothing to commit. WaitingPeople.tsx, admin.ts and AdminUsersPage.tsx are already in the checkpoint commit 99b171c (seen in `git log main..HEAD --stat`). Ticked the step.
+
+TASK 38 COMPLETE
+
+## Task 38, ratify
+What I ran: the whole Step 2 Verify block from task-section.md, extracted word for word and run in order from the worktree root, cleanup included. Every line gave what it should: 3 MATCH (all three files are byte-identical to the plan); app check exit 0 with "CONSOLE CHECK PASSED: 100 page loads, no console errors."; pg_prove Files=41, Tests=1155, Result: PASS; no changes under supabase/, forge/, docs/, the generated types or packages; the waiting check 15/15 PASS, exit 0; v113.sed 15 lines; reset-check 28/0, delete-check 22/0, admin-check, setup-check and setup-again-check 20/0 each; leftover count 0,0,0,1,0; the private-details, public-schema, source, UI-words, name, service-role and style greps all clean; LOOP AND CONFIG UNCHANGED; task.md ticks only; no unlisted files.
+
+What I tried to break:
+- I called gear.admin_waiting_people over REST with the anon key and with tokens for pat, sam, robin and admin. Anon got 42501 (permission denied for schema gear). Pat, sam and robin got 42501 "only an app admin can do this". Admin got [], because the seed has nobody waiting.
+- In the production build (dist, served by serveSpa), anon, pat and sam each opened /admin/users. Anon was sent to /sign-in; pat and sam went to /gear. None of them saw the section, and none of them made any admin_* request.
+- I read the diff against review-focus item 38. WaitingPeople loads on its own through useLoad. The page renders it outside the user list's loading and error branches, so neither list waits on or hides the other; the waiting check's fault injection confirms this both ways. The section has no buttons, only a ButtonLink to /admin/invites. It renders nothing while loading or when the list is empty. A blank name falls back to the email.
+
+Diff review: only the three listed files and this task's three step ticks in ralphloop/task.md changed. There is no migration, test, config or generated-type edit, no public-schema object, and no URL or key in the source. The UI uses only src/components/ui/ and design tokens. Nothing beyond the spec. My checks created nothing in the database (the Verify scripts deleted their own rows; the final count was 0,0,0,1,0), and I changed nothing in the repository. git status shows ralphloop/activity.md as modified, but it was like that from the start: it is the blanked read-only copy this checkout provides. I did not see the log's text.
+
+For the person merging: as the task says, make this PR a draft and hold it until migration 20261229000100 (Task 37) is live on the hosted project. Before that, the Users page shows an error above the user list.
+RATIFIED: Task 38

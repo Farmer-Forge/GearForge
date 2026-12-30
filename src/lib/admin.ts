@@ -19,6 +19,17 @@ export type AdminUser = {
   lastChangeAt: string | null;
 };
 
+// Someone who has opened Gear signed in but hasn't finished setup (spec
+// 2026-12-28, section 3).
+export type WaitingPerson = {
+  profileId: string;
+  email: string;
+  displayName: string | null;
+  signedUpAt: string;
+  firstOpenedAt: string;
+  lastSignInAt: string | null;
+};
+
 export type AdminReport = {
   gearUserCount: number;
   active7DayCount: number;
@@ -66,6 +77,22 @@ export async function loadAdminUsers(): Promise<AdminUser[]> {
     kitCount: u.kit_count,
     tripCount: u.trip_count,
     lastChangeAt: (u.last_change_at as string | null) ?? null,
+  }));
+}
+
+// Everyone stopped at the invite, the newest first. Admins aren't in it.
+// Anyone can sign up and give themselves a blank name, so a blank one counts
+// as none: the page then shows the email.
+export async function loadWaitingPeople(): Promise<WaitingPerson[]> {
+  const { data, error } = await gear().rpc('admin_waiting_people');
+  failOn(error);
+  return (data ?? []).map((p) => ({
+    profileId: p.profile_id,
+    email: p.email,
+    displayName: (p.display_name as string | null)?.trim() || null,
+    signedUpAt: p.signed_up_at,
+    firstOpenedAt: p.first_opened_at,
+    lastSignInAt: (p.last_sign_in_at as string | null) ?? null,
   }));
 }
 

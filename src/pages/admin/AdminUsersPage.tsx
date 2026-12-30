@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAccount } from '../../auth/account.ts';
+import WaitingPeople from '../../components/admin/WaitingPeople.tsx';
 import Alert from '../../components/ui/Alert.tsx';
 import Badge from '../../components/ui/Badge.tsx';
 import Button from '../../components/ui/Button.tsx';
@@ -53,7 +54,8 @@ function describe(change: Change): { title: string; body: string; label: string;
 // Everyone who uses GearForge (spec 2026-11-21, section 5): their flags,
 // dates and counts, with Make admin / Remove admin and Suspend / Unsuspend.
 // Nobody can change their own flags here, an admin can't be suspended, and a
-// suspended person can't be made an admin (decisions file, D25).
+// suspended person can't be made an admin (decisions file, D25). People who
+// opened Gear without an invite are listed above them (spec 2026-12-28).
 export default function AdminUsersPage() {
   const { userId } = useAccount();
   const { state, reload } = useLoad(loadAdminUsers);
@@ -81,6 +83,7 @@ export default function AdminUsersPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Users" back={BACK} />
+      <WaitingPeople />
       <p className="text-sm text-gray-500">
         Everyone who uses Gear. You see counts and dates, never anyone’s gear. An admin can’t be suspended: remove
         their admin flag first.
