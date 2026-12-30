@@ -121,7 +121,7 @@ Copy the files out of the plan with this command; don't type them.
 
 ```bash
 for p in supabase/migrations/20261230000100_create_profile_app.sql supabase/migrations/20261230000200_record_app_use.sql supabase/tests/00900_profile_app.test.sql supabase/tests/01000_gear_conventions.test.sql supabase/tests/01800_admin_privacy.test.sql supabase/tests/03400_app_use.test.sql; do git show "$(git merge-base main HEAD):ralphloop/task.md" | awk -v t=39 -v p="$p" 'index($0, "## Task " t ":") == 1 { s = 1; next } s && /^## Task [0-9]+:/ { s = 0 } s && index($0, "Create `" p "` with exactly this content") == 1 { f = 1; buf = ""; next } f && !b && /^~~~/ { b = 1; next } b && /^~~~$/ { b = 0; f = 0; last = buf; next } b { buf = buf $0 "\n" } END { printf "%s", last }' > "$p"; echo "$(wc -l < "$p") $p"; done
-# expect: 6 lines: "39 supabase/migrations/20261230000100_create_profile_app.sql", "61 supabase/migrations/20261230000200_record_app_use.sql", "81 supabase/tests/00900_profile_app.test.sql", "207 supabase/tests/01000_gear_conventions.test.sql", "121 supabase/tests/01800_admin_privacy.test.sql", "90 supabase/tests/03400_app_use.test.sql"
+# expect: 6 lines: "39 supabase/migrations/20261230000100_create_profile_app.sql", "61 supabase/migrations/20261230000200_record_app_use.sql", "82 supabase/tests/00900_profile_app.test.sql", "207 supabase/tests/01000_gear_conventions.test.sql", "121 supabase/tests/01800_admin_privacy.test.sql", "90 supabase/tests/03400_app_use.test.sql"
 ```
 
 Create `supabase/migrations/20261230000100_create_profile_app.sql` with exactly this content (overwrite the file if it is there).
@@ -139,7 +139,7 @@ create table public.profile_app (
   primary key (profile_id, app)
 );
 comment on table public.profile_app is
-  'Which apps in the project each person has used, and since when. Written only by forge_private.record_app_use().';
+  'Which apps in the project each person has used, and since when. Apps write it through forge_private.record_app_use(); only a migration''s backfill inserts directly.';
 comment on constraint profile_app_profile_id_fkey on public.profile_app is
   'cascade: which apps a person used means nothing without the person, so deleting the account deletes the rows.';
 
@@ -149,7 +149,7 @@ alter table public.profile_app enable row level security;
 revoke all on table public.profile_app from public, anon, authenticated;
 grant all on table public.profile_app to service_role;
 
--- The only writer. Each app has a security definer function of its own that
+-- How an app writes a row. Each app has a security definer function of its own that
 -- checks the caller, then calls this with the caller's id and its own key, so
 -- no client can name another person or another app.
 create function forge_private.record_app_use(p_profile_id uuid, p_app text)
@@ -237,7 +237,7 @@ grant execute on function gear.admin_app_use() to authenticated;
 Create `supabase/tests/00900_profile_app.test.sql` with exactly this content (overwrite the file if it is there).
 
 ~~~sql
--- v0.3.0: public.profile_app and its one writer. The first four tests hold the
+-- v0.3.0: public.profile_app and its writer. The first four tests hold the
 -- table to the rules 00100 checks on the rest of the model; 00100 already
 -- covers the function, like every other in forge_private.
 begin;
@@ -252,8 +252,9 @@ select is(
   (select array_agg(r || ' ' || p order by r, p)
    from unnest(array['anon', 'authenticated']) r
    cross join unnest(array['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger']) p
-   where has_table_privilege(r, 'public.profile_app', p)),
-  null, 'anon and authenticated have no privilege on it');
+   where has_table_privilege(r, 'public.profile_app', p)
+      or (p in ('select', 'insert', 'update', 'references') and has_any_column_privilege(r, 'public.profile_app', p))),
+  null, 'anon and authenticated have no privilege on it, or on any column');
 select ok(
   (select obj_description(c.oid, 'pg_constraint') like 'cascade: %' from pg_catalog.pg_constraint c
    where c.conrelid = 'public.profile_app'::regclass and c.contype = 'f'),
@@ -853,8 +854,8 @@ timeout 60 { echo "begin; set local client_min_messages = warning; select tests.
 # expect: exactly one line: "gear true"   (the backfill dates a person from when they first opened Gear, and a second run adds nothing)
 timeout 60 psql "$DATABASE_URL" -X -q -t -A -c "select p.proname || ' ' || p.prosecdef || ' ' || p.provolatile::text || ' ' || (select string_agg(r || ':' || has_function_privilege(r, p.oid, 'execute'), ' ' order by n) from unnest(array['anon', 'authenticated']) with ordinality u(r, n)) from pg_proc p where p.pronamespace = 'gear'::regnamespace and p.proname in ('admin_app_use', 'record_use') order by p.proname"
 # expect: two lines: "admin_app_use true s anon:false authenticated:true", "record_use true v anon:false authenticated:true"
-for r in admin_app_use record_use; do curl -s -m 10 -w ' %{http_code}\n' -X POST "$SUPABASE_URL/rest/v1/rpc/$r" -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" -H 'Content-Profile: gear' -H 'Content-Type: application/json' -d '{}' | grep -oE '[0-9]+$'; done
-# expect: two lines: 401, 401   (a visitor can call neither through the API)
+for r in admin_app_use record_use; do curl -s -m 10 -w ' %{http_code}\n' -X POST "$SUPABASE_URL/rest/v1/rpc/$r" -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" -H 'Content-Profile: gear' -H 'Content-Type: application/json' -d '{}' | grep -oE '"code":"[0-9]+"| [0-9]+$'; done
+# expect: four lines: "code":"42501" and 401, twice   (a visitor can call neither through the API)
 TOKEN="$(curl -s -m 10 -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $SUPABASE_ANON_KEY" -H 'Content-Type: application/json' -d '{"email":"pat@gearforge.test","password":"gearforge-pat"}' | sed -E 's/.*"access_token":"([^"]+)".*/\1/')"; for r in admin_app_use record_use; do curl -s -m 10 -w ' %{http_code}\n' -X POST "$SUPABASE_URL/rest/v1/rpc/$r" -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $TOKEN" -H 'Content-Profile: gear' -H 'Content-Type: application/json' -d '{}' | grep -oE '"code":"[0-9]+"| [0-9]+$'; done
 # expect: three lines: "code":"42501" and 403 for the list, then 204   (someone who isn't an admin can record themselves, and see nothing)
 TOKEN="$(curl -s -m 10 -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $SUPABASE_ANON_KEY" -H 'Content-Type: application/json' -d '{"email":"admin@gearforge.test","password":"gearforge-admin"}' | sed -E 's/.*"access_token":"([^"]+)".*/\1/')"; curl -s -m 10 -w ' %{http_code}\n' -X POST "$SUPABASE_URL/rest/v1/rpc/admin_app_use" -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $TOKEN" -H 'Content-Profile: gear' -H 'Content-Type: application/json' -d '{}' | grep -oE ' [0-9]+$'
@@ -1737,7 +1738,7 @@ git commit -m "Task 40: Which apps people use, on the Users page"
 
 **How the code was checked.** Every file was written and run on a throwaway copy of `main` (`452ac92`) first, and the plan was generated from those files. The suite passes with GearForge's migrations alone (43 files, 1,201 tests) and with both apps' migrations together. Then the committed plan was replayed there as the loop runs it, and each task's Verify was run twice on one database, with every line compared with its expected result. The one line that differs there is the private-details grep, which finds the scratch stack's own `supabase/.temp/`; a worker's worktree has no such folder.
 
-**Break-tests.** The two migrations, 23 changes, each caught by `00100`, `00540`, `00900`, `01000`, `01800` or `03400`. Among them: no row level security; the table or the writer open to a signed-in person; a repeat moving the first date; `record_use` without its check, recording the wrong app, or open to `anon` or `PUBLIC`; `admin_app_use` without either check, with the checks swapped, listing people who never opened Gear, hiding the other apps, or in the wrong order. The page, 13 changes, each built and caught by the app-use check, with an unchanged copy that passes: never recorded; recorded on every page; no second try; a silent failure; a failure that blocks the page; either list without apps; the wrong app as the start; "started in" with one app; sorted by name; an unknown app dropped; keys shown for names; the user list waiting for the apps.
+**Break-tests.** The two migrations, 24 changes, each caught by `00100`, `00540`, `00900`, `01000`, `01800` or `03400`. Among them: no row level security; the table, one of its columns or the writer open to a signed-in person; a repeat moving the first date; `record_use` without its check, recording the wrong app, or open to `anon` or `PUBLIC`; `admin_app_use` without either check, with the checks swapped, listing people who never opened Gear, hiding the other apps, or in the wrong order. The page, 13 changes, each built and caught by the app-use check, with an unchanged copy that passes: never recorded; recorded on every page; no second try; a silent failure; a failure that blocks the page; either list without apps; the wrong app as the start; "started in" with one app; sorted by name; an unknown app dropped; keys shown for names; the user list waiting for the apps.
 
 **The backfill** can't be tested by pgTAP, which runs after the migrations. The deploy repo's gate cuts it out of the migration and runs it twice on made-up people, beside Campsites' own.
 
